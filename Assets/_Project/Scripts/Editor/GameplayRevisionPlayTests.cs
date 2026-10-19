@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using ProjectHollywood.Gameplay;
@@ -48,6 +49,65 @@ namespace ProjectHollywood.Editor.Tests
                 Assert.IsTrue(route.Reached,"Physical route failed at "+hunter.transform.position+" toward "+point.position+" recoveries="+route.Recoveries);
             }
             Assert.GreaterOrEqual(route.DoorsCrossed,8,"Actual controller must cross each home's door");
+        }
+        // House 08's front door swings into the house. A bot leaving it used to wait inside the swing; the opening leaf
+        // could shove it behind the open door, where neither the navmesh nor physics had a way out. Slow frames, as late
+        // in a full test run, made that likely, so this leg runs at about 17 fps.
+        [UnityTest]
+        public IEnumerator GameplayRevisionBotOpensDoorsFromOutsideTheirSwing()
+        {
+            SceneManager.sceneLoaded += PrepareSceneIdsForEditor;
+            SessionController.Instance.preferredRole = PlayerRole.Hunter;
+            var host = SessionController.Instance.StartLocalHostAsync("127.0.0.1", 7884, "DetroitNeighborhood");
+            yield return Until(() => host.IsCompleted, "Host startup timed out");
+            Assert.IsTrue(host.Result.success,host.Result.errorMessage);
+            yield return Until(() => NetworkPlayerCharacter.LocalPlayer && MatchStateNetwork.Instance && MatchStateNetwork.Instance.IsSpawned,"Neighborhood did not load");
+            var hunter = NetworkPlayerCharacter.LocalPlayer; var match = MatchStateNetwork.Instance;
+            hunter.SetLobbyReadyRpc(true); var survivor = match.SpawnBotSurvivorServer();
+            survivor.GetComponent<SurvivorTactics>().enabled = false;
+            match.RequestAdvanceRoundOrEndServerRpc(); yield return null;
+            match.RequestAdvanceRoundOrEndServerRpc(); yield return null;
+            yield return Until(() => match.Phase.Value == MatchPhase.Playing,"Door swing fixture did not start");
+            hunter.IsBot.Value = true;
+            hunter.GetComponent<HunterBotController>().enabled = false;
+            var route = hunter.GetComponent<BotPathFollower>();
+            float radius = hunter.GetComponent<CharacterController>().radius;
+            Transform Home(string number) => Object.FindObjectsByType<HidingSpotInteractable>().Single(spot => spot.name.StartsWith("HidingSpot_House_"+number)).entryPoint;
+            var from = Home("08"); var to = Home("04");
+            var doors = Object.FindObjectsByType<DoorInteractable>();
+            for (int trial = 0; trial < 2; trial++)
+            {
+                foreach (var door in doors) door.IsOpen.Value = false;
+                route.Clear(); hunter.TeleportServer(from.position, trial*180);
+                int frame = Time.frameCount; while (Time.frameCount < frame+30) yield return null;
+                var seen = new HashSet<DoorInteractable>(); int towardBot = 0; Vector3 stood = hunter.transform.position;
+                Assert.IsTrue(route.SetDestination(to.position,true),"No route from House 08 to House 04");
+                float deadline = Time.realtimeSinceStartup+40;
+                while (!route.Reached && Time.realtimeSinceStartup<deadline)
+                {
+                    if (!route.HasRoute) route.SetDestination(to.position,true);
+                    route.Tick(true);
+                    if (Time.frameCount != frame)
+                    {
+                        // The bot does not move between game frames, so a door opened last frame was opened from `stood`.
+                        foreach (var door in doors)
+                        {
+                            if (!door.IsOpen.Value || !seen.Add(door)) continue;
+                            Vector3 normal = door.TraversalNormal;
+                            if (Vector3.Dot(door.OpenLeafCenter-door.TraversalCenter,normal)*Vector3.Dot(stood-door.TraversalCenter,normal) <= 0) continue;
+                            towardBot++;
+                            float reach = 2*Vector3.ProjectOnPlane(door.TraversalCenter-door.hingePivot.position,Vector3.up).magnitude;
+                            Assert.GreaterOrEqual(Vector3.ProjectOnPlane(stood-door.hingePivot.position,Vector3.up).magnitude,reach+radius,
+                                $"{door.name} at {door.TraversalCenter} swung open onto the bot at {stood}");
+                        }
+                        frame = Time.frameCount; stood = hunter.transform.position;
+                        System.Threading.Thread.Sleep(40);
+                    }
+                    yield return null;
+                }
+                Assert.IsTrue(route.Reached,"Door swing route failed at "+hunter.transform.position+" toward "+to.position+" recoveries="+route.Recoveries);
+                Assert.Greater(towardBot,0,"The route must open a door that swings toward the bot");
+            }
         }
         [UnityTest]
         public IEnumerator GameplayRevisionContactIsDelayedOnceAndCancelledByStun()

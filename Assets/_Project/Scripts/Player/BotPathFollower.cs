@@ -13,7 +13,14 @@ namespace ProjectHollywood.Player
         // corner inside it. A gap between the two thresholds stranded the bot permanently.
         private const float ArrivalRadius = .1f;
         private const float MaxArrivalRise = 1f;
+        // Extra room between a swinging leaf's reach and the controller while it waits.
+        private const float SwingMargin = .15f;
+        private static readonly float[] StandOffAngles = { 60, 45, 75, 30 };
         private NetworkPlayerCharacter _actor;
+        private float _radius;
+        // Corner ranges that lead through a door that was closed when planned: [first, last] = entry -> exit.
+        private readonly System.Collections.Generic.List<(int first, int last, DoorInteractable door)> _gates =
+            new System.Collections.Generic.List<(int, int, DoorInteractable)>();
         private NavMeshPath _path;
         private CapsuleCollider _clearanceProbe;
         private Vector3[] _corners;
@@ -41,6 +48,8 @@ namespace ProjectHollywood.Player
             _actor = GetComponent<NetworkPlayerCharacter>();
             _path = new NavMeshPath();
             _clearanceProbe = BotCollisionSteering.CreateProbe(transform);
+            var controller = GetComponent<CharacterController>();
+            _radius = controller ? controller.radius : .38f;
             _lastSafe = _previousSafe = transform.position;
         }
         public void Stop() { if (_actor && _actor.IsServer) _actor.SetBotInputServer(Vector2.zero, transform.eulerAngles.y, false); }
@@ -79,12 +88,13 @@ namespace ProjectHollywood.Player
 
         private void CentreRequiredDoorways()
         {
-            var requests=new System.Collections.Generic.List<Vector3>();
+            _gates.Clear();
+            var requests=new System.Collections.Generic.List<(Vector3 point,DoorInteractable gate)>();
             var used=new System.Collections.Generic.HashSet<DoorInteractable>();
             var doors=FindObjectsByType<DoorInteractable>();
             for (int i=1;i<_corners.Length;i++)
             {
-                var crossings=new System.Collections.Generic.List<(float along,Vector3 entry,Vector3 exit)>();
+                var crossings=new System.Collections.Generic.List<(float along,Vector3 entry,Vector3 exit,DoorInteractable door)>();
                 foreach (var door in doors)
                 {
                     if (!door.IsSpawned || !door.blockingCollider || used.Contains(door)) continue;
@@ -98,22 +108,67 @@ namespace ProjectHollywood.Player
                     if (!NavMesh.SamplePosition(centre+normal*.95f,out var entry,.5f,NavMesh.AllAreas) ||
                         !NavMesh.SamplePosition(centre-normal*.95f,out var exit,.5f,NavMesh.AllAreas) ||
                         Vector3.Dot(entry.position-centre,normal)<.4f || Vector3.Dot(exit.position-centre,normal)>-.4f) continue;
-                    used.Add(door); crossings.Add((along,entry.position,exit.position));
+                    bool closed=!door.IsOpen.Value;
+                    used.Add(door); crossings.Add((along,closed ? SwingStandOff(door,centre,normal,entry.position) : entry.position,exit.position,closed ? door : null));
                 }
                 crossings.Sort((a,b)=>a.along.CompareTo(b.along));
-                foreach (var crossing in crossings) {requests.Add(crossing.entry);requests.Add(crossing.exit);}
+                foreach (var crossing in crossings) {requests.Add((crossing.entry,null));requests.Add((crossing.exit,crossing.door));}
             }
             if (requests.Count==0) return;
-            requests.Add(_destination); var corners=new System.Collections.Generic.List<Vector3>();
+            requests.Add((_destination,null)); var corners=new System.Collections.Generic.List<Vector3>();
+            var gates=new System.Collections.Generic.List<(int,int,DoorInteractable)>();
             Vector3 from=transform.position;
             foreach (var request in requests)
             {
-                if (!BotNavigationWorld.Path(from,request,_path,out _)) return;
-                var part=_path.corners;
+                if (!BotNavigationWorld.Path(from,request.point,_path,out _)) return;
+                var part=_path.corners; int first=corners.Count;
                 for (int i=1;i<part.Length;i++) corners.Add(part[i]);
-                from=request;
+                if (request.gate && corners.Count>first) gates.Add((first,corners.Count-1,request.gate));
+                from=request.point;
             }
-            if (corners.Count>0) { _corners=corners.ToArray(); _corner=0; }
+            if (corners.Count>0) { _corners=corners.ToArray(); _corner=0; _gates.AddRange(gates); }
+        }
+
+        // A leaf that swings toward the bot sweeps the usual waiting spot, and the swing can shove the
+        // controller behind the open leaf, where neither the navmesh nor physics leaves a way out.
+        // Wait where the open leaf cannot reach instead, on the latch side of the sweep.
+        private Vector3 SwingStandOff(DoorInteractable door, Vector3 centre, Vector3 normal, Vector3 entry)
+        {
+            if (!door.hingePivot || Vector3.Dot(door.OpenLeafCenter-door.TraversalCenter,normal)<=0) return entry;
+            Vector3 hinge=door.hingePivot.position, latch=door.TraversalCenter-hinge; latch.y=0;
+            float clear=2*latch.magnitude+_radius+SwingMargin;
+            if (Flat(entry-hinge).magnitude>=clear) return entry;
+            latch.Normalize();
+            foreach (float angle in StandOffAngles)
+            {
+                Vector3 wish=hinge+(latch*Mathf.Cos(angle*Mathf.Deg2Rad)+normal*Mathf.Sin(angle*Mathf.Deg2Rad))*(clear+.05f); wish.y=centre.y;
+                if (!NavMesh.SamplePosition(wish,out var hit,.3f,NavMesh.AllAreas) || Mathf.Abs(hit.position.y-centre.y)>.35f ||
+                    Flat(hit.position-hinge).magnitude<clear || Vector3.Dot(hit.position-centre,normal)<.4f ||
+                    NavMesh.Raycast(hit.position,entry,out _,NavMesh.AllAreas)) continue;
+                return hit.position;
+            }
+            return entry;
+        }
+
+        private static Vector3 Flat(Vector3 v) { v.y=0; return v; }
+
+        // Open a closed door on the route from its entry point, not once the leaf blocks the look-ahead,
+        // which happens inside the swing.
+        private void OpenGateAhead()
+        {
+            foreach (var (first,last,door) in _gates)
+            {
+                if (_corner<first || _corner>last) continue;
+                if (!door || door.IsOpen.Value || !door.CanInteract(_actor)) return;
+                _door=door; _doorDeadline=Time.time+DoorWaitLimit; _doorReplanned=false; _doorClearAt=0;
+                _doorSide=Vector3.Dot(transform.position-door.TraversalCenter,door.TraversalNormal);
+                if (door.RequestOpenServer(_actor))
+                {
+                    DoorsOpened++;
+                    SessionController.Instance?.WriteTelemetry($"BOT_DOOR_OPENED actor={_actor.NetworkObjectId} door={door.NetworkObjectId}");
+                }
+                return;
+            }
         }
 
         public void Tick(bool sprint)
@@ -132,6 +187,7 @@ namespace ProjectHollywood.Player
             if (_corners == null) { Stop(); return; }
             while (_corner < _corners.Length && CornerPassed()) _corner++;
             if (Reached) { _door = null; _closetDoor = null; _recoveryStarted=-1; Stop(); return; }
+            if (!_door && !_closetDoor) OpenGateAhead();
             if (_closetDoor)
             {
                 if (Time.time > _doorDeadline)

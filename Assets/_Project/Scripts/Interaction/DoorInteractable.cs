@@ -27,6 +27,8 @@ namespace ProjectHollywood.Interaction
         private Quaternion _openLocalRot;
         public Vector3 TraversalCenter { get; private set; }
         public Vector3 TraversalNormal { get; private set; }
+        // Where the leaf's centre rests when open. With TraversalCenter (closed) it tells AI which side the leaf sweeps.
+        public Vector3 OpenLeafCenter { get; private set; }
         public bool HasTraversalClearance => IsSpawned && IsOpen.Value && hingePivot &&
             Quaternion.Angle(hingePivot.localRotation, _openLocalRot) < 12f;
 
@@ -50,6 +52,9 @@ namespace ProjectHollywood.Interaction
             _openLocalRot = _closedLocalRot * Quaternion.Euler(0f, openAngleYaw, 0f);
             TraversalCenter = blockingCollider ? blockingCollider.bounds.center : transform.position;
             TraversalNormal = hingePivot.forward;
+            Vector3 leaf = Vector3.Scale(hingePivot.localScale, hingePivot.InverseTransformPoint(TraversalCenter));
+            Vector3 open = hingePivot.localPosition + _openLocalRot * leaf;
+            OpenLeafCenter = hingePivot.parent ? hingePivot.parent.TransformPoint(open) : open;
         }
 
         public override void OnNetworkSpawn()

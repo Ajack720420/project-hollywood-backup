@@ -35,15 +35,23 @@ namespace ProjectHollywood.Networking
             catch (Exception ex) { Debug.LogWarning("[MpsSessionService] Could not save the lobby proof: " + ex.Message); }
         }
 
+        // Writes _lobbyProof into our own lobby player data. With no proof yet it only removes one left in a membership
+        // MPS kept from an earlier connection (a rejoin after a failed leave), so the host's check for that old client
+        // cannot find this guest.
         private async Task WriteLobbyProofAsync()
         {
+            var session = _activeSession; string proof = _lobbyProof;
+            var self = session == null || session.IsHost ? null : session.CurrentPlayer;
+            if (self == null) return;
+            string held = self.Properties != null && self.Properties.TryGetValue(NetLobbyProofRules.PropertyKey, out var property) ? property?.Value : null;
+            if (proof == null ? held == null : proof == _savedLobbyProof) return;
             for (int attempt = 1; ; attempt++)
             {
-                var session = _activeSession; string proof = _lobbyProof;
-                if (session == null || session.IsHost || session.CurrentPlayer == null || proof == null || proof == _savedLobbyProof) return;
+                if (_activeSession != session || _lobbyProof != proof || session.CurrentPlayer == null) return; // left, or a newer proof is being written
                 try
                 {
-                    session.CurrentPlayer.SetProperty(NetLobbyProofRules.PropertyKey, new PlayerProperty(proof, VisibilityPropertyOptions.Member));
+                    session.CurrentPlayer.SetProperty(NetLobbyProofRules.PropertyKey,
+                        proof == null ? null : new PlayerProperty(proof, VisibilityPropertyOptions.Member));
                     await session.SaveCurrentPlayerDataAsync();
                     if (_activeSession == session && _lobbyProof == proof) _savedLobbyProof = proof;
                     return;
