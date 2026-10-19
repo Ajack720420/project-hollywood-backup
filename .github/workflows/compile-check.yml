@@ -1,0 +1,25 @@
+name: Compile check
+
+# Type-checks every C# script against Unity 6 / package API stubs. No Unity license needed.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  compile-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - uses: actions/cache@v4
+        with:
+          path: Tools/CompileCheck/.cache
+          key: compile-check-${{ hashFiles('ProjectSettings/ProjectVersion.txt', 'Packages/manifest.json', 'Tools/CompileCheck/Shims/**', 'Tools/CompileCheck/Refizer/**', 'Tools/CompileCheck/check.sh') }}
+      - name: Type-check project scripts
+        run: Tools/CompileCheck/check.sh

@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Offline C# type-check of the whole Unity project (runtime, editor and tests) without Unity.
+#
+#   Tools/CompileCheck/check.sh            # build stubs on first run, then type-check
+#   Tools/CompileCheck/check.sh --rebuild  # regenerate the API stubs (after a Unity/package upgrade)
+#
+# Needs: .NET SDK 8+, git, network access to github.com and api.nuget.org (first run only).
+# Stubs are API-only assemblies generated from Unity's published C# source, pinned to the
+# editor version in ProjectSettings/ProjectVersion.txt and package versions in Packages/manifest.json.
+set -euo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$(cd "$HERE/../.." && pwd)"
+CACHE="${COMPILE_CHECK_CACHE:-$HERE/.cache}"
+SRC="$CACHE/src"; STUBS="$CACHE/stubs"; TOOL="$CACHE/refizer/Refizer.dll"
+mkdir -p "$SRC" "$STUBS"
+
+if [[ "${1:-}" == "--rebuild" ]]; then rm -rf "$STUBS"/*.dll; shift; fi
+
+editor_version="$(sed -n 's/^m_EditorVersion: //p' "$ROOT/ProjectSettings/ProjectVersion.txt" | tr -d '\r')"
+pkg_version() { sed -n "s/.*\"$1\": \"\([^\"]*\)\".*/\1/p" "$ROOT/Packages/manifest.json" | sed 's/.*#//' | head -1; }
+
+# clone <dir> <repo> <ref> [sparse paths...]
+clone() {
+    local dir="$SRC/$1" repo="$2" ref="$3"; shift 3
+    [[ -d "$dir" ]] && return
+    echo "fetching $repo@$ref"
+    if [[ $# -gt 0 ]]; then
+        git clone -q --depth 1 --filter=blob:none --sparse --branch "$ref" "https://github.com/$repo" "$dir"
+        git -C "$dir" sparse-checkout set "$@"
+    else
+        git clone -q --depth 1 --branch "$ref" "https://github.com/$repo" "$dir"
+    fi
+}
+
+if [[ ! -f "$TOOL" ]]; then
+    dotnet build "$HERE/Refizer/Refizer.csproj" -nologo -v q -c Release -o "$CACHE/refizer" >/dev/null
+fi
+
+DOTNET_ROOT_DIR="$(dotnet --list-sdks | tail -1 | sed 's/.*\[\(.*\)\]/\1/')/.."
+NS="$(ls -d "$DOTNET_ROOT_DIR"/packs/NETStandard.Library.Ref/*/ref/netstandard2.1 | tail -1)"
+NUNIT="$CACHE/nunit/lib/netstandard2.0/nunit.framework.dll"
+if [[ ! -f "$NUNIT" ]]; then
+    mkdir -p "$CACHE/nunit"
+    curl -sSL -o "$CACHE/nunit.nupkg" https://api.nuget.org/v3-flatcontainer/nunit/3.14.0/nunit.3.14.0.nupkg
+    (cd "$CACHE/nunit" && unzip -q -o ../nunit.nupkg)
+fi
+
+R() { dotnet "$TOOL" "$@" | tail -1; }
+DEFINES="UNITY_EDITOR;UNITY_EDITOR_WIN;UNITY_STANDALONE;UNITY_STANDALONE_WIN;ENABLE_INPUT_SYSTEM;ENABLE_LEGACY_INPUT_MANAGER;UNITY_2019_4_OR_NEWER;UNITY_2020_1_OR_NEWER;UNITY_2020_2_OR_NEWER;UNITY_2020_3_OR_NEWER;UNITY_2021_1_OR_NEWER;UNITY_2021_2_OR_NEWER;UNITY_2021_3_OR_NEWER;UNITY_2022_1_OR_NEWER;UNITY_2022_2_OR_NEWER;UNITY_2022_3_OR_NEWER;UNITY_2023_1_OR_NEWER;UNITY_2023_2_OR_NEWER;UNITY_2023_3_OR_NEWER;UNITY_6000_0_OR_NEWER;UNITY_6000_1_OR_NEWER;UNITY_6000_2_OR_NEWER;UNITY_6000_3_OR_NEWER;UNITY_6000_4_OR_NEWER;UNITY_6000_5_OR_NEWER;COM_UNITY_MODULES_ANIMATION;COM_UNITY_MODULES_PHYSICS;COM_UNITY_MODULES_PHYSICS2D;HOSTNAME_RESOLUTION_AVAILABLE;UNITY_6000_3_0A6_OR_HIGHER;SCENE_MANAGEMENT_SCENE_HANDLE_AVAILABLE;NGO_FINDOBJECTS_NOSORTING;UNITY_INPUT_SYSTEM_ENABLE_UI"
+
+if [[ ! -f "$STUBS/Steamworks.dll" ]]; then
+    clone ucs Unity-Technologies/UnityCsReference "$editor_version"
+    clone ngo Unity-Technologies/com.unity.netcode.gameobjects "v$(pkg_version com.unity.netcode.gameobjects)"
+    clone inputsystem Unity-Technologies/InputSystem "$(pkg_version com.unity.inputsystem)"
+    clone ugui Unity-Technologies/uGUI main
+    clone graphics Unity-Technologies/Graphics master Packages/com.unity.render-pipelines.core/Runtime Packages/com.unity.render-pipelines.universal/Runtime
+    clone steamworks rlabrecque/Steamworks.NET "$(pkg_version com.rlabrecque.steamworks.net)"
+    echo "generating API stubs (about 2 minutes)"
+    R --name UnityEngine --out "$STUBS/UnityEngine.dll" --src "$SRC/ucs/Runtime" --src "$SRC/ucs/Modules" --src "$SRC/ucs/Editor" \
+        --src "$SRC/ucs/artifacts" --src "$SRC/ucs/External/ScriptingCore" --ref "$NS"
+    R --name Shims --out "$STUBS/Shims.dll" --src "$HERE/Shims" --ref "$NS" --ref "$STUBS/UnityEngine.dll" --ref "$NUNIT"
+    common=(--define "$DEFINES" --ref "$NS" --ref "$STUBS/UnityEngine.dll" --ref "$STUBS/Shims.dll")
+    R --name Unity.Netcode.Runtime --out "$STUBS/Unity.Netcode.Runtime.dll" --src "$SRC/ngo/com.unity.netcode.gameobjects/Runtime" "${common[@]}"
+    R --name UnityEngine.UI --out "$STUBS/UnityEngine.UI.dll" --src "$SRC/ugui/com.unity.ugui" --exclude /Tests/ "${common[@]}"
+    R --name Unity.InputSystem --out "$STUBS/Unity.InputSystem.dll" --src "$SRC/inputsystem/Packages/com.unity.inputsystem/InputSystem" "${common[@]}" --ref "$STUBS/UnityEngine.UI.dll"
+    R --name Unity.RenderPipelines --out "$STUBS/Unity.RenderPipelines.dll" --src "$SRC/graphics/Packages/com.unity.render-pipelines.core/Runtime" \
+        --src "$SRC/graphics/Packages/com.unity.render-pipelines.universal/Runtime" "${common[@]}"
+    R --name Steamworks --out "$STUBS/Steamworks.dll" --src "$SRC/steamworks/com.rlabrecque.steamworks.net/Runtime" "${common[@]}"
+fi
+
+# Everything Unity compiles for this project: Assets plus the embedded house builder package.
+dotnet "$TOOL" --check --src "$ROOT/Assets" --src "$ROOT/Packages/com.detroit.housebuilder" \
+    --define "$DEFINES" --ref "$NS" --ref "$STUBS" --ref "$NUNIT" "$@" | sed "s|$ROOT/||"
