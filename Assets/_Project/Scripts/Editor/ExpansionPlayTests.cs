@@ -27,7 +27,7 @@ namespace ProjectHollywood.Editor.Tests
             var host = SessionController.Instance.StartLocalHostAsync("127.0.0.1", port, "DetroitNeighborhood");
             yield return Until(() => host.IsCompleted, "Host startup timed out");
             Assert.IsTrue(host.Result.success, host.Result.errorMessage);
-            yield return Until(() => NetworkPlayerCharacter.LocalPlayer && MatchStateNetwork.Instance && MatchStateNetwork.Instance.IsSpawned, "Neighborhood did not load");
+            yield return UntilNeighborhoodLoaded();
             var match = MatchStateNetwork.Instance;
             NetworkPlayerCharacter.LocalPlayer.SetLobbyReadyRpc(true);
             var survivor = match.SpawnBotSurvivorServer();
