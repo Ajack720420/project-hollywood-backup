@@ -1,0 +1,64 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Runs Project Hollywood's pure gameplay / networking rules and their NUnit tests on plain .NET, without Unity.
+    The game's own source files are compiled in place (nothing is copied), against small UnityEngine/Netcode
+    stand-ins in Shims/. See README.md for what belongs here and what must stay in Unity's Test Runner.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <!-- The editor tests are wrapped in #if UNITY_EDITOR. -->
+    <DefineConstants>$(DefineConstants);UNITY_EDITOR;PROJECT_HOLLYWOOD_HEADLESS</DefineConstants>
+    <!-- Unity's compiler settings differ; keep the game's existing warnings out of this build's signal. -->
+    <NoWarn>$(NoWarn);CS0162;CS0168;CS0169;CS0219;CS0414;CS0649;CS0067;CS8632</NoWarn>
+    <ScriptsRoot>$(MSBuildThisFileDirectory)../../Assets/_Project/Scripts/</ScriptsRoot>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+
+  <!-- Game source under test: rule/protocol files that do not need the running engine. -->
+  <ItemGroup>
+    <Compile Include="$(ScriptsRoot)Audio/StealthAudioRules.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/CharacterAction.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/CombatFeedback.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/GadgetRules.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/GameplayPhysics.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/InteractionPresentation.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/OilArsenalRules.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/ReceiptRules.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/UniqueItemRules.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/YNArsenalRules.cs" />
+    <Compile Include="$(ScriptsRoot)Networking/GeneratedBuildInfo.cs" />
+    <Compile Include="$(ScriptsRoot)Networking/MovementProtocol.cs" />
+    <Compile Include="$(ScriptsRoot)Networking/NetBuildStamp.cs" />
+    <Compile Include="$(ScriptsRoot)Networking/NetConnectionAdmissionPolicy.cs" />
+    <Compile Include="$(ScriptsRoot)Networking/NetConnectionAttemptGuard.cs" />
+    <Compile Include="$(ScriptsRoot)Networking/NetDisconnectRules.cs" />
+    <Compile Include="$(ScriptsRoot)Networking/NetKickRules.cs" />
+    <Compile Include="$(ScriptsRoot)Networking/NetLobbyProofRules.cs" />
+    <Compile Include="$(ScriptsRoot)Networking/NetQuickPlayRules.cs" />
+    <Compile Include="$(ScriptsRoot)Networking/NetVoiceRules.cs" />
+    <Compile Include="$(ScriptsRoot)Networking/PlayerRole.cs" />
+    <Compile Include="$(ScriptsRoot)Networking/RecoveryLedger.cs" />
+    <Compile Include="$(ScriptsRoot)Platform/IPlatformServices.cs" />
+    <Compile Include="$(ScriptsRoot)Platform/PcPlatformServices.cs" />
+    <Compile Include="$(ScriptsRoot)Platform/PlatformServices.cs" />
+    <Compile Include="$(ScriptsRoot)Platform/SteamPlatformRules.cs" />
+    <Compile Include="$(ScriptsRoot)Progression/ProgressionRules.cs" />
+  </ItemGroup>
+
+  <!-- The project's own EditMode tests that need nothing but the files above. They also still run in Unity. -->
+  <ItemGroup>
+    <Compile Include="$(ScriptsRoot)Editor/NetBuildStampEditModeTests.cs" />
+    <Compile Include="$(ScriptsRoot)Editor/OnlineFoundationTests.cs" />
+    <Compile Include="$(ScriptsRoot)Editor/UniqueItemTests.cs" />
+  </ItemGroup>
+</Project>
