@@ -290,8 +290,9 @@ namespace ProjectHollywood.Player
             // Follow the tested route direction even while the body is still turning.
             // Driving only local-forward cuts corners into poles and doorframes.
             var local = Quaternion.Inverse(Quaternion.Euler(0,turned,0)) * direction.normalized;
-            float approach = Mathf.Clamp01(direction.magnitude/(7*Mathf.Max(.01f,Time.fixedDeltaTime)));
-            _actor.SetBotInputServer(new Vector2(local.x,local.z) * Mathf.Min(approach,allowDoor && alignment > 20 ? .55f : 1), turned, sprint && alignment < 20);
+            // This input runs for every physics step until the next Tick, however long the frame. Let it carry the bot
+            // no further than the point (so it stops on a corner, not past it) and the stretch Blocker just checked.
+            _actor.SetBotInputServer(new Vector2(local.x,local.z) * (allowDoor && alignment > 20 ? .55f : 1), turned, sprint && alignment < 20, lookAhead);
         }
 
         private DoorInteractable NearbyRouteDoor(Vector3 direction)

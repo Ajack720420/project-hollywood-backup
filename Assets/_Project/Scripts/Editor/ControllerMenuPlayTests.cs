@@ -215,11 +215,23 @@ namespace ProjectHollywood.Editor.Tests
             yield return new WaitForSecondsRealtime(.08f);
             yield return null;
         }
-        private static IEnumerator Until(System.Func<bool> ready, string message)
+        private static IEnumerator Until(System.Func<bool> ready, string message, float seconds = 45)
         {
-            float deadline = Time.realtimeSinceStartup + 45;
-            while (!ready() && Time.realtimeSinceStartup < deadline) yield return null;
-            Assert.IsTrue(ready(), message);
+            float start = Time.realtimeSinceStartup;
+            while (!ready() && Time.realtimeSinceStartup < start + seconds) yield return null;
+            Assert.IsTrue(ready(), $"{message} (after {Time.realtimeSinceStartup - start:F0} s)");
+        }
+
+        // DetroitNeighborhood with the expansion district is by far the heaviest scene the suite loads. The first test of a
+        // full run to load it (ExpansionBotsRouteThroughEveryDestination, alphabetically) reads its assets cold, which on a
+        // low-memory PC outlasts the 45 s Until budget; later loads are warm. Each load is logged so slow ones show.
+        private const float NeighborhoodLoadSeconds = 300;
+        private static IEnumerator UntilNeighborhoodLoaded()
+        {
+            float start = Time.realtimeSinceStartup;
+            yield return Until(() => NetworkPlayerCharacter.LocalPlayer && MatchStateNetwork.Instance && MatchStateNetwork.Instance.IsSpawned,
+                "Neighborhood did not load", NeighborhoodLoadSeconds);
+            Debug.Log($"[PlayTests] DetroitNeighborhood loaded in {Time.realtimeSinceStartup - start:F1} s");
         }
 
         private static void CaptureMenu(string name)

@@ -15,7 +15,7 @@ namespace ProjectHollywood.Editor.Tests
 {
     public sealed partial class ControllerMenuPlayTests
     {
-        [UnityTest]
+        [UnityTest, Timeout(900000)]
         public IEnumerator GameplayRevisionPhysicalRouteEntersEachHome()
         {
             SceneManager.sceneLoaded += PrepareSceneIdsForEditor;
@@ -23,7 +23,7 @@ namespace ProjectHollywood.Editor.Tests
             var host = SessionController.Instance.StartLocalHostAsync("127.0.0.1", 7885, "DetroitNeighborhood");
             yield return Until(() => host.IsCompleted, "Host startup timed out");
             Assert.IsTrue(host.Result.success,host.Result.errorMessage);
-            yield return Until(() => NetworkPlayerCharacter.LocalPlayer && MatchStateNetwork.Instance && MatchStateNetwork.Instance.IsSpawned,"Neighborhood did not load");
+            yield return UntilNeighborhoodLoaded();
             var hunter = NetworkPlayerCharacter.LocalPlayer; var match = MatchStateNetwork.Instance;
             hunter.SetLobbyReadyRpc(true); var survivor = match.SpawnBotSurvivorServer();
             survivor.GetComponent<SurvivorTactics>().enabled = false;
@@ -53,7 +53,7 @@ namespace ProjectHollywood.Editor.Tests
         // House 08's front door swings into the house. A bot leaving it used to wait inside the swing; the opening leaf
         // could shove it behind the open door, where neither the navmesh nor physics had a way out. Slow frames, as late
         // in a full test run, made that likely, so this leg runs at about 17 fps.
-        [UnityTest]
+        [UnityTest, Timeout(900000)]
         public IEnumerator GameplayRevisionBotOpensDoorsFromOutsideTheirSwing()
         {
             SceneManager.sceneLoaded += PrepareSceneIdsForEditor;
@@ -61,7 +61,7 @@ namespace ProjectHollywood.Editor.Tests
             var host = SessionController.Instance.StartLocalHostAsync("127.0.0.1", 7884, "DetroitNeighborhood");
             yield return Until(() => host.IsCompleted, "Host startup timed out");
             Assert.IsTrue(host.Result.success,host.Result.errorMessage);
-            yield return Until(() => NetworkPlayerCharacter.LocalPlayer && MatchStateNetwork.Instance && MatchStateNetwork.Instance.IsSpawned,"Neighborhood did not load");
+            yield return UntilNeighborhoodLoaded();
             var hunter = NetworkPlayerCharacter.LocalPlayer; var match = MatchStateNetwork.Instance;
             hunter.SetLobbyReadyRpc(true); var survivor = match.SpawnBotSurvivorServer();
             survivor.GetComponent<SurvivorTactics>().enabled = false;

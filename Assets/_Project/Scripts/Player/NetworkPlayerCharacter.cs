@@ -463,12 +463,20 @@ namespace ProjectHollywood.Player
             Cursor.visible = !locked;
         }
 
-        public void SetBotInputServer(Vector2 move, float yaw, bool sprint)
+        // Horizontal metres the current bot input may still move this bot (BotTravelLimit).
+        private float _botTravelRemaining = BotTravelLimit.Unlimited;
+
+        /// <summary>
+        /// Bot steering, applied on every physics step until the next call. <paramref name="travel"/> caps how far this
+        /// input may move the bot, so a slow frame's many physics steps cannot carry it past its target.
+        /// </summary>
+        public void SetBotInputServer(Vector2 move, float yaw, bool sprint, float travel = BotTravelLimit.Unlimited)
         {
             if (!IsServer || !GameplayPhysics.IsFinite(move) || !GameplayPhysics.IsFinite(yaw)) return;
             _serverMoveInput = Vector2.ClampMagnitude(move, 1f);
             _serverLookYaw = yaw;
             _serverSprintInput = sprint;
+            _botTravelRemaining = BotTravelLimit.Sanitize(travel);
             _lastMovementInputTime = Time.unscaledTime;
         }
 
