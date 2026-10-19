@@ -400,6 +400,26 @@ namespace ProjectHollywood.Networking
             Receipts[index] = slot;
         }
 
+        // A carrier whose avatar despawns (disconnect, kick) must not take the receipt along: the slot would stay
+        // Carried by an object that no longer exists, so nobody could pick it up or shred it for the rest of the match,
+        // and the reconnect proxy restores the guest empty-handed. Leaves the departing avatar's variables alone.
+        public void ReleaseDepartingCarrierServer(NetworkPlayerCharacter player)
+        {
+            if (!IsServer || !IsSpawned || player == null || NetworkManager == null || NetworkManager.ShutdownInProgress) return;
+            _uploads.Remove(player); _nextRingAt.Remove(player);
+            if (Receipts == null || Phase.Value != MatchPhase.Playing || Raid.Value != RaidStage.None) return;
+            for (int i = 0; i < Receipts.Count; i++)
+            {
+                var slot = Receipts[i];
+                if (slot.state != ReceiptState.Carried || slot.carrier != player.NetworkObjectId) continue;
+                Vector3 drop = player.transform.position;
+                if (NavMesh.SamplePosition(drop, out var hit, 1.5f, NavMesh.AllAreas)) drop = hit.position;
+                slot.state = ReceiptState.Available; slot.carrier = ulong.MaxValue; slot.position = drop;
+                Receipts[i] = slot;
+                Announce(AnnouncementKind.Info, $"The {ReceiptRules.ItemName(slot.item)} hit the floor. Somebody grab it!");
+            }
+        }
+
         // ---------- Raid + escape ----------
 
         private void StartRaidServer()

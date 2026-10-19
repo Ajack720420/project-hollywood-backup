@@ -263,6 +263,7 @@ namespace ProjectHollywood.Player
                 _currentHidingSpot.ForceReleaseServer();
                 _currentHidingSpot = null;
             }
+            if (IsServer) MatchStateNetwork.Instance?.ReleaseDepartingCarrierServer(this);
 
             if (IsServer && !IsBot.Value && !IsRecoveryProxy.Value)
             {
