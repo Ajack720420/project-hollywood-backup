@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Mist woodland bank -1
+  m_Shader: {fileID: 4800000, guid: ac049f57902de4e4fbeafa437244b8e6, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _Density: 0.11
+    m_Colors:
+    - _FogColor: {r: 0.24, g: 0.29, b: 0.35, a: 1}
+    - _Lamp0: {r: -38, g: 4.8, b: 5.8, a: 0.6}
+    - _Lamp1: {r: -38, g: 4.8, b: -5.8, a: 0.6}
+    - _Lamp2: {r: -18, g: 4.8, b: -5.8, a: 0.6}
+    - _Lamp3: {r: -18, g: 4.8, b: 5.8, a: 0.6}
+    - _Lamp4: {r: 4, g: 4.8, b: 5.8, a: 0.6}
+    - _Lamp5: {r: 4, g: 4.8, b: -5.8, a: 0.6}
+    - _Lamp6: {r: 24, g: 4.8, b: 5.8, a: 0.6}
+    - _Lamp7: {r: 24, g: 4.8, b: -5.8, a: 0.6}
+    - _VolumeMax: {r: -49, g: 1.7, b: 45.5, a: 0}
+    - _VolumeMin: {r: -61, g: 0, b: -45.5, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

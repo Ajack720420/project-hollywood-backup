@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 639f9ae2400194c4fb177ac4f0790d66, type: 3}
+  m_Name: Survivor_Guest
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectHollywood.Config.CharacterDefinition
+  characterId: survivor_guest
+  displayName: Mansion Guest (Survivor)
+  role: 1
+  description: Mansion Guest Survivor able to hide in wardrobes, vault obstacles,
+    heal with medkits, and stun the Hunter for 8s with a Baseball Bat.
+  primaryColor: {r: 0.18, g: 0.56, b: 0.78, a: 1}
+  accentColor: {r: 0.85, g: 0.9, b: 0.95, a: 1}
+  visualPrefab: {fileID: 4096535431423209661, guid: c4a52604312e043449b1984767fe3c8b, type: 3}
+  baseWalkSpeed: 6
+  sprintOrFastSpeed: 6
+  crouchSpeed: 2

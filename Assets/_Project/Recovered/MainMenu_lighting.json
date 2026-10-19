@@ -1,0 +1,1705 @@
+{
+  "source_map": "ProjectHollywood/Content/MainMenu.umap",
+  "source_sha256": "eecf880239f4022c98796435e951d3203e8920a423fc078082426907587fb618",
+  "counts": {
+    "DecalComponent": 5,
+    "DirectionalLightComponent": 3,
+    "ExponentialHeightFogComponent": 1,
+    "PointLightComponent": 12,
+    "SkyAtmosphereComponent": 1,
+    "SkyLightComponent": 3,
+    "VolumetricCloudComponent": 2
+  },
+  "components": [
+    {
+      "source_export": 115,
+      "name": "NewDecalComponent",
+      "type": "DecalComponent",
+      "matrix": [
+        5.148772504125176e-07,
+        -3.772008090948211e-06,
+        -0.37870499999730317,
+        -136.8942450875472,
+        -0.9516319999988383,
+        1.480600992070526e-06,
+        -2.0489912344701905e-07,
+        6.677684671780427,
+        1.3951673032163833e-06,
+        1.0099069999918708,
+        -1.4144649168927248e-06,
+        9.983421821973797,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "serialized_values": {
+        "DecalMaterial": "/Game/DekogonGym/Materials/Instances/MI_Wall_Decal_01b"
+      },
+      "value_sources": {
+        "DecalMaterial": "MainMenu.umap"
+      },
+      "owner_export": 110,
+      "owner_class_package": "/Script/Engine",
+      "world_position": [
+        -136.8942450875472,
+        6.677684671780427,
+        9.983421821973797
+      ],
+      "world_rotation_quat": [
+        0.5000007024931615,
+        -0.5000011650072875,
+        -0.49999856446599844,
+        0.49999956802945467
+      ],
+      "world_scale": [
+        0.951632,
+        1.009907,
+        0.378705
+      ],
+      "visible": true,
+      "hidden_in_game": false,
+      "transform_policy": "MapRecovery merged Blueprint defaults and SCS aliases; saved static state, not runtime construction evaluation",
+      "missing_values_policy": "absent keys are native class defaults or runtime derived values, not verified values"
+    },
+    {
+      "source_export": 116,
+      "name": "NewDecalComponent",
+      "type": "DecalComponent",
+      "matrix": [
+        -5.464002607935421e-07,
+        6.282622512850727e-06,
+        0.37870499999403817,
+        -88.7854193975472,
+        -1.009906999997563,
+        2.3952493389959447e-06,
+        -2.048991234680414e-07,
+        6.707684671780427,
+        -2.1503997309739213e-06,
+        -1.1248989999799055,
+        2.1150877260430534e-06,
+        10.0993289419738,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "serialized_values": {
+        "DecalMaterial": "/Game/DekogonGym/Materials/Instances/MI_Wall_Decal_01b"
+      },
+      "value_sources": {
+        "DecalMaterial": "MainMenu.umap"
+      },
+      "owner_export": 111,
+      "owner_class_package": "/Script/Engine",
+      "world_position": [
+        -88.7854193975472,
+        6.707684671780427,
+        10.0993289419738
+      ],
+      "world_rotation_quat": [
+        -0.49999793614687305,
+        0.49999927132153327,
+        -0.5000009991970253,
+        0.5000017933255635
+      ],
+      "world_scale": [
+        1.009907,
+        1.124899,
+        0.378705
+      ],
+      "visible": true,
+      "hidden_in_game": false,
+      "transform_policy": "MapRecovery merged Blueprint defaults and SCS aliases; saved static state, not runtime construction evaluation",
+      "missing_values_policy": "absent keys are native class defaults or runtime derived values, not verified values"
+    },
+    {
+      "source_export": 117,
+      "name": "NewDecalComponent",
+      "type": "DecalComponent",
+      "matrix": [
+        -7.109387376115215e-07,
+        -9.32375767114585e-08,
+        0.3355329999998067,
+        -108.80092721754721,
+        -0.6677669999995679,
+        2.6805885402964457e-07,
+        -3.5722549157890205e-07,
+        -0.7403606782195732,
+        -2.680587549455042e-07,
+        -0.6677669999999398,
+        -4.684924482898856e-08,
+        38.26924087197379,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "serialized_values": {
+        "DecalMaterial": "/Game/DekogonGym/Materials/Instances/MI_Wall_Decal_01a"
+      },
+      "value_sources": {
+        "DecalMaterial": "MainMenu.umap"
+      },
+      "owner_export": 112,
+      "owner_class_package": "/Script/Engine",
+      "world_position": [
+        -108.80092721754721,
+        -0.7403606782195732,
+        38.26924087197379
+      ],
+      "world_rotation_quat": [
+        -0.4999996683873181,
+        0.5000004014255809,
+        -0.5000001308996909,
+        0.4999997992870819
+      ],
+      "world_scale": [
+        0.667767,
+        0.667767,
+        0.335533
+      ],
+      "visible": true,
+      "hidden_in_game": false,
+      "transform_policy": "MapRecovery merged Blueprint defaults and SCS aliases; saved static state, not runtime construction evaluation",
+      "missing_values_policy": "absent keys are native class defaults or runtime derived values, not verified values"
+    },
+    {
+      "source_export": 118,
+      "name": "NewDecalComponent",
+      "type": "DecalComponent",
+      "matrix": [
+        -1.2607356344736142e-06,
+        3.19055799999477,
+        -4.1208148664064316e-07,
+        -112.66461281754721,
+        -0.7296449999984974,
+        -5.512888466761719e-06,
+        -8.108700220996759e-07,
+        10.072198831780426,
+        -7.768178469859853e-07,
+        1.7262521350471842e-06,
+        0.7616299999994569,
+        29.70060806197378,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "serialized_values": {
+        "DecalMaterial": "/Game/DekogonGym/Materials/Instances/MI_Wall_Decal_02a"
+      },
+      "value_sources": {
+        "DecalMaterial": "MainMenu.umap"
+      },
+      "owner_export": 113,
+      "owner_class_package": "/Script/Engine",
+      "world_position": [
+        -112.66461281754721,
+        10.072198831780426,
+        29.70060806197378
+      ],
+      "world_rotation_quat": [
+        5.677015488321027e-07,
+        1.851206128822615e-07,
+        -0.7071073920824599,
+        0.7071061702898553
+      ],
+      "world_scale": [
+        0.729645,
+        3.190558,
+        0.76163
+      ],
+      "visible": true,
+      "hidden_in_game": false,
+      "transform_policy": "MapRecovery merged Blueprint defaults and SCS aliases; saved static state, not runtime construction evaluation",
+      "missing_values_policy": "absent keys are native class defaults or runtime derived values, not verified values"
+    },
+    {
+      "source_export": 119,
+      "name": "NewDecalComponent",
+      "type": "DecalComponent",
+      "matrix": [
+        1.2607356343116005e-06,
+        -3.19055799999477,
+        4.120814866721291e-07,
+        -112.66461281754721,
+        -0.7296449999984974,
+        -5.512888466761719e-06,
+        -8.108700220996759e-07,
+        10.027547951780427,
+        7.768178469859853e-07,
+        -1.7262521351790829e-06,
+        -0.761629999999457,
+        -9.799393158026213,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "serialized_values": {
+        "DecalMaterial": "/Game/DekogonGym/Materials/Instances/MI_Wall_Decal_02a"
+      },
+      "value_sources": {
+        "DecalMaterial": "MainMenu.umap"
+      },
+      "owner_export": 114,
+      "owner_class_package": "/Script/Engine",
+      "world_position": [
+        -112.66461281754721,
+        10.027547951780427,
+        -9.799393158026213
+      ],
+      "world_rotation_quat": [
+        -0.7071073920824599,
+        0.7071061702898553,
+        -5.677015488467187e-07,
+        -1.851206128676455e-07
+      ],
+      "world_scale": [
+        0.729645,
+        3.190558,
+        0.76163
+      ],
+      "visible": true,
+      "hidden_in_game": false,
+      "transform_policy": "MapRecovery merged Blueprint defaults and SCS aliases; saved static state, not runtime construction evaluation",
+      "missing_values_policy": "absent keys are native class defaults or runtime derived values, not verified values"
+    },
+    {
+      "source_export": 121,
+      "name": "LightComponent0",
+      "type": "DirectionalLightComponent",
+      "matrix": [
+        -0.7953913302859072,
+        0.3082384236710415,
+        -0.5218636851504483,
+        -61.49153099930557,
+        0.6048676635247171,
+        0.4584816547985663,
+        -0.6510988264736145,
+        -4.251157603513102,
+        0.038571250020763614,
+        -0.8335368296517917,
+        -0.5511157884563604,
+        11.16359075749465,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "serialized_values": {
+        "Intensity": 1.0,
+        "LightColor": {
+          "raw_bgra": "faf5ffff",
+          "srgb_rgba": [
+            1.0,
+            0.9607843137254902,
+            0.9803921568627451,
+            1.0
+          ]
+        },
+        "CastShadows": false
+      },
+      "value_sources": {
+        "Intensity": "MainMenu.umap",
+        "LightColor": "MainMenu.umap",
+        "CastShadows": "MainMenu.umap"
+      },
+      "owner_export": 120,
+      "owner_class_package": "/Script/Engine",
+      "world_position": [
+        -61.49153099930557,
+        -4.251157603513102,
+        11.16359075749465
+      ],
+      "world_rotation_quat": [
+        0.2725998914947908,
+        0.8374050354429501,
+        -0.4432250802445019,
+        -0.16731298220423485
+      ],
+      "world_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "visible": true,
+      "hidden_in_game": false,
+      "transform_policy": "MapRecovery merged Blueprint defaults and SCS aliases; saved static state, not runtime construction evaluation",
+      "missing_values_policy": "absent keys are native class defaults or runtime derived values, not verified values"
+    },
+    {
+      "source_export": 122,
+      "name": "Moon",
+      "type": "DirectionalLightComponent",
+      "matrix": [
+        -0.24947670797367438,
+        0.23371551464928997,
+        0.9397544521793103,
+        -76.5,
+        0.814585406296404,
+        0.5754134405311749,
+        0.07314361424621085,
+        2.8000000000000003,
+        -0.5236525451361241,
+        0.783757890338779,
+        -0.33393349832588815,
+        -32.9,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "serialized_values": {
+        "Intensity": 0.0,
+        "LightColor": {
+          "raw_bgra": "efb28bff",
+          "srgb_rgba": [
+            0.5450980392156862,
+            0.6980392156862745,
+            0.9372549019607843,
+            1.0
+          ]
+        },
+        "bVisible": true,
+        "CastShadows": false,
+        "VolumetricScatteringIntensity": 0.26321160793304443,
+        "IndirectLightingIntensity": 2.0,
+        "LightSourceAngle": 0.8151999711990356
+      },
+      "value_sources": {
+        "Intensity": "MainMenu.umap",
+        "LightColor": "MainMenu.umap",
+        "bVisible": "MainMenu.umap",
+        "CastShadows": "MainMenu.umap",
+        "VolumetricScatteringIntensity": "MainMenu.umap",
+        "IndirectLightingIntensity": "/Game/UltraDynamicSky/Blueprints/Ultra_Dynamic_Sky",
+        "LightSourceAngle": "MainMenu.umap"
+      },
+      "owner_export": 2310,
+      "owner_class_package": "/Game/UltraDynamicSky/Blueprints/Ultra_Dynamic_Sky",
+      "world_position": [
+        -76.5,
+        2.8000000000000003,
+        -32.9
+      ],
+      "world_rotation_quat": [
+        0.3567363696839162,
+        0.7346467938456441,
+        0.2916032274841155,
+        0.497996795730558
+      ],
+      "world_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "visible": true,
+      "hidden_in_game": false,
+      "transform_policy": "MapRecovery merged Blueprint defaults and SCS aliases; saved static state, not runtime construction evaluation",
+      "missing_values_policy": "absent keys are native class defaults or runtime derived values, not verified values"
+    },
+    {
+      "source_export": 123,
+      "name": "Sun",
+      "type": "DirectionalLightComponent",
+      "matrix": [
+        0.13779039091945378,
+        -7.44771688765411e-10,
+        -0.9904614117522522,
+        -76.5,
+        -0.8577647433517454,
+        0.500000001123722,
+        -0.11932997921307376,
+        2.8000000000000003,
+        0.495230707078003,
+        0.8660254031356576,
+        0.06889519497572605,
+        -32.9,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "serialized_values": {
+        "Intensity": 5.0,
+        "bUseTemperature": true,
+        "bVisible": true,
+        "IndirectLightingIntensity": 2.0,
+        "LightSourceAngle": 1.0018999576568604
+      },
+      "value_sources": {
+        "Intensity": "MainMenu.umap",
+        "bUseTemperature": "/Game/UltraDynamicSky/Blueprints/Ultra_Dynamic_Sky",
+        "bVisible": "MainMenu.umap",
+        "IndirectLightingIntensity": "/Game/UltraDynamicSky/Blueprints/Ultra_Dynamic_Sky",
+        "LightSourceAngle": "MainMenu.umap"
+      },
+      "owner_export": 2310,
+      "owner_class_package": "/Game/UltraDynamicSky/Blueprints/Ultra_Dynamic_Sky",
+      "world_position": [
+        -76.5,
+        2.8000000000000003,
+        -32.9
+      ],
+      "world_rotation_quat": [
+        0.37712570676765256,
+        -0.5686199115464877,
+        -0.3282928581817423,
+        0.6532008854515781
+      ],
+      "world_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "visible": true,
+      "hidden_in_game": false,
+      "transform_policy": "MapRecovery merged Blueprint defaults and SCS aliases; saved static state, not runtime construction evaluation",
+      "missing_values_policy": "absent keys are native class defaults or runtime derived values, not verified values"
+    },
+    {
+      "source_export": 147,
+      "name": "HeightFog",
+      "type": "ExponentialHeightFogComponent",
+      "matrix": [
+        1.0,
+        0.0,
+        0.0,
+        -76.5,
+        0.0,
+        1.0,
+        0.0,
+        3.1,
+        0.0,
+        0.0,
+        1.0,
+        -32.9,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "serialized_values": {
+        "bVisible": true,
+        "FogDensity": 0.00757666677236557,
+        "FogHeightFalloff": 0.07349999994039536,
+        "StartDistance": 9655.8017578125
+      },
+      "value_sources": {
+        "bVisible": "MainMenu.umap",
+        "FogDensity": "MainMenu.umap",
+        "FogHeightFalloff": "MainMenu.umap",
+        "StartDistance": "MainMenu.umap"
+      },
+      "owner_export": 2310,
+      "owner_class_package": "/Game/UltraDynamicSky/Blueprints/Ultra_Dynamic_Sky",
+      "world_position": [
+        -76.5,
+        3.1,
+        -32.9
+      ],
+      "world_rotation_quat": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "world_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "visible": true,
+      "hidden_in_game": false,
+      "transform_policy": "MapRecovery merged Blueprint defaults and SCS aliases; saved static state, not runtime construction evaluation",
+      "missing_values_policy": "absent keys are native class defaults or runtime derived values, not verified values"
+    },
+    {
+      "source_export": 223,
+      "name": "LightComponent0",
+      "type": "PointLightComponent",
+      "matrix": [
+        -4.0142572821366684e-07,
+        0.0,
+        0.9999999999999196,
+        -88.07201852754719,
+        0.0,
+        1.0,
+        0.0,
+        0.03460820178042809,
+        -0.9999999999999196,
+        0.0,
+        -4.0142572821366684e-07,
+        11.118381501973799,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "serialized_values": {
+        "Intensity": 1.0,
+        "LightColor": {
+          "raw_bgra": "f4ffeeff",
+          "srgb_rgba": [
+            0.9333333333333333,
+            1.0,
+            0.9568627450980393,
+            1.0
+          ]
+        },
+        "AttenuationRadius": 2000.0,
+        "SourceRadius": 5.0,
+        "SourceLength": 150.0,
+        "Temperature": 5000.0,
+        "bUseTemperature": true,
+        "Mobility": "EComponentMobility::Static"
+      },
+      "value_sources": {
+        "Intensity": "MainMenu.umap",
+        "LightColor": "MainMenu.umap",
+        "AttenuationRadius": "MainMenu.umap",
+        "SourceRadius": "MainMenu.umap",
+        "SourceLength": "MainMenu.umap",
+        "Temperature": "MainMenu.umap",
+        "bUseTemperature": "MainMenu.umap",
+        "Mobility": "MainMenu.umap"
+      },
+      "owner_export": 211,
+      "owner_class_package": "/Script/Engine",
+      "world_position": [
+        -88.07201852754719,
+        0.03460820178042809,
+        11.118381501973799
+      ],
+      "world_rotation_quat": [
+        -0.0,
+        0.7071069231119606,
+        0.0,
+        0.7071066392611062
+      ],
+      "world_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "visible": true,
+      "hidden_in_game": false,
+      "transform_policy": "MapRecovery merged Blueprint defaults and SCS aliases; saved static state, not runtime construction evaluation",
+      "missing_values_policy": "absent keys are native class defaults or runtime derived values, not verified values"
+    },
+    {
+      "source_export": 224,
+      "name": "LightComponent0",
+      "type": "PointLightComponent",
+      "matrix": [
+        -4.0142572821366684e-07,
+        0.0,
+        0.9999999999999196,
+        -88.07201852754719,
+        0.0,
+        1.0,
+        0.0,
+        -1.1660485382195735,
+        -0.9999999999999196,
+        0.0,
+        -4.0142572821366684e-07,
+        11.118381501973799,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "serialized_values": {
+        "Intensity": 1.0,
+        "LightColor": {
+          "raw_bgra": "f4ffeeff",
+          "srgb_rgba": [
+            0.9333333333333333,
+            1.0,
+            0.9568627450980393,
+            1.0
+          ]
+        },
+        "AttenuationRadius": 2000.0,
+        "SourceRadius": 10.0,
+        "SourceLength": 150.0,
+        "Temperature": 5000.0,
+        "bUseTemperature": true,
+        "Mobility": "EComponentMobility::Static"
+      },
+      "value_sources": {
+        "Intensity": "MainMenu.umap",
+        "LightColor": "MainMenu.umap",
+        "AttenuationRadius": "MainMenu.umap",
+        "SourceRadius": "MainMenu.umap",
+        "SourceLength": "MainMenu.umap",
+        "Temperature": "MainMenu.umap",
+        "bUseTemperature": "MainMenu.umap",
+        "Mobility": "MainMenu.umap"
+      },
+      "owner_export": 212,
+      "owner_class_package": "/Script/Engine",
+      "world_position": [
+        -88.07201852754719,
+        -1.1660485382195735,
+        11.118381501973799
+      ],
+      "world_rotation_quat": [
+        -0.0,
+        0.7071069231119606,
+        0.0,
+        0.7071066392611062
+      ],
+      "world_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "visible": true,
+      "hidden_in_game": false,
+      "transform_policy": "MapRecovery merged Blueprint defaults and SCS aliases; saved static state, not runtime construction evaluation",
+      "missing_values_policy": "absent keys are native class defaults or runtime derived values, not verified values"
+    },
+    {
+      "source_export": 225,
+      "name": "LightComponent0",
+      "type": "PointLightComponent",
+      "matrix": [
+        -4.0142572821366684e-07,
+        0.0,
+        0.9999999999999196,
+        -88.07201852754719,
+        0.0,
+        1.0,
+        0.0,
+        0.03460820178042809,
+        -0.9999999999999196,
+        0.0,
+        -4.0142572821366684e-07,
+        9.1364809419738,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "serialized_values": {
+        "Intensity": 1.0,
+        "LightColor": {
+          "raw_bgra": "f4ffeeff",
+          "srgb_rgba": [
+            0.9333333333333333,
+            1.0,
+            0.9568627450980393,
+            1.0
+          ]
+        },
+        "AttenuationRadius": 2000.0,
+        "SourceRadius": 5.0,
+        "SourceLength": 150.0,
+        "Temperature": 5000.0,
+        "bUseTemperature": true,
+        "Mobility": "EComponentMobility::Static"
+      },
+      "value_sources": {
+        "Intensity": "MainMenu.umap",
+        "LightColor": "MainMenu.umap",
+        "AttenuationRadius": "MainMenu.umap",
+        "SourceRadius": "MainMenu.umap",
+        "SourceLength": "MainMenu.umap",
+        "Temperature": "MainMenu.umap",
+        "bUseTemperature": "MainMenu.umap",
+        "Mobility": "MainMenu.umap"
+      },
+      "owner_export": 213,
+      "owner_class_package": "/Script/Engine",
+      "world_position": [
+        -88.07201852754719,
+        0.03460820178042809,
+        9.1364809419738
+      ],
+      "world_rotation_quat": [
+        -0.0,
+        0.7071069231119606,
+        0.0,
+        0.7071066392611062
+      ],
+      "world_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "visible": true,
+      "hidden_in_game": false,
+      "transform_policy": "MapRecovery merged Blueprint defaults and SCS aliases; saved static state, not runtime construction evaluation",
+      "missing_values_policy": "absent keys are native class defaults or runtime derived values, not verified values"
+    },
+    {
+      "source_export": 226,
+      "name": "LightComponent0",
+      "type": "PointLightComponent",
+      "matrix": [
+        -4.0142572821366684e-07,
+        0.0,
+        0.9999999999999196,
+        -88.07201852754719,
+        0.0,
+        1.0,
+        0.0,
+        -1.1660485382195735,
+        -0.9999999999999196,
+        0.0,
+        -4.0142572821366684e-07,
+        9.1364809419738,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "serialized_values": {
+        "Intensity": 1.0,
+        "LightColor": {
+          "raw_bgra": "f4ffeeff",
+          "srgb_rgba": [
+            0.9333333333333333,
+            1.0,
+            0.9568627450980393,
+            1.0
+          ]
+        },
+        "AttenuationRadius": 2000.0,
+        "SourceRadius": 10.0,
+        "SourceLength": 150.0,
+        "Temperature": 5000.0,
+        "bUseTemperature": true,
+        "Mobility": "EComponentMobility::Static"
+      },
+      "value_sources": {
+        "Intensity": "MainMenu.umap",
+        "LightColor": "MainMenu.umap",
+        "AttenuationRadius": "MainMenu.umap",
+        "SourceRadius": "MainMenu.umap",
+        "SourceLength": "MainMenu.umap",
+        "Temperature": "MainMenu.umap",
+        "bUseTemperature": "MainMenu.umap",
+        "Mobility": "MainMenu.umap"
+      },
+      "owner_export": 214,
+      "owner_class_package": "/Script/Engine",
+      "world_position": [
+        -88.07201852754719,
+        -1.1660485382195735,
+        9.1364809419738
+      ],
+      "world_rotation_quat": [
+        -0.0,
+        0.7071069231119606,
+        0.0,
+        0.7071066392611062
+      ],
+      "world_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "visible": true,
+      "hidden_in_game": false,
+      "transform_policy": "MapRecovery merged Blueprint defaults and SCS aliases; saved static state, not runtime construction evaluation",
+      "missing_values_policy": "absent keys are native class defaults or runtime derived values, not verified values"
+    },
+    {
+      "source_export": 227,
+      "name": "LightComponent0",
+      "type": "PointLightComponent",
+      "matrix": [
+        1.0,
+        0.0,
+        0.0,
+        -105.75944283754721,
+        0.0,
+        -2.220446049250313e-16,
+        -1.0000000000000002,
+        1.0415359917804268,
+        0.0,
+        1.0000000000000002,
+        -2.220446049250313e-16,
+        44.313747711973775,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "serialized_values": {
+        "Intensity": 1.0,
+        "AttenuationRadius": 950.0,
+        "SourceRadius": 70.0,
+        "Temperature": 5800.0,
+        "bUseTemperature": true,
+        "Mobility": "EComponentMobility::Static",
+        "bAffectsWorld": false
+      },
+      "value_sources": {
+        "Intensity": "MainMenu.umap",
+        "AttenuationRadius": "MainMenu.umap",
+        "SourceRadius": "MainMenu.umap",
+        "Temperature": "MainMenu.umap",
+        "bUseTemperature": "MainMenu.umap",
+        "Mobility": "MainMenu.umap",
+        "bAffectsWorld": "MainMenu.umap"
+      },
+      "owner_export": 215,
+      "owner_class_package": "/Script/Engine",
+      "world_position": [
+        -105.75944283754721,
+        1.0415359917804268,
+        44.313747711973775
+      ],
+      "world_rotation_quat": [
+        0.7071067811865476,
+        0.0,
+        -0.0,
+        0.7071067811865476
+      ],
+      "world_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "visible": true,
+      "hidden_in_game": false,
+      "transform_policy": "MapRecovery merged Blueprint defaults and SCS aliases; saved static state, not runtime construction evaluation",
+      "missing_values_policy": "absent keys are native class defaults or runtime derived values, not verified values"
+    },
+    {
+      "source_export": 228,
+      "name": "LightComponent0",
+      "type": "PointLightComponent",
+      "matrix": [
+        1.0,
+        0.0,
+        0.0,
+        -138.3813105175472,
+        0.0,
+        -2.220446049250313e-16,
+        1.0000000000000002,
+        -2.8216597282195734,
+        0.0,
+        -1.0000000000000002,
+        -2.220446049250313e-16,
+        7.933932641973797,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "serialized_values": {
+        "Intensity": 1.0,
+        "LightColor": {
+          "raw_bgra": "fbe9b9ff",
+          "srgb_rgba": [
+            0.7254901960784313,
+            0.9137254901960784,
+            0.984313725490196,
+            1.0
+          ]
+        },
+        "SourceRadius": 25.0,
+        "SourceLength": 120.0,
+        "Mobility": "EComponentMobility::Static"
+      },
+      "value_sources": {
+        "Intensity": "MainMenu.umap",
+        "LightColor": "MainMenu.umap",
+        "SourceRadius": "MainMenu.umap",
+        "SourceLength": "MainMenu.umap",
+        "Mobility": "MainMenu.umap"
+      },
+      "owner_export": 216,
+      "owner_class_package": "/Script/Engine",
+      "world_position": [
+        -138.3813105175472,
+        -2.8216597282195734,
+        7.933932641973797
+      ],
+      "world_rotation_quat": [
+        -0.7071067811865476,
+        0.0,
+        0.0,
+        0.7071067811865476
+      ],
+      "world_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "visible": true,
+      "hidden_in_game": false,
+      "transform_policy": "MapRecovery merged Blueprint defaults and SCS aliases; saved static state, not runtime construction evaluation",
+      "missing_values_policy": "absent keys are native class defaults or runtime derived values, not verified values"
+    },
+    {
+      "source_export": 229,
+      "name": "LightComponent0",
+      "type": "PointLightComponent",
+      "matrix": [
+        1.0,
+        0.0,
+        0.0,
+        -99.74891671754719,
+        0.0,
+        -2.220446049250313e-16,
+        -1.0000000000000002,
+        1.0415359917804268,
+        0.0,
+        1.0000000000000002,
+        -2.220446049250313e-16,
+        44.313747711973775,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "serialized_values": {
+        "Intensity": 1.0,
+        "AttenuationRadius": 850.0,
+        "SourceRadius": 70.0,
+        "Temperature": 5800.0,
+        "bUseTemperature": true,
+        "Mobility": "EComponentMobility::Static",
+        "bAffectsWorld": false
+      },
+      "value_sources": {
+        "Intensity": "MainMenu.umap",
+        "AttenuationRadius": "MainMenu.umap",
+        "SourceRadius": "MainMenu.umap",
+        "Temperature": "MainMenu.umap",
+        "bUseTemperature": "MainMenu.umap",
+        "Mobility": "MainMenu.umap",
+        "bAffectsWorld": "MainMenu.umap"
+      },
+      "owner_export": 217,
+      "owner_class_package": "/Script/Engine",
+      "world_position": [
+        -99.74891671754719,
+        1.0415359917804268,
+        44.313747711973775
+      ],
+      "world_rotation_quat": [
+        0.7071067811865476,
+        0.0,
+        -0.0,
+        0.7071067811865476
+      ],
+      "world_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "visible": true,
+      "hidden_in_game": false,
+      "transform_policy": "MapRecovery merged Blueprint defaults and SCS aliases; saved static state, not runtime construction evaluation",
+      "missing_values_policy": "absent keys are native class defaults or runtime derived values, not verified values"
+    },
+    {
+      "source_export": 230,
+      "name": "LightComponent0",
+      "type": "PointLightComponent",
+      "matrix": [
+        1.0,
+        0.0,
+        0.0,
+        -117.77184548754718,
+        0.0,
+        -2.220446049250313e-16,
+        -1.0000000000000002,
+        1.0415359917804268,
+        0.0,
+        1.0000000000000002,
+        -2.220446049250313e-16,
+        44.313747711973775,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "serialized_values": {
+        "Intensity": 1.0,
+        "AttenuationRadius": 950.0,
+        "SourceRadius": 70.0,
+        "Temperature": 5800.0,
+        "bUseTemperature": true,
+        "Mobility": "EComponentMobility::Static",
+        "bAffectsWorld": false
+      },
+      "value_sources": {
+        "Intensity": "MainMenu.umap",
+        "AttenuationRadius": "MainMenu.umap",
+        "SourceRadius": "MainMenu.umap",
+        "Temperature": "MainMenu.umap",
+        "bUseTemperature": "MainMenu.umap",
+        "Mobility": "MainMenu.umap",
+        "bAffectsWorld": "MainMenu.umap"
+      },
+      "owner_export": 218,
+      "owner_class_package": "/Script/Engine",
+      "world_position": [
+        -117.77184548754718,
+        1.0415359917804268,
+        44.313747711973775
+      ],
+      "world_rotation_quat": [
+        0.7071067811865476,
+        0.0,
+        -0.0,
+        0.7071067811865476
+      ],
+      "world_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "visible": true,
+      "hidden_in_game": false,
+      "transform_policy": "MapRecovery merged Blueprint defaults and SCS aliases; saved static state, not runtime construction evaluation",
+      "missing_values_policy": "absent keys are native class defaults or runtime derived values, not verified values"
+    },
+    {
+      "source_export": 231,
+      "name": "LightComponent0",
+      "type": "PointLightComponent",
+      "matrix": [
+        1.0,
+        0.0,
+        0.0,
+        -123.7747126175472,
+        0.0,
+        -2.220446049250313e-16,
+        -1.0000000000000002,
+        1.0415359917804268,
+        0.0,
+        1.0000000000000002,
+        -2.220446049250313e-16,
+        44.313747711973775,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "serialized_values": {
+        "Intensity": 1.0,
+        "AttenuationRadius": 850.0,
+        "SourceRadius": 70.0,
+        "Temperature": 5800.0,
+        "bUseTemperature": true,
+        "Mobility": "EComponentMobility::Static",
+        "bAffectsWorld": false
+      },
+      "value_sources": {
+        "Intensity": "MainMenu.umap",
+        "AttenuationRadius": "MainMenu.umap",
+        "SourceRadius": "MainMenu.umap",
+        "Temperature": "MainMenu.umap",
+        "bUseTemperature": "MainMenu.umap",
+        "Mobility": "MainMenu.umap",
+        "bAffectsWorld": "MainMenu.umap"
+      },
+      "owner_export": 219,
+      "owner_class_package": "/Script/Engine",
+      "world_position": [
+        -123.7747126175472,
+        1.0415359917804268,
+        44.313747711973775
+      ],
+      "world_rotation_quat": [
+        0.7071067811865476,
+        0.0,
+        -0.0,
+        0.7071067811865476
+      ],
+      "world_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "visible": true,
+      "hidden_in_game": false,
+      "transform_policy": "MapRecovery merged Blueprint defaults and SCS aliases; saved static state, not runtime construction evaluation",
+      "missing_values_policy": "absent keys are native class defaults or runtime derived values, not verified values"
+    },
+    {
+      "source_export": 232,
+      "name": "LightComponent0",
+      "type": "PointLightComponent",
+      "matrix": [
+        1.0,
+        0.0,
+        0.0,
+        -129.78525826754722,
+        0.0,
+        -2.220446049250313e-16,
+        -1.0000000000000002,
+        1.0415359917804268,
+        0.0,
+        1.0000000000000002,
+        -2.220446049250313e-16,
+        44.313747711973775,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "serialized_values": {
+        "Intensity": 1.0,
+        "AttenuationRadius": 850.0,
+        "SourceRadius": 70.0,
+        "Temperature": 5800.0,
+        "bUseTemperature": true,
+        "Mobility": "EComponentMobility::Static",
+        "bAffectsWorld": false
+      },
+      "value_sources": {
+        "Intensity": "MainMenu.umap",
+        "AttenuationRadius": "MainMenu.umap",
+        "SourceRadius": "MainMenu.umap",
+        "Temperature": "MainMenu.umap",
+        "bUseTemperature": "MainMenu.umap",
+        "Mobility": "MainMenu.umap",
+        "bAffectsWorld": "MainMenu.umap"
+      },
+      "owner_export": 220,
+      "owner_class_package": "/Script/Engine",
+      "world_position": [
+        -129.78525826754722,
+        1.0415359917804268,
+        44.313747711973775
+      ],
+      "world_rotation_quat": [
+        0.7071067811865476,
+        0.0,
+        -0.0,
+        0.7071067811865476
+      ],
+      "world_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "visible": true,
+      "hidden_in_game": false,
+      "transform_policy": "MapRecovery merged Blueprint defaults and SCS aliases; saved static state, not runtime construction evaluation",
+      "missing_values_policy": "absent keys are native class defaults or runtime derived values, not verified values"
+    },
+    {
+      "source_export": 233,
+      "name": "LightComponent0",
+      "type": "PointLightComponent",
+      "matrix": [
+        1.0,
+        0.0,
+        0.0,
+        -142.2909150075472,
+        0.0,
+        -2.220446049250313e-16,
+        -1.0000000000000002,
+        0.09143101178042684,
+        0.0,
+        1.0000000000000002,
+        -2.220446049250313e-16,
+        7.479011381973798,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "serialized_values": {
+        "Intensity": 1.0,
+        "AttenuationRadius": 950.0,
+        "SourceRadius": 70.0,
+        "Temperature": 5800.0,
+        "bUseTemperature": true,
+        "Mobility": "EComponentMobility::Static"
+      },
+      "value_sources": {
+        "Intensity": "MainMenu.umap",
+        "AttenuationRadius": "MainMenu.umap",
+        "SourceRadius": "MainMenu.umap",
+        "Temperature": "MainMenu.umap",
+        "bUseTemperature": "MainMenu.umap",
+        "Mobility": "MainMenu.umap"
+      },
+      "owner_export": 221,
+      "owner_class_package": "/Script/Engine",
+      "world_position": [
+        -142.2909150075472,
+        0.09143101178042684,
+        7.479011381973798
+      ],
+      "world_rotation_quat": [
+        0.7071067811865476,
+        0.0,
+        -0.0,
+        0.7071067811865476
+      ],
+      "world_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "visible": true,
+      "hidden_in_game": false,
+      "transform_policy": "MapRecovery merged Blueprint defaults and SCS aliases; saved static state, not runtime construction evaluation",
+      "missing_values_policy": "absent keys are native class defaults or runtime derived values, not verified values"
+    },
+    {
+      "source_export": 234,
+      "name": "LightComponent0",
+      "type": "PointLightComponent",
+      "matrix": [
+        1.0,
+        0.0,
+        0.0,
+        -111.76149895754719,
+        0.0,
+        -2.220446049250313e-16,
+        -1.0000000000000002,
+        1.0415359917804268,
+        0.0,
+        1.0000000000000002,
+        -2.220446049250313e-16,
+        44.313747711973775,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "serialized_values": {
+        "Intensity": 1.0,
+        "AttenuationRadius": 950.0,
+        "SourceRadius": 70.0,
+        "Temperature": 5800.0,
+        "bUseTemperature": true,
+        "Mobility": "EComponentMobility::Static",
+        "bAffectsWorld": false
+      },
+      "value_sources": {
+        "Intensity": "MainMenu.umap",
+        "AttenuationRadius": "MainMenu.umap",
+        "SourceRadius": "MainMenu.umap",
+        "Temperature": "MainMenu.umap",
+        "bUseTemperature": "MainMenu.umap",
+        "Mobility": "MainMenu.umap",
+        "bAffectsWorld": "MainMenu.umap"
+      },
+      "owner_export": 222,
+      "owner_class_package": "/Script/Engine",
+      "world_position": [
+        -111.76149895754719,
+        1.0415359917804268,
+        44.313747711973775
+      ],
+      "world_rotation_quat": [
+        0.7071067811865476,
+        0.0,
+        -0.0,
+        0.7071067811865476
+      ],
+      "world_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "visible": true,
+      "hidden_in_game": false,
+      "transform_policy": "MapRecovery merged Blueprint defaults and SCS aliases; saved static state, not runtime construction evaluation",
+      "missing_values_policy": "absent keys are native class defaults or runtime derived values, not verified values"
+    },
+    {
+      "source_export": 255,
+      "name": "SkyAtmosphere",
+      "type": "SkyAtmosphereComponent",
+      "matrix": [
+        1.0,
+        0.0,
+        0.0,
+        -76.5,
+        0.0,
+        1.0,
+        0.0,
+        3.1,
+        0.0,
+        0.0,
+        1.0,
+        -32.9,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "serialized_values": {
+        "bVisible": true
+      },
+      "value_sources": {
+        "bVisible": "MainMenu.umap"
+      },
+      "owner_export": 2310,
+      "owner_class_package": "/Game/UltraDynamicSky/Blueprints/Ultra_Dynamic_Sky",
+      "world_position": [
+        -76.5,
+        3.1,
+        -32.9
+      ],
+      "world_rotation_quat": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "world_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "visible": true,
+      "hidden_in_game": false,
+      "transform_policy": "MapRecovery merged Blueprint defaults and SCS aliases; saved static state, not runtime construction evaluation",
+      "missing_values_policy": "absent keys are native class defaults or runtime derived values, not verified values"
+    },
+    {
+      "source_export": 256,
+      "name": "Captured Scene Sky Light",
+      "type": "SkyLightComponent",
+      "matrix": [
+        1.0,
+        0.0,
+        0.0,
+        -76.5,
+        0.0,
+        1.0,
+        0.0,
+        2.8000000000000003,
+        0.0,
+        0.0,
+        1.0,
+        -32.9,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "serialized_values": {
+        "bVisible": true,
+        "CastShadows": false,
+        "Mobility": "EComponentMobility::Movable"
+      },
+      "value_sources": {
+        "bVisible": "MainMenu.umap",
+        "CastShadows": "MainMenu.umap",
+        "Mobility": "/Game/UltraDynamicSky/Blueprints/Ultra_Dynamic_Sky"
+      },
+      "owner_export": 2310,
+      "owner_class_package": "/Game/UltraDynamicSky/Blueprints/Ultra_Dynamic_Sky",
+      "world_position": [
+        -76.5,
+        2.8000000000000003,
+        -32.9
+      ],
+      "world_rotation_quat": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "world_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "visible": true,
+      "hidden_in_game": false,
+      "transform_policy": "MapRecovery merged Blueprint defaults and SCS aliases; saved static state, not runtime construction evaluation",
+      "missing_values_policy": "absent keys are native class defaults or runtime derived values, not verified values"
+    },
+    {
+      "source_export": 257,
+      "name": "Cubemap Sky Light",
+      "type": "SkyLightComponent",
+      "matrix": [
+        1.0,
+        0.0,
+        0.0,
+        -76.5,
+        0.0,
+        1.0,
+        0.0,
+        2.8000000000000003,
+        0.0,
+        0.0,
+        1.0,
+        -32.9,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "serialized_values": {
+        "bVisible": false,
+        "Mobility": "EComponentMobility::Movable"
+      },
+      "value_sources": {
+        "bVisible": "/Game/UltraDynamicSky/Blueprints/Ultra_Dynamic_Sky",
+        "Mobility": "/Game/UltraDynamicSky/Blueprints/Ultra_Dynamic_Sky"
+      },
+      "owner_export": 2310,
+      "owner_class_package": "/Game/UltraDynamicSky/Blueprints/Ultra_Dynamic_Sky",
+      "world_position": [
+        -76.5,
+        2.8000000000000003,
+        -32.9
+      ],
+      "world_rotation_quat": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "world_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "visible": false,
+      "hidden_in_game": false,
+      "transform_policy": "MapRecovery merged Blueprint defaults and SCS aliases; saved static state, not runtime construction evaluation",
+      "missing_values_policy": "absent keys are native class defaults or runtime derived values, not verified values"
+    },
+    {
+      "source_export": 258,
+      "name": "PathTracer Sky Light",
+      "type": "SkyLightComponent",
+      "matrix": [
+        1.0,
+        0.0,
+        0.0,
+        -76.5,
+        0.0,
+        1.0,
+        0.0,
+        2.8000000000000003,
+        0.0,
+        0.0,
+        1.0,
+        -32.9,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "serialized_values": {
+        "bVisible": false,
+        "Mobility": "EComponentMobility::Movable"
+      },
+      "value_sources": {
+        "bVisible": "/Game/UltraDynamicSky/Blueprints/Ultra_Dynamic_Sky",
+        "Mobility": "/Game/UltraDynamicSky/Blueprints/Ultra_Dynamic_Sky"
+      },
+      "owner_export": 2310,
+      "owner_class_package": "/Game/UltraDynamicSky/Blueprints/Ultra_Dynamic_Sky",
+      "world_position": [
+        -76.5,
+        2.8000000000000003,
+        -32.9
+      ],
+      "world_rotation_quat": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "world_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "visible": false,
+      "hidden_in_game": false,
+      "transform_policy": "MapRecovery merged Blueprint defaults and SCS aliases; saved static state, not runtime construction evaluation",
+      "missing_values_policy": "absent keys are native class defaults or runtime derived values, not verified values"
+    },
+    {
+      "source_export": 2311,
+      "name": "VolumetricAurora",
+      "type": "VolumetricCloudComponent",
+      "matrix": [
+        1.0,
+        0.0,
+        0.0,
+        -76.5,
+        0.0,
+        1.0,
+        0.0,
+        3.8000000000000003,
+        0.0,
+        0.0,
+        1.0,
+        -32.9,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "serialized_values": {
+        "bVisible": false
+      },
+      "value_sources": {
+        "bVisible": "/Game/UltraDynamicSky/Blueprints/Ultra_Dynamic_Sky"
+      },
+      "owner_export": 2310,
+      "owner_class_package": "/Game/UltraDynamicSky/Blueprints/Ultra_Dynamic_Sky",
+      "world_position": [
+        -76.5,
+        3.8000000000000003,
+        -32.9
+      ],
+      "world_rotation_quat": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "world_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "visible": false,
+      "hidden_in_game": false,
+      "transform_policy": "MapRecovery merged Blueprint defaults and SCS aliases; saved static state, not runtime construction evaluation",
+      "missing_values_policy": "absent keys are native class defaults or runtime derived values, not verified values"
+    },
+    {
+      "source_export": 2312,
+      "name": "VolumetricCloud",
+      "type": "VolumetricCloudComponent",
+      "matrix": [
+        1.0,
+        0.0,
+        0.0,
+        -76.5,
+        0.0,
+        1.0,
+        0.0,
+        3.8000000000000003,
+        0.0,
+        0.0,
+        1.0,
+        -32.9,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "serialized_values": {
+        "bVisible": true
+      },
+      "value_sources": {
+        "bVisible": "MainMenu.umap"
+      },
+      "owner_export": 2310,
+      "owner_class_package": "/Game/UltraDynamicSky/Blueprints/Ultra_Dynamic_Sky",
+      "world_position": [
+        -76.5,
+        3.8000000000000003,
+        -32.9
+      ],
+      "world_rotation_quat": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "world_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "visible": true,
+      "hidden_in_game": false,
+      "transform_policy": "MapRecovery merged Blueprint defaults and SCS aliases; saved static state, not runtime construction evaluation",
+      "missing_values_policy": "absent keys are native class defaults or runtime derived values, not verified values"
+    }
+  ],
+  "sky_blueprints": [
+    {
+      "source_export": 2310,
+      "name": "Ultra_Dynamic_Sky_C_1",
+      "type": "Ultra_Dynamic_Sky_C",
+      "root_component": null,
+      "confidence": "inventory only; custom Blueprint references/derived values need Unreal evaluation",
+      "saved_property_names": [
+        "Global_Volumetric_Fog",
+        "VolumetricCloud_LightRays",
+        "Compass",
+        "PathTracer Sky Light",
+        "Player Occlusion",
+        "Cloud_Fog_Post Process",
+        "Moon Icon Arrow",
+        "Sun Icon Arrow",
+        "Sun Icon",
+        "Moon Icon",
+        "Overcast_Turbulence",
+        "Lens Flare",
+        "Captured Scene Sky Light",
+        "Inside_Cloud_Fog",
+        "VolumetricAurora",
+        "Root",
+        "VolumetricCloud",
+        "Cubemap Sky Light",
+        "Exposure",
+        "HeightFog",
+        "Moon",
+        "Sun",
+        "SkyAtmosphere",
+        "Moon_Root",
+        "Sun_Root",
+        "Ultra_Dynamic_Sky_Sphere",
+        "Sky_MID",
+        "Time of Day",
+        "Cloud Shadows MID",
+        "Sun_LightComponent",
+        "Moon_LightComponent",
+        "SkyLightComponent",
+        "Height Fog Component",
+        "Move_Static/Stationary_Lights",
+        "Volumetric_Clouds_MID_Complex",
+        "Volumetric_Clouds_MID_Simplified",
+        "Internal Time of Day",
+        "Fog Colors from Sky Atmosphere",
+        "Current Volumetric Clouds MID",
+        "Starting Cloud Texture Velocity",
+        "Base Cloud Height",
+        "Overcast Turbulence MID",
+        "Volumetric Cloud MIDs",
+        "Use Volumetric Fog",
+        "Disable Height Fog Above Volumetric Cloud Layer",
+        "Height Fog Density",
+        "Ambient Fog Color",
+        "Directional Base Fog Color",
+        "Scaled Directional Base Fog Color",
+        "Cloud Shadow Disable Threshold",
+        "Cloud Bottom World Height",
+        "Cached Floats Old",
+        "Cached Floats New",
+        "Cached Colors Old",
+        "Cached Colors New",
+        "Cached Vectors Old",
+        "Cached Vectors New",
+        "Cached Sun Vector",
+        "Cached Moon Vector",
+        "Cached Value Changing"
+      ]
+    }
+  ],
+  "component_parse_failures": [],
+  "parity": "Blueprint-default-merged component positions and explicit/default values recovered; lighting/sky/decal rendering not proven1:1"
+}

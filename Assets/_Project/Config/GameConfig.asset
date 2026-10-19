@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de631e0605b18f144b676537bbd2af31, type: 3}
+  m_Name: GameConfig
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectHollywood.Config.GameConfig
+  maxPlayers: 5
+  hunterCount: 1
+  minPlayersToStart: 2
+  defaultAddress: 127.0.0.1
+  defaultPort: 7777
+  defaultGameplayScene: Mansion
+  networkTestScene: NetworkTest
+  countdownSeconds: 10
+  aiSpawnWaitSeconds: 25
+  round1DurationSeconds: 180
+  round2DurationSeconds: 180
+  round3DurationSeconds: 180
+  resultsDisplaySeconds: 12
+  hunterWalkSpeed: 2.16
+  hunterSprintSpeed: 5.25
+  survivorMoveSpeed: 6
+  survivorCrouchSpeed: 2
+  survivorOilSlowSpeed: 2
+  jumpHeight: 1.25
+  gravity: -22
+  survivorMaxHealth: 100
+  hunterMeleeDamage: 25
+  hunterMeleeRange: 2.4
+  hunterMeleeRadius: 0.85
+  hunterMeleeCooldown: 0.75
+  medkitHealAmount: 25
+  initialMedkits: 1
+  maxBabyOilCarry: 3
+  initialHunterBabyOil: 1
+  babyOilThrowSpeed: 18
+  babyOilSplashRadius: 2.5
+  babyOilSlowDuration: 20
+  baseballBatMaxDurability: 2
+  baseballBatRange: 2.5
+  baseballBatStunDuration: 8
+  baseballBatSwingCooldown: 0.9
+  interactDistance: 2.5
+  hidingNoiseIntervalSeconds: 30
+  seeAbilityDurationSeconds: 15
+  seeAbilityCooldownSeconds: 25
+  hunterCloakDurationSeconds: 15
+  hunterCloakCooldownSeconds: 25
+  vaultDurationSeconds: 0.45
+  vaultDistance: 2.2
+  hunterDefinition: {fileID: 11400000, guid: 155ae9e1213702f45b10cfae01ad4daf, type: 2}
+  survivorDefinition: {fileID: 11400000, guid: 75abe5be29bb9bb4d90aec0bebcc5d44, type: 2}

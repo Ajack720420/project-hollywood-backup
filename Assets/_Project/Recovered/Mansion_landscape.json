@@ -1,0 +1,4295 @@
+{
+  "source_map": "ProjectHollywood/Content/Mansion.umap",
+  "source_sha256": "ff84f59a2b7137b311c5a8edb36cc7571bc2f0b90418f3409566fbc68bdfe366",
+  "height_formula": "(R*256+G-32768)/128 local Unreal units, saved component/root transforms, cm to metres",
+  "technical_reference": "https://dev.epicgames.com/documentation/en-us/unreal-engine/landscape-technical-guide-in-unreal-engine",
+  "components": [
+    {
+      "name": "SourceLandscape_1139",
+      "source_export": 1139,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1139.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -181.93113609713637,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        157.04209605331593,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        0,
+        0
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5971,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 0,
+          "texture_export": 5981,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1139.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -181.93113609713637,
+        -3.8542596765933776,
+        125.5420962917345
+      ],
+      "bounds_max": [
+        -150.43113633555495,
+        -3.8542596765933776,
+        157.04209605331593
+      ],
+      "mesh_sha256": "b3c889ee3d01bb83e71095941acddf97b455a80f5c9c5f9aae7725564ab3bb90"
+    },
+    {
+      "name": "SourceLandscape_1140",
+      "source_export": 1140,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1140.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -150.43113609713637,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        157.04209605331593,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        63,
+        0
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5967,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 1,
+          "texture_export": 5981,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1140.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -150.43113609713637,
+        -3.8542596765933776,
+        125.5420962917345
+      ],
+      "bounds_max": [
+        -118.93113633555494,
+        -3.8542596765933776,
+        157.04209605331593
+      ],
+      "mesh_sha256": "e1146f5aef3cc1624e360e6616f6d15af83656cf8f2893fcfe67c7d9cf3b2612"
+    },
+    {
+      "name": "SourceLandscape_1141",
+      "source_export": 1141,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1141.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -118.93113609713637,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        125.54209605331592,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        126,
+        63
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5937,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 2,
+          "texture_export": 5983,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1141.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -118.93113609713637,
+        -3.8542596765933776,
+        94.04209629173448
+      ],
+      "bounds_max": [
+        -87.43113633555494,
+        -3.8542596765933776,
+        125.54209605331592
+      ],
+      "mesh_sha256": "1f1eebab476dc273a63bf1f4af8f107c5bd2da48b5bd2ff1a02efad8b5dc6f50"
+    },
+    {
+      "name": "SourceLandscape_1142",
+      "source_export": 1142,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1142.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -87.43113609713635,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        125.54209605331589,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        189,
+        63
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5929,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 3,
+          "texture_export": 5983,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1142.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -87.43113609713635,
+        -3.8542596765933776,
+        94.04209629173445
+      ],
+      "bounds_max": [
+        -55.93113633555491,
+        -3.8542596765933776,
+        125.54209605331589
+      ],
+      "mesh_sha256": "f8df9d9019313b25864c51ed4bbf32e119fc1f1249825bc3b06f9a3591335fbe"
+    },
+    {
+      "name": "SourceLandscape_1143",
+      "source_export": 1143,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1143.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -55.93113609713633,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        125.54209605331589,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        252,
+        63
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5925,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 0,
+          "texture_export": 5984,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1143.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -55.93113609713634,
+        -3.8542596765933776,
+        94.04209629173445
+      ],
+      "bounds_max": [
+        -24.4311363355549,
+        -3.8542596765933776,
+        125.54209605331589
+      ],
+      "mesh_sha256": "459464d8df5e2687cef80d5904950ed28089abf028bfd2889c0770ff5bf036b3"
+    },
+    {
+      "name": "SourceLandscape_1144",
+      "source_export": 1144,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1144.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -24.43113609713633,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        125.54209605331587,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        315,
+        63
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5933,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 1,
+          "texture_export": 5984,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1144.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -24.43113609713634,
+        -3.8542596765933776,
+        94.04209629173444
+      ],
+      "bounds_max": [
+        7.0688636644451,
+        -3.8542596765933776,
+        125.54209605331587
+      ],
+      "mesh_sha256": "809f1671885759cf9a3a8d31f4e1f901c6dad716835eac43d5c49aeedeca4b49"
+    },
+    {
+      "name": "SourceLandscape_1145",
+      "source_export": 1145,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1145.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        7.068863902863669,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        125.54209605331587,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        378,
+        63
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5941,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 2,
+          "texture_export": 5984,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1145.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        7.0688639028636615,
+        -3.8542596765933776,
+        94.04209629173444
+      ],
+      "bounds_max": [
+        38.568863664445104,
+        -3.8542596765933776,
+        125.54209605331587
+      ],
+      "mesh_sha256": "0dceec4a348dfa3d6252896b495e0e8e27fda6bc86545402de54af7c82de97d2"
+    },
+    {
+      "name": "SourceLandscape_1146",
+      "source_export": 1146,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1146.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        38.568863902863704,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        125.54209605331587,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        441,
+        63
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5949,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 3,
+          "texture_export": 5984,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1146.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        38.5688639028637,
+        -3.8542596765933776,
+        94.04209629173444
+      ],
+      "bounds_max": [
+        70.06886366444513,
+        -3.8542596765933776,
+        125.54209605331587
+      ],
+      "mesh_sha256": "433fac615ff6ab22aff39be086ee34d4d525bd767e5a0110a40208ed7f2cbdd1"
+    },
+    {
+      "name": "SourceLandscape_1147",
+      "source_export": 1147,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1147.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -181.93113609713637,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        94.04209605331592,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        0,
+        126
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5921,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 0,
+          "texture_export": 5986,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1147.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -181.93113609713637,
+        -3.8542596765933776,
+        62.54209629173448
+      ],
+      "bounds_max": [
+        -150.43113633555495,
+        -3.8542596765933776,
+        94.04209605331592
+      ],
+      "mesh_sha256": "c645c2526f64411ceba2ad7ea8789c6990cb2f4f195b00f1af014b7b5812a580"
+    },
+    {
+      "name": "SourceLandscape_1148",
+      "source_export": 1148,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1148.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -150.43113609713637,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        94.04209605331592,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        63,
+        126
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5913,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 1,
+          "texture_export": 5986,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1148.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -150.43113609713637,
+        -3.8542596765933776,
+        62.54209629173448
+      ],
+      "bounds_max": [
+        -118.93113633555494,
+        -3.8542596765933776,
+        94.04209605331592
+      ],
+      "mesh_sha256": "f76367403620a0f03ca03043293a59a88dedba7017c0fc72a71a5f91a9afd4da"
+    },
+    {
+      "name": "SourceLandscape_1149",
+      "source_export": 1149,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1149.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -118.93113609713637,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        94.04209605331589,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        126,
+        126
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5905,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 2,
+          "texture_export": 5986,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1149.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -118.93113609713637,
+        -3.8542596765933776,
+        62.54209629173445
+      ],
+      "bounds_max": [
+        -87.43113633555494,
+        -3.8542596765933776,
+        94.04209605331589
+      ],
+      "mesh_sha256": "a4ca971849fc2d684040cc2981f70c0e560807655a8185432b29fc1f7b9dca92"
+    },
+    {
+      "name": "SourceLandscape_1150",
+      "source_export": 1150,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1150.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -87.43113609713637,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        94.04209605331589,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        189,
+        126
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5897,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 3,
+          "texture_export": 5986,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1150.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -87.43113609713637,
+        -3.8542596765933776,
+        62.54209629173445
+      ],
+      "bounds_max": [
+        -55.93113633555494,
+        -3.8542596765933776,
+        94.04209605331589
+      ],
+      "mesh_sha256": "d9ad17f1c9bdf5f7aff26a8209ee64b817aad9f0fc051f329d89a77a41486994"
+    },
+    {
+      "name": "SourceLandscape_1151",
+      "source_export": 1151,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1151.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -118.93113609713635,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        157.0420960533159,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        126,
+        0
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5963,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 2,
+          "texture_export": 5981,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1151.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -118.93113609713635,
+        -3.8542596765933776,
+        125.54209629173447
+      ],
+      "bounds_max": [
+        -87.43113633555491,
+        -3.8542596765933776,
+        157.0420960533159
+      ],
+      "mesh_sha256": "8d793f5c1b8623848ea057f3b64e8003d943602e28c612c6d9e39ffc6227fed7"
+    },
+    {
+      "name": "SourceLandscape_1152",
+      "source_export": 1152,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1152.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -55.93113609713635,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        94.04209605331587,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        252,
+        126
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5893,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 0,
+          "texture_export": 5987,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1152.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -55.93113609713636,
+        -3.8542596765933776,
+        62.54209629173444
+      ],
+      "bounds_max": [
+        -24.43113633555492,
+        -3.8542596765933776,
+        94.04209605331587
+      ],
+      "mesh_sha256": "0f1d83667d60e23217337fff8ccca4e56b4dbe6b02a0071704386696720b9696"
+    },
+    {
+      "name": "SourceLandscape_1153",
+      "source_export": 1153,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1153.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -24.43113609713635,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        94.04209605331587,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        315,
+        126
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5901,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 0,
+          "texture_export": 5989,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1153.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -24.431136097136356,
+        -3.8542596765933776,
+        62.54209629173444
+      ],
+      "bounds_max": [
+        7.068863664445082,
+        -3.8542596765933776,
+        94.04209605331587
+      ],
+      "mesh_sha256": "861693225544eb471422af1b0b834e354a219f17acd961effcd3765b25e420f5"
+    },
+    {
+      "name": "SourceLandscape_1154",
+      "source_export": 1154,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1154.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        7.068863902863669,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        94.04209605331587,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        378,
+        126
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5909,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 1,
+          "texture_export": 5987,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1154.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        7.0688639028636615,
+        -3.8542596765933776,
+        62.54209629173444
+      ],
+      "bounds_max": [
+        38.568863664445104,
+        -3.8542596765933776,
+        94.04209605331587
+      ],
+      "mesh_sha256": "a63ec9b28be53949e5464f347bc7c246916d0d3f9ac4d26c4628acd49ab7ff03"
+    },
+    {
+      "name": "SourceLandscape_1155",
+      "source_export": 1155,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1155.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        38.568863902863704,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        94.04209605331587,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        441,
+        126
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5917,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 2,
+          "texture_export": 5987,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1155.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        38.5688639028637,
+        -3.8542596765933776,
+        62.54209629173444
+      ],
+      "bounds_max": [
+        70.06886366444513,
+        -3.8542596765933776,
+        94.04209605331587
+      ],
+      "mesh_sha256": "c1ab913a7d7718df38cea8b13ec53c40a4b796275e0ab01b002f18885d9beb24"
+    },
+    {
+      "name": "SourceLandscape_1156",
+      "source_export": 1156,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1156.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -181.9311360971364,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        62.54209605331591,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        0,
+        189
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5889,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 0,
+          "texture_export": 5988,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1156.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -181.9311360971364,
+        -3.8542596765933776,
+        31.04209629173447
+      ],
+      "bounds_max": [
+        -150.43113633555498,
+        -3.8542596765933776,
+        62.54209605331591
+      ],
+      "mesh_sha256": "a64a4968d780bd340aa9d4e491950f3b7c54c04695a66f5a16b350e615b3739f"
+    },
+    {
+      "name": "SourceLandscape_1157",
+      "source_export": 1157,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1157.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -150.4311360971364,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        62.542096053315895,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        63,
+        189
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5883,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 1,
+          "texture_export": 5988,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1157.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -150.4311360971364,
+        -3.8542596765933776,
+        31.042096291734456
+      ],
+      "bounds_max": [
+        -118.93113633555497,
+        -3.8542596765933776,
+        62.542096053315895
+      ],
+      "mesh_sha256": "ac1dd1319561c40eae564a3ddfa1dfa294932ee0ad926632597e72851f6e5806"
+    },
+    {
+      "name": "SourceLandscape_1158",
+      "source_export": 1158,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1158.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -118.93113609713637,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        62.542096053315895,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        126,
+        189
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_SourceBlend",
+      "height_texture": {
+        "export_id": 5877,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 0,
+          "texture_export": 5991,
+          "minimum": 0,
+          "maximum": 255
+        },
+        {
+          "package": "/Game/Mansion3_sharedassets/Beach_LayerInfo",
+          "channel": 1,
+          "texture_export": 5991,
+          "minimum": 0,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1158.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "ac6aa4f371c742ce35695adefaf26f6ac23f2139966412c77d5b3328345b092d",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -118.93113609713637,
+        -3.8542596765933776,
+        31.042096291734456
+      ],
+      "bounds_max": [
+        -87.43113633555494,
+        -3.8542596765933776,
+        62.542096053315895
+      ],
+      "mesh_sha256": "127c331fb2301f3f5afa3c177c0d69102e74a667dba83ba3ff02eb975f4a16db"
+    },
+    {
+      "name": "SourceLandscape_1159",
+      "source_export": 1159,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1159.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -87.43113609713637,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        62.54209605331587,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        189,
+        189
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_SourceBlend",
+      "height_texture": {
+        "export_id": 5869,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 0,
+          "texture_export": 5990,
+          "minimum": 0,
+          "maximum": 255
+        },
+        {
+          "package": "/Game/Mansion3_sharedassets/Beach_LayerInfo",
+          "channel": 1,
+          "texture_export": 5990,
+          "minimum": 0,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1159.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "488c52098b0409d768a9c59c372ca6ba0fde711cf13f52c288c996aedcde25fa",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -87.43113609713637,
+        -3.8542596765933776,
+        31.042096291734435
+      ],
+      "bounds_max": [
+        -55.93113633555494,
+        -3.8542596765933776,
+        62.54209605331587
+      ],
+      "mesh_sha256": "cd8173524c1f4956424977e738a1ebdc3d6895ff81cea407e69677e025f1da6d"
+    },
+    {
+      "name": "SourceLandscape_1160",
+      "source_export": 1160,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1160.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -55.93113609713635,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        62.54209605331587,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        252,
+        189
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_SourceBlend",
+      "height_texture": {
+        "export_id": 5865,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 0,
+          "texture_export": 6000,
+          "minimum": 0,
+          "maximum": 255
+        },
+        {
+          "package": "/Game/Mansion3_sharedassets/Beach_LayerInfo",
+          "channel": 1,
+          "texture_export": 6000,
+          "minimum": 0,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1160.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "29889b8e0be4a6172d746b53f3a05bd9f0ed2255c42fdb1381d94d6a693e5e8b",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -55.93113609713636,
+        -3.8542596765933776,
+        31.042096291734435
+      ],
+      "bounds_max": [
+        -24.43113633555492,
+        -3.8542596765933776,
+        62.54209605331587
+      ],
+      "mesh_sha256": "e5bde7a5c97e18d14b715d1f825eca7b826b660f29219977b30ac5ee188a2171"
+    },
+    {
+      "name": "SourceLandscape_1161",
+      "source_export": 1161,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1161.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -24.43113609713635,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        62.54209605331587,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        315,
+        189
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_SourceBlend",
+      "height_texture": {
+        "export_id": 5873,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 0,
+          "texture_export": 5997,
+          "minimum": 0,
+          "maximum": 255
+        },
+        {
+          "package": "/Game/Mansion3_sharedassets/Beach_LayerInfo",
+          "channel": 1,
+          "texture_export": 5997,
+          "minimum": 0,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1161.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "39c4f92e743d4881183acb5395f5f7f1bfc503ec1ae84001e4ba00584850706f",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -24.431136097136356,
+        -3.8542596765933776,
+        31.042096291734435
+      ],
+      "bounds_max": [
+        7.068863664445082,
+        -3.8542596765933776,
+        62.54209605331587
+      ],
+      "mesh_sha256": "2649073d5df25e34213e90fee9debf8e25fe028a1cff2a626a3dea0854a0d847"
+    },
+    {
+      "name": "SourceLandscape_1162",
+      "source_export": 1162,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1162.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -87.43113609713635,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        157.0420960533159,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        189,
+        0
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5959,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 3,
+          "texture_export": 5981,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1162.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -87.43113609713635,
+        -3.8542596765933776,
+        125.54209629173447
+      ],
+      "bounds_max": [
+        -55.93113633555491,
+        -3.8542596765933776,
+        157.0420960533159
+      ],
+      "mesh_sha256": "4486fcc850cd6924d4c494d5c99077590d14c09d2916404610281e60f5d64f78"
+    },
+    {
+      "name": "SourceLandscape_1163",
+      "source_export": 1163,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1163.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -181.9311360971364,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        31.04209605331589,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        0,
+        252
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5863,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 2,
+          "texture_export": 5990,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1163.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -181.9311360971364,
+        -3.8542596765933776,
+        -0.4579037082655475
+      ],
+      "bounds_max": [
+        -150.43113633555498,
+        -3.8542596765933776,
+        31.04209605331589
+      ],
+      "mesh_sha256": "59216f4df70e307067ca85c05b70c09ef276e731c440fbbd5ebd06cc0605c963"
+    },
+    {
+      "name": "SourceLandscape_1164",
+      "source_export": 1164,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1164.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -150.4311360971364,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        31.04209605331589,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        63,
+        252
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_SourceBlend",
+      "height_texture": {
+        "export_id": 5861,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 2,
+          "texture_export": 5991,
+          "minimum": 229,
+          "maximum": 255
+        },
+        {
+          "package": "/Game/Mansion3_sharedassets/Beach_LayerInfo",
+          "channel": 3,
+          "texture_export": 5991,
+          "minimum": 0,
+          "maximum": 26
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1164.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "df7d18873478cdac96373667400bb3d486cace8a8af6f35b5108158622d5975e",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -150.4311360971364,
+        -3.8542596765933776,
+        -0.4579037082655475
+      ],
+      "bounds_max": [
+        -118.93113633555497,
+        -3.8542596765933776,
+        31.04209605331589
+      ],
+      "mesh_sha256": "71470549d02c425ba2a0eff9230bab24334a94ddacb8edfe06c2479443a8f2e9"
+    },
+    {
+      "name": "SourceLandscape_1165",
+      "source_export": 1165,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1165.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -118.93113609713637,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        31.042096053315873,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        126,
+        252
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_SourceBlend",
+      "height_texture": {
+        "export_id": 5859,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 2,
+          "texture_export": 6000,
+          "minimum": 0,
+          "maximum": 255
+        },
+        {
+          "package": "/Game/Mansion3_sharedassets/Beach_LayerInfo",
+          "channel": 3,
+          "texture_export": 6000,
+          "minimum": 0,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1165.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "300811bea73e133910e036a30bd403a675fbae34f451148360b1708d6c8f7d39",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -118.93113609713637,
+        -3.8542596765933776,
+        -0.45790370826556526
+      ],
+      "bounds_max": [
+        -87.43113633555494,
+        -3.8542596765933776,
+        31.042096053315873
+      ],
+      "mesh_sha256": "beb207ac4dc181261fe9d3572652aae24367bb2563fa78f565276225f2db0c58"
+    },
+    {
+      "name": "SourceLandscape_1166",
+      "source_export": 1166,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1166.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -87.43113609713639,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        31.042096053315873,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        189,
+        252
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_SourceBlend",
+      "height_texture": {
+        "export_id": 5855,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 0,
+          "texture_export": 6010,
+          "minimum": 0,
+          "maximum": 255
+        },
+        {
+          "package": "/Game/Mansion3_sharedassets/Beach_LayerInfo",
+          "channel": 1,
+          "texture_export": 6010,
+          "minimum": 0,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1166.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "ee93916ba34e50c2a5d193111192b3e6942c2f2360e8b84e2ff047d5d7e7c294",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -87.43113609713639,
+        -3.8542596765933776,
+        -0.45790370826556526
+      ],
+      "bounds_max": [
+        -55.93113633555495,
+        -3.8542596765933776,
+        31.042096053315873
+      ],
+      "mesh_sha256": "93785649550c4fc77ce448af63de68a1a6e6f245ea8bc6584410d0784388ebfe"
+    },
+    {
+      "name": "SourceLandscape_1167",
+      "source_export": 1167,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1167.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -24.43113609713637,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        31.042096053315856,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        315,
+        252
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_SourceBlend",
+      "height_texture": {
+        "export_id": 5857,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 0,
+          "texture_export": 6005,
+          "minimum": 0,
+          "maximum": 255
+        },
+        {
+          "package": "/Game/Mansion3_sharedassets/Beach_LayerInfo",
+          "channel": 1,
+          "texture_export": 6005,
+          "minimum": 0,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1167.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "7105831d16395a2f91908cd6c0286f6f7600123c315425619237a9f8c7f93a1f",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -24.431136097136378,
+        -3.8542596765933776,
+        -0.457903708265583
+      ],
+      "bounds_max": [
+        7.068863664445061,
+        -3.8542596765933776,
+        31.042096053315856
+      ],
+      "mesh_sha256": "64a929df8e8b3517923457764d59a90226660b504e3d3109889b784a575c6d61"
+    },
+    {
+      "name": "SourceLandscape_1168",
+      "source_export": 1168,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1168.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -55.93113609713633,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        157.0420960533159,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        252,
+        0
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5957,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 0,
+          "texture_export": 5982,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1168.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -55.93113609713634,
+        -3.8542596765933776,
+        125.54209629173447
+      ],
+      "bounds_max": [
+        -24.4311363355549,
+        -3.8542596765933776,
+        157.0420960533159
+      ],
+      "mesh_sha256": "556dc8fc9f7e3c2aa84aa39c564109610b2404eedae2c0df276f74604d3cc5ee"
+    },
+    {
+      "name": "SourceLandscape_1169",
+      "source_export": 1169,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1169.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -181.9311360971364,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        -0.45790394668410955,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        0,
+        315
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5891,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 0,
+          "texture_export": 5992,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1169.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -181.9311360971364,
+        -3.8542596765933776,
+        -31.957903708265547
+      ],
+      "bounds_max": [
+        -150.43113633555498,
+        -3.8542596765933776,
+        -0.45790394668410955
+      ],
+      "mesh_sha256": "fd03369ed8c5aed8059a2f68097397480db7798dfc7802330687f52e85f396c1"
+    },
+    {
+      "name": "SourceLandscape_1170",
+      "source_export": 1170,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1170.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -150.4311360971364,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        -0.45790394668412776,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        63,
+        315
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_SourceBlend",
+      "height_texture": {
+        "export_id": 5885,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 0,
+          "texture_export": 6003,
+          "minimum": 214,
+          "maximum": 255
+        },
+        {
+          "package": "/Game/Mansion3_sharedassets/Beach_LayerInfo",
+          "channel": 1,
+          "texture_export": 6003,
+          "minimum": 0,
+          "maximum": 41
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1170.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "1911c1bae372de5a9e9dbbc15b97c88937b04a1e9be46ce0bcaa058c5cfee8d1",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -150.4311360971364,
+        -3.8542596765933776,
+        -31.957903708265565
+      ],
+      "bounds_max": [
+        -118.93113633555497,
+        -3.8542596765933776,
+        -0.45790394668412776
+      ],
+      "mesh_sha256": "3876b9b8a32a26fbf261b04b05a38f2c803c798a0ae9034841cde660210eca20"
+    },
+    {
+      "name": "SourceLandscape_1171",
+      "source_export": 1171,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1171.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -118.93113609713639,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        -0.45790394668412776,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        126,
+        315
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_SourceBlend",
+      "height_texture": {
+        "export_id": 5879,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 2,
+          "texture_export": 6003,
+          "minimum": 0,
+          "maximum": 255
+        },
+        {
+          "package": "/Game/Mansion3_sharedassets/Beach_LayerInfo",
+          "channel": 3,
+          "texture_export": 6003,
+          "minimum": 0,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1171.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "2083c11534057a01fce3a16ef2c0b0f71a8758ed36d0758023de0b0a413f4df9",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -118.93113609713639,
+        -3.8542596765933776,
+        -31.957903708265565
+      ],
+      "bounds_max": [
+        -87.43113633555495,
+        -3.8542596765933776,
+        -0.45790394668412776
+      ],
+      "mesh_sha256": "388dc9e6211bf0f1f38159499bf0dc39a2b18b8752bc2ab3f1505b646362afc3"
+    },
+    {
+      "name": "SourceLandscape_1172",
+      "source_export": 1172,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1172.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -87.43113609713639,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        -0.4579039466841459,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        189,
+        315
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_SourceBlend",
+      "height_texture": {
+        "export_id": 5871,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 0,
+          "texture_export": 6001,
+          "minimum": 0,
+          "maximum": 255
+        },
+        {
+          "package": "/Game/Mansion3_sharedassets/Beach_LayerInfo",
+          "channel": 1,
+          "texture_export": 6001,
+          "minimum": 0,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1172.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "cb91f990eb45f5580670734b10639705d46ae0c4d7614348ca010bfba5625af3",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -87.43113609713639,
+        -3.8542596765933776,
+        -31.957903708265583
+      ],
+      "bounds_max": [
+        -55.93113633555495,
+        -3.8542596765933776,
+        -0.4579039466841459
+      ],
+      "mesh_sha256": "d53682e468ed83b98047e03444282b87a307bbcca81ffc07e4726c0edae4685a"
+    },
+    {
+      "name": "SourceLandscape_1173",
+      "source_export": 1173,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1173.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -55.93113609713637,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        -0.4579039466841459,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        252,
+        315
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_SourceBlend",
+      "height_texture": {
+        "export_id": 5867,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 0,
+          "texture_export": 6008,
+          "minimum": 0,
+          "maximum": 255
+        },
+        {
+          "package": "/Game/Mansion3_sharedassets/Beach_LayerInfo",
+          "channel": 1,
+          "texture_export": 6008,
+          "minimum": 0,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1173.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "6ce189e3706271435944efd9ef2fa1abc377978c4766415a6359fc17e6d8ac74",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -55.931136097136374,
+        -3.8542596765933776,
+        -31.957903708265583
+      ],
+      "bounds_max": [
+        -24.431136335554935,
+        -3.8542596765933776,
+        -0.4579039466841459
+      ],
+      "mesh_sha256": "4e12a16b8bf43274ec5099eb331014efc9c61eb6618b46f8dc8ad4ceb1bbe8cd"
+    },
+    {
+      "name": "SourceLandscape_1174",
+      "source_export": 1174,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1174.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -24.43113609713637,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        -0.4579039466841459,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        315,
+        315
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_SourceBlend",
+      "height_texture": {
+        "export_id": 5875,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 2,
+          "texture_export": 6005,
+          "minimum": 0,
+          "maximum": 255
+        },
+        {
+          "package": "/Game/Mansion3_sharedassets/Beach_LayerInfo",
+          "channel": 3,
+          "texture_export": 6005,
+          "minimum": 0,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1174.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "e6ae4b39e3f79043666a3e457c336b1e46ea88aa6e1b49276c02e591c929258b",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -24.431136097136378,
+        -3.8542596765933776,
+        -31.957903708265583
+      ],
+      "bounds_max": [
+        7.068863664445061,
+        -3.8542596765933776,
+        -0.4579039466841459
+      ],
+      "mesh_sha256": "86ad3657a41c7c670d22d9c8011689f8ec96b8acf1ee532c83e8ef1ad532a2c8"
+    },
+    {
+      "name": "SourceLandscape_1175",
+      "source_export": 1175,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1175.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        7.068863902863632,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        -0.4579039466841641,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        378,
+        315
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_SourceBlend",
+      "height_texture": {
+        "export_id": 5881,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 1,
+          "texture_export": 5992,
+          "minimum": 0,
+          "maximum": 255
+        },
+        {
+          "package": "/Game/Mansion3_sharedassets/Beach_LayerInfo",
+          "channel": 2,
+          "texture_export": 5992,
+          "minimum": 0,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1175.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "426a110c0ea8f0876e9d201a70ceab9b040b1c9cb00419a39a072046705765fc",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        7.068863902863625,
+        -3.8542596765933776,
+        -31.957903708265604
+      ],
+      "bounds_max": [
+        38.56886366444506,
+        -3.8542596765933776,
+        -0.4579039466841641
+      ],
+      "mesh_sha256": "b7198a049bb2e096268e12e092a3885f9483f57bb87386b0b1de2a0a0eb54a38"
+    },
+    {
+      "name": "SourceLandscape_1176",
+      "source_export": 1176,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1176.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        38.56886390286367,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        -0.4579039466841641,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        441,
+        315
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5887,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 3,
+          "texture_export": 5992,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1176.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        38.56886390286366,
+        -3.8542596765933776,
+        -31.957903708265604
+      ],
+      "bounds_max": [
+        70.0688636644451,
+        -3.8542596765933776,
+        -0.4579039466841641
+      ],
+      "mesh_sha256": "4321cf65ee19c1373ebb8e7ffaf76ba6326757826f77604127aad9405e29ff1c"
+    },
+    {
+      "name": "SourceLandscape_1177",
+      "source_export": 1177,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1177.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -181.9311360971364,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        -31.95790394668411,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        0,
+        378
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5923,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 0,
+          "texture_export": 5993,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1177.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -181.9311360971364,
+        -3.8542596765933776,
+        -63.45790370826555
+      ],
+      "bounds_max": [
+        -150.43113633555498,
+        -3.8542596765933776,
+        -31.95790394668411
+      ],
+      "mesh_sha256": "7e603695a9743ed2a7f5794243a0b0db71ca4d675886d60e2f1fab62fa0e7237"
+    },
+    {
+      "name": "SourceLandscape_1178",
+      "source_export": 1178,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1178.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -150.4311360971364,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        -31.957903946684148,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        63,
+        378
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5915,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 1,
+          "texture_export": 5993,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1178.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -150.4311360971364,
+        -3.8542596765933776,
+        -63.45790370826559
+      ],
+      "bounds_max": [
+        -118.93113633555497,
+        -3.8542596765933776,
+        -31.957903946684148
+      ],
+      "mesh_sha256": "58240ff0cb83b2ff1f4e3baaead10ffc6bf6e3333b28e2349e784b307f980dcb"
+    },
+    {
+      "name": "SourceLandscape_1179",
+      "source_export": 1179,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1179.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -24.43113609713633,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        157.0420960533159,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        315,
+        0
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5961,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 1,
+          "texture_export": 5982,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1179.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -24.43113609713634,
+        -3.8542596765933776,
+        125.54209629173447
+      ],
+      "bounds_max": [
+        7.0688636644451,
+        -3.8542596765933776,
+        157.0420960533159
+      ],
+      "mesh_sha256": "dd1ee42ab114d77a2701b4f049105e8e886eb1dacbf332f2837ea7d44b935258"
+    },
+    {
+      "name": "SourceLandscape_1180",
+      "source_export": 1180,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1180.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -118.9311360971364,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        -31.957903946684148,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        126,
+        378
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_SourceBlend",
+      "height_texture": {
+        "export_id": 5907,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 2,
+          "texture_export": 5993,
+          "minimum": 160,
+          "maximum": 255
+        },
+        {
+          "package": "/Game/Mansion3_sharedassets/Beach_LayerInfo",
+          "channel": 3,
+          "texture_export": 5993,
+          "minimum": 0,
+          "maximum": 95
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1180.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "d014ceb266a4eca569dd1da1eb6903517b7c98fad8894bbe477e726b2ed9f3d3",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -118.9311360971364,
+        -3.8542596765933776,
+        -63.45790370826559
+      ],
+      "bounds_max": [
+        -87.43113633555497,
+        -3.8542596765933776,
+        -31.957903946684148
+      ],
+      "mesh_sha256": "c3c760c3723accb1bbcfcf9d9bb32354fa159d19bae0f0f79d2ea239cbb84751"
+    },
+    {
+      "name": "SourceLandscape_1181",
+      "source_export": 1181,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1181.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -87.43113609713639,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        -31.957903946684148,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        189,
+        378
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_SourceBlend",
+      "height_texture": {
+        "export_id": 5899,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 0,
+          "texture_export": 5994,
+          "minimum": 102,
+          "maximum": 255
+        },
+        {
+          "package": "/Game/Mansion3_sharedassets/Beach_LayerInfo",
+          "channel": 1,
+          "texture_export": 5994,
+          "minimum": 0,
+          "maximum": 153
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1181.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "b5d4ca19657c258778c8f521d35f7c60a4bf30679aece6e9c018e286b5312685",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -87.43113609713639,
+        -3.8542596765933776,
+        -63.45790370826559
+      ],
+      "bounds_max": [
+        -55.93113633555495,
+        -3.8542596765933776,
+        -31.957903946684148
+      ],
+      "mesh_sha256": "d51f263f3de90c786bab112fe3f3e1d2d47376766e2df80de5ca3ef9ace2997d"
+    },
+    {
+      "name": "SourceLandscape_1182",
+      "source_export": 1182,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1182.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -55.93113609713637,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        -31.957903946684148,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        252,
+        378
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_SourceBlend",
+      "height_texture": {
+        "export_id": 5895,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 2,
+          "texture_export": 6010,
+          "minimum": 171,
+          "maximum": 255
+        },
+        {
+          "package": "/Game/Mansion3_sharedassets/Beach_LayerInfo",
+          "channel": 3,
+          "texture_export": 6010,
+          "minimum": 0,
+          "maximum": 84
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1182.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "c6adc74064a618cb8517c5528f6c8c9389c444d63fccc9c8d06eb9ca3f731646",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -55.931136097136374,
+        -3.8542596765933776,
+        -63.45790370826559
+      ],
+      "bounds_max": [
+        -24.431136335554935,
+        -3.8542596765933776,
+        -31.957903946684148
+      ],
+      "mesh_sha256": "fc2935e623f8e521112c35560a28dcf8779ed4ba490e20318cec1a72461c5219"
+    },
+    {
+      "name": "SourceLandscape_1183",
+      "source_export": 1183,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1183.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -24.43113609713637,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        -31.957903946684148,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        315,
+        378
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_SourceBlend",
+      "height_texture": {
+        "export_id": 5903,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 2,
+          "texture_export": 6008,
+          "minimum": 252,
+          "maximum": 255
+        },
+        {
+          "package": "/Game/Mansion3_sharedassets/Beach_LayerInfo",
+          "channel": 3,
+          "texture_export": 6008,
+          "minimum": 0,
+          "maximum": 3
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1183.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "ce4747f19f0a91a2d195df08f68a559630c21e55f217244c579ecb3dc59357ab",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -24.431136097136378,
+        -3.8542596765933776,
+        -63.45790370826559
+      ],
+      "bounds_max": [
+        7.068863664445061,
+        -3.8542596765933776,
+        -31.957903946684148
+      ],
+      "mesh_sha256": "81ac52a43846d6dce42ff3a8ca760f57a6764225e83a33dddadc20145a8e6982"
+    },
+    {
+      "name": "SourceLandscape_1184",
+      "source_export": 1184,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1184.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        7.068863902863632,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        -31.957903946684183,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        378,
+        378
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5911,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 2,
+          "texture_export": 5994,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1184.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        7.068863902863625,
+        -3.8542596765933776,
+        -63.45790370826562
+      ],
+      "bounds_max": [
+        38.56886366444506,
+        -3.8542596765933776,
+        -31.957903946684183
+      ],
+      "mesh_sha256": "c1e30df5f5b190d71625c3f64bdefc82e74833c50b7a77595ad9ea7b8f65c429"
+    },
+    {
+      "name": "SourceLandscape_1185",
+      "source_export": 1185,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1185.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        38.56886390286367,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        -31.957903946684183,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        441,
+        378
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5919,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 3,
+          "texture_export": 5994,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1185.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        38.56886390286366,
+        -3.8542596765933776,
+        -63.45790370826562
+      ],
+      "bounds_max": [
+        70.0688636644451,
+        -3.8542596765933776,
+        -31.957903946684183
+      ],
+      "mesh_sha256": "1f2e8278a5681528338f94bda2ec395830fecb614e5e41b3be7ef4fc38c3163f"
+    },
+    {
+      "name": "SourceLandscape_1186",
+      "source_export": 1186,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1186.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -181.9311360971364,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        -63.45790394668415,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        0,
+        441
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5955,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 0,
+          "texture_export": 5996,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1186.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -181.9311360971364,
+        -3.8542596765933776,
+        -94.95790370826559
+      ],
+      "bounds_max": [
+        -150.43113633555498,
+        -3.8542596765933776,
+        -63.45790394668415
+      ],
+      "mesh_sha256": "31702f7bd33471479d7904d1232786d73d66f69d983268fdcdae310d1ddee418"
+    },
+    {
+      "name": "SourceLandscape_1187",
+      "source_export": 1187,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1187.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -150.4311360971364,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        -63.45790394668415,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        63,
+        441
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5947,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 1,
+          "texture_export": 5996,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1187.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -150.4311360971364,
+        -3.8542596765933776,
+        -94.95790370826559
+      ],
+      "bounds_max": [
+        -118.93113633555497,
+        -3.8542596765933776,
+        -63.45790394668415
+      ],
+      "mesh_sha256": "4f8be5ce64940e96d64df336ef8cc88c178498dbf47e63748df3d271331f0e39"
+    },
+    {
+      "name": "SourceLandscape_1188",
+      "source_export": 1188,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1188.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -118.9311360971364,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        -63.45790394668415,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        126,
+        441
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5939,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 2,
+          "texture_export": 5996,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1188.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -118.9311360971364,
+        -3.8542596765933776,
+        -94.95790370826559
+      ],
+      "bounds_max": [
+        -87.43113633555497,
+        -3.8542596765933776,
+        -63.45790394668415
+      ],
+      "mesh_sha256": "938a49fa6b1f9dc52164b7208b26004922305d474137a4d6a956976ef47238e6"
+    },
+    {
+      "name": "SourceLandscape_1189",
+      "source_export": 1189,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1189.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -87.4311360971364,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        -63.45790394668415,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        189,
+        441
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5931,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 3,
+          "texture_export": 5996,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1189.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -87.4311360971364,
+        -3.8542596765933776,
+        -94.95790370826559
+      ],
+      "bounds_max": [
+        -55.93113633555497,
+        -3.8542596765933776,
+        -63.45790394668415
+      ],
+      "mesh_sha256": "9e52a5703db415e605f11bbc83bdd950df755648925afe60ba805b47a81b28e4"
+    },
+    {
+      "name": "SourceLandscape_1190",
+      "source_export": 1190,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1190.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        7.068863902863669,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        157.0420960533159,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        378,
+        0
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5965,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 2,
+          "texture_export": 5982,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1190.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        7.0688639028636615,
+        -3.8542596765933776,
+        125.54209629173447
+      ],
+      "bounds_max": [
+        38.568863664445104,
+        -3.8542596765933776,
+        157.0420960533159
+      ],
+      "mesh_sha256": "4ef0b2fd5294b4ca09101e89a945eb954b7a4dcde036f08533ae9d57b891c441"
+    },
+    {
+      "name": "SourceLandscape_1191",
+      "source_export": 1191,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1191.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -55.93113609713639,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        -63.45790394668415,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        252,
+        441
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5927,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 2,
+          "texture_export": 5997,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1191.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -55.931136097136395,
+        -3.8542596765933776,
+        -94.95790370826559
+      ],
+      "bounds_max": [
+        -24.431136335554957,
+        -3.8542596765933776,
+        -63.45790394668415
+      ],
+      "mesh_sha256": "1c09056544ba224fb1ebb76a70f30888f98eeb53a1fdb82f12698130ab96b12b"
+    },
+    {
+      "name": "SourceLandscape_1192",
+      "source_export": 1192,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1192.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -24.43113609713639,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        -63.45790394668418,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        315,
+        441
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5935,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 3,
+          "texture_export": 5997,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1192.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -24.431136097136395,
+        -3.8542596765933776,
+        -94.95790370826562
+      ],
+      "bounds_max": [
+        7.068863664445043,
+        -3.8542596765933776,
+        -63.45790394668418
+      ],
+      "mesh_sha256": "355c4e2be76d9ee175cc3a956097a1605fd7ee7ebccf4431e959f5ccbb87bb8f"
+    },
+    {
+      "name": "SourceLandscape_1193",
+      "source_export": 1193,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1193.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        7.068863902863632,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        -63.45790394668418,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        378,
+        441
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5943,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 2,
+          "texture_export": 5988,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1193.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        7.068863902863625,
+        -3.8542596765933776,
+        -94.95790370826562
+      ],
+      "bounds_max": [
+        38.56886366444506,
+        -3.8542596765933776,
+        -63.45790394668418
+      ],
+      "mesh_sha256": "ac5aeb8bd7311aa32815aa873a7cad68f241205087b8724f74ea150eb47203ac"
+    },
+    {
+      "name": "SourceLandscape_1194",
+      "source_export": 1194,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1194.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        38.56886390286367,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        -63.45790394668418,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        441,
+        441
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5951,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 2,
+          "texture_export": 6001,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1194.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        38.56886390286366,
+        -3.8542596765933776,
+        -94.95790370826562
+      ],
+      "bounds_max": [
+        70.0688636644451,
+        -3.8542596765933776,
+        -63.45790394668418
+      ],
+      "mesh_sha256": "4893e3ca6e0e14ccdfdfcb1dd8b268f32ac6babe69dbfc98ea8149d2152b8832"
+    },
+    {
+      "name": "SourceLandscape_1195",
+      "source_export": 1195,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1195.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        38.568863902863704,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        157.04209605331587,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        441,
+        0
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5969,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 3,
+          "texture_export": 5982,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1195.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        38.5688639028637,
+        -3.8542596765933776,
+        125.54209629173444
+      ],
+      "bounds_max": [
+        70.06886366444513,
+        -3.8542596765933776,
+        157.04209605331587
+      ],
+      "mesh_sha256": "6947f6e2db73e2b8ae19e1f20023bbad02f5e1d6c320416ad260bde57f424c8d"
+    },
+    {
+      "name": "SourceLandscape_1196",
+      "source_export": 1196,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1196.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -181.93113609713637,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        125.54209605331592,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        0,
+        63
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5953,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 0,
+          "texture_export": 5983,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1196.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -181.93113609713637,
+        -3.8542596765933776,
+        94.04209629173448
+      ],
+      "bounds_max": [
+        -150.43113633555495,
+        -3.8542596765933776,
+        125.54209605331592
+      ],
+      "mesh_sha256": "6cd7b050c7f99022cb799f2a88ffffdbf17ef56604e42ab026a3a7a614f301f8"
+    },
+    {
+      "name": "SourceLandscape_1197",
+      "source_export": 1197,
+      "assetPath": "Assets/_Project/Recovered/Landscape/Mansion_Landscape_1197.phmesh",
+      "matrix": [
+        -1.1102230246251565e-14,
+        0.0,
+        50.000000000000014,
+        -150.43113609713637,
+        0.0,
+        50.0,
+        0.0,
+        -3.8542596765933776,
+        -50.000000000000014,
+        0.0,
+        -1.1102230246251565e-14,
+        125.54209605331592,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "section": [
+        63,
+        63
+      ],
+      "quads": 63,
+      "vertices": 4096,
+      "triangles": 7938,
+      "material": "RecoveredLandscape_Grass",
+      "height_texture": {
+        "export_id": 5945,
+        "source_format": "TSF_BGRA8",
+        "width": 64,
+        "height": 64,
+        "payload_hash": "10cc4959fc6438a319374d934dad4868ede8e1cf",
+        "decompressed_bytes": 21844,
+        "payload_flags": "0000000000"
+      },
+      "layers": [
+        {
+          "package": "/Game/Mansion3_sharedassets/Grass_LayerInfo",
+          "channel": 1,
+          "texture_export": 5983,
+          "minimum": 255,
+          "maximum": 255
+        }
+      ],
+      "mask_assetPath": "Assets/_Project/Recovered/Landscape/Weights/Mansion_Paint_1197.png",
+      "mask_channel_r": "Grass",
+      "mask_channel_g": "Beach",
+      "mask_pixels_sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+      "source_weight_sum_min": 255,
+      "source_weight_sum_max": 255,
+      "source_height_min": 32768,
+      "source_height_max": 32768,
+      "cached_height_bytes_match": true,
+      "bounds_min": [
+        -150.43113609713637,
+        -3.8542596765933776,
+        94.04209629173448
+      ],
+      "bounds_max": [
+        -118.93113633555494,
+        -3.8542596765933776,
+        125.54209605331592
+      ],
+      "mesh_sha256": "4f628ad71c1b6625af120ed6d678efc5e974e985caf19fd953e8996c53cbe1d2"
+    }
+  ],
+  "component_count": 59,
+  "source_vertex_samples": 241664,
+  "unique_grid_samples": 235431,
+  "seam_mismatch_count": 0,
+  "source_height_values": {
+    "32768": 241664
+  },
+  "source_layers": {
+    "/Game/Mansion3_sharedassets/Grass_LayerInfo": 59,
+    "/Game/Mansion3_sharedassets/Beach_LayerInfo": 18
+  },
+  "cached_height_components_matched": 59,
+  "recovered_textures": [
+    {
+      "source": "Brushify\\Materials\\Landscape\\Textures\\Grass\\T_Grass_D.uasset",
+      "source_sha256": "0b47051b29875fe1210e3b922bef4b152fe06ff0b85efbef48b7beb4cf1d78fe",
+      "output": "ProjectHollywoodUnity\\Assets\\_Project\\Recovered\\Textures\\Brushify\\Materials\\Landscape\\Textures\\Grass\\T_Grass_D.png",
+      "source_size": [
+        4096,
+        4096
+      ],
+      "unity_size": [
+        2048,
+        2048
+      ],
+      "png_bgra_swizzled": true
+    },
+    {
+      "source": "Brushify\\Materials\\Landscape\\Textures\\Grass\\T_Grass_Detail_D.uasset",
+      "source_sha256": "624f52556874e40e2d3c1d1a9509cc8ccc68a081bb5e42f058e21f62254f8aa0",
+      "output": "ProjectHollywoodUnity\\Assets\\_Project\\Recovered\\Textures\\Brushify\\Materials\\Landscape\\Textures\\Grass\\T_Grass_Detail_D.png",
+      "source_size": [
+        4096,
+        4096
+      ],
+      "unity_size": [
+        2048,
+        2048
+      ],
+      "png_bgra_swizzled": true
+    },
+    {
+      "source": "Brushify\\Materials\\Landscape\\Textures\\Beach\\T_Beach_D.uasset",
+      "source_sha256": "1eb3205edfd1fca76b3950897bb4beb4b0ccfd4efba1b847194907bcc5628a8e",
+      "output": "ProjectHollywoodUnity\\Assets\\_Project\\Recovered\\Textures\\Brushify\\Materials\\Landscape\\Textures\\Beach\\T_Beach_D.png",
+      "source_size": [
+        4096,
+        4096
+      ],
+      "unity_size": [
+        2048,
+        2048
+      ],
+      "png_bgra_swizzled": true
+    }
+  ],
+  "mask_mapping": {
+    "r": "Grass weight byte",
+    "g": "Beach weight byte",
+    "b": "0",
+    "a": "255",
+    "png_rows": "source landscape local Y increasing top to bottom",
+    "mesh_uv": "u=(SectionBaseX+x)/63; v=1-(SectionBaseY+y)/63",
+    "sample": "maskUV=(float2(uv.x-SectionBaseX/63, uv.y+SectionBaseY/63)*63+0.5)/64",
+    "importer": "linear, clamp, bilinear, no lossy texture compression"
+  },
+  "source_material": {
+    "package": "/Game/Brushify/Materials/Landscape/Presets/MI_Landscape_1017",
+    "source_sha256": "5ad6dc85e7647ed350c425167559b2c4534766774ec8d38c078f6d9e0dd01281",
+    "scalar_parameters": {
+      "DirectionalStrength": 2.0,
+      "Global Tiling (Far)": 0.006000000052154064,
+      "Global Distance": 24000.0,
+      "Macro Tiling (Mid)": 0.019999999552965164,
+      "Macro Distance": 2000.0,
+      "Detail Tiling (Close)": 0.30000001192092896,
+      "Slope_GlobalTiling": 9000.0,
+      "Slope_MacroTiling": 4000.0,
+      "Slope_DetailTiling": 500.0,
+      "Roughness": 0.800000011920929,
+      "Specular": 1.0,
+      "POM_HeightRatio": 0.03999999910593033,
+      "Slope Angle": -4.0,
+      "Slope Noise Amount": 6.0,
+      "Slope Sharpness": 10.0,
+      "RefractionDepthBias": 0.0
+    }
+  },
+  "exact_saved_surface": true,
+  "visual_limit": "Original Brushify procedural material/grass rendering is not reproduced by this geometry export."
+}
