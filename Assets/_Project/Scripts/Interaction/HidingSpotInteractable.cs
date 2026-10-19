@@ -40,6 +40,12 @@ namespace ProjectHollywood.Interaction
 
         private float _noiseTimer;
 
+        // Ranges match the client sounds below, so bots hear exactly what a player could.
+        public const float TransitionSoundRange = 18f, PingSoundRange = 26f;
+
+        /// <summary>Server: this spot made a sound (range in metres) that a hunter bot can hear.</summary>
+        public static event System.Action<HidingSpotInteractable, float> SoundServer;
+
         private void Awake()
         {
             if (entryPoint == null)
@@ -77,6 +83,7 @@ namespace ProjectHollywood.Interaction
             if (_noiseTimer >= interval)
             {
                 _noiseTimer = 0f;
+                SoundServer?.Invoke(this, PingSoundRange);
                 PlayHidingNoiseClientRpc(transform.position);
             }
         }
@@ -156,6 +163,7 @@ namespace ProjectHollywood.Interaction
                 Vector3 hidePos = hiddenPoint != null ? hiddenPoint.position : transform.position;
                 Quaternion hideRot = entryPoint != null ? Quaternion.LookRotation((entryPoint.position - hidePos).normalized, Vector3.up) : transform.rotation;
                 player.EnterHidingSpotServer(this, hidePos, hideRot);
+                SoundServer?.Invoke(this, TransitionSoundRange);
                 PlayHideTransitionClientRpc(transform.position);
             }
             else if (OccupantObjectId.Value == player.NetworkObjectId)
@@ -180,6 +188,7 @@ namespace ProjectHollywood.Interaction
             {
                 player.ExitHidingSpotServer(exitPos, exitRot);
             }
+            SoundServer?.Invoke(this, TransitionSoundRange);
             PlayHideTransitionClientRpc(transform.position);
         }
 
@@ -241,7 +250,7 @@ namespace ProjectHollywood.Interaction
         {
             if (AudioManager.Instance != null)
             {
-                AudioManager.Instance.Play3D(SoundCue.HidingSpotPing, pos, 26f, 1.0f);
+                AudioManager.Instance.Play3D(SoundCue.HidingSpotPing, pos, PingSoundRange, 1.0f);
             }
         }
     }

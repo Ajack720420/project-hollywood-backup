@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Runs pure gameplay-logic EditMode tests under plain .NET (no Unity), against UnityMathPolyfill.cs.
+       Add a rule file and its test file below when they only need Vector3/Mathf. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <DefineConstants>UNITY_EDITOR</DefineConstants>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnitLite" Version="3.14.0" />
+    <Compile Include="UnityMathPolyfill.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Audio/StealthAudioRules.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Player/HunterSearchMemory.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Editor/HunterSearchMemoryTests.cs" />
+  </ItemGroup>
+</Project>

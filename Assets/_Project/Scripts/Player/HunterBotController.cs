@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using ProjectHollywood.Config;
 using ProjectHollywood.Gameplay;
 using ProjectHollywood.Networking;
 using ProjectHollywood.Interaction;
@@ -9,31 +11,62 @@ namespace ProjectHollywood.Player
     [RequireComponent(typeof(NetworkPlayerCharacter), typeof(BotPathFollower))]
     public sealed class HunterBotController : MonoBehaviour
     {
+        // How long a fresh sighting is chased to where the survivor was heading before searching around it.
+        private const float InvestigateSeconds = 7f;
+        private const float SearchRadius = 9f, SearchSeconds = 18f, SpotSeconds = 6f;
+        private const int SearchSpots = 4;
+        private const float PatrolSweepRadius = 5f;
+
+        private struct Track { public Vector3 position, velocity; public float at; }
+
         private NetworkPlayerCharacter _actor, _target;
         private BotPathFollower _route;
-        private Vector3 _lastSeen;
-        private float _seenAt = -100, _senseAt, _patrolAt;
+        private readonly HunterSearchMemory _memory = new HunterSearchMemory();
+        private readonly Dictionary<NetworkPlayerCharacter, Track> _tracks = new Dictionary<NetworkPlayerCharacter, Track>();
+        private readonly List<HidingSpotInteractable> _searchQueue = new List<HidingSpotInteractable>(SearchSpots);
+        private UnityEngine.AI.NavMeshPath _scratch;
+        private Vector3 _lastSeen, _chasePoint, _leadPoint, _searchDestination;
+        private float _seenAt = -100, _senseAt, _listenAt, _patrolAt, _leadAt, _searchUntil, _spotUntil;
         private float _unreachableAt = -1;
-        private int _patrolIndex;
-        private Transform[] _patrolPoints;
+        private bool _investigating, _followingLead, _patrolling, _searchDestinationValid;
+        private int _patrolIndex = -1;
+        private Vector3[] _patrolPoints;
+        private HidingSpotInteractable[] _patrolSpots;
         public HunterBrainState State { get; private set; }
         public static bool BotMatchRequested => System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-botMatch") >= 0;
         private void Awake()
         {
             _actor = GetComponent<NetworkPlayerCharacter>(); _route = GetComponent<BotPathFollower>();
-            var points = new System.Collections.Generic.List<Transform>();
-            foreach (var spot in FindObjectsByType<HidingSpotInteractable>()) if (spot.entryPoint) points.Add(spot.entryPoint);
-            _patrolPoints = points.ToArray();
+            _scratch = new UnityEngine.AI.NavMeshPath();
         }
-        private void OnEnable() => MatchStateNetwork.RingHeard += OnRingHeard;
-        private void OnDisable() => MatchStateNetwork.RingHeard -= OnRingHeard;
+        private void OnEnable()
+        {
+            MatchStateNetwork.RingHeard += OnRingHeard;
+            HidingSpotInteractable.SoundServer += OnHidingSpotSound;
+        }
+        private void OnDisable()
+        {
+            MatchStateNetwork.RingHeard -= OnRingHeard;
+            HidingSpotInteractable.SoundServer -= OnHidingSpotSound;
+        }
+
+        private bool Hunting => _actor != null && _actor.IsSpawned && _actor.IsServer && _actor.Role.Value == PlayerRole.Hunter;
 
         // A ringing burner is the loudest thing on the block: go check it out.
         private void OnRingHeard(Vector3 position)
         {
-            if (_actor == null || !_actor.IsServer || Sees(_target) ||
+            if (!Hunting || Sees(_target) ||
                 Vector3.Distance(position, transform.position) > Gameplay.ReceiptRules.RingHearingRange) return;
-            _lastSeen = position; _seenAt = Time.time - 1f;
+            _memory.Report(position, HunterLeadSource.Ring, 1f, Time.time);
+        }
+
+        // Hide/exit rustles and the periodic ping from an occupied spot: the same cues a player hunter hears.
+        private void OnHidingSpotSound(HidingSpotInteractable spot, float range)
+        {
+            if (!Hunting || !spot) return;
+            float distance = Vector3.Distance(spot.transform.position, transform.position);
+            if (distance > range) return;
+            _memory.Report(spot.transform.position, HunterLeadSource.HidingNoise, 1f - .4f * distance / range, Time.time);
         }
 
         private bool Sees(NetworkPlayerCharacter candidate)
@@ -43,38 +76,28 @@ namespace ProjectHollywood.Player
             return delta.sqrMagnitude < 24 * 24 && (delta.sqrMagnitude < 4 * 4 || Vector3.Dot(transform.forward, delta.normalized) > -.25f) &&
                 GameplayPhysics.HasLineOfSight(transform.position + Vector3.up * 1.35f, candidate.transform.position + Vector3.up, transform, candidate.transform);
         }
+
+        private float PathLength(Vector3 destination) =>
+            BotNavigationWorld.Path(transform.position, destination, _scratch, out _) ? BotNavigationWorld.Length(_scratch) : -1f;
+
+        private float SprintSpeed => GameConfig.Instance != null ? GameConfig.Instance.hunterSprintSpeed : 5.25f;
+
         private void Update()
         {
             if (!_actor.IsSpawned || !_actor.IsServer || _actor.Role.Value != PlayerRole.Hunter ||
                 (!_actor.IsBot.Value && !(_actor.IsOwner && BotMatchRequested))) return;
             if (!_actor.CanActServer) { _route.Stop(); return; }
-            if (Time.time >= _senseAt)
-            {
-                _senseAt = Time.time + .25f;
-                if (_target && (!_target.IsAlive.Value || _target.Role.Value != PlayerRole.Survivor)) _target = null;
-                if (!_target || (!Sees(_target) && Time.time - _seenAt > 4))
-                {
-                    NetworkPlayerCharacter best = null; float bestCost = float.PositiveInfinity;
-                    foreach (var candidate in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
-                    {
-                        if (!Sees(candidate)) continue;
-                        var path = new UnityEngine.AI.NavMeshPath();
-                        if (!BotNavigationWorld.Path(transform.position, candidate.transform.position, path, out _)) continue;
-                        float cost = BotNavigationWorld.Length(path);
-                        if (cost < bestCost) { bestCost = cost; best = candidate; }
-                    }
-                    _target = best;
-                }
-                if (Sees(_target)) { _lastSeen = _target.transform.position; _seenAt = Time.time; }
-            }
+            if (Time.time >= _senseAt) Sense();
             if (_actor.ActionBusy) { State = HunterBrainState.Attack; _route.Stop(); return; }
             var match = MatchStateNetwork.Instance;
             if (match != null && match.ReceiptMode.Value)
                 for (int i = 0; i < match.Receipts.Count; i++)
                     if (match.CanGrabReceipt(_actor, i)) { match.InteractReceiptServer(_actor, i); break; }
             bool visible = Sees(_target);
+            bool sprint = false;
             if (visible)
             {
+                _investigating = true; _followingLead = false; _patrolling = false; _searchQueue.Clear();
                 Vector3 delta = _target.transform.position - transform.position; delta.y = 0;
                 float distance = delta.magnitude;
                 float facing = distance > .01f ? Vector3.Dot(transform.forward, delta / distance) : 1;
@@ -91,48 +114,273 @@ namespace ProjectHollywood.Player
                     _actor.HasClearOilShotTo(_target, out float pitch))
                 { _actor.PerformOilGunServer(pitch); if (_actor.ActionBusy) { _route.Stop(); return; } }
                 State = HunterBrainState.Chase;
-                if (_route.SetDestination(_lastSeen)) _unreachableAt = -1;
+                // Cut the corner they are running for (Sense only predicts a walkable point, else their position).
+                if (_route.SetDestination(_chasePoint)) _unreachableAt = -1;
                 else if (_unreachableAt < 0) _unreachableAt = Time.time;
                 else if (Time.time - _unreachableAt > 1.2f)
-                { _target = null; _seenAt = -100; _patrolAt = 0; _route.Clear(); }
-            }
-            else if (Time.time - _seenAt < 7)
-            {
-                State = HunterBrainState.Investigate; _route.SetDestination(_lastSeen);
-                if (_route.Reached)
                 {
-                    State = HunterBrainState.Search;
-                    foreach (var spot in FindObjectsByType<HidingSpotInteractable>(FindObjectsSortMode.None))
-                    {
-                        if (!spot.IsOccupied.Value || Vector3.Distance(spot.transform.position, _lastSeen) >= 3) continue;
-                        if (spot.CanInteract(_actor)) { spot.InteractServer(_actor); break; }
-                        var door = spot.GetComponentInChildren<BuiltInClosetDoor>();
-                        if (door && door.CanInteract(_actor)) { door.InteractServer(_actor); break; }
-                    }
+                    _memory.Resolve(_lastSeen, HunterSearchMemory.MergeRadius);
+                    _target = null; _seenAt = -100; _investigating = false; _patrolAt = 0; _route.Clear();
                 }
+                sprint = Vector3.Distance(transform.position, _lastSeen) > 4;
+            }
+            else if (_investigating)
+            {
+                State = HunterBrainState.Investigate; _patrolling = false;
+                _route.SetDestination(_chasePoint);
+                float remaining = Vector3.Distance(transform.position, _chasePoint);
+                // Search where they vanished once there, or when the trail has gone cold on the way.
+                if (remaining < 1.2f || (_route.Reached && remaining < 2.5f) || Time.time - _seenAt >= InvestigateSeconds)
+                {
+                    // This search covers their last sighting; only fresh sounds should bring the hunter back.
+                    _investigating = false;
+                    if (_target) _memory.Forget((long)_target.NetworkObjectId);
+                    BeginSearch(_chasePoint, CurrentVelocity(_target));
+                }
+                sprint = remaining > 6;
+            }
+            else if (SearchTick())
+            {
+                State = HunterBrainState.Search; _patrolling = false;
+            }
+            else if (FollowLead(out bool farLead))
+            {
+                State = HunterBrainState.Investigate; _patrolling = false;
+                sprint = farLead;
             }
             else
             {
                 State = HunterBrainState.Patrol;
                 if (match != null && match.RaidGateOpen)
                 {
+                    _patrolling = false;
                     // Can't stop, won't stop: camp the only way out.
                     if (!_route.HasRoute || _route.Reached && Vector3.Distance(transform.position, match.EscapePoint) > 6f)
                         _route.SetDestination(match.EscapePoint + (transform.position - match.EscapePoint).normalized * 4f, true);
                     _route.Tick(false);
                     return;
                 }
-                var points = _patrolPoints.Length > 0 ? _patrolPoints : MatchStateNetwork.Instance != null ? MatchStateNetwork.Instance.survivorSpawnPoints : null;
-                if (points != null && points.Length > 0 && (Time.time >= _patrolAt || !_route.HasRoute || _route.Reached))
-                {
-                    _patrolAt = Time.time + 35;
-                    for (int i = 0; i < points.Length; i++)
-                    { var point = points[_patrolIndex++ % points.Length]; if (point && _route.SetDestination(point.position, true)) break; }
-                }
+                Patrol();
             }
-            _route.Tick(visible && Vector3.Distance(transform.position, _lastSeen) > 4);
+            _route.Tick(sprint);
             if (_route.Recovering) State = HunterBrainState.Recover;
             else if (_route.CrossingDoor) State = HunterBrainState.ApproachDoor;
+        }
+
+        private void Sense()
+        {
+            _senseAt = Time.time + .25f;
+            var everyone = FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None);
+            TrackSurvivors(everyone);
+            if (_target && (!_target.IsAlive.Value || _target.Role.Value != PlayerRole.Survivor)) _target = null;
+            if (!_target || (!Sees(_target) && Time.time - _seenAt > 4))
+            {
+                NetworkPlayerCharacter best = null; float bestCost = float.PositiveInfinity;
+                foreach (var candidate in everyone)
+                {
+                    if (!Sees(candidate)) continue;
+                    float cost = PathLength(candidate.transform.position);
+                    if (cost >= 0 && cost < bestCost) { bestCost = cost; best = candidate; }
+                }
+                _target = best;
+            }
+            if (Sees(_target))
+            {
+                _lastSeen = _target.transform.position; _seenAt = Time.time;
+                _memory.Report(_lastSeen, HunterLeadSource.Sight, 1f, Time.time, (long)_target.NetworkObjectId);
+                _chasePoint = _lastSeen;
+                Vector3 ahead = HunterSearchMemory.Intercept(transform.position, _lastSeen, CurrentVelocity(_target), SprintSpeed);
+                if ((ahead - _lastSeen).sqrMagnitude > .25f && BotNavigationWorld.Path(transform.position, ahead, _scratch, out var walkable) &&
+                    Mathf.Abs(walkable.y - _lastSeen.y) < .6f)
+                    _chasePoint = walkable;
+            }
+            if (Time.time >= _listenAt) { _listenAt = Time.time + .5f; Listen(everyone); }
+            SweepPatrolPoints();
+        }
+
+        // Ground velocity from successive sense samples; used to lead a chase and to aim a search.
+        private void TrackSurvivors(NetworkPlayerCharacter[] everyone)
+        {
+            foreach (var survivor in everyone)
+            {
+                if (!survivor || !survivor.IsSpawned || survivor.Role.Value != PlayerRole.Survivor) continue;
+                if (!survivor.IsAlive.Value)
+                {
+                    _memory.Forget((long)survivor.NetworkObjectId);
+                    if (survivor == _target) { _target = null; _investigating = false; }
+                    continue;
+                }
+                Vector3 position = survivor.transform.position;
+                if (_tracks.TryGetValue(survivor, out var track) && Time.time - track.at > .05f && Time.time - track.at < 1f)
+                {
+                    Vector3 velocity = (position - track.position) / (Time.time - track.at); velocity.y = 0;
+                    // A teleport (spawn, hide, vault) is not running speed.
+                    if (velocity.magnitude > 15f) velocity = Vector3.zero;
+                    track.velocity = Vector3.Lerp(track.velocity, velocity, .6f);
+                }
+                else track.velocity = Vector3.zero;
+                track.position = position; track.at = Time.time;
+                _tracks[survivor] = track;
+            }
+            if (_tracks.Count > everyone.Length)
+            {
+                var gone = new List<NetworkPlayerCharacter>();
+                foreach (var entry in _tracks) if (!entry.Key || Time.time - entry.Value.at > 2f) gone.Add(entry.Key);
+                foreach (var key in gone) _tracks.Remove(key);
+            }
+        }
+
+        private Vector3 CurrentVelocity(NetworkPlayerCharacter survivor) =>
+            survivor && _tracks.TryGetValue(survivor, out var track) ? track.velocity : Vector3.zero;
+
+        // Footsteps carry as far for the bot as they do for a player: crouching is near silent, walls muffle.
+        private void Listen(NetworkPlayerCharacter[] everyone)
+        {
+            Vector3 ear = transform.position + Vector3.up * 1.35f;
+            foreach (var survivor in everyone)
+            {
+                if (!survivor || !survivor.IsSpawned || !survivor.IsAlive.Value ||
+                    survivor.Role.Value != PlayerRole.Survivor || survivor.IsHidden.Value) continue;
+                long subject = (long)survivor.NetworkObjectId;
+                // Someone in view other than the chase target is remembered for after the chase.
+                if (Sees(survivor))
+                {
+                    if (survivor != _target) _memory.Report(survivor.transform.position, HunterLeadSource.Sight, 1f, Time.time, subject);
+                    continue;
+                }
+                float speed = CurrentVelocity(survivor).magnitude;
+                float distance = Vector3.Distance(survivor.transform.position, transform.position);
+                if (distance > HunterSearchMemory.HearingRange(speed, survivor.IsCrouching.Value, survivor.IsSprinting.Value, true)) continue;
+                bool open = GameplayPhysics.HasLineOfSight(ear, survivor.transform.position + Vector3.up, transform, survivor.transform);
+                float range = HunterSearchMemory.HearingRange(speed, survivor.IsCrouching.Value, survivor.IsSprinting.Value, open);
+                if (distance > range) continue;
+                Vector3 heard = HunterSearchMemory.PerceivedPosition(survivor.transform.position, transform.position, Random.value, Random.value);
+                _memory.Report(heard, HunterLeadSource.Footstep, 1f - .6f * distance / range, Time.time, subject);
+            }
+        }
+
+        // Walk to the strongest lead worth the trip, then search the hiding spots around it.
+        private bool FollowLead(out bool far)
+        {
+            far = false;
+            if (_memory.Count == 0) { _followingLead = false; return false; }
+            // Re-weigh leads now and then (a stronger one may arrive mid-walk), not every frame: each needs a path.
+            if (!_followingLead && Time.time < _leadAt) return false;
+            if (!_followingLead || !_route.HasRoute || Time.time >= _leadAt)
+            {
+                _leadAt = Time.time + (_followingLead ? 2f : .5f);
+                if (!_memory.TryBest(Time.time, PathLength, out var lead) || !_route.SetDestination(lead.position, true))
+                { _followingLead = false; return false; }
+                _followingLead = true; _leadPoint = lead.position;
+            }
+            if (_route.Reached || Vector3.Distance(transform.position, _leadPoint) < 1.2f)
+            {
+                _followingLead = false;
+                _memory.Resolve(_leadPoint, HunterSearchMemory.MergeRadius);
+                BeginSearch(_leadPoint, Vector3.zero);
+                return true;
+            }
+            far = Vector3.Distance(transform.position, _leadPoint) > 8f;
+            return true;
+        }
+
+        // Queue the closest hiding spots around where the survivor vanished, favouring the way they were heading.
+        private void BeginSearch(Vector3 centre, Vector3 heading)
+        {
+            _searchQueue.Clear(); _searchDestinationValid = false;
+            heading.y = 0;
+            var candidates = new List<(float score, HidingSpotInteractable spot)>();
+            foreach (var spot in FindObjectsByType<HidingSpotInteractable>(FindObjectsSortMode.None))
+            {
+                if (!spot || !spot.IsSpawned) continue;
+                Vector3 offset = spot.transform.position - centre; offset.y = 0;
+                float distance = offset.magnitude;
+                if (distance > SearchRadius) continue;
+                float along = heading.sqrMagnitude > .01f && distance > .1f ? Vector3.Dot(heading.normalized, offset / distance) : 0;
+                candidates.Add((distance - along * 3f, spot));
+            }
+            candidates.Sort((a, b) => a.score.CompareTo(b.score));
+            for (int i = 0; i < candidates.Count && i < SearchSpots; i++) _searchQueue.Add(candidates[i].spot);
+            _searchUntil = Time.time + SearchSeconds;
+            _spotUntil = 0;
+        }
+
+        private bool SearchTick()
+        {
+            if (_searchQueue.Count == 0) return false;
+            if (Time.time > _searchUntil) { _searchQueue.Clear(); return false; }
+            var spot = _searchQueue[0];
+            if (!spot || !spot.IsSpawned || (_spotUntil > 0 && Time.time > _spotUntil)) { NextSpot(); return _searchQueue.Count > 0; }
+            if (_spotUntil <= 0)
+            {
+                _spotUntil = Time.time + SpotSeconds;
+                Transform approach = spot.entryPoint ? spot.entryPoint : spot.transform;
+                _searchDestinationValid = BotNavigationWorld.InteractionPath(transform.position, approach, _scratch, out _searchDestination) ||
+                    BotNavigationWorld.Path(transform.position, approach.position, _scratch, out _searchDestination);
+                if (!_searchDestinationValid) { NextSpot(); return _searchQueue.Count > 0; }
+            }
+            if (spot.CanInteract(_actor)) { spot.InteractServer(_actor); NextSpot(); return true; }
+            var door = spot.GetComponentInChildren<BuiltInClosetDoor>();
+            if (spot.IsOccupied.Value && door && door.CanInteract(_actor) &&
+                Vector3.Distance(transform.position, spot.transform.position) < 3.2f) { door.InteractServer(_actor); return true; }
+            _route.SetDestination(_searchDestination);
+            if (_route.Reached || Vector3.Distance(transform.position, _searchDestination) < .6f)
+            {
+                // Standing at the spot: an empty one is done; an occupied one gets the rest of its time to open up.
+                if (!spot.IsOccupied.Value) NextSpot();
+            }
+            return true;
+        }
+
+        private void NextSpot()
+        {
+            if (_searchQueue.Count > 0) _searchQueue.RemoveAt(0);
+            _spotUntil = 0; _searchDestinationValid = false;
+        }
+
+        private void EnsurePatrol()
+        {
+            if (_patrolPoints != null) return;
+            var points = new List<Vector3>(); var spots = new List<HidingSpotInteractable>();
+            foreach (var spot in FindObjectsByType<HidingSpotInteractable>(FindObjectsSortMode.None))
+                if (spot.entryPoint) { points.Add(spot.entryPoint.position); spots.Add(spot); }
+            if (points.Count == 0 && MatchStateNetwork.Instance != null && MatchStateNetwork.Instance.survivorSpawnPoints != null)
+                foreach (var spawn in MatchStateNetwork.Instance.survivorSpawnPoints)
+                    if (spawn) { points.Add(spawn.position); spots.Add(null); }
+            _patrolPoints = points.ToArray(); _patrolSpots = spots.ToArray();
+            _memory.ResetPatrol(_patrolPoints.Length, Time.time);
+        }
+
+        // Anywhere the hunter walks counts as swept, so patrols drift toward the parts of the map left alone longest.
+        private void SweepPatrolPoints()
+        {
+            if (_patrolPoints == null) return;
+            for (int i = 0; i < _patrolPoints.Length; i++)
+                if ((_patrolPoints[i] - transform.position).sqrMagnitude < PatrolSweepRadius * PatrolSweepRadius)
+                    _memory.MarkVisited(i, Time.time);
+        }
+
+        private void Patrol()
+        {
+            EnsurePatrol();
+            if (_patrolPoints.Length == 0) return;
+            // Coming back from a chase, search or lead: the route in hand is not a patrol route.
+            bool resumed = !_patrolling; _patrolling = true;
+            float remaining = _patrolIndex >= 0 ? Vector3.Distance(transform.position, _patrolPoints[_patrolIndex]) : float.PositiveInfinity;
+            bool arrived = !resumed && (remaining < 1.2f || (_route.Reached && remaining < 3f));
+            if (arrived)
+            {
+                // A player walking past would see the search prompt on an occupied spot; so does the bot.
+                var spot = _patrolSpots[_patrolIndex];
+                if (spot && spot.CanInteract(_actor)) spot.InteractServer(_actor);
+                _memory.MarkVisited(_patrolIndex, Time.time);
+            }
+            if (resumed || _patrolIndex < 0 || arrived || !_route.HasRoute || _route.Reached || Time.time >= _patrolAt)
+            {
+                int next = _memory.PickPatrol(_patrolPoints, Time.time, PathLength, _ => Random.value, _patrolIndex);
+                if (next >= 0 && _route.SetDestination(_patrolPoints[next], true)) { _patrolIndex = next; _patrolAt = Time.time + 35; }
+                else _patrolAt = Time.time + 1;
+            }
         }
     }
 }
