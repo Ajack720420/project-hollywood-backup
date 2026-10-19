@@ -86,10 +86,12 @@ namespace ProjectHollywood.Editor.Tests
                 while (!route.Reached && Time.realtimeSinceStartup<deadline)
                 {
                     if (!route.HasRoute) route.SetDestination(to.position,true);
+                    stood = hunter.transform.position;
                     route.Tick(true);
                     if (Time.frameCount != frame)
                     {
-                        // The bot does not move between game frames, so a door opened last frame was opened from `stood`.
+                        // Tick opens doors synchronously. Physics can move the bot between frames,
+                        // so check the position immediately before this Tick rather than last frame's position.
                         foreach (var door in doors)
                         {
                             if (!door.IsOpen.Value || !seen.Add(door)) continue;

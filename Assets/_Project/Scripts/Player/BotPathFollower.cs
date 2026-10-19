@@ -14,8 +14,9 @@ namespace ProjectHollywood.Player
         private const float ArrivalRadius = .1f;
         private const float MaxArrivalRise = 1f;
         // Extra room between a swinging leaf's reach and the controller while it waits.
-        private const float SwingMargin = .15f;
+        private const float SwingMargin = .05f;
         private static readonly float[] StandOffAngles = { 60, 45, 75, 30 };
+        private static readonly float[] StandOffOffsets = { .15f, .3f, .5f };
         private NetworkPlayerCharacter _actor;
         private float _radius;
         // Corner ranges that lead through a door that was closed when planned: [first, last] = entry -> exit.
@@ -32,6 +33,8 @@ namespace ProjectHollywood.Player
         private float _doorDeadline;
         private float _doorSide, _recoveryStarted = -1;
         private bool _doorReplanned;
+        private bool _preciseRecovery;
+        private DoorInteractable _swingDoor;
         private float _doorClearAt;
         private string _lastBlocker;
         private Vector3 _blockedPosition, _blockedDirection;
@@ -53,7 +56,7 @@ namespace ProjectHollywood.Player
             _lastSafe = _previousSafe = transform.position;
         }
         public void Stop() { if (_actor && _actor.IsServer) _actor.SetBotInputServer(Vector2.zero, transform.eulerAngles.y, false); }
-        public void Clear() { _corners = null; _door = null; _closetDoor = null; _recoverUntil = 0; _recoveryStarted = -1; Stop(); }
+        public void Clear() { _corners = null; _door = null; _closetDoor = null; _swingDoor = null; _recoverUntil = 0; _preciseRecovery = false; _recoveryStarted = -1; Stop(); }
 
         public bool SetDestination(Vector3 destination, bool force = false)
         {
@@ -139,18 +142,72 @@ namespace ProjectHollywood.Player
             float clear=2*latch.magnitude+_radius+SwingMargin;
             if (Flat(entry-hinge).magnitude>=clear) return entry;
             latch.Normalize();
+            foreach (float offset in StandOffOffsets)
             foreach (float angle in StandOffAngles)
             {
-                Vector3 wish=hinge+(latch*Mathf.Cos(angle*Mathf.Deg2Rad)+normal*Mathf.Sin(angle*Mathf.Deg2Rad))*(clear+.05f); wish.y=centre.y;
+                // Sampling near a wall can pull the requested point back toward the hinge.
+                // Leave room for that projection and the follower's arrival radius.
+                Vector3 wish=hinge+(latch*Mathf.Cos(angle*Mathf.Deg2Rad)+normal*Mathf.Sin(angle*Mathf.Deg2Rad))*(clear+offset); wish.y=centre.y;
                 if (!NavMesh.SamplePosition(wish,out var hit,.3f,NavMesh.AllAreas) || Mathf.Abs(hit.position.y-centre.y)>.35f ||
-                    Flat(hit.position-hinge).magnitude<clear || Vector3.Dot(hit.position-centre,normal)<.4f ||
-                    NavMesh.Raycast(hit.position,entry,out _,NavMesh.AllAreas)) continue;
+                    Flat(hit.position-hinge).magnitude<clear+.06f || Vector3.Dot(hit.position-centre,normal)<.4f ||
+                    NavMesh.Raycast(hit.position,entry,out _,NavMesh.AllAreas) ||
+                    BotCollisionSteering.Blocker(entry,hit.position-entry,Vector3.Distance(entry,hit.position),transform,_clearanceProbe)) continue;
                 return hit.position;
             }
             return entry;
         }
 
         private static Vector3 Flat(Vector3 v) { v.y=0; return v; }
+
+        // Collision recovery can encounter a door before the planned waiting corner.
+        // Apply the same clearance rule to every opening request, using the actor's actual position.
+        private bool ClearDoorSwing(DoorInteractable door)
+        {
+            if (!door.hingePivot || door.IsOpen.Value) return true;
+            Vector3 centre = door.TraversalCenter, normal = door.TraversalNormal;
+            normal *= Mathf.Sign(Vector3.Dot(transform.position - centre, normal));
+            if (Vector3.Dot(door.OpenLeafCenter - centre, normal) <= 0) return true;
+            Vector3 hinge = door.hingePivot.position;
+            float clear = 2 * Flat(centre - hinge).magnitude + _radius + SwingMargin;
+            if (Flat(transform.position - hinge).magnitude >= clear) return true;
+            if (!door.SweepIntersects(_clearanceProbe, transform.position, transform.rotation, _radius)) return true;
+            centre.y = transform.position.y;
+            Vector3 wait = SwingStandOff(door, centre, normal, transform.position);
+            _door = null; _closetDoor = null; Stop();
+            if (Flat(wait - hinge).magnitude >= clear &&
+                !BotCollisionSteering.Blocker(transform.position, wait - transform.position,
+                    Vector3.Distance(transform.position, wait), transform, _clearanceProbe))
+            {
+                _recoveryPoint = wait;
+                _preciseRecovery = true;
+                _swingDoor = door;
+                _recoverUntil = Time.time + 1.5f;
+            }
+            else Recover();
+            return false;
+        }
+
+        private void OpenDoor(DoorInteractable door)
+        {
+            _door=door; _doorDeadline=Time.time+DoorWaitLimit; _doorReplanned=false; _doorClearAt=0;
+            _doorSide=Vector3.Dot(transform.position-door.TraversalCenter,door.TraversalNormal);
+            if (door.RequestOpenServer(_actor))
+            {
+                DoorsOpened++;
+                SessionController.Instance?.WriteTelemetry($"BOT_DOOR_OPENED actor={_actor.NetworkObjectId} door={door.NetworkObjectId}");
+            }
+        }
+
+        private bool FinishSwingRetreat()
+        {
+            if (!_swingDoor || !_swingDoor.CanInteract(_actor) ||
+                _swingDoor.SweepIntersects(_clearanceProbe,transform.position,transform.rotation,_radius)) return false;
+            // Open from the safe position before replanning. Otherwise the new path can send
+            // the bot back into this same closed leaf's sweep and repeat the retreat forever.
+            var door=_swingDoor; _swingDoor=null; _preciseRecovery=false; _recoverUntil=0;
+            Stop(); OpenDoor(door); SetDestination(_destination,true); _progressAt=Time.time;
+            return true;
+        }
 
         // Open a closed door on the route from its entry point, not once the leaf blocks the look-ahead,
         // which happens inside the swing.
@@ -160,13 +217,8 @@ namespace ProjectHollywood.Player
             {
                 if (_corner<first || _corner>last) continue;
                 if (!door || door.IsOpen.Value || !door.CanInteract(_actor)) return;
-                _door=door; _doorDeadline=Time.time+DoorWaitLimit; _doorReplanned=false; _doorClearAt=0;
-                _doorSide=Vector3.Dot(transform.position-door.TraversalCenter,door.TraversalNormal);
-                if (door.RequestOpenServer(_actor))
-                {
-                    DoorsOpened++;
-                    SessionController.Instance?.WriteTelemetry($"BOT_DOOR_OPENED actor={_actor.NetworkObjectId} door={door.NetworkObjectId}");
-                }
+                if (!ClearDoorSwing(door)) return;
+                OpenDoor(door);
                 return;
             }
         }
@@ -176,18 +228,31 @@ namespace ProjectHollywood.Player
             if (!_actor.CanActServer || _actor.IsHidden.Value || _actor.FrozenRemaining.Value > 0) { Stop(); _progressAt = Time.time; return; }
             if (_actor.ActionBusy || _actor.IsVaulting) { Stop(); _progressAt = Time.time; return; }
             if (_recoverUntil > 0 && Time.time >= _recoverUntil)
-            { _recoverUntil = 0; SetDestination(_destination, true); _progressAt = Time.time; }
+            {
+                if (_preciseRecovery && FinishSwingRetreat()) return;
+                _recoverUntil = 0; _preciseRecovery = false; _swingDoor = null;
+                SetDestination(_destination, true); _progressAt = Time.time;
+            }
             if (Recovering)
             {
-                Drive(_recoveryPoint, false, false);
-                if (Vector3.Distance(transform.position, _recoveryPoint) < .22f) _recoverUntil = 0;
-                if (!Recovering) { SetDestination(_destination, true); _progressAt = Time.time; }
+                if (_preciseRecovery && FinishSwingRetreat()) return;
+                Drive(_recoveryPoint, false, false, _preciseRecovery ? .01f : ArrivalRadius);
+                // The safe point has only six centimetres beyond the requested clearance.
+                // Finishing six centimetres early can leave the actor inside that same swing forever.
+                float recoveryDistance = _preciseRecovery ? Flat(transform.position - _recoveryPoint).magnitude : Vector3.Distance(transform.position, _recoveryPoint);
+                if (recoveryDistance < (_preciseRecovery ? .02f : .22f)) _recoverUntil = 0;
+                if (!Recovering)
+                {
+                    if (_preciseRecovery && FinishSwingRetreat()) return;
+                    _preciseRecovery = false; _swingDoor = null; SetDestination(_destination, true); _progressAt = Time.time;
+                }
                 return;
             }
             if (_corners == null) { Stop(); return; }
             while (_corner < _corners.Length && CornerPassed()) _corner++;
             if (Reached) { _door = null; _closetDoor = null; _recoveryStarted=-1; Stop(); return; }
             if (!_door && !_closetDoor) OpenGateAhead();
+            if (Recovering || _corners == null) return;
             if (_closetDoor)
             {
                 if (Time.time > _doorDeadline)
@@ -211,7 +276,11 @@ namespace ProjectHollywood.Player
             {
                 if (Time.time > _doorDeadline)
                 { if (_recoveryStarted < 0) _recoveryStarted = _doorDeadline - DoorWaitLimit; _door = null; Recover(); return; }
-                if (!_door.IsOpen.Value) _door.RequestOpenServer(_actor);
+                if (!_door.IsOpen.Value)
+                {
+                    if (!ClearDoorSwing(_door)) return;
+                    _door.RequestOpenServer(_actor);
+                }
                 if (!_door.HasTraversalClearance) { Stop(); _progressAt = Time.time; return; }
                 if (!ReplanOpenDoor()) return;
                 if (Vector3.Distance(transform.position, _door.transform.position) > 3.1f) _door = null;
@@ -248,10 +317,10 @@ namespace ProjectHollywood.Player
                 !NavMesh.Raycast(start.position,_corners[_corner+1],out _,NavMesh.AllAreas);
         }
 
-        private void Drive(Vector3 point, bool sprint, bool allowDoor)
+        private void Drive(Vector3 point, bool sprint, bool allowDoor, float arrivalRadius = ArrivalRadius)
         {
             Vector3 direction = point - transform.position; direction.y = 0;
-            if (direction.sqrMagnitude < ArrivalRadius*ArrivalRadius) { Stop(); return; }
+            if (direction.sqrMagnitude < arrivalRadius*arrivalRadius) { Stop(); return; }
             float yaw = Quaternion.LookRotation(direction).eulerAngles.y;
             float turned = Mathf.MoveTowardsAngle(transform.eulerAngles.y, yaw, 300 * Time.deltaTime);
             float alignment = Mathf.Abs(Mathf.DeltaAngle(turned, yaw));
@@ -273,6 +342,7 @@ namespace ProjectHollywood.Player
                 }
                 if (allowDoor && door && door.CanInteract(_actor))
                 {
+                    if (!door.IsOpen.Value && !ClearDoorSwing(door)) return;
                     if (_door != door)
                     {
                         _door = door; _doorDeadline = Time.time + DoorWaitLimit;
@@ -324,6 +394,8 @@ namespace ProjectHollywood.Player
 
         private void Recover()
         {
+            _preciseRecovery = false;
+            _swingDoor = null;
             if (_recoveryStarted < 0)
             {
                 _recoveryStarted = _progressAt; _blockedPosition=transform.position;

@@ -25,12 +25,45 @@ namespace ProjectHollywood.Interaction
 
         private Quaternion _closedLocalRot;
         private Quaternion _openLocalRot;
+        private Collider[] _swingColliders;
         public Vector3 TraversalCenter { get; private set; }
         public Vector3 TraversalNormal { get; private set; }
         // Where the leaf's centre rests when open. With TraversalCenter (closed) it tells AI which side the leaf sweeps.
         public Vector3 OpenLeafCenter { get; private set; }
         public bool HasTraversalClearance => IsSpawned && IsOpen.Value && hingePivot &&
             Quaternion.Angle(hingePivot.localRotation, _openLocalRot) < 12f;
+
+        // A full circle around the hinge rejects safe positions behind it in small rooms.
+        // Test the actual moving leaf through its arc, including positions between the endpoints.
+        public bool SweepIntersects(CapsuleCollider probe, Vector3 feet, Quaternion actorRotation, float actorRadius)
+        {
+            if (!hingePivot || !probe) return false;
+            if (_swingColliders == null || _swingColliders.Length == 0)
+                _swingColliders = hingePivot.GetComponentsInChildren<Collider>(true);
+            Quaternion parent = hingePivot.parent ? hingePivot.parent.rotation : Quaternion.identity;
+            Quaternion closed = parent * _closedLocalRot, open = parent * _openLocalRot;
+            Quaternion inverseCurrent = Quaternion.Inverse(hingePivot.rotation);
+            int steps = Mathf.Max(1, Mathf.CeilToInt(Quaternion.Angle(closed, open) / 3f));
+            float originalRadius = probe.radius;
+            // Six centimetres covers the space between the sampled poses of these door leaves.
+            probe.radius = Mathf.Max(originalRadius, actorRadius + .06f);
+            try
+            {
+                for (int step = 0; step <= steps; step++)
+                {
+                    Quaternion delta = Quaternion.Slerp(closed, open, (float)step / steps) * inverseCurrent;
+                    foreach (var leaf in _swingColliders)
+                    {
+                        if (!leaf || !leaf.enabled || leaf.isTrigger || !leaf.gameObject.activeInHierarchy) continue;
+                        Vector3 position = hingePivot.position + delta * (leaf.transform.position - hingePivot.position);
+                        Quaternion rotation = delta * leaf.transform.rotation;
+                        if (Physics.ComputePenetration(probe, feet, actorRotation, leaf, position, rotation, out _, out _)) return true;
+                    }
+                }
+                return false;
+            }
+            finally { probe.radius = originalRadius; }
+        }
 
         // Idempotent AI operation: an open door can never be closed by route recovery.
         public bool RequestOpenServer(NetworkPlayerCharacter player)

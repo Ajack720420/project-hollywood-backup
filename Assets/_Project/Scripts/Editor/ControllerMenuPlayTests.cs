@@ -38,6 +38,7 @@ namespace ProjectHollywood.Editor.Tests
         {
             EditorSceneManager.OpenScene("Assets/_Project/Scenes/Bootstrap.unity");
             yield return new EnterPlayMode();
+            SceneManager.sceneLoaded += DisableHeadlessReflectionProbes;
             foreach (string key in new[] { RuntimePlayerSettings.PreferenceKey, "PlayerName" })
                 _preferences[key] = PlayerPrefs.HasKey(key) ? PlayerPrefs.GetString(key) : null;
             foreach (string key in new[] { "ProjectHollywood.Display.Width", "ProjectHollywood.Display.Height", "ProjectHollywood.Display.Mode" })
@@ -64,6 +65,7 @@ namespace ProjectHollywood.Editor.Tests
                 if (_originalInputSettings != null) InputSystem.settings=_originalInputSettings;
                 if (_testInputSettings != null) Object.Destroy(_testInputSettings);
                 SceneManager.sceneLoaded-=PrepareSceneIdsForEditor;
+                SceneManager.sceneLoaded-=DisableHeadlessReflectionProbes;
                 foreach (var entry in _preferences)
                     if (entry.Value == null) PlayerPrefs.DeleteKey(entry.Key); else PlayerPrefs.SetString(entry.Key, entry.Value);
                 foreach (var entry in _displayPreferences)
@@ -195,6 +197,14 @@ namespace ProjectHollywood.Editor.Tests
         }
 
         private static void Select(string name) => EventSystem.current.SetSelectedGameObject(GameObject.Find(name));
+        private static void DisableHeadlessReflectionProbes(Scene scene, LoadSceneMode mode)
+        {
+            // Native physics/navigation checks can run without a GPU. Realtime probes cannot
+            // create render textures in that mode, and have no bearing on the gameplay fixture.
+            if (SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null) return;
+            foreach (var root in scene.GetRootGameObjects())
+                foreach (var probe in root.GetComponentsInChildren<ReflectionProbe>(true)) probe.enabled = false;
+        }
         private static void PrepareSceneIdsForEditor(Scene scene, LoadSceneMode mode)
         {
             if(scene.name!="NetworkTest")return;

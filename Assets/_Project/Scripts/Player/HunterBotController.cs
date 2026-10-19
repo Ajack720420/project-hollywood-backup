@@ -66,7 +66,10 @@ namespace ProjectHollywood.Player
             if (!Hunting || !spot) return;
             float distance = Vector3.Distance(spot.transform.position, transform.position);
             if (distance > range) return;
-            _memory.Report(spot.transform.position, HunterLeadSource.HidingNoise, 1f - .4f * distance / range, Time.time);
+            // The sound comes from inside the cabinet, where collision makes a path impossible.
+            // Investigate its walkable entrance, then let SearchTick search the actual hiding spot.
+            Vector3 approach = spot.entryPoint ? spot.entryPoint.position : spot.transform.position;
+            _memory.Report(approach, HunterLeadSource.HidingNoise, 1f - .4f * distance / range, Time.time);
         }
 
         private bool Sees(NetworkPlayerCharacter candidate)
