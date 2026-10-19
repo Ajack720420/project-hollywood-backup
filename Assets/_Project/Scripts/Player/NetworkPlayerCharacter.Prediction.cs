@@ -230,6 +230,7 @@ namespace ProjectHollywood.Player
                 : IsOilSlowed.Value ? cfg.survivorOilSlowSpeed : IsCrouching.Value ? cfg.survivorCrouchSpeed : cfg.survivorMoveSpeed;
             speed *= ArsenalSpeedFactor() * ReceiptSpeedFactor() * ItemSpeedFactor();
             Vector3 velocity = (transform.right * move.x + transform.forward * move.y) * speed;
+            if (server && IsBot.Value) velocity = BotTravelLimit.Step(velocity, dt, ref _botTravelRemaining);
             if (_cc != null && _cc.enabled)
             {
                 if (_cc.isGrounded)
