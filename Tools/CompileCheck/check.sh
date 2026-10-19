@@ -26,10 +26,10 @@ clone() {
     [[ -d "$dir" ]] && return
     echo "fetching $repo@$ref"
     if [[ $# -gt 0 ]]; then
-        git clone -q --depth 1 --filter=blob:none --sparse --branch "$ref" "https://github.com/$repo" "$dir"
+        git -c advice.detachedHead=false clone -q --depth 1 --filter=blob:none --sparse --branch "$ref" "https://github.com/$repo" "$dir"
         git -C "$dir" sparse-checkout set "$@"
     else
-        git clone -q --depth 1 --branch "$ref" "https://github.com/$repo" "$dir"
+        git -c advice.detachedHead=false clone -q --depth 1 --branch "$ref" "https://github.com/$repo" "$dir"
     fi
 }
 

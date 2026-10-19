@@ -447,7 +447,10 @@ namespace ProjectHollywood.Networking
 
         private void AssignRolesAndSpawnPlayersServer()
         {
-            var characters = FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None);
+            // Recovery proxies despawned this frame by EndRecoveryReservations are still found until
+            // Unity destroys them at the end of the frame; they must never be cast as the hunter.
+            var characters = System.Array.FindAll(FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None),
+                c => c.IsSpawned && !c.IsRecoveryProxy.Value);
             if (characters.Length == 0) return;
 
             // Choose exactly 1 Hunter:
@@ -656,10 +659,13 @@ namespace ProjectHollywood.Networking
             if (!IsServer || Phase.Value != MatchPhase.Results) return;
             SessionController.Instance?.EndRecoveryReservations();
             ResetWorldInteractablesServer();
+            // Separate spawn slots per role so the lobby countdown does not stack everyone on one point.
+            int hunterSlot = 0, survivorSlot = 0;
             foreach (var character in FindObjectsByType<NetworkPlayerCharacter>())
             {
                 if (!character.IsSpawned) continue;
-                Vector3 spawn = GetSpawnPositionForRole(character.Role.Value, 0, out float yaw);
+                int slot = character.Role.Value == PlayerRole.Hunter ? hunterSlot++ : survivorSlot++;
+                Vector3 spawn = GetSpawnPositionForRole(character.Role.Value, slot, out float yaw);
                 character.ResetForMatchServer(character.Role.Value, spawn, yaw);
                 SyncPlayerStatsServer(character);
             }
