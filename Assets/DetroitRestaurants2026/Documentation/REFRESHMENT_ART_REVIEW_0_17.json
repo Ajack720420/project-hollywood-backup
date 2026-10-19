@@ -1,0 +1,75 @@
+{
+  "revision": "0.17",
+  "published": true,
+  "personally_viewed": true,
+  "recipe_sha256": "02d6eb8f0bd36f5f917ecfd82adf2ae17a9d303cf39566f3ed3a7171a3733e00",
+  "geometry": [
+    {
+      "id": "DRR_Fountain",
+      "triangles": [
+        16638,
+        9742,
+        3392
+      ]
+    },
+    {
+      "id": "DRR_Tray_Return",
+      "triangles": [
+        4756,
+        3084,
+        1440
+      ]
+    }
+  ],
+  "photos": [
+    {
+      "file": "Preview/Fountain_Craft_Comparison.jpg",
+      "sha256": "aad4f4ad4c9398d4c93798113cf8e9e29f4c2612c3f9f61b3453a6c8f0e69379"
+    },
+    {
+      "file": "Preview/Fountain_Open_Nozzles.jpg",
+      "sha256": "b37eef6c21f2da12e795a1fa93c6a6ead65fdb4178af4161a858059dce505229"
+    },
+    {
+      "file": "Preview/Fountain_Supported_Grille.jpg",
+      "sha256": "6b487741f86cf3bde9970cbdf039752c9468cb0aed8e693c0e3ac13c10dca127"
+    },
+    {
+      "file": "Preview/Tray_Return_Comparison.jpg",
+      "sha256": "916d6f189a294df84757695fb8c8a9249563915c94aed6e0d90ea76a0a4a15d0"
+    },
+    {
+      "file": "Preview/Tray_Return_Flap.jpg",
+      "sha256": "95e4ecade2645bb8e0775493fa91f745df1ca38b1ddbfd2a68036ed87e6c8f4b"
+    },
+    {
+      "file": "Preview/Tray_Return_Stack.jpg",
+      "sha256": "f4b3d1f806bb687cdf8cda70a03de1ee66b334517dfb2ff9fca9fd544d153267"
+    },
+    {
+      "file": "Preview/Fountain_Detail_Levels.jpg",
+      "sha256": "0ad816e95e842a3c860d64ca0355855e43c058579b71cf2bd07bbbde610870a6"
+    },
+    {
+      "file": "Preview/Tray_Return_Detail_Levels.jpg",
+      "sha256": "058b4c5b61f6bcf739fa53e378b31e1ef16e491ce6aa9654e56a901154602be8"
+    }
+  ],
+  "review_notes": [
+    "All eight actual renders personally inspected before publication. Original on left and refined copy on right in both comparisons. Open outlets, grille supports, opening trim, tray stack and all three detail levels reviewed."
+  ],
+  "current_saved_room_review": "Documentation/ROOM_ART_REVIEW_0_17.json",
+  "observations": [
+    "Existing fountain and tray return have planar broad faces with baked formed-surface normals and local ABS, paint and satin steel finishes.",
+    "Six genuinely hollow nozzle outlets and under-grille supports retain the original machine silhouette and labels.",
+    "A continuous folded metal aperture surround and shallow lower door rebate improve the existing open return and hinged flap.",
+    "Existing selected texture pixels, business colors, base pivots, overall bounds and all room transforms are retained.",
+    "All twelve retained foot contacts meet their existing floor/worktop support within 0.01 mm; these are geometry measurements, not gameplay collision tests.",
+    "Eight source renders and five new saved-room renders personally inspected. Ornate and Steak room native bytes retain their personally inspected 0.16 captures.",
+    "Unity compilation/import, shaders, gameplay collision, lightmaps and runtime performance remain untested."
+  ],
+  "baseline_native_sha256": "dfc544d5b9d638b20edb31bd2365f004f0e1ef69f892a6f5b58487ae65f9ce85",
+  "native_unchanged_during_draft": true,
+  "current_native": "Sources/Restaurant_Modular_Library.blend",
+  "current_native_sha256": "bfd68bb6c84c7c8d253174a00b7b88fc6bcad7bc325a411752a234b921e53378"
+}

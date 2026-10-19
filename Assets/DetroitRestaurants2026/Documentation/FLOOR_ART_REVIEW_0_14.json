@@ -1,0 +1,66 @@
+{
+  "revision": "0.14",
+  "published": true,
+  "personally_viewed": true,
+  "photos": [
+    {
+      "file": "Preview/Floor_Checker_Joints.jpg",
+      "sha256": "84e818b80eee07b03adee38bf69c0f02a1a5a53b794cef675aae25224793d8a6"
+    },
+    {
+      "file": "Preview/Floor_Diner_Pad_Contact.jpg",
+      "sha256": "6d805373f484c57e1f2bb870776db5f6bc15f603003d026dda0a0690be674f21"
+    },
+    {
+      "file": "Preview/Floor_Kitchen_Threshold.jpg",
+      "sha256": "ba7244a910b45fc27b9efaaeb2cf753493e5e308272aa4bc75654988d2bd7efa"
+    },
+    {
+      "file": "Preview/Floor_Queue_Transition.jpg",
+      "sha256": "e1d3ec3adcb2a7e6f3b194ff87e85221da5cefe8579e5c65e481c22dde2e5b0a"
+    },
+    {
+      "file": "Preview/Floor_Kiosk_Support.jpg",
+      "sha256": "d96ae67009b2e2756da63b84ba931b438d8902c81ad3ef778774265f7e2ee6ee"
+    },
+    {
+      "file": "Preview/Floor_Queue_Overview.jpg",
+      "sha256": "9e5e410c2ccf1a1c1fa851772d088be81bebadd192c9c063b7cdf48c7600d3c0"
+    }
+  ],
+  "geometry": [
+    {
+      "kind": "Checkerboard",
+      "triangles": 58764
+    },
+    {
+      "kind": "Kitchen floor 14 m room",
+      "triangles": 20
+    },
+    {
+      "kind": "Queue floor",
+      "triangles": 188
+    }
+  ],
+  "natives": [
+    {
+      "file": "Examples/Motor_Mouth_Coney.blend",
+      "sha256": "6f90c3ba6af68e17cd89139b31dc356bfd997b0ba77c99395a0ae4f6c389aa35"
+    },
+    {
+      "file": "Examples/Combover_Burger.blend",
+      "sha256": "4d0fb59ea7dfee44e6cd797953ca9674ee0d835cf394af52783388fc9566dc62"
+    }
+  ],
+  "natives_unchanged": true,
+  "recipe_sha256": "ecabd46edb3d59740b7eb7acb20fae0a27ddf374951b6d00e8fe3db4206d1cc8",
+  "preview_method": "Proposed floors and support adjustments rendered in unsaved copies of current rooms; not published native views.",
+  "current_saved_room_review": "Documentation/ROOM_ART_REVIEW_0_14.json",
+  "integrated_rooms": [
+    "Examples/Cheesefake_Factory.blend",
+    "Examples/Rude_Chris.blend",
+    "Examples/Combover_Burger.blend",
+    "Examples/Motor_Mouth_Coney.blend"
+  ],
+  "modular_library_unchanged": true
+}

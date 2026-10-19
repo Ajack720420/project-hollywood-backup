@@ -1,0 +1,3802 @@
+{
+  "assets": [
+    {
+      "id": "DRR_Plate",
+      "previous_triangles": [
+        860,
+        572,
+        284
+      ],
+      "triangles": [
+        1920,
+        1080,
+        540
+      ],
+      "lightmap_generation_includes_overlap_repair": true
+    },
+    {
+      "id": "DRR_Bowl",
+      "previous_triangles": [
+        716,
+        428,
+        212
+      ],
+      "triangles": [
+        2048,
+        1152,
+        576
+      ],
+      "lightmap_generation_includes_overlap_repair": true
+    },
+    {
+      "id": "DRR_Water_Glass",
+      "previous_triangles": [
+        556,
+        332,
+        164
+      ],
+      "triangles": [
+        4032,
+        2016,
+        840
+      ],
+      "lightmap_generation_includes_overlap_repair": true
+    },
+    {
+      "id": "DRR_Wine_Glass",
+      "previous_triangles": [
+        1116,
+        668,
+        332
+      ],
+      "triangles": [
+        6912,
+        3456,
+        1440
+      ],
+      "lightmap_generation_includes_overlap_repair": true
+    },
+    {
+      "id": "DRR_Cutlery",
+      "previous_triangles": [
+        1740,
+        1148,
+        556
+      ],
+      "triangles": [
+        1932,
+        1060,
+        712
+      ],
+      "lightmap_generation_includes_overlap_repair": true
+    },
+    {
+      "id": "DRR_Napkin",
+      "previous_triangles": [
+        24,
+        24,
+        24
+      ],
+      "triangles": [
+        1480,
+        620,
+        132
+      ],
+      "lightmap_generation_includes_overlap_repair": true
+    },
+    {
+      "id": "DRR_Cup",
+      "previous_triangles": [
+        476,
+        332,
+        240
+      ],
+      "triangles": [
+        8276,
+        4298,
+        896
+      ],
+      "lightmap_generation_includes_overlap_repair": true
+    },
+    {
+      "id": "DRR_Caddy",
+      "previous_triangles": [
+        1068,
+        716,
+        412
+      ],
+      "triangles": [
+        7716,
+        4422,
+        1872
+      ],
+      "lightmap_generation_includes_overlap_repair": true
+    },
+    {
+      "id": "DRR_Napkin_Dispenser",
+      "previous_triangles": [
+        388,
+        260,
+        132
+      ],
+      "triangles": [
+        1856,
+        1132,
+        516
+      ],
+      "lightmap_generation_includes_overlap_repair": true
+    },
+    {
+      "id": "DRR_Dessert_Case",
+      "previous_triangles": [
+        39476,
+        24764,
+        6752
+      ],
+      "triangles": [
+        57260,
+        35708,
+        8288
+      ],
+      "lightmap_generation_includes_overlap_repair": true
+    },
+    {
+      "id": "DRR_Tray_Return",
+      "previous_triangles": [
+        4400,
+        2824,
+        1368
+      ],
+      "triangles": [
+        4496,
+        2888,
+        1400
+      ],
+      "lightmap_generation_includes_overlap_repair": true
+    },
+    {
+      "id": "DRR_Tray",
+      "previous_triangles": [
+        188,
+        124,
+        60
+      ],
+      "triangles": [
+        236,
+        156,
+        76
+      ],
+      "lightmap_generation_includes_overlap_repair": true
+    },
+    {
+      "id": "DRR_Coney_Dog",
+      "previous_triangles": [
+        2616,
+        1808,
+        940
+      ],
+      "triangles": [
+        14040,
+        6028,
+        1944
+      ],
+      "lightmap_generation_includes_overlap_repair": true
+    }
+  ],
+  "revision": "0.8",
+  "personally_viewed": true,
+  "rooms_updated": true,
+  "updated_placements": {
+    "The Cheesefake Factory": 97,
+    "Rude Chris Steakhouse": 96,
+    "Combover Burger": 17,
+    "Motor Mouth Coney Island": 17
+  },
+  "support_fixes": [
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0057_Plate",
+      "support": "RI_Ornate_0053_Ornate_Table",
+      "previous_position": [
+        -7.099999904632568,
+        3.880000114440918,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -7.099999904632568,
+        3.880000114440918,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0058_Cutlery",
+      "support": "RI_Ornate_0053_Ornate_Table",
+      "previous_position": [
+        -6.880000114440918,
+        3.880000114440918,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -6.880000114440918,
+        3.880000114440918,
+        0.7553000450134277
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0059_Napkin",
+      "support": "RI_Ornate_0053_Ornate_Table",
+      "previous_position": [
+        -7.320000171661377,
+        3.880000114440918,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -7.320000171661377,
+        3.880000114440918,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0060_Water_Glass",
+      "support": "RI_Ornate_0053_Ornate_Table",
+      "previous_position": [
+        -6.909999847412109,
+        4.079999923706055,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -6.909999847412109,
+        4.079999923706055,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0061_Plate",
+      "support": "RI_Ornate_0053_Ornate_Table",
+      "previous_position": [
+        -6.340000152587891,
+        4.119999885559082,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -6.340000152587891,
+        4.119999885559082,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0062_Cutlery",
+      "support": "RI_Ornate_0053_Ornate_Table",
+      "previous_position": [
+        -6.119999885559082,
+        4.119999885559082,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -6.119999885559082,
+        4.119999885559082,
+        0.7553000450134277
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0063_Napkin",
+      "support": "RI_Ornate_0053_Ornate_Table",
+      "previous_position": [
+        -6.559999942779541,
+        4.119999885559082,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -6.559999942779541,
+        4.119999885559082,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0064_Water_Glass",
+      "support": "RI_Ornate_0053_Ornate_Table",
+      "previous_position": [
+        -6.150000095367432,
+        4.320000171661377,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -6.150000095367432,
+        4.320000171661377,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0072_Plate",
+      "support": "RI_Ornate_0068_Ornate_Table",
+      "previous_position": [
+        6.340000152587891,
+        3.880000114440918,
+        0.7639999985694885
+      ],
+      "new_position": [
+        6.340000152587891,
+        3.880000114440918,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0073_Cutlery",
+      "support": "RI_Ornate_0068_Ornate_Table",
+      "previous_position": [
+        6.559999942779541,
+        3.880000114440918,
+        0.7639999985694885
+      ],
+      "new_position": [
+        6.559999942779541,
+        3.880000114440918,
+        0.7553000450134277
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0074_Napkin",
+      "support": "RI_Ornate_0068_Ornate_Table",
+      "previous_position": [
+        6.119999885559082,
+        3.880000114440918,
+        0.7639999985694885
+      ],
+      "new_position": [
+        6.119999885559082,
+        3.880000114440918,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0075_Water_Glass",
+      "support": "RI_Ornate_0068_Ornate_Table",
+      "previous_position": [
+        6.53000020980835,
+        4.079999923706055,
+        0.7639999985694885
+      ],
+      "new_position": [
+        6.53000020980835,
+        4.079999923706055,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0076_Plate",
+      "support": "RI_Ornate_0068_Ornate_Table",
+      "previous_position": [
+        7.099999904632568,
+        4.119999885559082,
+        0.7639999985694885
+      ],
+      "new_position": [
+        7.099999904632568,
+        4.119999885559082,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0077_Cutlery",
+      "support": "RI_Ornate_0068_Ornate_Table",
+      "previous_position": [
+        7.320000171661377,
+        4.119999885559082,
+        0.7639999985694885
+      ],
+      "new_position": [
+        7.320000171661377,
+        4.119999885559082,
+        0.7553000450134277
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0078_Napkin",
+      "support": "RI_Ornate_0068_Ornate_Table",
+      "previous_position": [
+        6.880000114440918,
+        4.119999885559082,
+        0.7639999985694885
+      ],
+      "new_position": [
+        6.880000114440918,
+        4.119999885559082,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0079_Water_Glass",
+      "support": "RI_Ornate_0068_Ornate_Table",
+      "previous_position": [
+        7.289999961853027,
+        4.320000171661377,
+        0.7639999985694885
+      ],
+      "new_position": [
+        7.289999961853027,
+        4.320000171661377,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0087_Plate",
+      "support": "RI_Ornate_0083_Ornate_Table",
+      "previous_position": [
+        -7.099999904632568,
+        7.579999923706055,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -7.099999904632568,
+        7.579999923706055,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0088_Cutlery",
+      "support": "RI_Ornate_0083_Ornate_Table",
+      "previous_position": [
+        -6.880000114440918,
+        7.579999923706055,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -6.880000114440918,
+        7.579999923706055,
+        0.7553000450134277
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0089_Napkin",
+      "support": "RI_Ornate_0083_Ornate_Table",
+      "previous_position": [
+        -7.320000171661377,
+        7.579999923706055,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -7.320000171661377,
+        7.579999923706055,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0090_Water_Glass",
+      "support": "RI_Ornate_0083_Ornate_Table",
+      "previous_position": [
+        -6.909999847412109,
+        7.78000020980835,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -6.909999847412109,
+        7.78000020980835,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0091_Plate",
+      "support": "RI_Ornate_0083_Ornate_Table",
+      "previous_position": [
+        -6.340000152587891,
+        7.820000171661377,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -6.340000152587891,
+        7.820000171661377,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0092_Cutlery",
+      "support": "RI_Ornate_0083_Ornate_Table",
+      "previous_position": [
+        -6.119999885559082,
+        7.820000171661377,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -6.119999885559082,
+        7.820000171661377,
+        0.7553000450134277
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0093_Napkin",
+      "support": "RI_Ornate_0083_Ornate_Table",
+      "previous_position": [
+        -6.559999942779541,
+        7.820000171661377,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -6.559999942779541,
+        7.820000171661377,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0094_Water_Glass",
+      "support": "RI_Ornate_0083_Ornate_Table",
+      "previous_position": [
+        -6.150000095367432,
+        8.020000457763672,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -6.150000095367432,
+        8.020000457763672,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0102_Plate",
+      "support": "RI_Ornate_0098_Ornate_Table",
+      "previous_position": [
+        6.340000152587891,
+        7.579999923706055,
+        0.7639999985694885
+      ],
+      "new_position": [
+        6.340000152587891,
+        7.579999923706055,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0103_Cutlery",
+      "support": "RI_Ornate_0098_Ornate_Table",
+      "previous_position": [
+        6.559999942779541,
+        7.579999923706055,
+        0.7639999985694885
+      ],
+      "new_position": [
+        6.559999942779541,
+        7.579999923706055,
+        0.7553000450134277
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0104_Napkin",
+      "support": "RI_Ornate_0098_Ornate_Table",
+      "previous_position": [
+        6.119999885559082,
+        7.579999923706055,
+        0.7639999985694885
+      ],
+      "new_position": [
+        6.119999885559082,
+        7.579999923706055,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0105_Water_Glass",
+      "support": "RI_Ornate_0098_Ornate_Table",
+      "previous_position": [
+        6.53000020980835,
+        7.78000020980835,
+        0.7639999985694885
+      ],
+      "new_position": [
+        6.53000020980835,
+        7.78000020980835,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0106_Plate",
+      "support": "RI_Ornate_0098_Ornate_Table",
+      "previous_position": [
+        7.099999904632568,
+        7.820000171661377,
+        0.7639999985694885
+      ],
+      "new_position": [
+        7.099999904632568,
+        7.820000171661377,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0107_Cutlery",
+      "support": "RI_Ornate_0098_Ornate_Table",
+      "previous_position": [
+        7.320000171661377,
+        7.820000171661377,
+        0.7639999985694885
+      ],
+      "new_position": [
+        7.320000171661377,
+        7.820000171661377,
+        0.7553000450134277
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0108_Napkin",
+      "support": "RI_Ornate_0098_Ornate_Table",
+      "previous_position": [
+        6.880000114440918,
+        7.820000171661377,
+        0.7639999985694885
+      ],
+      "new_position": [
+        6.880000114440918,
+        7.820000171661377,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0109_Water_Glass",
+      "support": "RI_Ornate_0098_Ornate_Table",
+      "previous_position": [
+        7.289999961853027,
+        8.020000457763672,
+        0.7639999985694885
+      ],
+      "new_position": [
+        7.289999961853027,
+        8.020000457763672,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0117_Plate",
+      "support": "RI_Ornate_0113_Ornate_Table",
+      "previous_position": [
+        -7.099999904632568,
+        11.279999732971191,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -7.099999904632568,
+        11.279999732971191,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0118_Cutlery",
+      "support": "RI_Ornate_0113_Ornate_Table",
+      "previous_position": [
+        -6.880000114440918,
+        11.279999732971191,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -6.880000114440918,
+        11.279999732971191,
+        0.7553000450134277
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0119_Napkin",
+      "support": "RI_Ornate_0113_Ornate_Table",
+      "previous_position": [
+        -7.320000171661377,
+        11.279999732971191,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -7.320000171661377,
+        11.279999732971191,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0120_Water_Glass",
+      "support": "RI_Ornate_0113_Ornate_Table",
+      "previous_position": [
+        -6.909999847412109,
+        11.479999542236328,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -6.909999847412109,
+        11.479999542236328,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0121_Plate",
+      "support": "RI_Ornate_0113_Ornate_Table",
+      "previous_position": [
+        -6.340000152587891,
+        11.520000457763672,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -6.340000152587891,
+        11.520000457763672,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0122_Cutlery",
+      "support": "RI_Ornate_0113_Ornate_Table",
+      "previous_position": [
+        -6.119999885559082,
+        11.520000457763672,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -6.119999885559082,
+        11.520000457763672,
+        0.7553000450134277
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0123_Napkin",
+      "support": "RI_Ornate_0113_Ornate_Table",
+      "previous_position": [
+        -6.559999942779541,
+        11.520000457763672,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -6.559999942779541,
+        11.520000457763672,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0124_Water_Glass",
+      "support": "RI_Ornate_0113_Ornate_Table",
+      "previous_position": [
+        -6.150000095367432,
+        11.720000267028809,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -6.150000095367432,
+        11.720000267028809,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0132_Plate",
+      "support": "RI_Ornate_0128_Ornate_Table",
+      "previous_position": [
+        6.340000152587891,
+        11.279999732971191,
+        0.7639999985694885
+      ],
+      "new_position": [
+        6.340000152587891,
+        11.279999732971191,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0133_Cutlery",
+      "support": "RI_Ornate_0128_Ornate_Table",
+      "previous_position": [
+        6.559999942779541,
+        11.279999732971191,
+        0.7639999985694885
+      ],
+      "new_position": [
+        6.559999942779541,
+        11.279999732971191,
+        0.7553000450134277
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0134_Napkin",
+      "support": "RI_Ornate_0128_Ornate_Table",
+      "previous_position": [
+        6.119999885559082,
+        11.279999732971191,
+        0.7639999985694885
+      ],
+      "new_position": [
+        6.119999885559082,
+        11.279999732971191,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0135_Water_Glass",
+      "support": "RI_Ornate_0128_Ornate_Table",
+      "previous_position": [
+        6.53000020980835,
+        11.479999542236328,
+        0.7639999985694885
+      ],
+      "new_position": [
+        6.53000020980835,
+        11.479999542236328,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0136_Plate",
+      "support": "RI_Ornate_0128_Ornate_Table",
+      "previous_position": [
+        7.099999904632568,
+        11.520000457763672,
+        0.7639999985694885
+      ],
+      "new_position": [
+        7.099999904632568,
+        11.520000457763672,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0137_Cutlery",
+      "support": "RI_Ornate_0128_Ornate_Table",
+      "previous_position": [
+        7.320000171661377,
+        11.520000457763672,
+        0.7639999985694885
+      ],
+      "new_position": [
+        7.320000171661377,
+        11.520000457763672,
+        0.7553000450134277
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0138_Napkin",
+      "support": "RI_Ornate_0128_Ornate_Table",
+      "previous_position": [
+        6.880000114440918,
+        11.520000457763672,
+        0.7639999985694885
+      ],
+      "new_position": [
+        6.880000114440918,
+        11.520000457763672,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "RI_Ornate_0139_Water_Glass",
+      "support": "RI_Ornate_0128_Ornate_Table",
+      "previous_position": [
+        7.289999961853027,
+        11.720000267028809,
+        0.7639999985694885
+      ],
+      "new_position": [
+        7.289999961853027,
+        11.720000267028809,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0004_Plate",
+      "support": "Refined_Ornate_0000_Ornate_Table",
+      "previous_position": [
+        -2.7799999713897705,
+        3.880000114440918,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -2.7799999713897705,
+        3.880000114440918,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0005_Cutlery",
+      "support": "Refined_Ornate_0000_Ornate_Table",
+      "previous_position": [
+        -2.559999942779541,
+        3.880000114440918,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -2.559999942779541,
+        3.880000114440918,
+        0.7553000450134277
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0006_Napkin",
+      "support": "Refined_Ornate_0000_Ornate_Table",
+      "previous_position": [
+        -3.0,
+        3.880000114440918,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -3.0,
+        3.880000114440918,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0007_Water_Glass",
+      "support": "Refined_Ornate_0000_Ornate_Table",
+      "previous_position": [
+        -2.5899999141693115,
+        4.079999923706055,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -2.5899999141693115,
+        4.079999923706055,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0008_Plate",
+      "support": "Refined_Ornate_0000_Ornate_Table",
+      "previous_position": [
+        -2.0199999809265137,
+        4.119999885559082,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -2.0199999809265137,
+        4.119999885559082,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0009_Cutlery",
+      "support": "Refined_Ornate_0000_Ornate_Table",
+      "previous_position": [
+        -1.7999999523162842,
+        4.119999885559082,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -1.7999999523162842,
+        4.119999885559082,
+        0.7553000450134277
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0010_Napkin",
+      "support": "Refined_Ornate_0000_Ornate_Table",
+      "previous_position": [
+        -2.240000009536743,
+        4.119999885559082,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -2.240000009536743,
+        4.119999885559082,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0011_Water_Glass",
+      "support": "Refined_Ornate_0000_Ornate_Table",
+      "previous_position": [
+        -1.8300000429153442,
+        4.320000171661377,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -1.8300000429153442,
+        4.320000171661377,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0018_Plate",
+      "support": "Refined_Ornate_0014_Ornate_Table",
+      "previous_position": [
+        2.0199999809265137,
+        3.880000114440918,
+        0.7639999985694885
+      ],
+      "new_position": [
+        2.0199999809265137,
+        3.880000114440918,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0019_Cutlery",
+      "support": "Refined_Ornate_0014_Ornate_Table",
+      "previous_position": [
+        2.240000009536743,
+        3.880000114440918,
+        0.7639999985694885
+      ],
+      "new_position": [
+        2.240000009536743,
+        3.880000114440918,
+        0.7553000450134277
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0020_Napkin",
+      "support": "Refined_Ornate_0014_Ornate_Table",
+      "previous_position": [
+        1.7999999523162842,
+        3.880000114440918,
+        0.7639999985694885
+      ],
+      "new_position": [
+        1.7999999523162842,
+        3.880000114440918,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0021_Water_Glass",
+      "support": "Refined_Ornate_0014_Ornate_Table",
+      "previous_position": [
+        2.2100000381469727,
+        4.079999923706055,
+        0.7639999985694885
+      ],
+      "new_position": [
+        2.2100000381469727,
+        4.079999923706055,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0022_Plate",
+      "support": "Refined_Ornate_0014_Ornate_Table",
+      "previous_position": [
+        2.7799999713897705,
+        4.119999885559082,
+        0.7639999985694885
+      ],
+      "new_position": [
+        2.7799999713897705,
+        4.119999885559082,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0023_Cutlery",
+      "support": "Refined_Ornate_0014_Ornate_Table",
+      "previous_position": [
+        3.0,
+        4.119999885559082,
+        0.7639999985694885
+      ],
+      "new_position": [
+        3.0,
+        4.119999885559082,
+        0.7553000450134277
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0024_Napkin",
+      "support": "Refined_Ornate_0014_Ornate_Table",
+      "previous_position": [
+        2.559999942779541,
+        4.119999885559082,
+        0.7639999985694885
+      ],
+      "new_position": [
+        2.559999942779541,
+        4.119999885559082,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0025_Water_Glass",
+      "support": "Refined_Ornate_0014_Ornate_Table",
+      "previous_position": [
+        2.9700000286102295,
+        4.320000171661377,
+        0.7639999985694885
+      ],
+      "new_position": [
+        2.9700000286102295,
+        4.320000171661377,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0032_Plate",
+      "support": "Refined_Ornate_0028_Ornate_Table",
+      "previous_position": [
+        -2.7799999713897705,
+        7.579999923706055,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -2.7799999713897705,
+        7.579999923706055,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0033_Cutlery",
+      "support": "Refined_Ornate_0028_Ornate_Table",
+      "previous_position": [
+        -2.559999942779541,
+        7.579999923706055,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -2.559999942779541,
+        7.579999923706055,
+        0.7553000450134277
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0034_Napkin",
+      "support": "Refined_Ornate_0028_Ornate_Table",
+      "previous_position": [
+        -3.0,
+        7.579999923706055,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -3.0,
+        7.579999923706055,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0035_Water_Glass",
+      "support": "Refined_Ornate_0028_Ornate_Table",
+      "previous_position": [
+        -2.5899999141693115,
+        7.78000020980835,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -2.5899999141693115,
+        7.78000020980835,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0036_Plate",
+      "support": "Refined_Ornate_0028_Ornate_Table",
+      "previous_position": [
+        -2.0199999809265137,
+        7.820000171661377,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -2.0199999809265137,
+        7.820000171661377,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0037_Cutlery",
+      "support": "Refined_Ornate_0028_Ornate_Table",
+      "previous_position": [
+        -1.7999999523162842,
+        7.820000171661377,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -1.7999999523162842,
+        7.820000171661377,
+        0.7553000450134277
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0038_Napkin",
+      "support": "Refined_Ornate_0028_Ornate_Table",
+      "previous_position": [
+        -2.240000009536743,
+        7.820000171661377,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -2.240000009536743,
+        7.820000171661377,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0039_Water_Glass",
+      "support": "Refined_Ornate_0028_Ornate_Table",
+      "previous_position": [
+        -1.8300000429153442,
+        8.020000457763672,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -1.8300000429153442,
+        8.020000457763672,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0046_Plate",
+      "support": "Refined_Ornate_0042_Ornate_Table",
+      "previous_position": [
+        2.0199999809265137,
+        7.579999923706055,
+        0.7639999985694885
+      ],
+      "new_position": [
+        2.0199999809265137,
+        7.579999923706055,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0047_Cutlery",
+      "support": "Refined_Ornate_0042_Ornate_Table",
+      "previous_position": [
+        2.240000009536743,
+        7.579999923706055,
+        0.7639999985694885
+      ],
+      "new_position": [
+        2.240000009536743,
+        7.579999923706055,
+        0.7553000450134277
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0048_Napkin",
+      "support": "Refined_Ornate_0042_Ornate_Table",
+      "previous_position": [
+        1.7999999523162842,
+        7.579999923706055,
+        0.7639999985694885
+      ],
+      "new_position": [
+        1.7999999523162842,
+        7.579999923706055,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0049_Water_Glass",
+      "support": "Refined_Ornate_0042_Ornate_Table",
+      "previous_position": [
+        2.2100000381469727,
+        7.78000020980835,
+        0.7639999985694885
+      ],
+      "new_position": [
+        2.2100000381469727,
+        7.78000020980835,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0050_Plate",
+      "support": "Refined_Ornate_0042_Ornate_Table",
+      "previous_position": [
+        2.7799999713897705,
+        7.820000171661377,
+        0.7639999985694885
+      ],
+      "new_position": [
+        2.7799999713897705,
+        7.820000171661377,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0051_Cutlery",
+      "support": "Refined_Ornate_0042_Ornate_Table",
+      "previous_position": [
+        3.0,
+        7.820000171661377,
+        0.7639999985694885
+      ],
+      "new_position": [
+        3.0,
+        7.820000171661377,
+        0.7553000450134277
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0052_Napkin",
+      "support": "Refined_Ornate_0042_Ornate_Table",
+      "previous_position": [
+        2.559999942779541,
+        7.820000171661377,
+        0.7639999985694885
+      ],
+      "new_position": [
+        2.559999942779541,
+        7.820000171661377,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0053_Water_Glass",
+      "support": "Refined_Ornate_0042_Ornate_Table",
+      "previous_position": [
+        2.9700000286102295,
+        8.020000457763672,
+        0.7639999985694885
+      ],
+      "new_position": [
+        2.9700000286102295,
+        8.020000457763672,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0060_Plate",
+      "support": "Refined_Ornate_0056_Ornate_Table",
+      "previous_position": [
+        -2.7799999713897705,
+        11.279999732971191,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -2.7799999713897705,
+        11.279999732971191,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0061_Cutlery",
+      "support": "Refined_Ornate_0056_Ornate_Table",
+      "previous_position": [
+        -2.559999942779541,
+        11.279999732971191,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -2.559999942779541,
+        11.279999732971191,
+        0.7553000450134277
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0062_Napkin",
+      "support": "Refined_Ornate_0056_Ornate_Table",
+      "previous_position": [
+        -3.0,
+        11.279999732971191,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -3.0,
+        11.279999732971191,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0063_Water_Glass",
+      "support": "Refined_Ornate_0056_Ornate_Table",
+      "previous_position": [
+        -2.5899999141693115,
+        11.479999542236328,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -2.5899999141693115,
+        11.479999542236328,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0064_Plate",
+      "support": "Refined_Ornate_0056_Ornate_Table",
+      "previous_position": [
+        -2.0199999809265137,
+        11.520000457763672,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -2.0199999809265137,
+        11.520000457763672,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0065_Cutlery",
+      "support": "Refined_Ornate_0056_Ornate_Table",
+      "previous_position": [
+        -1.7999999523162842,
+        11.520000457763672,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -1.7999999523162842,
+        11.520000457763672,
+        0.7553000450134277
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0066_Napkin",
+      "support": "Refined_Ornate_0056_Ornate_Table",
+      "previous_position": [
+        -2.240000009536743,
+        11.520000457763672,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -2.240000009536743,
+        11.520000457763672,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0067_Water_Glass",
+      "support": "Refined_Ornate_0056_Ornate_Table",
+      "previous_position": [
+        -1.8300000429153442,
+        11.720000267028809,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -1.8300000429153442,
+        11.720000267028809,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0074_Plate",
+      "support": "Refined_Ornate_0070_Ornate_Table",
+      "previous_position": [
+        2.0199999809265137,
+        11.279999732971191,
+        0.7639999985694885
+      ],
+      "new_position": [
+        2.0199999809265137,
+        11.279999732971191,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0075_Cutlery",
+      "support": "Refined_Ornate_0070_Ornate_Table",
+      "previous_position": [
+        2.240000009536743,
+        11.279999732971191,
+        0.7639999985694885
+      ],
+      "new_position": [
+        2.240000009536743,
+        11.279999732971191,
+        0.7553000450134277
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0076_Napkin",
+      "support": "Refined_Ornate_0070_Ornate_Table",
+      "previous_position": [
+        1.7999999523162842,
+        11.279999732971191,
+        0.7639999985694885
+      ],
+      "new_position": [
+        1.7999999523162842,
+        11.279999732971191,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0077_Water_Glass",
+      "support": "Refined_Ornate_0070_Ornate_Table",
+      "previous_position": [
+        2.2100000381469727,
+        11.479999542236328,
+        0.7639999985694885
+      ],
+      "new_position": [
+        2.2100000381469727,
+        11.479999542236328,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0078_Plate",
+      "support": "Refined_Ornate_0070_Ornate_Table",
+      "previous_position": [
+        2.7799999713897705,
+        11.520000457763672,
+        0.7639999985694885
+      ],
+      "new_position": [
+        2.7799999713897705,
+        11.520000457763672,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0079_Cutlery",
+      "support": "Refined_Ornate_0070_Ornate_Table",
+      "previous_position": [
+        3.0,
+        11.520000457763672,
+        0.7639999985694885
+      ],
+      "new_position": [
+        3.0,
+        11.520000457763672,
+        0.7553000450134277
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0080_Napkin",
+      "support": "Refined_Ornate_0070_Ornate_Table",
+      "previous_position": [
+        2.559999942779541,
+        11.520000457763672,
+        0.7639999985694885
+      ],
+      "new_position": [
+        2.559999942779541,
+        11.520000457763672,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "The Cheesefake Factory",
+      "node": "Refined_Ornate_0081_Water_Glass",
+      "support": "Refined_Ornate_0070_Ornate_Table",
+      "previous_position": [
+        2.9700000286102295,
+        11.720000267028809,
+        0.7639999985694885
+      ],
+      "new_position": [
+        2.9700000286102295,
+        11.720000267028809,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0051_Plate",
+      "support": "RI_Steak_0047_Steak_Table",
+      "previous_position": [
+        -5.980000019073486,
+        3.880000114440918,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -5.980000019073486,
+        3.880000114440918,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0052_Cutlery",
+      "support": "RI_Steak_0047_Steak_Table",
+      "previous_position": [
+        -5.760000228881836,
+        3.880000114440918,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -5.760000228881836,
+        3.880000114440918,
+        0.7633000016212463
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0053_Napkin",
+      "support": "RI_Steak_0047_Steak_Table",
+      "previous_position": [
+        -6.199999809265137,
+        3.880000114440918,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -6.199999809265137,
+        3.880000114440918,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0054_Wine_Glass",
+      "support": "RI_Steak_0047_Steak_Table",
+      "previous_position": [
+        -5.789999961853027,
+        4.079999923706055,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -5.789999961853027,
+        4.079999923706055,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0055_Plate",
+      "support": "RI_Steak_0047_Steak_Table",
+      "previous_position": [
+        -5.21999979019165,
+        4.119999885559082,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -5.21999979019165,
+        4.119999885559082,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0056_Cutlery",
+      "support": "RI_Steak_0047_Steak_Table",
+      "previous_position": [
+        -5.0,
+        4.119999885559082,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -5.0,
+        4.119999885559082,
+        0.7633000016212463
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0057_Napkin",
+      "support": "RI_Steak_0047_Steak_Table",
+      "previous_position": [
+        -5.440000057220459,
+        4.119999885559082,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -5.440000057220459,
+        4.119999885559082,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0058_Wine_Glass",
+      "support": "RI_Steak_0047_Steak_Table",
+      "previous_position": [
+        -5.03000020980835,
+        4.320000171661377,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -5.03000020980835,
+        4.320000171661377,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0066_Plate",
+      "support": "RI_Steak_0062_Steak_Table",
+      "previous_position": [
+        5.21999979019165,
+        3.880000114440918,
+        0.7639999985694885
+      ],
+      "new_position": [
+        5.21999979019165,
+        3.880000114440918,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0067_Cutlery",
+      "support": "RI_Steak_0062_Steak_Table",
+      "previous_position": [
+        5.440000057220459,
+        3.880000114440918,
+        0.7639999985694885
+      ],
+      "new_position": [
+        5.440000057220459,
+        3.880000114440918,
+        0.7633000016212463
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0068_Napkin",
+      "support": "RI_Steak_0062_Steak_Table",
+      "previous_position": [
+        5.0,
+        3.880000114440918,
+        0.7639999985694885
+      ],
+      "new_position": [
+        5.0,
+        3.880000114440918,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0069_Wine_Glass",
+      "support": "RI_Steak_0062_Steak_Table",
+      "previous_position": [
+        5.409999847412109,
+        4.079999923706055,
+        0.7639999985694885
+      ],
+      "new_position": [
+        5.409999847412109,
+        4.079999923706055,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0070_Plate",
+      "support": "RI_Steak_0062_Steak_Table",
+      "previous_position": [
+        5.980000019073486,
+        4.119999885559082,
+        0.7639999985694885
+      ],
+      "new_position": [
+        5.980000019073486,
+        4.119999885559082,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0071_Cutlery",
+      "support": "RI_Steak_0062_Steak_Table",
+      "previous_position": [
+        6.199999809265137,
+        4.119999885559082,
+        0.7639999985694885
+      ],
+      "new_position": [
+        6.199999809265137,
+        4.119999885559082,
+        0.7633000016212463
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0072_Napkin",
+      "support": "RI_Steak_0062_Steak_Table",
+      "previous_position": [
+        5.760000228881836,
+        4.119999885559082,
+        0.7639999985694885
+      ],
+      "new_position": [
+        5.760000228881836,
+        4.119999885559082,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0073_Wine_Glass",
+      "support": "RI_Steak_0062_Steak_Table",
+      "previous_position": [
+        6.170000076293945,
+        4.320000171661377,
+        0.7639999985694885
+      ],
+      "new_position": [
+        6.170000076293945,
+        4.320000171661377,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0081_Plate",
+      "support": "RI_Steak_0077_Steak_Table",
+      "previous_position": [
+        -5.980000019073486,
+        7.579999923706055,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -5.980000019073486,
+        7.579999923706055,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0082_Cutlery",
+      "support": "RI_Steak_0077_Steak_Table",
+      "previous_position": [
+        -5.760000228881836,
+        7.579999923706055,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -5.760000228881836,
+        7.579999923706055,
+        0.7633000016212463
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0083_Napkin",
+      "support": "RI_Steak_0077_Steak_Table",
+      "previous_position": [
+        -6.199999809265137,
+        7.579999923706055,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -6.199999809265137,
+        7.579999923706055,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0084_Wine_Glass",
+      "support": "RI_Steak_0077_Steak_Table",
+      "previous_position": [
+        -5.789999961853027,
+        7.78000020980835,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -5.789999961853027,
+        7.78000020980835,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0085_Plate",
+      "support": "RI_Steak_0077_Steak_Table",
+      "previous_position": [
+        -5.21999979019165,
+        7.820000171661377,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -5.21999979019165,
+        7.820000171661377,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0086_Cutlery",
+      "support": "RI_Steak_0077_Steak_Table",
+      "previous_position": [
+        -5.0,
+        7.820000171661377,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -5.0,
+        7.820000171661377,
+        0.7633000016212463
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0087_Napkin",
+      "support": "RI_Steak_0077_Steak_Table",
+      "previous_position": [
+        -5.440000057220459,
+        7.820000171661377,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -5.440000057220459,
+        7.820000171661377,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0088_Wine_Glass",
+      "support": "RI_Steak_0077_Steak_Table",
+      "previous_position": [
+        -5.03000020980835,
+        8.020000457763672,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -5.03000020980835,
+        8.020000457763672,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0096_Plate",
+      "support": "RI_Steak_0092_Steak_Table",
+      "previous_position": [
+        5.21999979019165,
+        7.579999923706055,
+        0.7639999985694885
+      ],
+      "new_position": [
+        5.21999979019165,
+        7.579999923706055,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0097_Cutlery",
+      "support": "RI_Steak_0092_Steak_Table",
+      "previous_position": [
+        5.440000057220459,
+        7.579999923706055,
+        0.7639999985694885
+      ],
+      "new_position": [
+        5.440000057220459,
+        7.579999923706055,
+        0.7633000016212463
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0098_Napkin",
+      "support": "RI_Steak_0092_Steak_Table",
+      "previous_position": [
+        5.0,
+        7.579999923706055,
+        0.7639999985694885
+      ],
+      "new_position": [
+        5.0,
+        7.579999923706055,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0099_Wine_Glass",
+      "support": "RI_Steak_0092_Steak_Table",
+      "previous_position": [
+        5.409999847412109,
+        7.78000020980835,
+        0.7639999985694885
+      ],
+      "new_position": [
+        5.409999847412109,
+        7.78000020980835,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0100_Plate",
+      "support": "RI_Steak_0092_Steak_Table",
+      "previous_position": [
+        5.980000019073486,
+        7.820000171661377,
+        0.7639999985694885
+      ],
+      "new_position": [
+        5.980000019073486,
+        7.820000171661377,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0101_Cutlery",
+      "support": "RI_Steak_0092_Steak_Table",
+      "previous_position": [
+        6.199999809265137,
+        7.820000171661377,
+        0.7639999985694885
+      ],
+      "new_position": [
+        6.199999809265137,
+        7.820000171661377,
+        0.7633000016212463
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0102_Napkin",
+      "support": "RI_Steak_0092_Steak_Table",
+      "previous_position": [
+        5.760000228881836,
+        7.820000171661377,
+        0.7639999985694885
+      ],
+      "new_position": [
+        5.760000228881836,
+        7.820000171661377,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0103_Wine_Glass",
+      "support": "RI_Steak_0092_Steak_Table",
+      "previous_position": [
+        6.170000076293945,
+        8.020000457763672,
+        0.7639999985694885
+      ],
+      "new_position": [
+        6.170000076293945,
+        8.020000457763672,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0111_Plate",
+      "support": "RI_Steak_0107_Steak_Table",
+      "previous_position": [
+        -5.980000019073486,
+        11.279999732971191,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -5.980000019073486,
+        11.279999732971191,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0112_Cutlery",
+      "support": "RI_Steak_0107_Steak_Table",
+      "previous_position": [
+        -5.760000228881836,
+        11.279999732971191,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -5.760000228881836,
+        11.279999732971191,
+        0.7633000016212463
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0113_Napkin",
+      "support": "RI_Steak_0107_Steak_Table",
+      "previous_position": [
+        -6.199999809265137,
+        11.279999732971191,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -6.199999809265137,
+        11.279999732971191,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0114_Wine_Glass",
+      "support": "RI_Steak_0107_Steak_Table",
+      "previous_position": [
+        -5.789999961853027,
+        11.479999542236328,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -5.789999961853027,
+        11.479999542236328,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0115_Plate",
+      "support": "RI_Steak_0107_Steak_Table",
+      "previous_position": [
+        -5.21999979019165,
+        11.520000457763672,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -5.21999979019165,
+        11.520000457763672,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0116_Cutlery",
+      "support": "RI_Steak_0107_Steak_Table",
+      "previous_position": [
+        -5.0,
+        11.520000457763672,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -5.0,
+        11.520000457763672,
+        0.7633000016212463
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0117_Napkin",
+      "support": "RI_Steak_0107_Steak_Table",
+      "previous_position": [
+        -5.440000057220459,
+        11.520000457763672,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -5.440000057220459,
+        11.520000457763672,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0118_Wine_Glass",
+      "support": "RI_Steak_0107_Steak_Table",
+      "previous_position": [
+        -5.03000020980835,
+        11.720000267028809,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -5.03000020980835,
+        11.720000267028809,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0126_Plate",
+      "support": "RI_Steak_0122_Steak_Table",
+      "previous_position": [
+        5.21999979019165,
+        11.279999732971191,
+        0.7639999985694885
+      ],
+      "new_position": [
+        5.21999979019165,
+        11.279999732971191,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0127_Cutlery",
+      "support": "RI_Steak_0122_Steak_Table",
+      "previous_position": [
+        5.440000057220459,
+        11.279999732971191,
+        0.7639999985694885
+      ],
+      "new_position": [
+        5.440000057220459,
+        11.279999732971191,
+        0.7633000016212463
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0128_Napkin",
+      "support": "RI_Steak_0122_Steak_Table",
+      "previous_position": [
+        5.0,
+        11.279999732971191,
+        0.7639999985694885
+      ],
+      "new_position": [
+        5.0,
+        11.279999732971191,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0129_Wine_Glass",
+      "support": "RI_Steak_0122_Steak_Table",
+      "previous_position": [
+        5.409999847412109,
+        11.479999542236328,
+        0.7639999985694885
+      ],
+      "new_position": [
+        5.409999847412109,
+        11.479999542236328,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0130_Plate",
+      "support": "RI_Steak_0122_Steak_Table",
+      "previous_position": [
+        5.980000019073486,
+        11.520000457763672,
+        0.7639999985694885
+      ],
+      "new_position": [
+        5.980000019073486,
+        11.520000457763672,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0131_Cutlery",
+      "support": "RI_Steak_0122_Steak_Table",
+      "previous_position": [
+        6.199999809265137,
+        11.520000457763672,
+        0.7639999985694885
+      ],
+      "new_position": [
+        6.199999809265137,
+        11.520000457763672,
+        0.7633000016212463
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0132_Napkin",
+      "support": "RI_Steak_0122_Steak_Table",
+      "previous_position": [
+        5.760000228881836,
+        11.520000457763672,
+        0.7639999985694885
+      ],
+      "new_position": [
+        5.760000228881836,
+        11.520000457763672,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "RI_Steak_0133_Wine_Glass",
+      "support": "RI_Steak_0122_Steak_Table",
+      "previous_position": [
+        6.170000076293945,
+        11.720000267028809,
+        0.7639999985694885
+      ],
+      "new_position": [
+        6.170000076293945,
+        11.720000267028809,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0004_Plate",
+      "support": "Refined_Steak_0000_Steak_Table",
+      "previous_position": [
+        -2.7799999713897705,
+        3.880000114440918,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -2.7799999713897705,
+        3.880000114440918,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0005_Cutlery",
+      "support": "Refined_Steak_0000_Steak_Table",
+      "previous_position": [
+        -2.559999942779541,
+        3.880000114440918,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -2.559999942779541,
+        3.880000114440918,
+        0.7633000016212463
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0006_Napkin",
+      "support": "Refined_Steak_0000_Steak_Table",
+      "previous_position": [
+        -3.0,
+        3.880000114440918,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -3.0,
+        3.880000114440918,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0007_Wine_Glass",
+      "support": "Refined_Steak_0000_Steak_Table",
+      "previous_position": [
+        -2.5899999141693115,
+        4.079999923706055,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -2.5899999141693115,
+        4.079999923706055,
+        0.7642999291419983
+      ],
+      "surface_z": 0.7639999389648438
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0008_Plate",
+      "support": "Refined_Steak_0000_Steak_Table",
+      "previous_position": [
+        -2.0199999809265137,
+        4.119999885559082,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -2.0199999809265137,
+        4.119999885559082,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0009_Cutlery",
+      "support": "Refined_Steak_0000_Steak_Table",
+      "previous_position": [
+        -1.7999999523162842,
+        4.119999885559082,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -1.7999999523162842,
+        4.119999885559082,
+        0.7633000016212463
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0010_Napkin",
+      "support": "Refined_Steak_0000_Steak_Table",
+      "previous_position": [
+        -2.240000009536743,
+        4.119999885559082,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -2.240000009536743,
+        4.119999885559082,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0011_Wine_Glass",
+      "support": "Refined_Steak_0000_Steak_Table",
+      "previous_position": [
+        -1.8300000429153442,
+        4.320000171661377,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -1.8300000429153442,
+        4.320000171661377,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0018_Plate",
+      "support": "Refined_Steak_0014_Steak_Table",
+      "previous_position": [
+        2.0199999809265137,
+        3.880000114440918,
+        0.7639999985694885
+      ],
+      "new_position": [
+        2.0199999809265137,
+        3.880000114440918,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0019_Cutlery",
+      "support": "Refined_Steak_0014_Steak_Table",
+      "previous_position": [
+        2.240000009536743,
+        3.880000114440918,
+        0.7639999985694885
+      ],
+      "new_position": [
+        2.240000009536743,
+        3.880000114440918,
+        0.7633000016212463
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0020_Napkin",
+      "support": "Refined_Steak_0014_Steak_Table",
+      "previous_position": [
+        1.7999999523162842,
+        3.880000114440918,
+        0.7639999985694885
+      ],
+      "new_position": [
+        1.7999999523162842,
+        3.880000114440918,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0021_Wine_Glass",
+      "support": "Refined_Steak_0014_Steak_Table",
+      "previous_position": [
+        2.2100000381469727,
+        4.079999923706055,
+        0.7639999985694885
+      ],
+      "new_position": [
+        2.2100000381469727,
+        4.079999923706055,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0022_Plate",
+      "support": "Refined_Steak_0014_Steak_Table",
+      "previous_position": [
+        2.7799999713897705,
+        4.119999885559082,
+        0.7639999985694885
+      ],
+      "new_position": [
+        2.7799999713897705,
+        4.119999885559082,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0023_Cutlery",
+      "support": "Refined_Steak_0014_Steak_Table",
+      "previous_position": [
+        3.0,
+        4.119999885559082,
+        0.7639999985694885
+      ],
+      "new_position": [
+        3.0,
+        4.119999885559082,
+        0.7633000016212463
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0024_Napkin",
+      "support": "Refined_Steak_0014_Steak_Table",
+      "previous_position": [
+        2.559999942779541,
+        4.119999885559082,
+        0.7639999985694885
+      ],
+      "new_position": [
+        2.559999942779541,
+        4.119999885559082,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0025_Wine_Glass",
+      "support": "Refined_Steak_0014_Steak_Table",
+      "previous_position": [
+        2.9700000286102295,
+        4.320000171661377,
+        0.7639999985694885
+      ],
+      "new_position": [
+        2.9700000286102295,
+        4.320000171661377,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0032_Plate",
+      "support": "Refined_Steak_0028_Steak_Table",
+      "previous_position": [
+        -2.7799999713897705,
+        7.579999923706055,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -2.7799999713897705,
+        7.579999923706055,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0033_Cutlery",
+      "support": "Refined_Steak_0028_Steak_Table",
+      "previous_position": [
+        -2.559999942779541,
+        7.579999923706055,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -2.559999942779541,
+        7.579999923706055,
+        0.7633000016212463
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0034_Napkin",
+      "support": "Refined_Steak_0028_Steak_Table",
+      "previous_position": [
+        -3.0,
+        7.579999923706055,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -3.0,
+        7.579999923706055,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0035_Wine_Glass",
+      "support": "Refined_Steak_0028_Steak_Table",
+      "previous_position": [
+        -2.5899999141693115,
+        7.78000020980835,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -2.5899999141693115,
+        7.78000020980835,
+        0.7642999291419983
+      ],
+      "surface_z": 0.7639999389648438
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0036_Plate",
+      "support": "Refined_Steak_0028_Steak_Table",
+      "previous_position": [
+        -2.0199999809265137,
+        7.820000171661377,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -2.0199999809265137,
+        7.820000171661377,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0037_Cutlery",
+      "support": "Refined_Steak_0028_Steak_Table",
+      "previous_position": [
+        -1.7999999523162842,
+        7.820000171661377,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -1.7999999523162842,
+        7.820000171661377,
+        0.7633000016212463
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0038_Napkin",
+      "support": "Refined_Steak_0028_Steak_Table",
+      "previous_position": [
+        -2.240000009536743,
+        7.820000171661377,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -2.240000009536743,
+        7.820000171661377,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0039_Wine_Glass",
+      "support": "Refined_Steak_0028_Steak_Table",
+      "previous_position": [
+        -1.8300000429153442,
+        8.020000457763672,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -1.8300000429153442,
+        8.020000457763672,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0046_Plate",
+      "support": "Refined_Steak_0042_Steak_Table",
+      "previous_position": [
+        2.0199999809265137,
+        7.579999923706055,
+        0.7639999985694885
+      ],
+      "new_position": [
+        2.0199999809265137,
+        7.579999923706055,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0047_Cutlery",
+      "support": "Refined_Steak_0042_Steak_Table",
+      "previous_position": [
+        2.240000009536743,
+        7.579999923706055,
+        0.7639999985694885
+      ],
+      "new_position": [
+        2.240000009536743,
+        7.579999923706055,
+        0.7633000016212463
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0048_Napkin",
+      "support": "Refined_Steak_0042_Steak_Table",
+      "previous_position": [
+        1.7999999523162842,
+        7.579999923706055,
+        0.7639999985694885
+      ],
+      "new_position": [
+        1.7999999523162842,
+        7.579999923706055,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0049_Wine_Glass",
+      "support": "Refined_Steak_0042_Steak_Table",
+      "previous_position": [
+        2.2100000381469727,
+        7.78000020980835,
+        0.7639999985694885
+      ],
+      "new_position": [
+        2.2100000381469727,
+        7.78000020980835,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0050_Plate",
+      "support": "Refined_Steak_0042_Steak_Table",
+      "previous_position": [
+        2.7799999713897705,
+        7.820000171661377,
+        0.7639999985694885
+      ],
+      "new_position": [
+        2.7799999713897705,
+        7.820000171661377,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0051_Cutlery",
+      "support": "Refined_Steak_0042_Steak_Table",
+      "previous_position": [
+        3.0,
+        7.820000171661377,
+        0.7639999985694885
+      ],
+      "new_position": [
+        3.0,
+        7.820000171661377,
+        0.7633000016212463
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0052_Napkin",
+      "support": "Refined_Steak_0042_Steak_Table",
+      "previous_position": [
+        2.559999942779541,
+        7.820000171661377,
+        0.7639999985694885
+      ],
+      "new_position": [
+        2.559999942779541,
+        7.820000171661377,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0053_Wine_Glass",
+      "support": "Refined_Steak_0042_Steak_Table",
+      "previous_position": [
+        2.9700000286102295,
+        8.020000457763672,
+        0.7639999985694885
+      ],
+      "new_position": [
+        2.9700000286102295,
+        8.020000457763672,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0060_Plate",
+      "support": "Refined_Steak_0056_Steak_Table",
+      "previous_position": [
+        -2.7799999713897705,
+        11.279999732971191,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -2.7799999713897705,
+        11.279999732971191,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0061_Cutlery",
+      "support": "Refined_Steak_0056_Steak_Table",
+      "previous_position": [
+        -2.559999942779541,
+        11.279999732971191,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -2.559999942779541,
+        11.279999732971191,
+        0.7633000016212463
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0062_Napkin",
+      "support": "Refined_Steak_0056_Steak_Table",
+      "previous_position": [
+        -3.0,
+        11.279999732971191,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -3.0,
+        11.279999732971191,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0063_Wine_Glass",
+      "support": "Refined_Steak_0056_Steak_Table",
+      "previous_position": [
+        -2.5899999141693115,
+        11.479999542236328,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -2.5899999141693115,
+        11.479999542236328,
+        0.7642999291419983
+      ],
+      "surface_z": 0.7639999389648438
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0064_Plate",
+      "support": "Refined_Steak_0056_Steak_Table",
+      "previous_position": [
+        -2.0199999809265137,
+        11.520000457763672,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -2.0199999809265137,
+        11.520000457763672,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0065_Cutlery",
+      "support": "Refined_Steak_0056_Steak_Table",
+      "previous_position": [
+        -1.7999999523162842,
+        11.520000457763672,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -1.7999999523162842,
+        11.520000457763672,
+        0.7633000016212463
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0066_Napkin",
+      "support": "Refined_Steak_0056_Steak_Table",
+      "previous_position": [
+        -2.240000009536743,
+        11.520000457763672,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -2.240000009536743,
+        11.520000457763672,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0067_Wine_Glass",
+      "support": "Refined_Steak_0056_Steak_Table",
+      "previous_position": [
+        -1.8300000429153442,
+        11.720000267028809,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -1.8300000429153442,
+        11.720000267028809,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0074_Plate",
+      "support": "Refined_Steak_0070_Steak_Table",
+      "previous_position": [
+        2.0199999809265137,
+        11.279999732971191,
+        0.7639999985694885
+      ],
+      "new_position": [
+        2.0199999809265137,
+        11.279999732971191,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0075_Cutlery",
+      "support": "Refined_Steak_0070_Steak_Table",
+      "previous_position": [
+        2.240000009536743,
+        11.279999732971191,
+        0.7639999985694885
+      ],
+      "new_position": [
+        2.240000009536743,
+        11.279999732971191,
+        0.7633000016212463
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0076_Napkin",
+      "support": "Refined_Steak_0070_Steak_Table",
+      "previous_position": [
+        1.7999999523162842,
+        11.279999732971191,
+        0.7639999985694885
+      ],
+      "new_position": [
+        1.7999999523162842,
+        11.279999732971191,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0077_Wine_Glass",
+      "support": "Refined_Steak_0070_Steak_Table",
+      "previous_position": [
+        2.2100000381469727,
+        11.479999542236328,
+        0.7639999985694885
+      ],
+      "new_position": [
+        2.2100000381469727,
+        11.479999542236328,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0078_Plate",
+      "support": "Refined_Steak_0070_Steak_Table",
+      "previous_position": [
+        2.7799999713897705,
+        11.520000457763672,
+        0.7639999985694885
+      ],
+      "new_position": [
+        2.7799999713897705,
+        11.520000457763672,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0079_Cutlery",
+      "support": "Refined_Steak_0070_Steak_Table",
+      "previous_position": [
+        3.0,
+        11.520000457763672,
+        0.7639999985694885
+      ],
+      "new_position": [
+        3.0,
+        11.520000457763672,
+        0.7633000016212463
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0080_Napkin",
+      "support": "Refined_Steak_0070_Steak_Table",
+      "previous_position": [
+        2.559999942779541,
+        11.520000457763672,
+        0.7639999985694885
+      ],
+      "new_position": [
+        2.559999942779541,
+        11.520000457763672,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "node": "Refined_Steak_0081_Wine_Glass",
+      "support": "Refined_Steak_0070_Steak_Table",
+      "previous_position": [
+        2.9700000286102295,
+        11.720000267028809,
+        0.7639999985694885
+      ],
+      "new_position": [
+        2.9700000286102295,
+        11.720000267028809,
+        0.7642999887466431
+      ],
+      "surface_z": 0.7639999985694885
+    },
+    {
+      "room": "Combover Burger",
+      "node": "RI_Fast_0057_Tray",
+      "support": "RI_Fast_0054_Fast_Table",
+      "previous_position": [
+        -5.800000190734863,
+        4.0,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -5.800000190734863,
+        4.0,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "Combover Burger",
+      "node": "RI_Fast_0062_Tray",
+      "support": "RI_Fast_0059_Fast_Table",
+      "previous_position": [
+        -5.800000190734863,
+        7.0,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -5.800000190734863,
+        7.0,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "Combover Burger",
+      "node": "RI_Fast_0067_Tray",
+      "support": "RI_Fast_0064_Fast_Table",
+      "previous_position": [
+        4.5,
+        4.0,
+        0.7639999985694885
+      ],
+      "new_position": [
+        4.5,
+        4.0,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "Combover Burger",
+      "node": "RI_Fast_0072_Tray",
+      "support": "RI_Fast_0069_Fast_Table",
+      "previous_position": [
+        4.5,
+        7.0,
+        0.7639999985694885
+      ],
+      "new_position": [
+        4.5,
+        7.0,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "Combover Burger",
+      "node": "RI_Fast_0077_Tray",
+      "support": "RI_Fast_0074_Fast_Table",
+      "previous_position": [
+        6.5,
+        4.0,
+        0.7639999985694885
+      ],
+      "new_position": [
+        6.5,
+        4.0,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "Combover Burger",
+      "node": "RI_Fast_0082_Tray",
+      "support": "RI_Fast_0079_Fast_Table",
+      "previous_position": [
+        6.5,
+        7.0,
+        0.7639999985694885
+      ],
+      "new_position": [
+        6.5,
+        7.0,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "Combover Burger",
+      "node": "Service_Fast_0003_Tray",
+      "support": "Service_Fast_0000_Fast_Table",
+      "previous_position": [
+        -3.5,
+        4.0,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -3.5,
+        4.0,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "Combover Burger",
+      "node": "Service_Fast_0008_Tray",
+      "support": "Service_Fast_0005_Fast_Table",
+      "previous_position": [
+        -3.5,
+        7.0,
+        0.7639999985694885
+      ],
+      "new_position": [
+        -3.5,
+        7.0,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "Combover Burger",
+      "node": "RI_Fast_0058_Cup",
+      "support": "RI_Fast_0054_Fast_Table",
+      "previous_position": [
+        -5.519999980926514,
+        4.150000095367432,
+        0.7900000214576721
+      ],
+      "new_position": [
+        -5.519999980926514,
+        4.150000095367432,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "Combover Burger",
+      "node": "RI_Fast_0063_Cup",
+      "support": "RI_Fast_0059_Fast_Table",
+      "previous_position": [
+        -5.519999980926514,
+        7.150000095367432,
+        0.7900000214576721
+      ],
+      "new_position": [
+        -5.519999980926514,
+        7.150000095367432,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "Combover Burger",
+      "node": "RI_Fast_0068_Cup",
+      "support": "RI_Fast_0064_Fast_Table",
+      "previous_position": [
+        4.78000020980835,
+        4.150000095367432,
+        0.7900000214576721
+      ],
+      "new_position": [
+        4.78000020980835,
+        4.150000095367432,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "Combover Burger",
+      "node": "RI_Fast_0073_Cup",
+      "support": "RI_Fast_0069_Fast_Table",
+      "previous_position": [
+        4.78000020980835,
+        7.150000095367432,
+        0.7900000214576721
+      ],
+      "new_position": [
+        4.78000020980835,
+        7.150000095367432,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "Combover Burger",
+      "node": "RI_Fast_0078_Cup",
+      "support": "RI_Fast_0074_Fast_Table",
+      "previous_position": [
+        6.78000020980835,
+        4.150000095367432,
+        0.7900000214576721
+      ],
+      "new_position": [
+        6.78000020980835,
+        4.150000095367432,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "Combover Burger",
+      "node": "RI_Fast_0083_Cup",
+      "support": "RI_Fast_0079_Fast_Table",
+      "previous_position": [
+        6.78000020980835,
+        7.150000095367432,
+        0.7900000214576721
+      ],
+      "new_position": [
+        6.78000020980835,
+        7.150000095367432,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "Combover Burger",
+      "node": "Service_Fast_0004_Cup",
+      "support": "Service_Fast_0000_Fast_Table",
+      "previous_position": [
+        -3.200000047683716,
+        4.150000095367432,
+        0.7900000214576721
+      ],
+      "new_position": [
+        -3.200000047683716,
+        4.150000095367432,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "Combover Burger",
+      "node": "Service_Fast_0009_Cup",
+      "support": "Service_Fast_0005_Fast_Table",
+      "previous_position": [
+        -3.200000047683716,
+        7.150000095367432,
+        0.7900000214576721
+      ],
+      "new_position": [
+        -3.200000047683716,
+        7.150000095367432,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "Motor Mouth Coney Island",
+      "node": "RI_Coney_0035_Coney_Dog",
+      "support": "RI_Coney_0032_Coney_Table",
+      "previous_position": [
+        3.6500000953674316,
+        2.0,
+        0.7620000243186951
+      ],
+      "new_position": [
+        3.6500000953674316,
+        2.0,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "Motor Mouth Coney Island",
+      "node": "RI_Coney_0036_Napkin_Dispenser",
+      "support": "RI_Coney_0032_Coney_Table",
+      "previous_position": [
+        4.090000152587891,
+        2.1600000858306885,
+        0.7620000243186951
+      ],
+      "new_position": [
+        4.090000152587891,
+        2.1600000858306885,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "Motor Mouth Coney Island",
+      "node": "RI_Coney_0037_Caddy",
+      "support": "RI_Coney_0032_Coney_Table",
+      "previous_position": [
+        4.03000020980835,
+        1.8200000524520874,
+        0.7639999985694885
+      ],
+      "new_position": [
+        4.03000020980835,
+        1.8200000524520874,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "Motor Mouth Coney Island",
+      "node": "RI_Coney_0041_Coney_Dog",
+      "support": "RI_Coney_0038_Coney_Table",
+      "previous_position": [
+        3.6500000953674316,
+        4.599999904632568,
+        0.7620000243186951
+      ],
+      "new_position": [
+        3.6500000953674316,
+        4.599999904632568,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "Motor Mouth Coney Island",
+      "node": "RI_Coney_0042_Napkin_Dispenser",
+      "support": "RI_Coney_0038_Coney_Table",
+      "previous_position": [
+        4.090000152587891,
+        4.760000228881836,
+        0.7620000243186951
+      ],
+      "new_position": [
+        4.090000152587891,
+        4.760000228881836,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "Motor Mouth Coney Island",
+      "node": "RI_Coney_0043_Caddy",
+      "support": "RI_Coney_0038_Coney_Table",
+      "previous_position": [
+        4.03000020980835,
+        4.420000076293945,
+        0.7639999985694885
+      ],
+      "new_position": [
+        4.03000020980835,
+        4.420000076293945,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "Motor Mouth Coney Island",
+      "node": "RI_Coney_0052_Caddy",
+      "support": "RI_Coney_0044_Coney_Counter",
+      "previous_position": [
+        -4.800000190734863,
+        5.550000190734863,
+        1.0149999856948853
+      ],
+      "new_position": [
+        -4.800000190734863,
+        5.550000190734863,
+        1.0128000974655151
+      ],
+      "surface_z": 1.0125000476837158
+    },
+    {
+      "room": "Motor Mouth Coney Island",
+      "node": "RI_Coney_0053_Napkin_Dispenser",
+      "support": "RI_Coney_0044_Coney_Counter",
+      "previous_position": [
+        -4.349999904632568,
+        5.550000190734863,
+        1.0149999856948853
+      ],
+      "new_position": [
+        -4.349999904632568,
+        5.550000190734863,
+        1.0128000974655151
+      ],
+      "surface_z": 1.0125000476837158
+    },
+    {
+      "room": "Motor Mouth Coney Island",
+      "node": "RI_Coney_0054_Caddy",
+      "support": "RI_Coney_0045_Coney_Counter",
+      "previous_position": [
+        -2.799999952316284,
+        5.550000190734863,
+        1.0149999856948853
+      ],
+      "new_position": [
+        -2.799999952316284,
+        5.550000190734863,
+        1.0128000974655151
+      ],
+      "surface_z": 1.0125000476837158
+    },
+    {
+      "room": "Motor Mouth Coney Island",
+      "node": "RI_Coney_0055_Napkin_Dispenser",
+      "support": "RI_Coney_0045_Coney_Counter",
+      "previous_position": [
+        -2.3499999046325684,
+        5.550000190734863,
+        1.0149999856948853
+      ],
+      "new_position": [
+        -2.3499999046325684,
+        5.550000190734863,
+        1.0128000974655151
+      ],
+      "surface_z": 1.0125000476837158
+    },
+    {
+      "room": "Motor Mouth Coney Island",
+      "node": "RI_Coney_0058_Coney_Dog",
+      "support": "RI_Coney_0044_Coney_Counter",
+      "previous_position": [
+        -3.799999952316284,
+        5.5,
+        1.0149999856948853
+      ],
+      "new_position": [
+        -3.799999952316284,
+        5.5,
+        1.0128000974655151
+      ],
+      "surface_z": 1.0125000476837158
+    },
+    {
+      "room": "Motor Mouth Coney Island",
+      "node": "Service_Coney_0003_Coney_Dog",
+      "support": "Service_Coney_0000_Coney_Table",
+      "previous_position": [
+        1.100000023841858,
+        2.0,
+        0.7639999985694885
+      ],
+      "new_position": [
+        1.100000023841858,
+        2.0,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "Motor Mouth Coney Island",
+      "node": "Service_Coney_0004_Caddy",
+      "support": "Service_Coney_0000_Coney_Table",
+      "previous_position": [
+        1.4800000190734863,
+        1.8200000524520874,
+        0.7639999985694885
+      ],
+      "new_position": [
+        1.4800000190734863,
+        1.8200000524520874,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "Motor Mouth Coney Island",
+      "node": "Service_Coney_0005_Napkin_Dispenser",
+      "support": "Service_Coney_0000_Coney_Table",
+      "previous_position": [
+        1.5399999618530273,
+        2.1600000858306885,
+        0.7639999985694885
+      ],
+      "new_position": [
+        1.5399999618530273,
+        2.1600000858306885,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "Motor Mouth Coney Island",
+      "node": "Service_Coney_0009_Coney_Dog",
+      "support": "Service_Coney_0006_Coney_Table",
+      "previous_position": [
+        1.100000023841858,
+        4.599999904632568,
+        0.7639999985694885
+      ],
+      "new_position": [
+        1.100000023841858,
+        4.599999904632568,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "Motor Mouth Coney Island",
+      "node": "Service_Coney_0010_Caddy",
+      "support": "Service_Coney_0006_Coney_Table",
+      "previous_position": [
+        1.4800000190734863,
+        4.420000076293945,
+        0.7639999985694885
+      ],
+      "new_position": [
+        1.4800000190734863,
+        4.420000076293945,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    },
+    {
+      "room": "Motor Mouth Coney Island",
+      "node": "Service_Coney_0011_Napkin_Dispenser",
+      "support": "Service_Coney_0006_Coney_Table",
+      "previous_position": [
+        1.5399999618530273,
+        4.760000228881836,
+        0.7639999985694885
+      ],
+      "new_position": [
+        1.5399999618530273,
+        4.760000228881836,
+        0.7563000321388245
+      ],
+      "surface_z": 0.7560000419616699
+    }
+  ],
+  "unresolved_supports": [],
+  "review_scope": "12 LOD0 source closeups and all four furnished room views; lower LODs constructed and FBX-readback checked",
+  "source_review": "Documentation/TABLEWARE_ART_REVIEW_0_8.json",
+  "total_updated_placements": 227,
+  "room_review": "Documentation/ROOM_ART_REVIEW_0_8.json"
+}

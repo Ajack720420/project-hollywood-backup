@@ -1,0 +1,3187 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: db508f8484a4582ebc73f703fb19e015, type: 3}
+  m_Name: NeighborhoodFurnitureLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::Detroit.ModularHomes.HomeKitCatalog
+  contentVersion: 1
+  generatorVersion: 131
+  furniture:
+  - id: DMH_Kitchen_Wall_Cabinet_V1
+    name: 600mm Wall Cabinet
+    category: wall_cabinet
+    style: Contemporary
+    mount: wall
+    width: 0.6
+    depth: 0.408
+    height: 0.69000006
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH13_Craft_Polish_Library.fbx
+      node: DMH_Kitchen_Wall_Cabinet_V1_LOD0
+      triangles: 1548
+    - file: Models/DMH13_Craft_Polish_Library.fbx
+      node: DMH_Kitchen_Wall_Cabinet_V1_LOD1
+      triangles: 700
+    - file: Models/DMH13_Craft_Polish_Library.fbx
+      node: DMH_Kitchen_Wall_Cabinet_V1_LOD2
+      triangles: 284
+    prefab: {fileID: 8617112580573631854, guid: 2ea34b30f4079fa4faa810ab5798c77c, type: 3}
+  - id: DMH_Bathroom_Vanity_V1
+    name: Compact Flat Vanity
+    category: vanity
+    style: Contemporary
+    mount: floor
+    width: 0.635
+    depth: 0.6905
+    height: 1.2175001
+    supportHeight: 0.955
+    new_shape: 1
+    lods:
+    - file: Models/DMH13_Craft_Polish_Library.fbx
+      node: DMH_Bathroom_Vanity_V1_LOD0
+      triangles: 6764
+    - file: Models/DMH13_Craft_Polish_Library.fbx
+      node: DMH_Bathroom_Vanity_V1_LOD1
+      triangles: 3192
+    - file: Models/DMH13_Craft_Polish_Library.fbx
+      node: DMH_Bathroom_Vanity_V1_LOD2
+      triangles: 1364
+    prefab: {fileID: 4250208221921067786, guid: 78f5e2f573f7fa541863cdd6d951f7fc, type: 3}
+  - id: DMH_Dining_Chair_V1
+    name: Spindle Dining Chair
+    category: dining_chair
+    style: Contemporary
+    mount: floor
+    width: 0.49
+    depth: 0.522
+    height: 0.999
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH14_Furniture_Craft_Library.fbx
+      node: DMH_Dining_Chair_V1_LOD0
+      triangles: 2644
+    - file: Models/DMH14_Furniture_Craft_Library.fbx
+      node: DMH_Dining_Chair_V1_LOD1
+      triangles: 1128
+    - file: Models/DMH14_Furniture_Craft_Library.fbx
+      node: DMH_Dining_Chair_V1_LOD2
+      triangles: 424
+    prefab: {fileID: 340176351959997227, guid: 99d0aa3e373059d42826d01af4a3b5d7, type: 3}
+  - id: DMH_Bookshelf_V2
+    name: Low Cubby Bookcase
+    category: bookshelf
+    style: Craftsman
+    mount: floor
+    width: 1.392
+    depth: 0.372
+    height: 0.8655
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH14_Furniture_Craft_Library.fbx
+      node: DMH_Bookshelf_V2_LOD0
+      triangles: 1556
+    - file: Models/DMH14_Furniture_Craft_Library.fbx
+      node: DMH_Bookshelf_V2_LOD1
+      triangles: 484
+    - file: Models/DMH14_Furniture_Craft_Library.fbx
+      node: DMH_Bookshelf_V2_LOD2
+      triangles: 132
+    prefab: {fileID: 8112989183799211882, guid: 1cd1a837e626c7d4f981bb55d853f464, type: 3}
+  - id: DHI_Water_Heater
+    name: Water Heater
+    category: water_heater
+    style: Classic
+    mount: floor
+    width: 0.607
+    depth: 0.5995
+    height: 1.7730001
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH17_Utility_Fixture_Craft_Library.fbx
+      node: DHI_Water_Heater_LOD0
+      triangles: 7152
+    - file: Models/DMH17_Utility_Fixture_Craft_Library.fbx
+      node: DHI_Water_Heater_LOD1
+      triangles: 3664
+    - file: Models/DMH17_Utility_Fixture_Craft_Library.fbx
+      node: DHI_Water_Heater_LOD2
+      triangles: 1500
+    prefab: {fileID: 6408394298815987940, guid: 9c0c8722b0c7fef42a909d538949cb25, type: 3}
+  - id: DHI_Utility_Sink
+    name: Utility Sink
+    category: utility_sink
+    style: Classic
+    mount: floor
+    width: 0.756
+    depth: 0.6195197
+    height: 1.2454321
+    supportHeight: 0.918
+    new_shape: 0
+    lods:
+    - file: Models/DMH17_Utility_Fixture_Craft_Library.fbx
+      node: DHI_Utility_Sink_LOD0
+      triangles: 8112
+    - file: Models/DMH17_Utility_Fixture_Craft_Library.fbx
+      node: DHI_Utility_Sink_LOD1
+      triangles: 3820
+    - file: Models/DMH17_Utility_Fixture_Craft_Library.fbx
+      node: DHI_Utility_Sink_LOD2
+      triangles: 1424
+    prefab: {fileID: 1057775567412913800, guid: 463f8eb2013beb841adedd9855311d41, type: 3}
+  - id: DHI_Towel_Rail_And_Towel
+    name: Towel Rail And Towel
+    category: towel_rail_and_towel
+    style: Classic
+    mount: floor
+    width: 0.59400004
+    depth: 0.11954998
+    height: 0.37624288
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH17_Utility_Fixture_Craft_Library.fbx
+      node: DHI_Towel_Rail_And_Towel_LOD0
+      triangles: 2880
+    - file: Models/DMH17_Utility_Fixture_Craft_Library.fbx
+      node: DHI_Towel_Rail_And_Towel_LOD1
+      triangles: 1248
+    - file: Models/DMH17_Utility_Fixture_Craft_Library.fbx
+      node: DHI_Towel_Rail_And_Towel_LOD2
+      triangles: 392
+    prefab: {fileID: 7406152427985946342, guid: 53fb628de3b6b9f40ae452ddbb8feb5f, type: 3}
+  - id: DHI_Floor_Lamp
+    name: Floor Lamp
+    category: floor_lamp
+    style: Classic
+    mount: floor
+    width: 0.49
+    depth: 0.5184088
+    height: 1.7111928
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH18_Original_Furniture_Craft_Library.fbx
+      node: DHI_Floor_Lamp_LOD0
+      triangles: 6236
+    - file: Models/DMH18_Original_Furniture_Craft_Library.fbx
+      node: DHI_Floor_Lamp_LOD1
+      triangles: 3008
+    - file: Models/DMH18_Original_Furniture_Craft_Library.fbx
+      node: DHI_Floor_Lamp_LOD2
+      triangles: 676
+    prefab: {fileID: 2519846567165857, guid: ecf3d54eacda5e44b9d1ec0908d3a45d, type: 3}
+  - id: DHI_Table_Lamp
+    name: Table Lamp
+    category: table_lamp
+    style: Classic
+    mount: surface
+    width: 0.37
+    depth: 0.37
+    height: 0.69119453
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH18_Original_Furniture_Craft_Library.fbx
+      node: DHI_Table_Lamp_LOD0
+      triangles: 6236
+    - file: Models/DMH18_Original_Furniture_Craft_Library.fbx
+      node: DHI_Table_Lamp_LOD1
+      triangles: 3008
+    - file: Models/DMH18_Original_Furniture_Craft_Library.fbx
+      node: DHI_Table_Lamp_LOD2
+      triangles: 676
+    prefab: {fileID: 3294348592906644429, guid: 950804a8d26e01948bf78cd8f65b3662, type: 3}
+  - id: DHI_Pendant_Light
+    name: Pendant Light
+    category: pendant_light
+    style: Classic
+    mount: floor
+    width: 0.506
+    depth: 0.506
+    height: 0.8625
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH20_Tables_Fittings_Craft_Library.fbx
+      node: DHI_Pendant_Light_LOD0
+      triangles: 12380
+    - file: Models/DMH20_Tables_Fittings_Craft_Library.fbx
+      node: DHI_Pendant_Light_LOD1
+      triangles: 4188
+    - file: Models/DMH20_Tables_Fittings_Craft_Library.fbx
+      node: DHI_Pendant_Light_LOD2
+      triangles: 1260
+    prefab: {fileID: 151970804734957564, guid: f59e09d568f017142865402be98e72d6, type: 3}
+  - id: DHI_Bathroom_Mirror
+    name: Bathroom Mirror
+    category: mirror
+    style: Classic
+    mount: wall
+    width: 0.82
+    depth: 0.062
+    height: 0.9
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH20_Tables_Fittings_Craft_Library.fbx
+      node: DHI_Bathroom_Mirror_LOD0
+      triangles: 1272
+    - file: Models/DMH20_Tables_Fittings_Craft_Library.fbx
+      node: DHI_Bathroom_Mirror_LOD1
+      triangles: 672
+    - file: Models/DMH20_Tables_Fittings_Craft_Library.fbx
+      node: DHI_Bathroom_Mirror_LOD2
+      triangles: 72
+    prefab: {fileID: 2594785982866631217, guid: 48a83ac2de4db324aa909a64846ed21a, type: 3}
+  - id: DHI_Wall_Outlet
+    name: Wall Outlet
+    category: wall_outlet
+    style: Classic
+    mount: wall
+    width: 0.078
+    depth: 0.0247
+    height: 0.12
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH20_Tables_Fittings_Craft_Library.fbx
+      node: DHI_Wall_Outlet_LOD0
+      triangles: 3194
+    - file: Models/DMH20_Tables_Fittings_Craft_Library.fbx
+      node: DHI_Wall_Outlet_LOD1
+      triangles: 1822
+    - file: Models/DMH20_Tables_Fittings_Craft_Library.fbx
+      node: DHI_Wall_Outlet_LOD2
+      triangles: 750
+    prefab: {fileID: 3718069072113469592, guid: 9a571164d132cb64c90dc612aa974fd6, type: 3}
+  - id: DHI_Light_Switch
+    name: Light Switch
+    category: light_switch
+    style: Classic
+    mount: wall
+    width: 0.078
+    depth: 0.03930472
+    height: 0.12
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH20_Tables_Fittings_Craft_Library.fbx
+      node: DHI_Light_Switch_LOD0
+      triangles: 968
+    - file: Models/DMH20_Tables_Fittings_Craft_Library.fbx
+      node: DHI_Light_Switch_LOD1
+      triangles: 592
+    - file: Models/DMH20_Tables_Fittings_Craft_Library.fbx
+      node: DHI_Light_Switch_LOD2
+      triangles: 328
+    prefab: {fileID: 1579660092363474825, guid: ab24eae9474b4e54fbbf94d3446f6cba, type: 3}
+  - id: DHI_Tool_Pegboard
+    name: Tool Pegboard
+    category: tool_pegboard
+    style: Classic
+    mount: wall
+    width: 1.1
+    depth: 0.11620961
+    height: 0.9
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH22_Garage_Door_Craft_Library.fbx
+      node: DHI_Tool_Pegboard_LOD0
+      triangles: 61232
+    - file: Models/DMH22_Garage_Door_Craft_Library.fbx
+      node: DHI_Tool_Pegboard_LOD1
+      triangles: 24536
+    - file: Models/DMH22_Garage_Door_Craft_Library.fbx
+      node: DHI_Tool_Pegboard_LOD2
+      triangles: 3726
+    prefab: {fileID: 7480836710129794297, guid: e951339c7947ea4418ae3fb9ff7d3432, type: 3}
+  - id: DHI_Toilet
+    name: Toilet
+    category: toilet
+    style: Classic
+    mount: floor
+    width: 0.47
+    depth: 0.6675
+    height: 0.796
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH23_Bath_Tableware_Craft_Library.fbx
+      node: DHI_Toilet_LOD0
+      triangles: 8388
+    - file: Models/DMH23_Bath_Tableware_Craft_Library.fbx
+      node: DHI_Toilet_LOD1
+      triangles: 4620
+    - file: Models/DMH23_Bath_Tableware_Craft_Library.fbx
+      node: DHI_Toilet_LOD2
+      triangles: 1856
+    prefab: {fileID: 5569753911949525336, guid: c2c01036299016e489a214a8966da17a, type: 3}
+  - id: DHI_Bathtub_Shower
+    name: Bathtub Shower
+    category: bathtub
+    style: Classic
+    mount: floor
+    width: 1.72
+    depth: 0.781
+    height: 2.0284998
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH23_Bath_Tableware_Craft_Library.fbx
+      node: DHI_Bathtub_Shower_LOD0
+      triangles: 12104
+    - file: Models/DMH23_Bath_Tableware_Craft_Library.fbx
+      node: DHI_Bathtub_Shower_LOD1
+      triangles: 6512
+    - file: Models/DMH23_Bath_Tableware_Craft_Library.fbx
+      node: DHI_Bathtub_Shower_LOD2
+      triangles: 1920
+    prefab: {fileID: 1733144041049864322, guid: 1c22ce7f3a9e31e4587c6adf711626fb, type: 3}
+  - id: DHI_Toiletries
+    name: Toiletries
+    category: toiletries
+    style: Classic
+    mount: surface
+    width: 0.24000001
+    depth: 0.10949999
+    height: 0.1825
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH23_Bath_Tableware_Craft_Library.fbx
+      node: DHI_Toiletries_LOD0
+      triangles: 9668
+    - file: Models/DMH23_Bath_Tableware_Craft_Library.fbx
+      node: DHI_Toiletries_LOD1
+      triangles: 2532
+    - file: Models/DMH23_Bath_Tableware_Craft_Library.fbx
+      node: DHI_Toiletries_LOD2
+      triangles: 1084
+    prefab: {fileID: 2341402029797921983, guid: 8ae1c0456e40f224587ac221d783f5fa, type: 3}
+  - id: DHI_Dishes_And_Mug
+    name: Dishes And Mug
+    category: tableware
+    style: Classic
+    mount: surface
+    width: 0.449
+    depth: 0.306
+    height: 0.109
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH23_Bath_Tableware_Craft_Library.fbx
+      node: DHI_Dishes_And_Mug_LOD0
+      triangles: 18920
+    - file: Models/DMH23_Bath_Tableware_Craft_Library.fbx
+      node: DHI_Dishes_And_Mug_LOD1
+      triangles: 9212
+    - file: Models/DMH23_Bath_Tableware_Craft_Library.fbx
+      node: DHI_Dishes_And_Mug_LOD2
+      triangles: 3504
+    prefab: {fileID: 8855992358828759025, guid: 246ca9d06fafd184882e6b71731dfbf5, type: 3}
+  - id: DHI_Books_Set
+    name: Books Set
+    category: books
+    style: Classic
+    mount: surface
+    width: 0.526
+    depth: 0.18515
+    height: 0.276
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH24_Small_Household_Craft_Library.fbx
+      node: DHI_Books_Set_LOD0
+      triangles: 9502
+    - file: Models/DMH24_Small_Household_Craft_Library.fbx
+      node: DHI_Books_Set_LOD1
+      triangles: 3544
+    - file: Models/DMH24_Small_Household_Craft_Library.fbx
+      node: DHI_Books_Set_LOD2
+      triangles: 1024
+    prefab: {fileID: 1516262222908560672, guid: 483df6ca323847349aee53b596006d72, type: 3}
+  - id: DHI_Laundry_Basket
+    name: Laundry Basket
+    category: hamper
+    style: Classic
+    mount: floor
+    width: 0.408
+    depth: 0.328
+    height: 0.38977885
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH24_Small_Household_Craft_Library.fbx
+      node: DHI_Laundry_Basket_LOD0
+      triangles: 5172
+    - file: Models/DMH24_Small_Household_Craft_Library.fbx
+      node: DHI_Laundry_Basket_LOD1
+      triangles: 2868
+    - file: Models/DMH24_Small_Household_Craft_Library.fbx
+      node: DHI_Laundry_Basket_LOD2
+      triangles: 576
+    prefab: {fileID: 569092308456669943, guid: d10e566104789724ca18ddbc9f9cfd01, type: 3}
+  - id: DHI_Storage_Carton
+    name: Storage Carton
+    category: storage_box
+    style: Classic
+    mount: floor
+    width: 0.46
+    depth: 0.3436
+    height: 0.402
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH24_Small_Household_Craft_Library.fbx
+      node: DHI_Storage_Carton_LOD0
+      triangles: 2061
+    - file: Models/DMH24_Small_Household_Craft_Library.fbx
+      node: DHI_Storage_Carton_LOD1
+      triangles: 1177
+    - file: Models/DMH24_Small_Household_Craft_Library.fbx
+      node: DHI_Storage_Carton_LOD2
+      triangles: 148
+    prefab: {fileID: 4037864195812618161, guid: c9eac7ed97c308240b3e0b1b9d6ec54e, type: 3}
+  - id: DHI_Television
+    name: Television
+    category: television
+    style: Classic
+    mount: floor
+    width: 1.14
+    depth: 0.24767497
+    height: 0.77
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH25_Electronics_Wall_Art_Craft_Library.fbx
+      node: DHI_Television_LOD0
+      triangles: 7282
+    - file: Models/DMH25_Electronics_Wall_Art_Craft_Library.fbx
+      node: DHI_Television_LOD1
+      triangles: 4434
+    - file: Models/DMH25_Electronics_Wall_Art_Craft_Library.fbx
+      node: DHI_Television_LOD2
+      triangles: 906
+    prefab: {fileID: 6412022175297184691, guid: c40db26ed4f33d04ab4089c2de41cbfd, type: 3}
+  - id: DHI_Living_Rug
+    name: Living Rug
+    category: rug
+    style: Classic
+    mount: floor
+    width: 2.1
+    depth: 1.6
+    height: 0.016086565
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH25_Electronics_Wall_Art_Craft_Library.fbx
+      node: DHI_Living_Rug_LOD0
+      triangles: 6088
+    - file: Models/DMH25_Electronics_Wall_Art_Craft_Library.fbx
+      node: DHI_Living_Rug_LOD1
+      triangles: 1308
+    - file: Models/DMH25_Electronics_Wall_Art_Craft_Library.fbx
+      node: DHI_Living_Rug_LOD2
+      triangles: 260
+    prefab: {fileID: 621613104906232588, guid: abea1e22da597a3489f7d3b643310f6e, type: 3}
+  - id: DHI_Framed_Print
+    name: Framed Print
+    category: wall_art
+    style: Classic
+    mount: wall
+    width: 0.64
+    depth: 0.055
+    height: 0.58
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH25_Electronics_Wall_Art_Craft_Library.fbx
+      node: DHI_Framed_Print_LOD0
+      triangles: 1418
+    - file: Models/DMH25_Electronics_Wall_Art_Craft_Library.fbx
+      node: DHI_Framed_Print_LOD1
+      triangles: 946
+    - file: Models/DMH25_Electronics_Wall_Art_Craft_Library.fbx
+      node: DHI_Framed_Print_LOD2
+      triangles: 90
+    prefab: {fileID: 75169699813127852, guid: 3e533c128361ce14a8938bc74bde21c9, type: 3}
+  - id: DHI_Broad_Stripe_Shower_Curtain
+    name: Broad Stripe Shower Curtain
+    category: shower_curtain
+    style: Classic
+    mount: floor
+    width: 1.788
+    depth: 0.9450771
+    height: 1.6849564
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH26_Textile_Craft_Library.fbx
+      node: DHI_Broad_Stripe_Shower_Curtain_LOD0
+      triangles: 41552
+    - file: Models/DMH26_Textile_Craft_Library.fbx
+      node: DHI_Broad_Stripe_Shower_Curtain_LOD1
+      triangles: 13168
+    - file: Models/DMH26_Textile_Craft_Library.fbx
+      node: DHI_Broad_Stripe_Shower_Curtain_LOD2
+      triangles: 3224
+    prefab: {fileID: 223863249612984347, guid: 0313dba5208fae24fb2d74b5c6296c6a, type: 3}
+  - id: DHI_Color_Block_Storage_Tote
+    name: Color Block Storage Tote
+    category: storage_box
+    style: Classic
+    mount: floor
+    width: 0.6417685
+    depth: 0.435
+    height: 0.3885
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH27_Soft_Storage_Craft_Library.fbx
+      node: DHI_Color_Block_Storage_Tote_LOD0
+      triangles: 5362
+    - file: Models/DMH27_Soft_Storage_Craft_Library.fbx
+      node: DHI_Color_Block_Storage_Tote_LOD1
+      triangles: 2658
+    - file: Models/DMH27_Soft_Storage_Craft_Library.fbx
+      node: DHI_Color_Block_Storage_Tote_LOD2
+      triangles: 946
+    prefab: {fileID: 4902228766728895825, guid: c733307a5ceb4a74eb900411546781b5, type: 3}
+  - id: DMH3_CRT_Television_V1
+    name: Wood Cabinet CRT Television
+    category: television
+    style: Classic
+    mount: floor
+    width: 0.65
+    depth: 0.5110739
+    height: 0.7407631
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH29_Detroit_Household_Basics.fbx
+      node: DMH3_CRT_Television_V1_LOD0
+      triangles: 9284
+    - file: Models/DMH29_Detroit_Household_Basics.fbx
+      node: DMH3_CRT_Television_V1_LOD1
+      triangles: 3968
+    - file: Models/DMH29_Detroit_Household_Basics.fbx
+      node: DMH3_CRT_Television_V1_LOD2
+      triangles: 444
+    prefab: {fileID: 4813494196697367542, guid: bda6b4630fae1bb47a34959b7bd6eefa, type: 3}
+  - id: DMH3_Household_Fan_V2
+    name: Square Box Fan
+    category: fan
+    style: Contemporary
+    mount: floor
+    width: 0.51
+    depth: 0.210901
+    height: 0.57899994
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH29_Detroit_Household_Basics.fbx
+      node: DMH3_Household_Fan_V2_LOD0
+      triangles: 4424
+    - file: Models/DMH29_Detroit_Household_Basics.fbx
+      node: DMH3_Household_Fan_V2_LOD1
+      triangles: 2432
+    - file: Models/DMH29_Detroit_Household_Basics.fbx
+      node: DMH3_Household_Fan_V2_LOD2
+      triangles: 820
+    prefab: {fileID: 8152937774225953704, guid: 89ab43a6cbdb5914583cd569b5e3e46f, type: 3}
+  - id: DMH7_Shoe_Rack_V1
+    name: Oak Slatted Shoe Bench
+    category: shoe_rack
+    style: Classic
+    mount: floor
+    width: 0.96
+    depth: 0.336
+    height: 0.506225
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH31_Detroit_Entry_Laundry.fbx
+      node: DMH7_Shoe_Rack_V1_LOD0
+      triangles: 4392
+    - file: Models/DMH31_Detroit_Entry_Laundry.fbx
+      node: DMH7_Shoe_Rack_V1_LOD1
+      triangles: 2088
+    - file: Models/DMH31_Detroit_Entry_Laundry.fbx
+      node: DMH7_Shoe_Rack_V1_LOD2
+      triangles: 360
+    prefab: {fileID: 7995889402035556974, guid: 3ff6964fceb62aa49b767b76b41f1868, type: 3}
+  - id: DMH7_Ironing_Board_V1
+    name: Full Size Folding Ironing Board
+    category: ironing_board
+    style: Classic
+    mount: floor
+    width: 1.4678
+    depth: 0.411
+    height: 0.825
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH31_Detroit_Entry_Laundry.fbx
+      node: DMH7_Ironing_Board_V1_LOD0
+      triangles: 4524
+    - file: Models/DMH31_Detroit_Entry_Laundry.fbx
+      node: DMH7_Ironing_Board_V1_LOD1
+      triangles: 2464
+    - file: Models/DMH31_Detroit_Entry_Laundry.fbx
+      node: DMH7_Ironing_Board_V1_LOD2
+      triangles: 1084
+    prefab: {fileID: 6093455001026227592, guid: 30ac20282e0d52342a6ce6ae65ad6e10, type: 3}
+  - id: DMH3_Table_Lamp_V2
+    name: Turned Timber Table Lamp
+    category: table_lamp
+    style: Contemporary
+    mount: floor
+    width: 0.4244
+    depth: 0.42862403
+    height: 0.604
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH32_Detroit_Lamps_Records.fbx
+      node: DMH3_Table_Lamp_V2_LOD0
+      triangles: 12208
+    - file: Models/DMH32_Detroit_Lamps_Records.fbx
+      node: DMH3_Table_Lamp_V2_LOD1
+      triangles: 5536
+    - file: Models/DMH32_Detroit_Lamps_Records.fbx
+      node: DMH3_Table_Lamp_V2_LOD2
+      triangles: 1700
+    prefab: {fileID: 1327440422612152947, guid: d0a585b2e2d28d54392d692bcf89cee1, type: 3}
+  - id: DMH3_Vacuum_Cleaner_V1
+    name: Bagged Upright Vacuum
+    category: vacuum
+    style: Classic
+    mount: floor
+    width: 0.359
+    depth: 0.417
+    height: 1.078386
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH37_Detroit_Vacuums_Toasters.fbx
+      node: DMH3_Vacuum_Cleaner_V1_LOD0
+      triangles: 15604
+    - file: Models/DMH37_Detroit_Vacuums_Toasters.fbx
+      node: DMH3_Vacuum_Cleaner_V1_LOD1
+      triangles: 6004
+    - file: Models/DMH37_Detroit_Vacuums_Toasters.fbx
+      node: DMH3_Vacuum_Cleaner_V1_LOD2
+      triangles: 1016
+    prefab: {fileID: 5961832396748261297, guid: 5d69fafa8b4297d44a125fd78dfa3749, type: 3}
+  - id: DMH4_Radiator_V2
+    name: Metal Baseboard Heater
+    category: radiator
+    style: Contemporary
+    mount: floor
+    width: 1.45
+    depth: 0.12
+    height: 0.2015
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH38_Detroit_Heater_Turntable.fbx
+      node: DMH4_Radiator_V2_LOD0
+      triangles: 1916
+    - file: Models/DMH38_Detroit_Heater_Turntable.fbx
+      node: DMH4_Radiator_V2_LOD1
+      triangles: 1244
+    - file: Models/DMH38_Detroit_Heater_Turntable.fbx
+      node: DMH4_Radiator_V2_LOD2
+      triangles: 636
+    prefab: {fileID: 8485142219266081989, guid: b552f0af35bd3ec43a6dc1d9f05b800f, type: 3}
+  - id: DMH3_Laundry_Basket_V1
+    name: Vented Laundry Basket
+    category: laundry_basket
+    style: Classic
+    mount: floor
+    width: 0.56788415
+    depth: 0.394
+    height: 0.372
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH40_Detroit_Baskets.fbx
+      node: DMH3_Laundry_Basket_V1_LOD0
+      triangles: 11636
+    - file: Models/DMH40_Detroit_Baskets.fbx
+      node: DMH3_Laundry_Basket_V1_LOD1
+      triangles: 5204
+    - file: Models/DMH40_Detroit_Baskets.fbx
+      node: DMH3_Laundry_Basket_V1_LOD2
+      triangles: 1780
+    prefab: {fileID: 3664533791812977491, guid: 0cf1a7987c7c36d4dacb954a622d11dc, type: 3}
+  - id: DMH6_Wall_Art_Winter_Porches_V2
+    name: "Winter Porches \u2014 Slim Black Gallery Frame"
+    category: wall_art
+    style: Contemporary
+    mount: wall
+    width: 0.65
+    depth: 0.067914955
+    height: 0.65
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH42_Detroit_Framed_Art.fbx
+      node: DMH6_Wall_Art_Winter_Porches_V2_LOD0
+      triangles: 6528
+    - file: Models/DMH42_Detroit_Framed_Art.fbx
+      node: DMH6_Wall_Art_Winter_Porches_V2_LOD1
+      triangles: 3008
+    - file: Models/DMH42_Detroit_Framed_Art.fbx
+      node: DMH6_Wall_Art_Winter_Porches_V2_LOD2
+      triangles: 268
+    prefab: {fileID: 2905262446579788469, guid: ace942d83d77b814ba8979e6a35d0b28, type: 3}
+  - id: DMH6_Wall_Art_Workshop_Ink_V2
+    name: "Corner Workshop Sketch \u2014 Slim Black Gallery Frame"
+    category: wall_art
+    style: Contemporary
+    mount: wall
+    width: 0.65
+    depth: 0.067914955
+    height: 0.65
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH42_Detroit_Framed_Art.fbx
+      node: DMH6_Wall_Art_Workshop_Ink_V2_LOD0
+      triangles: 6528
+    - file: Models/DMH42_Detroit_Framed_Art.fbx
+      node: DMH6_Wall_Art_Workshop_Ink_V2_LOD1
+      triangles: 3008
+    - file: Models/DMH42_Detroit_Framed_Art.fbx
+      node: DMH6_Wall_Art_Workshop_Ink_V2_LOD2
+      triangles: 268
+    prefab: {fileID: 7859166595046924566, guid: 0a0e839e72a7ca247a8874e3ebee55ab, type: 3}
+  - id: DMH7_Coat_Stand_V2
+    name: Steel Tree Coat Stand
+    category: coat_stand
+    style: Contemporary
+    mount: floor
+    width: 0.47503707
+    depth: 0.47503707
+    height: 1.7973295
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH43_Detroit_Utility_Clocks.fbx
+      node: DMH7_Coat_Stand_V2_LOD0
+      triangles: 26572
+    - file: Models/DMH43_Detroit_Utility_Clocks.fbx
+      node: DMH7_Coat_Stand_V2_LOD1
+      triangles: 11084
+    - file: Models/DMH43_Detroit_Utility_Clocks.fbx
+      node: DMH7_Coat_Stand_V2_LOD2
+      triangles: 2072
+    prefab: {fileID: 5429182958349041459, guid: f8a727225d2137240ae86aaf6108cf9b, type: 3}
+  - id: DMH7_Wall_Clock_V2
+    name: Rounded Square Black Wall Clock
+    category: wall_clock
+    style: Contemporary
+    mount: wall
+    width: 0.32
+    depth: 0.0741
+    height: 0.32
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH43_Detroit_Utility_Clocks.fbx
+      node: DMH7_Wall_Clock_V2_LOD0
+      triangles: 4892
+    - file: Models/DMH43_Detroit_Utility_Clocks.fbx
+      node: DMH7_Wall_Clock_V2_LOD1
+      triangles: 2860
+    - file: Models/DMH43_Detroit_Utility_Clocks.fbx
+      node: DMH7_Wall_Clock_V2_LOD2
+      triangles: 1204
+    prefab: {fileID: 7030045491575524135, guid: df5a596d735b91643931198b0f4b3ce9, type: 3}
+  - id: DMH12_Bathroom_Accessory_V2
+    name: Ceramic Toilet Brush Holder
+    category: cleaning_accessory
+    style: Contemporary
+    mount: floor
+    width: 0.098
+    depth: 0.098
+    height: 0.455
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH46_Detroit_Bath_Accessories.fbx
+      node: DMH12_Bathroom_Accessory_V2_LOD0
+      triangles: 33968
+    - file: Models/DMH46_Detroit_Bath_Accessories.fbx
+      node: DMH12_Bathroom_Accessory_V2_LOD1
+      triangles: 10736
+    - file: Models/DMH46_Detroit_Bath_Accessories.fbx
+      node: DMH12_Bathroom_Accessory_V2_LOD2
+      triangles: 1224
+    prefab: {fileID: 190838043334970834, guid: a853c739607935b4095a8084370a1f75, type: 3}
+  - id: DMH5_Ottoman_V1
+    name: Stitched Leather Footstool
+    category: ottoman
+    style: Classic
+    mount: floor
+    width: 0.674602
+    depth: 0.62427783
+    height: 0.42773002
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH49_Detroit_Leather_Seating.fbx
+      node: DMH5_Ottoman_V1_LOD0
+      triangles: 13804
+    - file: Models/DMH49_Detroit_Leather_Seating.fbx
+      node: DMH5_Ottoman_V1_LOD1
+      triangles: 4860
+    - file: Models/DMH49_Detroit_Leather_Seating.fbx
+      node: DMH5_Ottoman_V1_LOD2
+      triangles: 2060
+    prefab: {fileID: 5663747209887497712, guid: ed72307108f8383419bf41ab3fed08ef, type: 3}
+  - id: DHI_Three_Seat_Sofa
+    name: Three Seat Sofa
+    category: sofa
+    style: Classic
+    mount: floor
+    width: 2.3029
+    depth: 1.00267
+    height: 1.1233666
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH50_Original_Soft_Distance.fbx
+      node: DHI_Three_Seat_Sofa_LOD0
+      triangles: 22784
+    - file: Models/DMH50_Original_Soft_Distance.fbx
+      node: DHI_Three_Seat_Sofa_LOD1
+      triangles: 7552
+    - file: Models/DMH50_Original_Soft_Distance.fbx
+      node: DHI_Three_Seat_Sofa_LOD2
+      triangles: 3456
+    prefab: {fileID: 2994207976339455437, guid: 5e1c08bcba0321b4987c5f44b61a1925, type: 3}
+  - id: DHI_Armchair
+    name: Armchair
+    category: armchair
+    style: Classic
+    mount: floor
+    width: 1.0529
+    depth: 1.00267
+    height: 1.1233666
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH50_Original_Soft_Distance.fbx
+      node: DHI_Armchair_LOD0
+      triangles: 10112
+    - file: Models/DMH50_Original_Soft_Distance.fbx
+      node: DHI_Armchair_LOD1
+      triangles: 3424
+    - file: Models/DMH50_Original_Soft_Distance.fbx
+      node: DHI_Armchair_LOD2
+      triangles: 2016
+    prefab: {fileID: 4453934641287144365, guid: 3644ec1b8df50f843bb9a0366dfde00e, type: 3}
+  - id: DMH_Three_Seat_Sofa_V1
+    name: Rolled Arm Loveseat
+    category: sofa
+    style: Contemporary
+    mount: floor
+    width: 1.86
+    depth: 0.94564
+    height: 1.1119515
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH51_Furniture_Seating_Distance.fbx
+      node: DMH_Three_Seat_Sofa_V1_LOD0
+      triangles: 16756
+    - file: Models/DMH51_Furniture_Seating_Distance.fbx
+      node: DMH_Three_Seat_Sofa_V1_LOD1
+      triangles: 6212
+    - file: Models/DMH51_Furniture_Seating_Distance.fbx
+      node: DMH_Three_Seat_Sofa_V1_LOD2
+      triangles: 2332
+    prefab: {fileID: 2932560058300598204, guid: 3e01759156b588f43ab5fd66d28f7580, type: 3}
+  - id: DMH_Queen_Bed_V1
+    name: Paneled Queen Bed
+    category: bed
+    style: Contemporary
+    mount: floor
+    width: 1.74
+    depth: 2.170716
+    height: 1.295
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH52_Furniture_Bed_Integrity.fbx
+      node: DMH_Queen_Bed_V1_LOD0
+      triangles: 13160
+    - file: Models/DMH52_Furniture_Bed_Integrity.fbx
+      node: DMH_Queen_Bed_V1_LOD1
+      triangles: 4700
+    - file: Models/DMH52_Furniture_Bed_Integrity.fbx
+      node: DMH_Queen_Bed_V1_LOD2
+      triangles: 2444
+    prefab: {fileID: 4414993406866511805, guid: 90554edcaf0e9214a9f3da583dd7fb34, type: 3}
+  - id: DMH_Queen_Bed_V2
+    name: Tubular Twin Bed
+    category: bed
+    style: Craftsman
+    mount: floor
+    width: 1.056
+    depth: 2.108715
+    height: 1.2179999
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH52_Furniture_Bed_Integrity.fbx
+      node: DMH_Queen_Bed_V2_LOD0
+      triangles: 13852
+    - file: Models/DMH52_Furniture_Bed_Integrity.fbx
+      node: DMH_Queen_Bed_V2_LOD1
+      triangles: 5296
+    - file: Models/DMH52_Furniture_Bed_Integrity.fbx
+      node: DMH_Queen_Bed_V2_LOD2
+      triangles: 2232
+    prefab: {fileID: 6776178311731372542, guid: 430a11f69fe106449980b2231c1958a5, type: 3}
+  - id: DHI_Dining_Chair
+    name: Dining Chair
+    category: dining_chair
+    style: Classic
+    mount: floor
+    width: 0.46636
+    depth: 0.54738504
+    height: 0.985
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH53_Dining_Padding_Distance.fbx
+      node: DHI_Dining_Chair_LOD0
+      triangles: 4200
+    - file: Models/DMH53_Dining_Padding_Distance.fbx
+      node: DHI_Dining_Chair_LOD1
+      triangles: 1544
+    - file: Models/DMH53_Dining_Padding_Distance.fbx
+      node: DHI_Dining_Chair_LOD2
+      triangles: 520
+    prefab: {fileID: 8257564435544568693, guid: 2b8b340517e44e042aca01fd152765bf, type: 3}
+  - id: DHI_Potted_Plant
+    name: Potted Plant
+    category: plant
+    style: Classic
+    mount: floor
+    width: 0.74678314
+    depth: 0.73833156
+    height: 0.71424735
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH56_Plant_Surface.fbx
+      node: DHI_Potted_Plant_LOD0
+      triangles: 21488
+    - file: Models/DMH56_Plant_Surface.fbx
+      node: DHI_Potted_Plant_LOD1
+      triangles: 9248
+    - file: Models/DMH56_Plant_Surface.fbx
+      node: DHI_Potted_Plant_LOD2
+      triangles: 2642
+    prefab: {fileID: 9061103172036137991, guid: 8ad9dc41638636847b6f67ad7a2f6f50, type: 3}
+  - id: DHI_Tire_Stack
+    name: Tire Stack
+    category: tire_stack
+    style: Classic
+    mount: floor
+    width: 0.63099974
+    depth: 0.63099974
+    height: 0.644
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH57_Tire_Tread.fbx
+      node: DHI_Tire_Stack_LOD0
+      triangles: 58584
+    - file: Models/DMH57_Tire_Tread.fbx
+      node: DHI_Tire_Stack_LOD1
+      triangles: 20736
+    - file: Models/DMH57_Tire_Tread.fbx
+      node: DHI_Tire_Stack_LOD2
+      triangles: 1920
+    prefab: {fileID: 2473545080574115188, guid: 727b570410b38f84aa719454e441564e, type: 3}
+  - id: DHI_Air_Compressor
+    name: Air Compressor
+    category: air_compressor
+    style: Classic
+    mount: floor
+    width: 0.723
+    depth: 0.526
+    height: 0.7342726
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH58_Compressor_Fittings.fbx
+      node: DHI_Air_Compressor_LOD0
+      triangles: 13772
+    - file: Models/DMH58_Compressor_Fittings.fbx
+      node: DHI_Air_Compressor_LOD1
+      triangles: 7470
+    - file: Models/DMH58_Compressor_Fittings.fbx
+      node: DHI_Air_Compressor_LOD2
+      triangles: 2424
+    prefab: {fileID: 6602097602559605558, guid: 79feb8da37b31f640ae6f2cf0467dcc4, type: 3}
+  - id: DHI_Tool_Cabinet
+    name: Tool Cabinet
+    category: tool_cabinet
+    style: Classic
+    mount: floor
+    width: 0.8325
+    depth: 0.503
+    height: 0.937
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH60_Tool_Cabinet_Casters.fbx
+      node: DHI_Tool_Cabinet_LOD0
+      triangles: 17454
+    - file: Models/DMH60_Tool_Cabinet_Casters.fbx
+      node: DHI_Tool_Cabinet_LOD1
+      triangles: 9770
+    - file: Models/DMH60_Tool_Cabinet_Casters.fbx
+      node: DHI_Tool_Cabinet_LOD2
+      triangles: 3200
+    prefab: {fileID: 3225152542993198927, guid: b2e66943b8b9bc449b0c0bb07488f293, type: 3}
+  - id: DHI_Floor_Jack
+    name: Floor Jack
+    category: floor_jack
+    style: Classic
+    mount: floor
+    width: 0.34
+    depth: 1.1033155
+    height: 0.62551284
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH61_Floor_Jack_Connections.fbx
+      node: DHI_Floor_Jack_LOD0
+      triangles: 10316
+    - file: Models/DMH61_Floor_Jack_Connections.fbx
+      node: DHI_Floor_Jack_LOD1
+      triangles: 5828
+    - file: Models/DMH61_Floor_Jack_Connections.fbx
+      node: DHI_Floor_Jack_LOD2
+      triangles: 2224
+    prefab: {fileID: 2383762712174601433, guid: b73eac18bff050e46b1c55b31cd31922, type: 3}
+  - id: DHI_Refrigerator
+    name: Refrigerator
+    category: refrigerator
+    style: Classic
+    mount: floor
+    width: 0.87
+    depth: 0.92984456
+    height: 2
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH70_Fridge_Surface.fbx
+      node: DHI_Refrigerator_LOD0
+      triangles: 7172
+    - file: Models/DMH70_Fridge_Surface.fbx
+      node: DHI_Refrigerator_LOD1
+      triangles: 3964
+    - file: Models/DMH70_Fridge_Surface.fbx
+      node: DHI_Refrigerator_LOD2
+      triangles: 1228
+    prefab: {fileID: 6862147311175149761, guid: 5c96385a313a9434895a7ade744bb0f1, type: 3}
+  - id: DHI_Range_Stove
+    name: Range Stove
+    category: range_stove
+    style: Classic
+    mount: floor
+    width: 0.79
+    depth: 0.81155246
+    height: 0.984
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH73_Range_Surface.fbx
+      node: DHI_Range_Stove_LOD0
+      triangles: 18480
+    - file: Models/DMH73_Range_Surface.fbx
+      node: DHI_Range_Stove_LOD1
+      triangles: 8976
+    - file: Models/DMH73_Range_Surface.fbx
+      node: DHI_Range_Stove_LOD2
+      triangles: 3548
+    prefab: {fileID: 5955241918469723547, guid: 6d7208700ed43174d8adda6120c4d225, type: 3}
+  - id: DHI_Range_Hood
+    name: Range Hood
+    category: range_hood
+    style: Classic
+    mount: wall
+    width: 0.86
+    depth: 0.526
+    height: 0.8258
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH75_Range_Hood_Surface.fbx
+      node: DHI_Range_Hood_LOD0
+      triangles: 4796
+    - file: Models/DMH75_Range_Hood_Surface.fbx
+      node: DHI_Range_Hood_LOD1
+      triangles: 2972
+    - file: Models/DMH75_Range_Hood_Surface.fbx
+      node: DHI_Range_Hood_LOD2
+      triangles: 308
+    prefab: {fileID: 8754754242349072967, guid: 3e9059cc26c53f2498334f3624a4c373, type: 3}
+  - id: DHI_Microwave
+    name: Microwave
+    category: microwave
+    style: Classic
+    mount: floor
+    width: 0.525
+    depth: 0.48824185
+    height: 0.33999997
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH76_Microwave_Corners.fbx
+      node: DHI_Microwave_LOD0
+      triangles: 7288
+    - file: Models/DMH76_Microwave_Corners.fbx
+      node: DHI_Microwave_LOD1
+      triangles: 3898
+    - file: Models/DMH76_Microwave_Corners.fbx
+      node: DHI_Microwave_LOD2
+      triangles: 1012
+    prefab: {fileID: 5638177760578268229, guid: 360018257ca6afa4ca8133265826ad61, type: 3}
+  - id: DMH4_Refrigerator_V1
+    name: Top Freezer Enamel Refrigerator
+    category: refrigerator
+    style: Classic
+    mount: floor
+    width: 0.73
+    depth: 0.893
+    height: 1.789
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH83_Fridge_Variant_Corners.fbx
+      node: DMH4_Refrigerator_V1_LOD0
+      triangles: 8236
+    - file: Models/DMH83_Fridge_Variant_Corners.fbx
+      node: DMH4_Refrigerator_V1_LOD1
+      triangles: 4468
+    - file: Models/DMH83_Fridge_Variant_Corners.fbx
+      node: DMH4_Refrigerator_V1_LOD2
+      triangles: 864
+    prefab: {fileID: 2457309061990732922, guid: 8847ec26a226c694c8b4643175403b67, type: 3}
+  - id: DMH4_Kettle_V2
+    name: Compact Electric Kettle
+    category: kettle
+    style: Contemporary
+    mount: floor
+    width: 0.28420028
+    depth: 0.22869039
+    height: 0.247
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH86_Kettle_Surface.fbx
+      node: DMH4_Kettle_V2_LOD0
+      triangles: 9244
+    - file: Models/DMH86_Kettle_Surface.fbx
+      node: DMH4_Kettle_V2_LOD1
+      triangles: 4068
+    - file: Models/DMH86_Kettle_Surface.fbx
+      node: DMH4_Kettle_V2_LOD2
+      triangles: 1236
+    prefab: {fileID: 3612266792160092380, guid: 2660fbfca59b51d4aa24f66fd937a999, type: 3}
+  - id: DHI_Washing_Machine
+    name: Washing Machine
+    category: washer
+    style: Classic
+    mount: floor
+    width: 0.65
+    depth: 0.80842555
+    height: 0.8605
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH87_Laundry_Door_Curves.fbx
+      node: DHI_Washing_Machine_LOD0
+      triangles: 25942
+    - file: Models/DMH87_Laundry_Door_Curves.fbx
+      node: DHI_Washing_Machine_LOD1
+      triangles: 10798
+    - file: Models/DMH87_Laundry_Door_Curves.fbx
+      node: DHI_Washing_Machine_LOD2
+      triangles: 2598
+    prefab: {fileID: 4799270791058808641, guid: a712250ae342bda46b0a5553691c1a7b, type: 3}
+  - id: DHI_Clothes_Dryer
+    name: Clothes Dryer
+    category: dryer
+    style: Classic
+    mount: floor
+    width: 0.659
+    depth: 0.93499994
+    height: 0.8605
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH87_Laundry_Door_Curves.fbx
+      node: DHI_Clothes_Dryer_LOD0
+      triangles: 28982
+    - file: Models/DMH87_Laundry_Door_Curves.fbx
+      node: DHI_Clothes_Dryer_LOD1
+      triangles: 12142
+    - file: Models/DMH87_Laundry_Door_Curves.fbx
+      node: DHI_Clothes_Dryer_LOD2
+      triangles: 2250
+    prefab: {fileID: 1953831254017538261, guid: 7b4b02449cb29444181c1146378e10e8, type: 3}
+  - id: DMH3_Kitchen_Toaster_V1
+    name: Two Slot Steel Toaster
+    category: toaster
+    style: Classic
+    mount: floor
+    width: 0.3161932
+    depth: 0.2885
+    height: 0.206
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH88_Toaster_Curves.fbx
+      node: DMH3_Kitchen_Toaster_V1_LOD0
+      triangles: 21740
+    - file: Models/DMH88_Toaster_Curves.fbx
+      node: DMH3_Kitchen_Toaster_V1_LOD1
+      triangles: 8312
+    - file: Models/DMH88_Toaster_Curves.fbx
+      node: DMH3_Kitchen_Toaster_V1_LOD2
+      triangles: 1576
+    prefab: {fileID: 7472062091000927194, guid: bd38cb87c562b1446a871f75e5f8de08, type: 3}
+  - id: DMH4_Turntable_V1
+    name: Wood Case Record Player
+    category: turntable
+    style: Classic
+    mount: floor
+    width: 0.45749998
+    depth: 0.4039257
+    height: 0.39984572
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH93_Wood_Player_Case_Normals.fbx
+      node: DMH4_Turntable_V1_LOD0
+      triangles: 24958
+    - file: Models/DMH93_Wood_Player_Case_Normals.fbx
+      node: DMH4_Turntable_V1_LOD1
+      triangles: 8370
+    - file: Models/DMH93_Wood_Player_Case_Normals.fbx
+      node: DMH4_Turntable_V1_LOD2
+      triangles: 1148
+    prefab: {fileID: 554188440063855702, guid: 43beb19f72e954b4193d07ab896a1f21, type: 3}
+  - id: DMH_Coffee_Table_V1
+    name: Oval Coffee Table
+    category: coffee_table
+    style: Contemporary
+    mount: floor
+    width: 1.15
+    depth: 0.65
+    height: 0.452
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH95_Oval_Table_Surface_Curves.fbx
+      node: DMH_Coffee_Table_V1_LOD0
+      triangles: 2388
+    - file: Models/DMH95_Oval_Table_Surface_Curves.fbx
+      node: DMH_Coffee_Table_V1_LOD1
+      triangles: 1204
+    - file: Models/DMH95_Oval_Table_Surface_Curves.fbx
+      node: DMH_Coffee_Table_V1_LOD2
+      triangles: 200
+    prefab: {fileID: 1823454818321624213, guid: bc4f5b3eef58ab045a403357178a4550, type: 3}
+  - id: DMH10_Cookware_V2
+    name: Open Steel Saucepan
+    category: cookware
+    style: Contemporary
+    mount: floor
+    width: 0.47100002
+    depth: 0.224
+    height: 0.11485696
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH97_Cookware_Flat_Basins.fbx
+      node: DMH10_Cookware_V2_LOD0
+      triangles: 23528
+    - file: Models/DMH97_Cookware_Flat_Basins.fbx
+      node: DMH10_Cookware_V2_LOD1
+      triangles: 8208
+    - file: Models/DMH97_Cookware_Flat_Basins.fbx
+      node: DMH10_Cookware_V2_LOD2
+      triangles: 1424
+    prefab: {fileID: 5036792396387504656, guid: d1e4772ab95034742a6ec16d646ca45a, type: 3}
+  - id: DMH_Dining_Table_V2
+    name: Compact Steel Dining Table
+    category: dining_table
+    style: Craftsman
+    mount: floor
+    width: 1.5664
+    depth: 0.88
+    height: 0.79
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH100_Rectangular_Dining_Panels.fbx
+      node: DMH_Dining_Table_V2_LOD0
+      triangles: 2452
+    - file: Models/DMH100_Rectangular_Dining_Panels.fbx
+      node: DMH_Dining_Table_V2_LOD1
+      triangles: 1060
+    - file: Models/DMH100_Rectangular_Dining_Panels.fbx
+      node: DMH_Dining_Table_V2_LOD2
+      triangles: 420
+    prefab: {fileID: 2874069904919154500, guid: 2d6f2a91053abbb43a17ee9daffb68b5, type: 3}
+  - id: DHI_Coffee_Maker
+    name: Coffee Maker
+    category: coffee_maker
+    style: Classic
+    mount: floor
+    width: 0.26499993
+    depth: 0.25800002
+    height: 0.3875
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH104_Coffee_Maker_Steel.fbx
+      node: DHI_Coffee_Maker_LOD0
+      triangles: 5360
+    - file: Models/DMH104_Coffee_Maker_Steel.fbx
+      node: DHI_Coffee_Maker_LOD1
+      triangles: 2856
+    - file: Models/DMH104_Coffee_Maker_Steel.fbx
+      node: DHI_Coffee_Maker_LOD2
+      triangles: 960
+    prefab: {fileID: 509965124508611378, guid: 4097a0c794ea06f48a8a698e6edf3cdc, type: 3}
+  - id: DMH_Kitchen_Base_Cabinet_V1
+    name: 600mm Flat Cabinet
+    category: base_cabinet
+    style: Contemporary
+    mount: floor
+    width: 0.635
+    depth: 0.6905
+    height: 0.954
+    supportHeight: 0.955
+    new_shape: 1
+    lods:
+    - file: Models/DMH106_Variant_Counter_Panels.fbx
+      node: DMH_Kitchen_Base_Cabinet_V1_LOD0
+      triangles: 1844
+    - file: Models/DMH106_Variant_Counter_Panels.fbx
+      node: DMH_Kitchen_Base_Cabinet_V1_LOD1
+      triangles: 868
+    - file: Models/DMH106_Variant_Counter_Panels.fbx
+      node: DMH_Kitchen_Base_Cabinet_V1_LOD2
+      triangles: 356
+    prefab: {fileID: 4129297290618017241, guid: 2e139156338a3844b93dbb328caf0578, type: 3}
+  - id: DHI_Nightstand
+    name: Nightstand
+    category: nightstand
+    style: Classic
+    mount: floor
+    width: 0.494
+    depth: 0.49899995
+    height: 0.574
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH111_Wood_Storage_Oak_Joinery.fbx
+      node: DHI_Nightstand_LOD0
+      triangles: 5444
+    - file: Models/DMH111_Wood_Storage_Oak_Joinery.fbx
+      node: DHI_Nightstand_LOD1
+      triangles: 2388
+    - file: Models/DMH111_Wood_Storage_Oak_Joinery.fbx
+      node: DHI_Nightstand_LOD2
+      triangles: 852
+    prefab: {fileID: 5613819875047317053, guid: c6700a03759fe2a4990018965f42a7c4, type: 3}
+  - id: DHI_Coffee_Table
+    name: Coffee Table
+    category: coffee_table
+    style: Classic
+    mount: floor
+    width: 1.18
+    depth: 0.62
+    height: 0.4625
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH112_Original_Table_Joinery.fbx
+      node: DHI_Coffee_Table_LOD0
+      triangles: 2064
+    - file: Models/DMH112_Original_Table_Joinery.fbx
+      node: DHI_Coffee_Table_LOD1
+      triangles: 1040
+    - file: Models/DMH112_Original_Table_Joinery.fbx
+      node: DHI_Coffee_Table_LOD2
+      triangles: 256
+    prefab: {fileID: 4355234414719102561, guid: b6d5bee78c130904cad90f54028456f7, type: 3}
+  - id: DHI_Side_Table
+    name: Side Table
+    category: side_table
+    style: Classic
+    mount: floor
+    width: 0.48
+    depth: 0.46
+    height: 0.5725
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH112_Original_Table_Joinery.fbx
+      node: DHI_Side_Table_LOD0
+      triangles: 1516
+    - file: Models/DMH112_Original_Table_Joinery.fbx
+      node: DHI_Side_Table_LOD1
+      triangles: 716
+    - file: Models/DMH112_Original_Table_Joinery.fbx
+      node: DHI_Side_Table_LOD2
+      triangles: 164
+    prefab: {fileID: 1082482764098637763, guid: 2e334773b0b661e4eabb4e5b140d4601, type: 3}
+  - id: DHI_Dining_Table
+    name: Dining Table
+    category: dining_table
+    style: Classic
+    mount: floor
+    width: 1.85
+    depth: 0.9
+    height: 0.7925
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH112_Original_Table_Joinery.fbx
+      node: DHI_Dining_Table_LOD0
+      triangles: 1516
+    - file: Models/DMH112_Original_Table_Joinery.fbx
+      node: DHI_Dining_Table_LOD1
+      triangles: 716
+    - file: Models/DMH112_Original_Table_Joinery.fbx
+      node: DHI_Dining_Table_LOD2
+      triangles: 164
+    prefab: {fileID: 8319699991059209962, guid: a697a1c14b379c149b7e564a7fcc5eb5, type: 3}
+  - id: DHI_TV_Console
+    name: TV Console
+    category: tv_console
+    style: Classic
+    mount: floor
+    width: 1.714
+    depth: 0.50899994
+    height: 0.554
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH113_TV_Console_Joinery.fbx
+      node: DHI_TV_Console_LOD0
+      triangles: 4160
+    - file: Models/DMH113_TV_Console_Joinery.fbx
+      node: DHI_TV_Console_LOD1
+      triangles: 1824
+    - file: Models/DMH113_TV_Console_Joinery.fbx
+      node: DHI_TV_Console_LOD2
+      triangles: 640
+    prefab: {fileID: 1576387456480072231, guid: 38b8a650d1a9f2d48993cadedbc23f4c, type: 3}
+  - id: DMH_Kitchen_Sink_Cabinet_V1
+    name: 600mm Sink Cabinet
+    category: sink_cabinet
+    style: Contemporary
+    mount: floor
+    width: 0.635
+    depth: 0.6905
+    height: 1.2175001
+    supportHeight: 0.955
+    new_shape: 1
+    lods:
+    - file: Models/DMH117_Variant_Sink_Rim_Curves.fbx
+      node: DMH_Kitchen_Sink_Cabinet_V1_LOD0
+      triangles: 7628
+    - file: Models/DMH117_Variant_Sink_Rim_Curves.fbx
+      node: DMH_Kitchen_Sink_Cabinet_V1_LOD1
+      triangles: 3384
+    - file: Models/DMH117_Variant_Sink_Rim_Curves.fbx
+      node: DMH_Kitchen_Sink_Cabinet_V1_LOD2
+      triangles: 1364
+    prefab: {fileID: 4263361820349166452, guid: 2eed570febc3a7243a2644bf20e7ebc8, type: 3}
+  - id: DHI_Three_Panel_Folding_Screen
+    name: Three Panel Folding Screen
+    category: screen
+    style: Classic
+    mount: floor
+    width: 1.7911787
+    depth: 0.1997873
+    height: 1.75
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH118_Folding_Screen_Connections.fbx
+      node: 
+      triangles: 2764
+    - file: Models/DMH118_Folding_Screen_Connections.fbx
+      node: 
+      triangles: 1516
+    - file: Models/DMH118_Folding_Screen_Connections.fbx
+      node: 
+      triangles: 396
+    prefab: {fileID: 7664792535487756923, guid: 73c82ac2e3584b84da7a63a338cd6241, type: 3}
+  - id: DHI_Sugar_Rush_Cereal_Box
+    name: Sugar Rush Cereal Box
+    category: cereal
+    style: Classic
+    mount: surface
+    width: 0.22
+    depth: 0.095149994
+    height: 0.3404
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH119_Cereal_Carton_Folds.fbx
+      node: 
+      triangles: 314
+    - file: Models/DMH119_Cereal_Carton_Folds.fbx
+      node: 
+      triangles: 154
+    - file: Models/DMH119_Cereal_Carton_Folds.fbx
+      node: 
+      triangles: 14
+    prefab: {fileID: 5194651813696457633, guid: da7e16fafe3239a49bb3ee952ad55b98, type: 3}
+  - id: DHI_Temporary_Fix_Garage_Sign
+    name: Temporary Fix Garage Sign
+    category: garage_sign
+    style: Classic
+    mount: wall
+    width: 1.05
+    depth: 0.0045
+    height: 0.65
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH120_Garage_Sign_Plate.fbx
+      node: 
+      triangles: 478
+    - file: Models/DMH120_Garage_Sign_Plate.fbx
+      node: 
+      triangles: 286
+    - file: Models/DMH120_Garage_Sign_Plate.fbx
+      node: 
+      triangles: 14
+    prefab: {fileID: 2010092843607842105, guid: da324b53603b0114e8f9242e743c7e68, type: 3}
+  - id: DHI_Corkboard_Color_Notes
+    name: Corkboard Color Notes
+    category: noticeboard
+    style: Classic
+    mount: wall
+    width: 0.92
+    depth: 0.03735
+    height: 0.65
+    supportHeight: 0
+    new_shape: 0
+    lods:
+    - file: Models/DMH121_Corkboard_Paper.fbx
+      node: 
+      triangles: 990
+    - file: Models/DMH121_Corkboard_Paper.fbx
+      node: 
+      triangles: 638
+    - file: Models/DMH121_Corkboard_Paper.fbx
+      node: 
+      triangles: 142
+    prefab: {fileID: 5252708300567228287, guid: 3a61638825eab2142b4b35e74e020041, type: 3}
+  - id: DMH_Workbench_V1
+    name: Long Open Workbench
+    category: workbench
+    style: Contemporary
+    mount: floor
+    width: 1.88
+    depth: 0.74
+    height: 0.935
+    supportHeight: 0.935
+    new_shape: 1
+    lods:
+    - file: Models/DMH123_Workbench_Variant_Panels.fbx
+      node: DMH_Workbench_V1_LOD0
+      triangles: 1080
+    - file: Models/DMH123_Workbench_Variant_Panels.fbx
+      node: DMH_Workbench_V1_LOD1
+      triangles: 440
+    - file: Models/DMH123_Workbench_Variant_Panels.fbx
+      node: DMH_Workbench_V1_LOD2
+      triangles: 120
+    prefab: {fileID: 2230394435709918435, guid: d937a29b805280f419c2252f587938a5, type: 3}
+  - id: DMH124_Home_Desk_V2
+    name: Compact Painted Writing Desk
+    category: desk
+    style: Craftsman
+    mount: floor
+    width: 1.18
+    depth: 0.602
+    height: 0.774
+    supportHeight: 0.774
+    new_shape: 1
+    lods:
+    - file: Models/DMH124_Home_Office_Desks.fbx
+      node: DMH124_Home_Desk_V2_LOD0
+      triangles: 3640
+    - file: Models/DMH124_Home_Office_Desks.fbx
+      node: DMH124_Home_Desk_V2_LOD1
+      triangles: 1016
+    - file: Models/DMH124_Home_Office_Desks.fbx
+      node: DMH124_Home_Desk_V2_LOD2
+      triangles: 296
+    prefab: {fileID: 4058235279810351310, guid: 57f8bd025ce74dd4aa5d1ff81cc0fd77, type: 3}
+  - id: DMH125_Home_Chair_V2
+    name: Padded Timber Slat Back Study Chair
+    category: desk_chair
+    style: Classic
+    mount: floor
+    width: 0.44784603
+    depth: 0.4861345
+    height: 0.92497885
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH125_Home_Office_Chairs.fbx
+      node: DMH125_Home_Chair_V2_LOD0
+      triangles: 6880
+    - file: Models/DMH125_Home_Office_Chairs.fbx
+      node: DMH125_Home_Chair_V2_LOD1
+      triangles: 1696
+    - file: Models/DMH125_Home_Office_Chairs.fbx
+      node: DMH125_Home_Chair_V2_LOD2
+      triangles: 380
+    prefab: {fileID: 4122443295316058697, guid: d7b807011602b964abca8304cd585573, type: 3}
+  - id: DMH_Nightstand_V1
+    name: Flat Front Nightstand
+    category: nightstand
+    style: Contemporary
+    mount: floor
+    width: 0.554
+    depth: 0.50100005
+    height: 0.6055
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH127_Bedroom_Storage.fbx
+      node: DMH_Nightstand_V1_LOD0
+      triangles: 3268
+    - file: Models/DMH127_Bedroom_Storage.fbx
+      node: DMH_Nightstand_V1_LOD1
+      triangles: 1524
+    - file: Models/DMH127_Bedroom_Storage.fbx
+      node: DMH_Nightstand_V1_LOD2
+      triangles: 628
+    prefab: {fileID: 3023118550249789254, guid: 575bfd0d8684dec4893c866aca63f6d0, type: 3}
+  - id: DMH_Dresser_V1
+    name: Four Drawer Dresser
+    category: dresser
+    style: Contemporary
+    mount: floor
+    width: 1.374
+    depth: 0.561
+    height: 0.9055
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH127_Bedroom_Storage.fbx
+      node: DMH_Dresser_V1_LOD0
+      triangles: 5468
+    - file: Models/DMH127_Bedroom_Storage.fbx
+      node: DMH_Dresser_V1_LOD1
+      triangles: 2572
+    - file: Models/DMH127_Bedroom_Storage.fbx
+      node: DMH_Dresser_V1_LOD2
+      triangles: 1100
+    prefab: {fileID: 5897440894739041657, guid: b93ebe29649fbbe45872b24effd49a9f, type: 3}
+  - id: DMH128_Computer_Tower_V2
+    name: Compact White Desktop Tower
+    category: computer_tower
+    style: Contemporary
+    mount: floor
+    width: 0.1915
+    depth: 0.3795
+    height: 0.35799998
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH128_Home_Computers.fbx
+      node: DMH128_Computer_Tower_V2_LOD0
+      triangles: 9892
+    - file: Models/DMH128_Home_Computers.fbx
+      node: DMH128_Computer_Tower_V2_LOD1
+      triangles: 2528
+    - file: Models/DMH128_Home_Computers.fbx
+      node: DMH128_Computer_Tower_V2_LOD2
+      triangles: 964
+    prefab: {fileID: 9204081437855560766, guid: 326f0efe4ae31c64ba75f1f1475043b0, type: 3}
+  - id: DMH128_Desktop_Monitor
+    name: Twenty Four Inch Desktop Monitor
+    category: computer_monitor
+    style: Contemporary
+    mount: surface
+    width: 0.538
+    depth: 0.15619999
+    height: 0.4295
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH128_Home_Computers.fbx
+      node: DMH128_Desktop_Monitor_LOD0
+      triangles: 5604
+    - file: Models/DMH128_Home_Computers.fbx
+      node: DMH128_Desktop_Monitor_LOD1
+      triangles: 1660
+    - file: Models/DMH128_Home_Computers.fbx
+      node: DMH128_Desktop_Monitor_LOD2
+      triangles: 600
+    prefab: {fileID: 181413574750961249, guid: 83b32ae737a9d8444b2d7f987c6be11c, type: 3}
+  - id: DMH129_Cordless_Dock_Phone
+    name: Cordless Home Phone and Dock
+    category: telephone
+    style: Contemporary
+    mount: surface
+    width: 0.110800005
+    depth: 0.1278
+    height: 0.19594218
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH129_Home_Telephones.fbx
+      node: DMH129_Cordless_Dock_Phone_LOD0
+      triangles: 8429
+    - file: Models/DMH129_Home_Telephones.fbx
+      node: DMH129_Cordless_Dock_Phone_LOD1
+      triangles: 2324
+    - file: Models/DMH129_Home_Telephones.fbx
+      node: DMH129_Cordless_Dock_Phone_LOD2
+      triangles: 832
+    prefab: {fileID: 7430429499863324205, guid: e895b1c6d36578e4bae895155e03abdb, type: 3}
+  - id: DMH128_Keyboard
+    name: Full Size Wired Keyboard
+    category: computer_keyboard
+    style: Classic
+    mount: surface
+    width: 0.435
+    depth: 0.21765274
+    height: 0.029550001
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH130_Peripheral_USB.fbx
+      node: DMH128_Keyboard_LOD0
+      triangles: 23667
+    - file: Models/DMH130_Peripheral_USB.fbx
+      node: DMH128_Keyboard_LOD1
+      triangles: 5108
+    - file: Models/DMH130_Peripheral_USB.fbx
+      node: DMH128_Keyboard_LOD2
+      triangles: 168
+    prefab: {fileID: 3015576179051976968, guid: c7cff098f7a8f54408d815934c3f1447, type: 3}
+  - id: DMH128_Mouse
+    name: Wired Desktop Mouse
+    category: computer_mouse
+    style: Classic
+    mount: surface
+    width: 0.084330335
+    depth: 0.1784361
+    height: 0.0484078
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH130_Peripheral_USB.fbx
+      node: DMH128_Mouse_LOD0
+      triangles: 4352
+    - file: Models/DMH130_Peripheral_USB.fbx
+      node: DMH128_Mouse_LOD1
+      triangles: 1368
+    - file: Models/DMH130_Peripheral_USB.fbx
+      node: DMH128_Mouse_LOD2
+      triangles: 156
+    prefab: {fileID: 752782718715377105, guid: 5a143e62993749b498d3bfd330dec8a0, type: 3}
+  - id: DMH131_Desktop_Speaker
+    name: Compact Powered Desktop Speaker
+    category: speaker
+    style: Contemporary
+    mount: surface
+    width: 0.102
+    depth: 0.1318
+    height: 0.188
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH131_Home_Speakers.fbx
+      node: DMH131_Desktop_Speaker_LOD0
+      triangles: 6692
+    - file: Models/DMH131_Home_Speakers.fbx
+      node: DMH131_Desktop_Speaker_LOD1
+      triangles: 3116
+    - file: Models/DMH131_Home_Speakers.fbx
+      node: DMH131_Desktop_Speaker_LOD2
+      triangles: 1232
+    prefab: {fileID: 3912178854227363729, guid: 311b3a27b682bae4fb76cfd4f1c7a503, type: 3}
+  - id: DMH131_Timber_Bookshelf_Speaker
+    name: Timber Two Way Bookshelf Speaker
+    category: speaker
+    style: Classic
+    mount: surface
+    width: 0.206
+    depth: 0.252
+    height: 0.319
+    supportHeight: 0
+    new_shape: 1
+    lods:
+    - file: Models/DMH131_Home_Speakers.fbx
+      node: DMH131_Timber_Bookshelf_Speaker_LOD0
+      triangles: 6916
+    - file: Models/DMH131_Home_Speakers.fbx
+      node: DMH131_Timber_Bookshelf_Speaker_LOD1
+      triangles: 3028
+    - file: Models/DMH131_Home_Speakers.fbx
+      node: DMH131_Timber_Bookshelf_Speaker_LOD2
+      triangles: 1068
+    prefab: {fileID: 4978202790667849893, guid: ef548fb05eabafd40ad962aff7178128, type: 3}
+  palettes:
+  - id: palette_0
+    name: Westside Warmth
+    wood:
+    - 0.58431375
+    - 0.44705883
+    - 0.30588236
+    - 1
+    fabric:
+    - 0.6784314
+    - 0.46666667
+    - 0.3529412
+    - 1
+    paint:
+    - 0.9019608
+    - 0.8745098
+    - 0.81960785
+    - 1
+    plastic:
+    - 0.23921569
+    - 0.46666667
+    - 0.47058824
+    - 1
+    accent:
+    - 0.6784314
+    - 0.46666667
+    - 0.3529412
+    - 1
+    materialNames:
+    - DHI_plaster
+    - DHI_paint_white
+    - DHI_sage
+    - DHI_navy
+    - DHI_fabric
+    - DHI_linen
+    - DHI_rug
+    - DHI_oak
+    - DHI_walnut
+    - DHI_tile
+    - DHI_bath_tile
+    - DHI_counter
+    - DHI_stainless
+    - DHI_black_metal
+    - DHI_chrome
+    - DHI_ceramic
+    - DHI_rubber
+    - DHI_cardboard
+    - DHI_glass
+    - DHI_mirror
+    - DHI_shadow
+    - DHI_screen
+    - DHI_red
+    - DHI_yellow
+    - DHI_green
+    - DHI_pages
+    - DHI_iron
+    - DHI_galvanized
+    - DHI_lamp
+    - DHI_art
+    - DHI_appliance_panel
+    - DHI_oak_joinery
+    - DHI_camo_patch
+    - DHI_camo_stripe
+    - DHI_camo_shower
+    - DHI_camo_rug
+    - DHI_camo_print
+    - DHI_camo_cereal
+    - DHI_camo_garage
+    - DHI_camo_cork
+    - DHI_camo_river
+    - DHI_camo_cream
+    - DHI_camo_sage
+    - DHI_camo_navy
+    - DHI_camo_rust
+    - DHI_camo_ochre
+    - DHI_camo_plastic_navy
+    - DHI_camo_plastic_cream
+    - DHI_cork_base
+    - DHI3_CRT_Glass
+    - DHI4_Appliance_Glass
+    - DMH5_Stitched_Leather
+    - DMH6_Winter_Porches_Print
+    - DMH6_River_Industry_Print
+    - DMH6_Dahlia_Still_Life_Print
+    - DMH6_Workshop_Ink_Print
+    - DMH7_Burnished_Brass
+    - DMH10_Phenolic_Grip
+    - DMH10_Red_Vitreous_Enamel
+    - DMH12_Ceramic_White
+    - DMH12_Chrome
+    - DMH12_Black_Polymer
+    - DMH56_Potting_Soil
+    - DMH56_Leaf_Surface
+    - DMH79_Fine_Black_Finish
+    - DMH82_Polished_Chrome
+    - DMH32_Vinyl_Record
+    - DMH70_Brushed_Steel
+    materials:
+    - {fileID: 2100000, guid: 9c905ea6d42eaec43a38ddfc1c31d298, type: 2}
+    - {fileID: 2100000, guid: 633aa41827478544d9f3a1aa8b27837a, type: 2}
+    - {fileID: 2100000, guid: 97810c3b07d87f34dabcb7dad4adbe40, type: 2}
+    - {fileID: 2100000, guid: 5023bd9d14f94cf40873040a15c00326, type: 2}
+    - {fileID: 2100000, guid: 08e62e5f1790c8c4f90af383bbd7cd21, type: 2}
+    - {fileID: 2100000, guid: 5e001c0265a8a6047a298c4fe2602ee8, type: 2}
+    - {fileID: 2100000, guid: 8ce6d3071f7ab3740825d5181bc805bc, type: 2}
+    - {fileID: 2100000, guid: 3b232c6b99de8f7458ac180ef031809a, type: 2}
+    - {fileID: 2100000, guid: 5c5420683d4623744877b859e066680f, type: 2}
+    - {fileID: 2100000, guid: 92424d602211b014f8d598254db9c7f7, type: 2}
+    - {fileID: 2100000, guid: d23b2316e7da854478f07990fe5700d3, type: 2}
+    - {fileID: 2100000, guid: 68f9ad2e4bd70c04eb6fffc5f94821c3, type: 2}
+    - {fileID: 2100000, guid: 3ba7e6241de40bd45975207f5f0f84c0, type: 2}
+    - {fileID: 2100000, guid: 3817c2738ecd1664a9232bef62753e3e, type: 2}
+    - {fileID: 2100000, guid: 6eacb8ca4f8b7494c9a6d1341958d882, type: 2}
+    - {fileID: 2100000, guid: f5e84c902f6bc0844b61e6b639c83c42, type: 2}
+    - {fileID: 2100000, guid: 9fab448436bad6049ab1d293919564c6, type: 2}
+    - {fileID: 2100000, guid: 03a7f9c66b3af1441806903e6690f091, type: 2}
+    - {fileID: 2100000, guid: c17fa517f2d325e44b93afaae1c5c5b3, type: 2}
+    - {fileID: 2100000, guid: 701e47c27596c3f4784f7a9a68de2c7c, type: 2}
+    - {fileID: 2100000, guid: f860035b00bb77d4abad739799c76aca, type: 2}
+    - {fileID: 2100000, guid: 11885cf8bcced474fa8b1e1b6cf1cb61, type: 2}
+    - {fileID: 2100000, guid: 1d1c7ac8a330fbb4cafcd8b17d1ba583, type: 2}
+    - {fileID: 2100000, guid: bedcd8311187cd54dbeb388d9ce01517, type: 2}
+    - {fileID: 2100000, guid: e8354190ba7b42645a3ab404226db1ad, type: 2}
+    - {fileID: 2100000, guid: b64327706f5073a4ba3fd586f695bed7, type: 2}
+    - {fileID: 2100000, guid: 12a1bf19e55aa47469b5f414f479664f, type: 2}
+    - {fileID: 2100000, guid: 9738dcc76c64c9b41a9aabf12f61d7d2, type: 2}
+    - {fileID: 2100000, guid: 948c653231bf20e4db892a5fce3cf996, type: 2}
+    - {fileID: 2100000, guid: 882917ad95b554e43b1d86df4671efb7, type: 2}
+    - {fileID: 2100000, guid: e2e6eb117d7e5f84a9c82d03f4f72255, type: 2}
+    - {fileID: 2100000, guid: fd802737590e0f44a924b009a79f735b, type: 2}
+    - {fileID: 2100000, guid: 7767f0c5e785a8e4c91819ab4ecedb2b, type: 2}
+    - {fileID: 2100000, guid: 9eca7902b49bc4a4e965683cd41f6c60, type: 2}
+    - {fileID: 2100000, guid: 6dc25fae1a01e7a4c8a2d2bfe5c8936e, type: 2}
+    - {fileID: 2100000, guid: 5ce8ed02a74dad5489a3d9c26b9c6313, type: 2}
+    - {fileID: 2100000, guid: 41eecc7e21831f44aa7fd269f79e74bc, type: 2}
+    - {fileID: 2100000, guid: 444dcdc4b1f7f0f469c0c388851b97e2, type: 2}
+    - {fileID: 2100000, guid: 11d6c56195f37204b93fe46f0b402199, type: 2}
+    - {fileID: 2100000, guid: d1c11eb1e674b9d47b134799305e04fb, type: 2}
+    - {fileID: 2100000, guid: 82704c9e3a0b1084991eed8085f4af68, type: 2}
+    - {fileID: 2100000, guid: fff18d8020ffbb54c90c8870ce031da6, type: 2}
+    - {fileID: 2100000, guid: 827eda25170e45f41a5989d305235518, type: 2}
+    - {fileID: 2100000, guid: 4147dd5278848474aa2c87251eb5ecd9, type: 2}
+    - {fileID: 2100000, guid: 2184d5991b134404e9c52f8300ad4180, type: 2}
+    - {fileID: 2100000, guid: 84e5096177ad37948ac5ae603a34e79e, type: 2}
+    - {fileID: 2100000, guid: 576ee98cf73c95e4fb60a3b96f5d6e99, type: 2}
+    - {fileID: 2100000, guid: 03ad94fb69f001642af80120ff87a505, type: 2}
+    - {fileID: 2100000, guid: ab4e58437910bf5498c0a7ced577e74a, type: 2}
+    - {fileID: 2100000, guid: 31edb393557cf6542b11572a8378613a, type: 2}
+    - {fileID: 2100000, guid: 3e2b1eed132b4c74883e2e1804606a7c, type: 2}
+    - {fileID: 2100000, guid: d378698215df8964cb46766425bade79, type: 2}
+    - {fileID: 2100000, guid: 203e8974bfc39f84ab2f4371387dcc57, type: 2}
+    - {fileID: 2100000, guid: c202f6d0feca543459fcfb3d4f1e4096, type: 2}
+    - {fileID: 2100000, guid: d797d7723fda4f847a55affcd71966c1, type: 2}
+    - {fileID: 2100000, guid: 43f37f9432d91ed4c9f9b8c9b73d5670, type: 2}
+    - {fileID: 2100000, guid: 4de4054bd56be434fa709c5accdb31fa, type: 2}
+    - {fileID: 2100000, guid: b941fb824be4ff54a87e3508ed6e05d7, type: 2}
+    - {fileID: 2100000, guid: 55f2135559bc8bb40a706b5c66cb1eb6, type: 2}
+    - {fileID: 2100000, guid: a89f181cfdc798f458f1f6420caa7e18, type: 2}
+    - {fileID: 2100000, guid: f1670cef7b582ea44aff3acc551877e3, type: 2}
+    - {fileID: 2100000, guid: 2242f6e9593fd8a4c9525c52e3a09d08, type: 2}
+    - {fileID: 2100000, guid: 4078153ba1c2cef41820d4d1e074d5e6, type: 2}
+    - {fileID: 2100000, guid: 2de6bcbc9313b4f448a4096928fa0877, type: 2}
+    - {fileID: 2100000, guid: 2cb065c844660194db06149d2a7def9d, type: 2}
+    - {fileID: 2100000, guid: 47abe36040c1a5f42a890aa2efdcc908, type: 2}
+    - {fileID: 2100000, guid: eeff6f70bcefb5e479c1381943cfd5a0, type: 2}
+    - {fileID: 2100000, guid: b29c5d5fa30298241b7626e4785d97df, type: 2}
+  - id: palette_1
+    name: Grandma Oak
+    wood:
+    - 0.4627451
+    - 0.34509805
+    - 0.23529412
+    - 1
+    fabric:
+    - 0.5137255
+    - 0.5803922
+    - 0.48235294
+    - 1
+    paint:
+    - 0.9137255
+    - 0.8627451
+    - 0.7490196
+    - 1
+    plastic:
+    - 0.49019608
+    - 0.2901961
+    - 0.24313726
+    - 1
+    accent:
+    - 0.7372549
+    - 0.5686275
+    - 0.29803923
+    - 1
+    materialNames:
+    - DHI_plaster
+    - DHI_paint_white
+    - DHI_sage
+    - DHI_navy
+    - DHI_fabric
+    - DHI_linen
+    - DHI_rug
+    - DHI_oak
+    - DHI_walnut
+    - DHI_tile
+    - DHI_bath_tile
+    - DHI_counter
+    - DHI_stainless
+    - DHI_black_metal
+    - DHI_chrome
+    - DHI_ceramic
+    - DHI_rubber
+    - DHI_cardboard
+    - DHI_glass
+    - DHI_mirror
+    - DHI_shadow
+    - DHI_screen
+    - DHI_red
+    - DHI_yellow
+    - DHI_green
+    - DHI_pages
+    - DHI_iron
+    - DHI_galvanized
+    - DHI_lamp
+    - DHI_art
+    - DHI_appliance_panel
+    - DHI_oak_joinery
+    - DHI_camo_patch
+    - DHI_camo_stripe
+    - DHI_camo_shower
+    - DHI_camo_rug
+    - DHI_camo_print
+    - DHI_camo_cereal
+    - DHI_camo_garage
+    - DHI_camo_cork
+    - DHI_camo_river
+    - DHI_camo_cream
+    - DHI_camo_sage
+    - DHI_camo_navy
+    - DHI_camo_rust
+    - DHI_camo_ochre
+    - DHI_camo_plastic_navy
+    - DHI_camo_plastic_cream
+    - DHI_cork_base
+    - DHI3_CRT_Glass
+    - DHI4_Appliance_Glass
+    - DMH5_Stitched_Leather
+    - DMH6_Winter_Porches_Print
+    - DMH6_River_Industry_Print
+    - DMH6_Dahlia_Still_Life_Print
+    - DMH6_Workshop_Ink_Print
+    - DMH7_Burnished_Brass
+    - DMH10_Phenolic_Grip
+    - DMH10_Red_Vitreous_Enamel
+    - DMH12_Ceramic_White
+    - DMH12_Chrome
+    - DMH12_Black_Polymer
+    - DMH56_Potting_Soil
+    - DMH56_Leaf_Surface
+    - DMH79_Fine_Black_Finish
+    - DMH82_Polished_Chrome
+    - DMH32_Vinyl_Record
+    - DMH70_Brushed_Steel
+    materials:
+    - {fileID: 2100000, guid: 9c905ea6d42eaec43a38ddfc1c31d298, type: 2}
+    - {fileID: 2100000, guid: 6f24ed3cd4636154c8fe53f6ca6dd951, type: 2}
+    - {fileID: 2100000, guid: c6143f3853504a5499eb5484fb61680d, type: 2}
+    - {fileID: 2100000, guid: f3a534786e37a184290dd07b5c6b8174, type: 2}
+    - {fileID: 2100000, guid: 86089afecbc3f26438dcead38b8345cd, type: 2}
+    - {fileID: 2100000, guid: ed1c7e19828b4bf48812b7d83d089746, type: 2}
+    - {fileID: 2100000, guid: e9ca1401aec62014bad3ad0e241e39a7, type: 2}
+    - {fileID: 2100000, guid: 4cad843327b39614a93d0dd4dda32165, type: 2}
+    - {fileID: 2100000, guid: a18d7b384d3432247aca5aa64009c053, type: 2}
+    - {fileID: 2100000, guid: 92424d602211b014f8d598254db9c7f7, type: 2}
+    - {fileID: 2100000, guid: d23b2316e7da854478f07990fe5700d3, type: 2}
+    - {fileID: 2100000, guid: 68f9ad2e4bd70c04eb6fffc5f94821c3, type: 2}
+    - {fileID: 2100000, guid: 3ba7e6241de40bd45975207f5f0f84c0, type: 2}
+    - {fileID: 2100000, guid: 3817c2738ecd1664a9232bef62753e3e, type: 2}
+    - {fileID: 2100000, guid: 6eacb8ca4f8b7494c9a6d1341958d882, type: 2}
+    - {fileID: 2100000, guid: f5e84c902f6bc0844b61e6b639c83c42, type: 2}
+    - {fileID: 2100000, guid: 9fab448436bad6049ab1d293919564c6, type: 2}
+    - {fileID: 2100000, guid: 03a7f9c66b3af1441806903e6690f091, type: 2}
+    - {fileID: 2100000, guid: c17fa517f2d325e44b93afaae1c5c5b3, type: 2}
+    - {fileID: 2100000, guid: 701e47c27596c3f4784f7a9a68de2c7c, type: 2}
+    - {fileID: 2100000, guid: f860035b00bb77d4abad739799c76aca, type: 2}
+    - {fileID: 2100000, guid: 11885cf8bcced474fa8b1e1b6cf1cb61, type: 2}
+    - {fileID: 2100000, guid: a1a0d384d4df08f4ab88b34129307825, type: 2}
+    - {fileID: 2100000, guid: 202c71125310c32499fe0e818119075e, type: 2}
+    - {fileID: 2100000, guid: e8354190ba7b42645a3ab404226db1ad, type: 2}
+    - {fileID: 2100000, guid: b64327706f5073a4ba3fd586f695bed7, type: 2}
+    - {fileID: 2100000, guid: 12a1bf19e55aa47469b5f414f479664f, type: 2}
+    - {fileID: 2100000, guid: 9738dcc76c64c9b41a9aabf12f61d7d2, type: 2}
+    - {fileID: 2100000, guid: 948c653231bf20e4db892a5fce3cf996, type: 2}
+    - {fileID: 2100000, guid: 882917ad95b554e43b1d86df4671efb7, type: 2}
+    - {fileID: 2100000, guid: e2e6eb117d7e5f84a9c82d03f4f72255, type: 2}
+    - {fileID: 2100000, guid: 88b201ce9e6841e4196ab2cbac50075d, type: 2}
+    - {fileID: 2100000, guid: 7767f0c5e785a8e4c91819ab4ecedb2b, type: 2}
+    - {fileID: 2100000, guid: 9eca7902b49bc4a4e965683cd41f6c60, type: 2}
+    - {fileID: 2100000, guid: 6dc25fae1a01e7a4c8a2d2bfe5c8936e, type: 2}
+    - {fileID: 2100000, guid: 5ce8ed02a74dad5489a3d9c26b9c6313, type: 2}
+    - {fileID: 2100000, guid: 41eecc7e21831f44aa7fd269f79e74bc, type: 2}
+    - {fileID: 2100000, guid: 444dcdc4b1f7f0f469c0c388851b97e2, type: 2}
+    - {fileID: 2100000, guid: 11d6c56195f37204b93fe46f0b402199, type: 2}
+    - {fileID: 2100000, guid: d1c11eb1e674b9d47b134799305e04fb, type: 2}
+    - {fileID: 2100000, guid: 82704c9e3a0b1084991eed8085f4af68, type: 2}
+    - {fileID: 2100000, guid: fff18d8020ffbb54c90c8870ce031da6, type: 2}
+    - {fileID: 2100000, guid: 827eda25170e45f41a5989d305235518, type: 2}
+    - {fileID: 2100000, guid: 4147dd5278848474aa2c87251eb5ecd9, type: 2}
+    - {fileID: 2100000, guid: 2184d5991b134404e9c52f8300ad4180, type: 2}
+    - {fileID: 2100000, guid: 84e5096177ad37948ac5ae603a34e79e, type: 2}
+    - {fileID: 2100000, guid: 98aaf578a92ef6e4c98dc2b780af1bd3, type: 2}
+    - {fileID: 2100000, guid: 55a3f05ff6beb1a41a53f861b5930fa4, type: 2}
+    - {fileID: 2100000, guid: ab4e58437910bf5498c0a7ced577e74a, type: 2}
+    - {fileID: 2100000, guid: 31edb393557cf6542b11572a8378613a, type: 2}
+    - {fileID: 2100000, guid: 3e2b1eed132b4c74883e2e1804606a7c, type: 2}
+    - {fileID: 2100000, guid: d378698215df8964cb46766425bade79, type: 2}
+    - {fileID: 2100000, guid: 203e8974bfc39f84ab2f4371387dcc57, type: 2}
+    - {fileID: 2100000, guid: c202f6d0feca543459fcfb3d4f1e4096, type: 2}
+    - {fileID: 2100000, guid: d797d7723fda4f847a55affcd71966c1, type: 2}
+    - {fileID: 2100000, guid: 43f37f9432d91ed4c9f9b8c9b73d5670, type: 2}
+    - {fileID: 2100000, guid: 4de4054bd56be434fa709c5accdb31fa, type: 2}
+    - {fileID: 2100000, guid: b941fb824be4ff54a87e3508ed6e05d7, type: 2}
+    - {fileID: 2100000, guid: 55f2135559bc8bb40a706b5c66cb1eb6, type: 2}
+    - {fileID: 2100000, guid: a89f181cfdc798f458f1f6420caa7e18, type: 2}
+    - {fileID: 2100000, guid: f1670cef7b582ea44aff3acc551877e3, type: 2}
+    - {fileID: 2100000, guid: 2242f6e9593fd8a4c9525c52e3a09d08, type: 2}
+    - {fileID: 2100000, guid: 4078153ba1c2cef41820d4d1e074d5e6, type: 2}
+    - {fileID: 2100000, guid: 2de6bcbc9313b4f448a4096928fa0877, type: 2}
+    - {fileID: 2100000, guid: 2cb065c844660194db06149d2a7def9d, type: 2}
+    - {fileID: 2100000, guid: 47abe36040c1a5f42a890aa2efdcc908, type: 2}
+    - {fileID: 2100000, guid: eeff6f70bcefb5e479c1381943cfd5a0, type: 2}
+    - {fileID: 2100000, guid: b29c5d5fa30298241b7626e4785d97df, type: 2}
+  - id: palette_2
+    name: Rental Neutral
+    wood:
+    - 0.6039216
+    - 0.5058824
+    - 0.39215687
+    - 1
+    fabric:
+    - 0.5372549
+    - 0.5372549
+    - 0.5254902
+    - 1
+    paint:
+    - 0.9254902
+    - 0.9137255
+    - 0.8745098
+    - 1
+    plastic:
+    - 0.36862746
+    - 0.4
+    - 0.4117647
+    - 1
+    accent:
+    - 0.53333336
+    - 0.5882353
+    - 0.54901963
+    - 1
+    materialNames:
+    - DHI_plaster
+    - DHI_paint_white
+    - DHI_sage
+    - DHI_navy
+    - DHI_fabric
+    - DHI_linen
+    - DHI_rug
+    - DHI_oak
+    - DHI_walnut
+    - DHI_tile
+    - DHI_bath_tile
+    - DHI_counter
+    - DHI_stainless
+    - DHI_black_metal
+    - DHI_chrome
+    - DHI_ceramic
+    - DHI_rubber
+    - DHI_cardboard
+    - DHI_glass
+    - DHI_mirror
+    - DHI_shadow
+    - DHI_screen
+    - DHI_red
+    - DHI_yellow
+    - DHI_green
+    - DHI_pages
+    - DHI_iron
+    - DHI_galvanized
+    - DHI_lamp
+    - DHI_art
+    - DHI_appliance_panel
+    - DHI_oak_joinery
+    - DHI_camo_patch
+    - DHI_camo_stripe
+    - DHI_camo_shower
+    - DHI_camo_rug
+    - DHI_camo_print
+    - DHI_camo_cereal
+    - DHI_camo_garage
+    - DHI_camo_cork
+    - DHI_camo_river
+    - DHI_camo_cream
+    - DHI_camo_sage
+    - DHI_camo_navy
+    - DHI_camo_rust
+    - DHI_camo_ochre
+    - DHI_camo_plastic_navy
+    - DHI_camo_plastic_cream
+    - DHI_cork_base
+    - DHI3_CRT_Glass
+    - DHI4_Appliance_Glass
+    - DMH5_Stitched_Leather
+    - DMH6_Winter_Porches_Print
+    - DMH6_River_Industry_Print
+    - DMH6_Dahlia_Still_Life_Print
+    - DMH6_Workshop_Ink_Print
+    - DMH7_Burnished_Brass
+    - DMH10_Phenolic_Grip
+    - DMH10_Red_Vitreous_Enamel
+    - DMH12_Ceramic_White
+    - DMH12_Chrome
+    - DMH12_Black_Polymer
+    - DMH56_Potting_Soil
+    - DMH56_Leaf_Surface
+    - DMH79_Fine_Black_Finish
+    - DMH82_Polished_Chrome
+    - DMH32_Vinyl_Record
+    - DMH70_Brushed_Steel
+    materials:
+    - {fileID: 2100000, guid: 9c905ea6d42eaec43a38ddfc1c31d298, type: 2}
+    - {fileID: 2100000, guid: 2ebe1bb80e889af49ad875c2b8ca531d, type: 2}
+    - {fileID: 2100000, guid: 66506f7ed9140bb4ea9c6421691e9daa, type: 2}
+    - {fileID: 2100000, guid: c6428e9dc9eaba142a5d1c635439ea8f, type: 2}
+    - {fileID: 2100000, guid: 736a18abc10b11849bd7f042dc0c3baf, type: 2}
+    - {fileID: 2100000, guid: fb35dab404cd3084fae5d90ef7a5957f, type: 2}
+    - {fileID: 2100000, guid: f192e0c10e63810479c0c812b54dfc04, type: 2}
+    - {fileID: 2100000, guid: c184a7ebb634304419a9f928ee91662d, type: 2}
+    - {fileID: 2100000, guid: f38c19f12e724584d99060bee2cc529e, type: 2}
+    - {fileID: 2100000, guid: 92424d602211b014f8d598254db9c7f7, type: 2}
+    - {fileID: 2100000, guid: d23b2316e7da854478f07990fe5700d3, type: 2}
+    - {fileID: 2100000, guid: 68f9ad2e4bd70c04eb6fffc5f94821c3, type: 2}
+    - {fileID: 2100000, guid: 3ba7e6241de40bd45975207f5f0f84c0, type: 2}
+    - {fileID: 2100000, guid: 3817c2738ecd1664a9232bef62753e3e, type: 2}
+    - {fileID: 2100000, guid: 6eacb8ca4f8b7494c9a6d1341958d882, type: 2}
+    - {fileID: 2100000, guid: f5e84c902f6bc0844b61e6b639c83c42, type: 2}
+    - {fileID: 2100000, guid: 9fab448436bad6049ab1d293919564c6, type: 2}
+    - {fileID: 2100000, guid: 03a7f9c66b3af1441806903e6690f091, type: 2}
+    - {fileID: 2100000, guid: c17fa517f2d325e44b93afaae1c5c5b3, type: 2}
+    - {fileID: 2100000, guid: 701e47c27596c3f4784f7a9a68de2c7c, type: 2}
+    - {fileID: 2100000, guid: f860035b00bb77d4abad739799c76aca, type: 2}
+    - {fileID: 2100000, guid: 11885cf8bcced474fa8b1e1b6cf1cb61, type: 2}
+    - {fileID: 2100000, guid: fe820803552a5fd4e9381b750ee2b16c, type: 2}
+    - {fileID: 2100000, guid: 6bf7680fe1b9f244893edf458e024683, type: 2}
+    - {fileID: 2100000, guid: e8354190ba7b42645a3ab404226db1ad, type: 2}
+    - {fileID: 2100000, guid: b64327706f5073a4ba3fd586f695bed7, type: 2}
+    - {fileID: 2100000, guid: 12a1bf19e55aa47469b5f414f479664f, type: 2}
+    - {fileID: 2100000, guid: 9738dcc76c64c9b41a9aabf12f61d7d2, type: 2}
+    - {fileID: 2100000, guid: 948c653231bf20e4db892a5fce3cf996, type: 2}
+    - {fileID: 2100000, guid: 882917ad95b554e43b1d86df4671efb7, type: 2}
+    - {fileID: 2100000, guid: e2e6eb117d7e5f84a9c82d03f4f72255, type: 2}
+    - {fileID: 2100000, guid: 331f1ebab51e5e14bb3de06633318e43, type: 2}
+    - {fileID: 2100000, guid: 7767f0c5e785a8e4c91819ab4ecedb2b, type: 2}
+    - {fileID: 2100000, guid: 9eca7902b49bc4a4e965683cd41f6c60, type: 2}
+    - {fileID: 2100000, guid: 6dc25fae1a01e7a4c8a2d2bfe5c8936e, type: 2}
+    - {fileID: 2100000, guid: 5ce8ed02a74dad5489a3d9c26b9c6313, type: 2}
+    - {fileID: 2100000, guid: 41eecc7e21831f44aa7fd269f79e74bc, type: 2}
+    - {fileID: 2100000, guid: 444dcdc4b1f7f0f469c0c388851b97e2, type: 2}
+    - {fileID: 2100000, guid: 11d6c56195f37204b93fe46f0b402199, type: 2}
+    - {fileID: 2100000, guid: d1c11eb1e674b9d47b134799305e04fb, type: 2}
+    - {fileID: 2100000, guid: 82704c9e3a0b1084991eed8085f4af68, type: 2}
+    - {fileID: 2100000, guid: fff18d8020ffbb54c90c8870ce031da6, type: 2}
+    - {fileID: 2100000, guid: 827eda25170e45f41a5989d305235518, type: 2}
+    - {fileID: 2100000, guid: 4147dd5278848474aa2c87251eb5ecd9, type: 2}
+    - {fileID: 2100000, guid: 2184d5991b134404e9c52f8300ad4180, type: 2}
+    - {fileID: 2100000, guid: 84e5096177ad37948ac5ae603a34e79e, type: 2}
+    - {fileID: 2100000, guid: 4a603b7bfdc6c7741878e5bfa406bce3, type: 2}
+    - {fileID: 2100000, guid: 736d8173a703d6e44a49423ec95567fc, type: 2}
+    - {fileID: 2100000, guid: ab4e58437910bf5498c0a7ced577e74a, type: 2}
+    - {fileID: 2100000, guid: 31edb393557cf6542b11572a8378613a, type: 2}
+    - {fileID: 2100000, guid: 3e2b1eed132b4c74883e2e1804606a7c, type: 2}
+    - {fileID: 2100000, guid: d378698215df8964cb46766425bade79, type: 2}
+    - {fileID: 2100000, guid: 203e8974bfc39f84ab2f4371387dcc57, type: 2}
+    - {fileID: 2100000, guid: c202f6d0feca543459fcfb3d4f1e4096, type: 2}
+    - {fileID: 2100000, guid: d797d7723fda4f847a55affcd71966c1, type: 2}
+    - {fileID: 2100000, guid: 43f37f9432d91ed4c9f9b8c9b73d5670, type: 2}
+    - {fileID: 2100000, guid: 4de4054bd56be434fa709c5accdb31fa, type: 2}
+    - {fileID: 2100000, guid: b941fb824be4ff54a87e3508ed6e05d7, type: 2}
+    - {fileID: 2100000, guid: 55f2135559bc8bb40a706b5c66cb1eb6, type: 2}
+    - {fileID: 2100000, guid: a89f181cfdc798f458f1f6420caa7e18, type: 2}
+    - {fileID: 2100000, guid: f1670cef7b582ea44aff3acc551877e3, type: 2}
+    - {fileID: 2100000, guid: 2242f6e9593fd8a4c9525c52e3a09d08, type: 2}
+    - {fileID: 2100000, guid: 4078153ba1c2cef41820d4d1e074d5e6, type: 2}
+    - {fileID: 2100000, guid: 2de6bcbc9313b4f448a4096928fa0877, type: 2}
+    - {fileID: 2100000, guid: 2cb065c844660194db06149d2a7def9d, type: 2}
+    - {fileID: 2100000, guid: 47abe36040c1a5f42a890aa2efdcc908, type: 2}
+    - {fileID: 2100000, guid: eeff6f70bcefb5e479c1381943cfd5a0, type: 2}
+    - {fileID: 2100000, guid: b29c5d5fa30298241b7626e4785d97df, type: 2}
+  - id: palette_3
+    name: Blue Collar Navy
+    wood:
+    - 0.44705883
+    - 0.39607844
+    - 0.30980393
+    - 1
+    fabric:
+    - 0.20784314
+    - 0.30588236
+    - 0.41568628
+    - 1
+    paint:
+    - 0.85882354
+    - 0.8745098
+    - 0.8666667
+    - 1
+    plastic:
+    - 0.3372549
+    - 0.4627451
+    - 0.49019608
+    - 1
+    accent:
+    - 0.6392157
+    - 0.41568628
+    - 0.26666668
+    - 1
+    materialNames:
+    - DHI_plaster
+    - DHI_paint_white
+    - DHI_sage
+    - DHI_navy
+    - DHI_fabric
+    - DHI_linen
+    - DHI_rug
+    - DHI_oak
+    - DHI_walnut
+    - DHI_tile
+    - DHI_bath_tile
+    - DHI_counter
+    - DHI_stainless
+    - DHI_black_metal
+    - DHI_chrome
+    - DHI_ceramic
+    - DHI_rubber
+    - DHI_cardboard
+    - DHI_glass
+    - DHI_mirror
+    - DHI_shadow
+    - DHI_screen
+    - DHI_red
+    - DHI_yellow
+    - DHI_green
+    - DHI_pages
+    - DHI_iron
+    - DHI_galvanized
+    - DHI_lamp
+    - DHI_art
+    - DHI_appliance_panel
+    - DHI_oak_joinery
+    - DHI_camo_patch
+    - DHI_camo_stripe
+    - DHI_camo_shower
+    - DHI_camo_rug
+    - DHI_camo_print
+    - DHI_camo_cereal
+    - DHI_camo_garage
+    - DHI_camo_cork
+    - DHI_camo_river
+    - DHI_camo_cream
+    - DHI_camo_sage
+    - DHI_camo_navy
+    - DHI_camo_rust
+    - DHI_camo_ochre
+    - DHI_camo_plastic_navy
+    - DHI_camo_plastic_cream
+    - DHI_cork_base
+    - DHI3_CRT_Glass
+    - DHI4_Appliance_Glass
+    - DMH5_Stitched_Leather
+    - DMH6_Winter_Porches_Print
+    - DMH6_River_Industry_Print
+    - DMH6_Dahlia_Still_Life_Print
+    - DMH6_Workshop_Ink_Print
+    - DMH7_Burnished_Brass
+    - DMH10_Phenolic_Grip
+    - DMH10_Red_Vitreous_Enamel
+    - DMH12_Ceramic_White
+    - DMH12_Chrome
+    - DMH12_Black_Polymer
+    - DMH56_Potting_Soil
+    - DMH56_Leaf_Surface
+    - DMH79_Fine_Black_Finish
+    - DMH82_Polished_Chrome
+    - DMH32_Vinyl_Record
+    - DMH70_Brushed_Steel
+    materials:
+    - {fileID: 2100000, guid: 9c905ea6d42eaec43a38ddfc1c31d298, type: 2}
+    - {fileID: 2100000, guid: 16dfc3cbfcb47434e85d682de266db30, type: 2}
+    - {fileID: 2100000, guid: e32aeced9b6f3b94bb416476ecb0efa9, type: 2}
+    - {fileID: 2100000, guid: 046e6e07f23767444aba41b95d7a2c1e, type: 2}
+    - {fileID: 2100000, guid: d5af72e0f6938554da3ce39b20c8d0fc, type: 2}
+    - {fileID: 2100000, guid: ae09c033a71103a4c8805d53b75544ae, type: 2}
+    - {fileID: 2100000, guid: 965e2c09f17f3fe40b2872e9341a2546, type: 2}
+    - {fileID: 2100000, guid: e24aff6f59cfdf44d859a7ed04e19be5, type: 2}
+    - {fileID: 2100000, guid: 6d44e79047f9dfa419cd3b1c1e6dce2a, type: 2}
+    - {fileID: 2100000, guid: 92424d602211b014f8d598254db9c7f7, type: 2}
+    - {fileID: 2100000, guid: d23b2316e7da854478f07990fe5700d3, type: 2}
+    - {fileID: 2100000, guid: 68f9ad2e4bd70c04eb6fffc5f94821c3, type: 2}
+    - {fileID: 2100000, guid: 3ba7e6241de40bd45975207f5f0f84c0, type: 2}
+    - {fileID: 2100000, guid: 3817c2738ecd1664a9232bef62753e3e, type: 2}
+    - {fileID: 2100000, guid: 6eacb8ca4f8b7494c9a6d1341958d882, type: 2}
+    - {fileID: 2100000, guid: f5e84c902f6bc0844b61e6b639c83c42, type: 2}
+    - {fileID: 2100000, guid: 9fab448436bad6049ab1d293919564c6, type: 2}
+    - {fileID: 2100000, guid: 03a7f9c66b3af1441806903e6690f091, type: 2}
+    - {fileID: 2100000, guid: c17fa517f2d325e44b93afaae1c5c5b3, type: 2}
+    - {fileID: 2100000, guid: 701e47c27596c3f4784f7a9a68de2c7c, type: 2}
+    - {fileID: 2100000, guid: f860035b00bb77d4abad739799c76aca, type: 2}
+    - {fileID: 2100000, guid: 11885cf8bcced474fa8b1e1b6cf1cb61, type: 2}
+    - {fileID: 2100000, guid: 01eccdf376d49ae49a812038616a5dc8, type: 2}
+    - {fileID: 2100000, guid: acdc5f917a201c7498650afa46009cc1, type: 2}
+    - {fileID: 2100000, guid: e8354190ba7b42645a3ab404226db1ad, type: 2}
+    - {fileID: 2100000, guid: b64327706f5073a4ba3fd586f695bed7, type: 2}
+    - {fileID: 2100000, guid: 12a1bf19e55aa47469b5f414f479664f, type: 2}
+    - {fileID: 2100000, guid: 9738dcc76c64c9b41a9aabf12f61d7d2, type: 2}
+    - {fileID: 2100000, guid: 948c653231bf20e4db892a5fce3cf996, type: 2}
+    - {fileID: 2100000, guid: 882917ad95b554e43b1d86df4671efb7, type: 2}
+    - {fileID: 2100000, guid: e2e6eb117d7e5f84a9c82d03f4f72255, type: 2}
+    - {fileID: 2100000, guid: 04390e4327ba08a4595a91914e7dbbad, type: 2}
+    - {fileID: 2100000, guid: 7767f0c5e785a8e4c91819ab4ecedb2b, type: 2}
+    - {fileID: 2100000, guid: 9eca7902b49bc4a4e965683cd41f6c60, type: 2}
+    - {fileID: 2100000, guid: 6dc25fae1a01e7a4c8a2d2bfe5c8936e, type: 2}
+    - {fileID: 2100000, guid: 5ce8ed02a74dad5489a3d9c26b9c6313, type: 2}
+    - {fileID: 2100000, guid: 41eecc7e21831f44aa7fd269f79e74bc, type: 2}
+    - {fileID: 2100000, guid: 444dcdc4b1f7f0f469c0c388851b97e2, type: 2}
+    - {fileID: 2100000, guid: 11d6c56195f37204b93fe46f0b402199, type: 2}
+    - {fileID: 2100000, guid: d1c11eb1e674b9d47b134799305e04fb, type: 2}
+    - {fileID: 2100000, guid: 82704c9e3a0b1084991eed8085f4af68, type: 2}
+    - {fileID: 2100000, guid: fff18d8020ffbb54c90c8870ce031da6, type: 2}
+    - {fileID: 2100000, guid: 827eda25170e45f41a5989d305235518, type: 2}
+    - {fileID: 2100000, guid: 4147dd5278848474aa2c87251eb5ecd9, type: 2}
+    - {fileID: 2100000, guid: 2184d5991b134404e9c52f8300ad4180, type: 2}
+    - {fileID: 2100000, guid: 84e5096177ad37948ac5ae603a34e79e, type: 2}
+    - {fileID: 2100000, guid: 66cb5ac6d0a372d47b3f136fbb2710c9, type: 2}
+    - {fileID: 2100000, guid: 8e993ddf31c3a2b41b2c895dce8137e1, type: 2}
+    - {fileID: 2100000, guid: ab4e58437910bf5498c0a7ced577e74a, type: 2}
+    - {fileID: 2100000, guid: 31edb393557cf6542b11572a8378613a, type: 2}
+    - {fileID: 2100000, guid: 3e2b1eed132b4c74883e2e1804606a7c, type: 2}
+    - {fileID: 2100000, guid: d378698215df8964cb46766425bade79, type: 2}
+    - {fileID: 2100000, guid: 203e8974bfc39f84ab2f4371387dcc57, type: 2}
+    - {fileID: 2100000, guid: c202f6d0feca543459fcfb3d4f1e4096, type: 2}
+    - {fileID: 2100000, guid: d797d7723fda4f847a55affcd71966c1, type: 2}
+    - {fileID: 2100000, guid: 43f37f9432d91ed4c9f9b8c9b73d5670, type: 2}
+    - {fileID: 2100000, guid: 4de4054bd56be434fa709c5accdb31fa, type: 2}
+    - {fileID: 2100000, guid: b941fb824be4ff54a87e3508ed6e05d7, type: 2}
+    - {fileID: 2100000, guid: 55f2135559bc8bb40a706b5c66cb1eb6, type: 2}
+    - {fileID: 2100000, guid: a89f181cfdc798f458f1f6420caa7e18, type: 2}
+    - {fileID: 2100000, guid: f1670cef7b582ea44aff3acc551877e3, type: 2}
+    - {fileID: 2100000, guid: 2242f6e9593fd8a4c9525c52e3a09d08, type: 2}
+    - {fileID: 2100000, guid: 4078153ba1c2cef41820d4d1e074d5e6, type: 2}
+    - {fileID: 2100000, guid: 2de6bcbc9313b4f448a4096928fa0877, type: 2}
+    - {fileID: 2100000, guid: 2cb065c844660194db06149d2a7def9d, type: 2}
+    - {fileID: 2100000, guid: 47abe36040c1a5f42a890aa2efdcc908, type: 2}
+    - {fileID: 2100000, guid: eeff6f70bcefb5e479c1381943cfd5a0, type: 2}
+    - {fileID: 2100000, guid: b29c5d5fa30298241b7626e4785d97df, type: 2}
+  - id: palette_4
+    name: Motor City Burgundy
+    wood:
+    - 0.3647059
+    - 0.2509804
+    - 0.20784314
+    - 1
+    fabric:
+    - 0.48235294
+    - 0.20784314
+    - 0.26666668
+    - 1
+    paint:
+    - 0.8980392
+    - 0.84705883
+    - 0.7921569
+    - 1
+    plastic:
+    - 0.28627452
+    - 0.39607844
+    - 0.39215687
+    - 1
+    accent:
+    - 0.77254903
+    - 0.59607846
+    - 0.3137255
+    - 1
+    materialNames:
+    - DHI_plaster
+    - DHI_paint_white
+    - DHI_sage
+    - DHI_navy
+    - DHI_fabric
+    - DHI_linen
+    - DHI_rug
+    - DHI_oak
+    - DHI_walnut
+    - DHI_tile
+    - DHI_bath_tile
+    - DHI_counter
+    - DHI_stainless
+    - DHI_black_metal
+    - DHI_chrome
+    - DHI_ceramic
+    - DHI_rubber
+    - DHI_cardboard
+    - DHI_glass
+    - DHI_mirror
+    - DHI_shadow
+    - DHI_screen
+    - DHI_red
+    - DHI_yellow
+    - DHI_green
+    - DHI_pages
+    - DHI_iron
+    - DHI_galvanized
+    - DHI_lamp
+    - DHI_art
+    - DHI_appliance_panel
+    - DHI_oak_joinery
+    - DHI_camo_patch
+    - DHI_camo_stripe
+    - DHI_camo_shower
+    - DHI_camo_rug
+    - DHI_camo_print
+    - DHI_camo_cereal
+    - DHI_camo_garage
+    - DHI_camo_cork
+    - DHI_camo_river
+    - DHI_camo_cream
+    - DHI_camo_sage
+    - DHI_camo_navy
+    - DHI_camo_rust
+    - DHI_camo_ochre
+    - DHI_camo_plastic_navy
+    - DHI_camo_plastic_cream
+    - DHI_cork_base
+    - DHI3_CRT_Glass
+    - DHI4_Appliance_Glass
+    - DMH5_Stitched_Leather
+    - DMH6_Winter_Porches_Print
+    - DMH6_River_Industry_Print
+    - DMH6_Dahlia_Still_Life_Print
+    - DMH6_Workshop_Ink_Print
+    - DMH7_Burnished_Brass
+    - DMH10_Phenolic_Grip
+    - DMH10_Red_Vitreous_Enamel
+    - DMH12_Ceramic_White
+    - DMH12_Chrome
+    - DMH12_Black_Polymer
+    - DMH56_Potting_Soil
+    - DMH56_Leaf_Surface
+    - DMH79_Fine_Black_Finish
+    - DMH82_Polished_Chrome
+    - DMH32_Vinyl_Record
+    - DMH70_Brushed_Steel
+    materials:
+    - {fileID: 2100000, guid: 9c905ea6d42eaec43a38ddfc1c31d298, type: 2}
+    - {fileID: 2100000, guid: 6e02a5110bd6f2d49825cd02d09fa447, type: 2}
+    - {fileID: 2100000, guid: 1201579a80ba315429092625af9bf0dd, type: 2}
+    - {fileID: 2100000, guid: 1d3d658adb83b5f4bb4cd1814fce4f1d, type: 2}
+    - {fileID: 2100000, guid: d4d0fdc0c3e1bf0418dc0b981e8310ef, type: 2}
+    - {fileID: 2100000, guid: bbf80c9f531c4d34bbddc1ffe234458a, type: 2}
+    - {fileID: 2100000, guid: 811467ef752f460459cff2a9ed444184, type: 2}
+    - {fileID: 2100000, guid: c299f0150d832174db74ba6dd87976ad, type: 2}
+    - {fileID: 2100000, guid: f294c73b8f6d71046bbee26527e4c289, type: 2}
+    - {fileID: 2100000, guid: 92424d602211b014f8d598254db9c7f7, type: 2}
+    - {fileID: 2100000, guid: d23b2316e7da854478f07990fe5700d3, type: 2}
+    - {fileID: 2100000, guid: 68f9ad2e4bd70c04eb6fffc5f94821c3, type: 2}
+    - {fileID: 2100000, guid: 3ba7e6241de40bd45975207f5f0f84c0, type: 2}
+    - {fileID: 2100000, guid: 3817c2738ecd1664a9232bef62753e3e, type: 2}
+    - {fileID: 2100000, guid: 6eacb8ca4f8b7494c9a6d1341958d882, type: 2}
+    - {fileID: 2100000, guid: f5e84c902f6bc0844b61e6b639c83c42, type: 2}
+    - {fileID: 2100000, guid: 9fab448436bad6049ab1d293919564c6, type: 2}
+    - {fileID: 2100000, guid: 03a7f9c66b3af1441806903e6690f091, type: 2}
+    - {fileID: 2100000, guid: c17fa517f2d325e44b93afaae1c5c5b3, type: 2}
+    - {fileID: 2100000, guid: 701e47c27596c3f4784f7a9a68de2c7c, type: 2}
+    - {fileID: 2100000, guid: f860035b00bb77d4abad739799c76aca, type: 2}
+    - {fileID: 2100000, guid: 11885cf8bcced474fa8b1e1b6cf1cb61, type: 2}
+    - {fileID: 2100000, guid: 78e6f977ff9e569488c4ffcee170b9df, type: 2}
+    - {fileID: 2100000, guid: 15608f20c36ecfe4fbd805e7ce403464, type: 2}
+    - {fileID: 2100000, guid: e8354190ba7b42645a3ab404226db1ad, type: 2}
+    - {fileID: 2100000, guid: b64327706f5073a4ba3fd586f695bed7, type: 2}
+    - {fileID: 2100000, guid: 12a1bf19e55aa47469b5f414f479664f, type: 2}
+    - {fileID: 2100000, guid: 9738dcc76c64c9b41a9aabf12f61d7d2, type: 2}
+    - {fileID: 2100000, guid: 948c653231bf20e4db892a5fce3cf996, type: 2}
+    - {fileID: 2100000, guid: 882917ad95b554e43b1d86df4671efb7, type: 2}
+    - {fileID: 2100000, guid: e2e6eb117d7e5f84a9c82d03f4f72255, type: 2}
+    - {fileID: 2100000, guid: 38f52c81ec0ee774ca28e6e22e9bd425, type: 2}
+    - {fileID: 2100000, guid: 7767f0c5e785a8e4c91819ab4ecedb2b, type: 2}
+    - {fileID: 2100000, guid: 9eca7902b49bc4a4e965683cd41f6c60, type: 2}
+    - {fileID: 2100000, guid: 6dc25fae1a01e7a4c8a2d2bfe5c8936e, type: 2}
+    - {fileID: 2100000, guid: 5ce8ed02a74dad5489a3d9c26b9c6313, type: 2}
+    - {fileID: 2100000, guid: 41eecc7e21831f44aa7fd269f79e74bc, type: 2}
+    - {fileID: 2100000, guid: 444dcdc4b1f7f0f469c0c388851b97e2, type: 2}
+    - {fileID: 2100000, guid: 11d6c56195f37204b93fe46f0b402199, type: 2}
+    - {fileID: 2100000, guid: d1c11eb1e674b9d47b134799305e04fb, type: 2}
+    - {fileID: 2100000, guid: 82704c9e3a0b1084991eed8085f4af68, type: 2}
+    - {fileID: 2100000, guid: fff18d8020ffbb54c90c8870ce031da6, type: 2}
+    - {fileID: 2100000, guid: 827eda25170e45f41a5989d305235518, type: 2}
+    - {fileID: 2100000, guid: 4147dd5278848474aa2c87251eb5ecd9, type: 2}
+    - {fileID: 2100000, guid: 2184d5991b134404e9c52f8300ad4180, type: 2}
+    - {fileID: 2100000, guid: 84e5096177ad37948ac5ae603a34e79e, type: 2}
+    - {fileID: 2100000, guid: c4a6ea190455e6a43b5527b3690269d6, type: 2}
+    - {fileID: 2100000, guid: a88e563786b0a3240ac28336d0aa4e15, type: 2}
+    - {fileID: 2100000, guid: ab4e58437910bf5498c0a7ced577e74a, type: 2}
+    - {fileID: 2100000, guid: 31edb393557cf6542b11572a8378613a, type: 2}
+    - {fileID: 2100000, guid: 3e2b1eed132b4c74883e2e1804606a7c, type: 2}
+    - {fileID: 2100000, guid: d378698215df8964cb46766425bade79, type: 2}
+    - {fileID: 2100000, guid: 203e8974bfc39f84ab2f4371387dcc57, type: 2}
+    - {fileID: 2100000, guid: c202f6d0feca543459fcfb3d4f1e4096, type: 2}
+    - {fileID: 2100000, guid: d797d7723fda4f847a55affcd71966c1, type: 2}
+    - {fileID: 2100000, guid: 43f37f9432d91ed4c9f9b8c9b73d5670, type: 2}
+    - {fileID: 2100000, guid: 4de4054bd56be434fa709c5accdb31fa, type: 2}
+    - {fileID: 2100000, guid: b941fb824be4ff54a87e3508ed6e05d7, type: 2}
+    - {fileID: 2100000, guid: 55f2135559bc8bb40a706b5c66cb1eb6, type: 2}
+    - {fileID: 2100000, guid: a89f181cfdc798f458f1f6420caa7e18, type: 2}
+    - {fileID: 2100000, guid: f1670cef7b582ea44aff3acc551877e3, type: 2}
+    - {fileID: 2100000, guid: 2242f6e9593fd8a4c9525c52e3a09d08, type: 2}
+    - {fileID: 2100000, guid: 4078153ba1c2cef41820d4d1e074d5e6, type: 2}
+    - {fileID: 2100000, guid: 2de6bcbc9313b4f448a4096928fa0877, type: 2}
+    - {fileID: 2100000, guid: 2cb065c844660194db06149d2a7def9d, type: 2}
+    - {fileID: 2100000, guid: 47abe36040c1a5f42a890aa2efdcc908, type: 2}
+    - {fileID: 2100000, guid: eeff6f70bcefb5e479c1381943cfd5a0, type: 2}
+    - {fileID: 2100000, guid: b29c5d5fa30298241b7626e4785d97df, type: 2}
+  - id: palette_5
+    name: Late 90s Honey
+    wood:
+    - 0.7058824
+    - 0.5137255
+    - 0.28235295
+    - 1
+    fabric:
+    - 0.5529412
+    - 0.44705883
+    - 0.3529412
+    - 1
+    paint:
+    - 0.9137255
+    - 0.8666667
+    - 0.77254903
+    - 1
+    plastic:
+    - 0.3254902
+    - 0.40392157
+    - 0.26666668
+    - 1
+    accent:
+    - 0.67058825
+    - 0.39607844
+    - 0.3137255
+    - 1
+    materialNames:
+    - DHI_plaster
+    - DHI_paint_white
+    - DHI_sage
+    - DHI_navy
+    - DHI_fabric
+    - DHI_linen
+    - DHI_rug
+    - DHI_oak
+    - DHI_walnut
+    - DHI_tile
+    - DHI_bath_tile
+    - DHI_counter
+    - DHI_stainless
+    - DHI_black_metal
+    - DHI_chrome
+    - DHI_ceramic
+    - DHI_rubber
+    - DHI_cardboard
+    - DHI_glass
+    - DHI_mirror
+    - DHI_shadow
+    - DHI_screen
+    - DHI_red
+    - DHI_yellow
+    - DHI_green
+    - DHI_pages
+    - DHI_iron
+    - DHI_galvanized
+    - DHI_lamp
+    - DHI_art
+    - DHI_appliance_panel
+    - DHI_oak_joinery
+    - DHI_camo_patch
+    - DHI_camo_stripe
+    - DHI_camo_shower
+    - DHI_camo_rug
+    - DHI_camo_print
+    - DHI_camo_cereal
+    - DHI_camo_garage
+    - DHI_camo_cork
+    - DHI_camo_river
+    - DHI_camo_cream
+    - DHI_camo_sage
+    - DHI_camo_navy
+    - DHI_camo_rust
+    - DHI_camo_ochre
+    - DHI_camo_plastic_navy
+    - DHI_camo_plastic_cream
+    - DHI_cork_base
+    - DHI3_CRT_Glass
+    - DHI4_Appliance_Glass
+    - DMH5_Stitched_Leather
+    - DMH6_Winter_Porches_Print
+    - DMH6_River_Industry_Print
+    - DMH6_Dahlia_Still_Life_Print
+    - DMH6_Workshop_Ink_Print
+    - DMH7_Burnished_Brass
+    - DMH10_Phenolic_Grip
+    - DMH10_Red_Vitreous_Enamel
+    - DMH12_Ceramic_White
+    - DMH12_Chrome
+    - DMH12_Black_Polymer
+    - DMH56_Potting_Soil
+    - DMH56_Leaf_Surface
+    - DMH79_Fine_Black_Finish
+    - DMH82_Polished_Chrome
+    - DMH32_Vinyl_Record
+    - DMH70_Brushed_Steel
+    materials:
+    - {fileID: 2100000, guid: 9c905ea6d42eaec43a38ddfc1c31d298, type: 2}
+    - {fileID: 2100000, guid: 0d776137a78d0e04a841c681c26f7235, type: 2}
+    - {fileID: 2100000, guid: 8dcf5d8214e503149b287f032f36e693, type: 2}
+    - {fileID: 2100000, guid: 228008c298fd02f47ad75d94252391bb, type: 2}
+    - {fileID: 2100000, guid: e58a4b690a4fc4343bc184508c728708, type: 2}
+    - {fileID: 2100000, guid: ec240d8673aeadf419fd58d4969f5b38, type: 2}
+    - {fileID: 2100000, guid: d1a88743d3903f94a98a9d3071414814, type: 2}
+    - {fileID: 2100000, guid: 75c947fa3a2ff444a94b670024cb80b0, type: 2}
+    - {fileID: 2100000, guid: 42f414aa97223734ba558a7df498f2de, type: 2}
+    - {fileID: 2100000, guid: 92424d602211b014f8d598254db9c7f7, type: 2}
+    - {fileID: 2100000, guid: d23b2316e7da854478f07990fe5700d3, type: 2}
+    - {fileID: 2100000, guid: 68f9ad2e4bd70c04eb6fffc5f94821c3, type: 2}
+    - {fileID: 2100000, guid: 3ba7e6241de40bd45975207f5f0f84c0, type: 2}
+    - {fileID: 2100000, guid: 3817c2738ecd1664a9232bef62753e3e, type: 2}
+    - {fileID: 2100000, guid: 6eacb8ca4f8b7494c9a6d1341958d882, type: 2}
+    - {fileID: 2100000, guid: f5e84c902f6bc0844b61e6b639c83c42, type: 2}
+    - {fileID: 2100000, guid: 9fab448436bad6049ab1d293919564c6, type: 2}
+    - {fileID: 2100000, guid: 03a7f9c66b3af1441806903e6690f091, type: 2}
+    - {fileID: 2100000, guid: c17fa517f2d325e44b93afaae1c5c5b3, type: 2}
+    - {fileID: 2100000, guid: 701e47c27596c3f4784f7a9a68de2c7c, type: 2}
+    - {fileID: 2100000, guid: f860035b00bb77d4abad739799c76aca, type: 2}
+    - {fileID: 2100000, guid: 11885cf8bcced474fa8b1e1b6cf1cb61, type: 2}
+    - {fileID: 2100000, guid: b476c638d2fc65741a7134b273b31ee7, type: 2}
+    - {fileID: 2100000, guid: ebfe392fd1294f843b7b29b5f16eca14, type: 2}
+    - {fileID: 2100000, guid: e8354190ba7b42645a3ab404226db1ad, type: 2}
+    - {fileID: 2100000, guid: b64327706f5073a4ba3fd586f695bed7, type: 2}
+    - {fileID: 2100000, guid: 12a1bf19e55aa47469b5f414f479664f, type: 2}
+    - {fileID: 2100000, guid: 9738dcc76c64c9b41a9aabf12f61d7d2, type: 2}
+    - {fileID: 2100000, guid: 948c653231bf20e4db892a5fce3cf996, type: 2}
+    - {fileID: 2100000, guid: 882917ad95b554e43b1d86df4671efb7, type: 2}
+    - {fileID: 2100000, guid: e2e6eb117d7e5f84a9c82d03f4f72255, type: 2}
+    - {fileID: 2100000, guid: 922ad95a74539af4f987fba8b7e79f22, type: 2}
+    - {fileID: 2100000, guid: 7767f0c5e785a8e4c91819ab4ecedb2b, type: 2}
+    - {fileID: 2100000, guid: 9eca7902b49bc4a4e965683cd41f6c60, type: 2}
+    - {fileID: 2100000, guid: 6dc25fae1a01e7a4c8a2d2bfe5c8936e, type: 2}
+    - {fileID: 2100000, guid: 5ce8ed02a74dad5489a3d9c26b9c6313, type: 2}
+    - {fileID: 2100000, guid: 41eecc7e21831f44aa7fd269f79e74bc, type: 2}
+    - {fileID: 2100000, guid: 444dcdc4b1f7f0f469c0c388851b97e2, type: 2}
+    - {fileID: 2100000, guid: 11d6c56195f37204b93fe46f0b402199, type: 2}
+    - {fileID: 2100000, guid: d1c11eb1e674b9d47b134799305e04fb, type: 2}
+    - {fileID: 2100000, guid: 82704c9e3a0b1084991eed8085f4af68, type: 2}
+    - {fileID: 2100000, guid: fff18d8020ffbb54c90c8870ce031da6, type: 2}
+    - {fileID: 2100000, guid: 827eda25170e45f41a5989d305235518, type: 2}
+    - {fileID: 2100000, guid: 4147dd5278848474aa2c87251eb5ecd9, type: 2}
+    - {fileID: 2100000, guid: 2184d5991b134404e9c52f8300ad4180, type: 2}
+    - {fileID: 2100000, guid: 84e5096177ad37948ac5ae603a34e79e, type: 2}
+    - {fileID: 2100000, guid: f8a741016c6083b4b80681f3fd5817ac, type: 2}
+    - {fileID: 2100000, guid: baed25eff4362354ab84b5271f5c5b8c, type: 2}
+    - {fileID: 2100000, guid: ab4e58437910bf5498c0a7ced577e74a, type: 2}
+    - {fileID: 2100000, guid: 31edb393557cf6542b11572a8378613a, type: 2}
+    - {fileID: 2100000, guid: 3e2b1eed132b4c74883e2e1804606a7c, type: 2}
+    - {fileID: 2100000, guid: d378698215df8964cb46766425bade79, type: 2}
+    - {fileID: 2100000, guid: 203e8974bfc39f84ab2f4371387dcc57, type: 2}
+    - {fileID: 2100000, guid: c202f6d0feca543459fcfb3d4f1e4096, type: 2}
+    - {fileID: 2100000, guid: d797d7723fda4f847a55affcd71966c1, type: 2}
+    - {fileID: 2100000, guid: 43f37f9432d91ed4c9f9b8c9b73d5670, type: 2}
+    - {fileID: 2100000, guid: 4de4054bd56be434fa709c5accdb31fa, type: 2}
+    - {fileID: 2100000, guid: b941fb824be4ff54a87e3508ed6e05d7, type: 2}
+    - {fileID: 2100000, guid: 55f2135559bc8bb40a706b5c66cb1eb6, type: 2}
+    - {fileID: 2100000, guid: a89f181cfdc798f458f1f6420caa7e18, type: 2}
+    - {fileID: 2100000, guid: f1670cef7b582ea44aff3acc551877e3, type: 2}
+    - {fileID: 2100000, guid: 2242f6e9593fd8a4c9525c52e3a09d08, type: 2}
+    - {fileID: 2100000, guid: 4078153ba1c2cef41820d4d1e074d5e6, type: 2}
+    - {fileID: 2100000, guid: 2de6bcbc9313b4f448a4096928fa0877, type: 2}
+    - {fileID: 2100000, guid: 2cb065c844660194db06149d2a7def9d, type: 2}
+    - {fileID: 2100000, guid: 47abe36040c1a5f42a890aa2efdcc908, type: 2}
+    - {fileID: 2100000, guid: eeff6f70bcefb5e479c1381943cfd5a0, type: 2}
+    - {fileID: 2100000, guid: b29c5d5fa30298241b7626e4785d97df, type: 2}
+  - id: palette_6
+    name: Fresh Paint Sage
+    wood:
+    - 0.58431375
+    - 0.49411765
+    - 0.3882353
+    - 1
+    fabric:
+    - 0.4392157
+    - 0.53333336
+    - 0.47058824
+    - 1
+    paint:
+    - 0.9411765
+    - 0.9254902
+    - 0.8862745
+    - 1
+    plastic:
+    - 0.7921569
+    - 0.8156863
+    - 0.7411765
+    - 1
+    accent:
+    - 0.79607844
+    - 0.58431375
+    - 0.3529412
+    - 1
+    materialNames:
+    - DHI_plaster
+    - DHI_paint_white
+    - DHI_sage
+    - DHI_navy
+    - DHI_fabric
+    - DHI_linen
+    - DHI_rug
+    - DHI_oak
+    - DHI_walnut
+    - DHI_tile
+    - DHI_bath_tile
+    - DHI_counter
+    - DHI_stainless
+    - DHI_black_metal
+    - DHI_chrome
+    - DHI_ceramic
+    - DHI_rubber
+    - DHI_cardboard
+    - DHI_glass
+    - DHI_mirror
+    - DHI_shadow
+    - DHI_screen
+    - DHI_red
+    - DHI_yellow
+    - DHI_green
+    - DHI_pages
+    - DHI_iron
+    - DHI_galvanized
+    - DHI_lamp
+    - DHI_art
+    - DHI_appliance_panel
+    - DHI_oak_joinery
+    - DHI_camo_patch
+    - DHI_camo_stripe
+    - DHI_camo_shower
+    - DHI_camo_rug
+    - DHI_camo_print
+    - DHI_camo_cereal
+    - DHI_camo_garage
+    - DHI_camo_cork
+    - DHI_camo_river
+    - DHI_camo_cream
+    - DHI_camo_sage
+    - DHI_camo_navy
+    - DHI_camo_rust
+    - DHI_camo_ochre
+    - DHI_camo_plastic_navy
+    - DHI_camo_plastic_cream
+    - DHI_cork_base
+    - DHI3_CRT_Glass
+    - DHI4_Appliance_Glass
+    - DMH5_Stitched_Leather
+    - DMH6_Winter_Porches_Print
+    - DMH6_River_Industry_Print
+    - DMH6_Dahlia_Still_Life_Print
+    - DMH6_Workshop_Ink_Print
+    - DMH7_Burnished_Brass
+    - DMH10_Phenolic_Grip
+    - DMH10_Red_Vitreous_Enamel
+    - DMH12_Ceramic_White
+    - DMH12_Chrome
+    - DMH12_Black_Polymer
+    - DMH56_Potting_Soil
+    - DMH56_Leaf_Surface
+    - DMH79_Fine_Black_Finish
+    - DMH82_Polished_Chrome
+    - DMH32_Vinyl_Record
+    - DMH70_Brushed_Steel
+    materials:
+    - {fileID: 2100000, guid: 9c905ea6d42eaec43a38ddfc1c31d298, type: 2}
+    - {fileID: 2100000, guid: 2a420d1ee8d08494eb118a107a456e58, type: 2}
+    - {fileID: 2100000, guid: c9071986559e64541a8906c88c5134aa, type: 2}
+    - {fileID: 2100000, guid: e7539ca71c569e644ac5cad51be9b5d0, type: 2}
+    - {fileID: 2100000, guid: b69e1d88a30dd574ca35b41c34483d04, type: 2}
+    - {fileID: 2100000, guid: e7d535bdda9ef8d48841acceb8f7972b, type: 2}
+    - {fileID: 2100000, guid: e3c1ace7b50102f4bae8eee8d1a766da, type: 2}
+    - {fileID: 2100000, guid: a74ab06c22dd8034daae46473d315f0c, type: 2}
+    - {fileID: 2100000, guid: 95a94e54dbf7c3b4c8384c0f642e74b8, type: 2}
+    - {fileID: 2100000, guid: 92424d602211b014f8d598254db9c7f7, type: 2}
+    - {fileID: 2100000, guid: d23b2316e7da854478f07990fe5700d3, type: 2}
+    - {fileID: 2100000, guid: 68f9ad2e4bd70c04eb6fffc5f94821c3, type: 2}
+    - {fileID: 2100000, guid: 3ba7e6241de40bd45975207f5f0f84c0, type: 2}
+    - {fileID: 2100000, guid: 3817c2738ecd1664a9232bef62753e3e, type: 2}
+    - {fileID: 2100000, guid: 6eacb8ca4f8b7494c9a6d1341958d882, type: 2}
+    - {fileID: 2100000, guid: f5e84c902f6bc0844b61e6b639c83c42, type: 2}
+    - {fileID: 2100000, guid: 9fab448436bad6049ab1d293919564c6, type: 2}
+    - {fileID: 2100000, guid: 03a7f9c66b3af1441806903e6690f091, type: 2}
+    - {fileID: 2100000, guid: c17fa517f2d325e44b93afaae1c5c5b3, type: 2}
+    - {fileID: 2100000, guid: 701e47c27596c3f4784f7a9a68de2c7c, type: 2}
+    - {fileID: 2100000, guid: f860035b00bb77d4abad739799c76aca, type: 2}
+    - {fileID: 2100000, guid: 11885cf8bcced474fa8b1e1b6cf1cb61, type: 2}
+    - {fileID: 2100000, guid: 932e5a2cbdcbeed428598c8ed7bf0dfc, type: 2}
+    - {fileID: 2100000, guid: ee70c673f76c0e24aa06ce2ca6ee8aca, type: 2}
+    - {fileID: 2100000, guid: e8354190ba7b42645a3ab404226db1ad, type: 2}
+    - {fileID: 2100000, guid: b64327706f5073a4ba3fd586f695bed7, type: 2}
+    - {fileID: 2100000, guid: 12a1bf19e55aa47469b5f414f479664f, type: 2}
+    - {fileID: 2100000, guid: 9738dcc76c64c9b41a9aabf12f61d7d2, type: 2}
+    - {fileID: 2100000, guid: 948c653231bf20e4db892a5fce3cf996, type: 2}
+    - {fileID: 2100000, guid: 882917ad95b554e43b1d86df4671efb7, type: 2}
+    - {fileID: 2100000, guid: e2e6eb117d7e5f84a9c82d03f4f72255, type: 2}
+    - {fileID: 2100000, guid: 13d25ef18f7822249879bf20e603955b, type: 2}
+    - {fileID: 2100000, guid: 7767f0c5e785a8e4c91819ab4ecedb2b, type: 2}
+    - {fileID: 2100000, guid: 9eca7902b49bc4a4e965683cd41f6c60, type: 2}
+    - {fileID: 2100000, guid: 6dc25fae1a01e7a4c8a2d2bfe5c8936e, type: 2}
+    - {fileID: 2100000, guid: 5ce8ed02a74dad5489a3d9c26b9c6313, type: 2}
+    - {fileID: 2100000, guid: 41eecc7e21831f44aa7fd269f79e74bc, type: 2}
+    - {fileID: 2100000, guid: 444dcdc4b1f7f0f469c0c388851b97e2, type: 2}
+    - {fileID: 2100000, guid: 11d6c56195f37204b93fe46f0b402199, type: 2}
+    - {fileID: 2100000, guid: d1c11eb1e674b9d47b134799305e04fb, type: 2}
+    - {fileID: 2100000, guid: 82704c9e3a0b1084991eed8085f4af68, type: 2}
+    - {fileID: 2100000, guid: fff18d8020ffbb54c90c8870ce031da6, type: 2}
+    - {fileID: 2100000, guid: 827eda25170e45f41a5989d305235518, type: 2}
+    - {fileID: 2100000, guid: 4147dd5278848474aa2c87251eb5ecd9, type: 2}
+    - {fileID: 2100000, guid: 2184d5991b134404e9c52f8300ad4180, type: 2}
+    - {fileID: 2100000, guid: 84e5096177ad37948ac5ae603a34e79e, type: 2}
+    - {fileID: 2100000, guid: 734d9a5e5d4f88345bf4fabee0ffadd6, type: 2}
+    - {fileID: 2100000, guid: 2cd0ba2e7d5bef846858c405f9ac64fd, type: 2}
+    - {fileID: 2100000, guid: ab4e58437910bf5498c0a7ced577e74a, type: 2}
+    - {fileID: 2100000, guid: 31edb393557cf6542b11572a8378613a, type: 2}
+    - {fileID: 2100000, guid: 3e2b1eed132b4c74883e2e1804606a7c, type: 2}
+    - {fileID: 2100000, guid: d378698215df8964cb46766425bade79, type: 2}
+    - {fileID: 2100000, guid: 203e8974bfc39f84ab2f4371387dcc57, type: 2}
+    - {fileID: 2100000, guid: c202f6d0feca543459fcfb3d4f1e4096, type: 2}
+    - {fileID: 2100000, guid: d797d7723fda4f847a55affcd71966c1, type: 2}
+    - {fileID: 2100000, guid: 43f37f9432d91ed4c9f9b8c9b73d5670, type: 2}
+    - {fileID: 2100000, guid: 4de4054bd56be434fa709c5accdb31fa, type: 2}
+    - {fileID: 2100000, guid: b941fb824be4ff54a87e3508ed6e05d7, type: 2}
+    - {fileID: 2100000, guid: 55f2135559bc8bb40a706b5c66cb1eb6, type: 2}
+    - {fileID: 2100000, guid: a89f181cfdc798f458f1f6420caa7e18, type: 2}
+    - {fileID: 2100000, guid: f1670cef7b582ea44aff3acc551877e3, type: 2}
+    - {fileID: 2100000, guid: 2242f6e9593fd8a4c9525c52e3a09d08, type: 2}
+    - {fileID: 2100000, guid: 4078153ba1c2cef41820d4d1e074d5e6, type: 2}
+    - {fileID: 2100000, guid: 2de6bcbc9313b4f448a4096928fa0877, type: 2}
+    - {fileID: 2100000, guid: 2cb065c844660194db06149d2a7def9d, type: 2}
+    - {fileID: 2100000, guid: 47abe36040c1a5f42a890aa2efdcc908, type: 2}
+    - {fileID: 2100000, guid: eeff6f70bcefb5e479c1381943cfd5a0, type: 2}
+    - {fileID: 2100000, guid: b29c5d5fa30298241b7626e4785d97df, type: 2}
+  - id: palette_7
+    name: Charcoal Upgrade
+    wood:
+    - 0.34509805
+    - 0.29803923
+    - 0.2627451
+    - 1
+    fabric:
+    - 0.3254902
+    - 0.35686275
+    - 0.3647059
+    - 1
+    paint:
+    - 0.85490197
+    - 0.8509804
+    - 0.83137256
+    - 1
+    plastic:
+    - 0.46666667
+    - 0.54509807
+    - 0.5372549
+    - 1
+    accent:
+    - 0.69411767
+    - 0.4862745
+    - 0.34509805
+    - 1
+    materialNames:
+    - DHI_plaster
+    - DHI_paint_white
+    - DHI_sage
+    - DHI_navy
+    - DHI_fabric
+    - DHI_linen
+    - DHI_rug
+    - DHI_oak
+    - DHI_walnut
+    - DHI_tile
+    - DHI_bath_tile
+    - DHI_counter
+    - DHI_stainless
+    - DHI_black_metal
+    - DHI_chrome
+    - DHI_ceramic
+    - DHI_rubber
+    - DHI_cardboard
+    - DHI_glass
+    - DHI_mirror
+    - DHI_shadow
+    - DHI_screen
+    - DHI_red
+    - DHI_yellow
+    - DHI_green
+    - DHI_pages
+    - DHI_iron
+    - DHI_galvanized
+    - DHI_lamp
+    - DHI_art
+    - DHI_appliance_panel
+    - DHI_oak_joinery
+    - DHI_camo_patch
+    - DHI_camo_stripe
+    - DHI_camo_shower
+    - DHI_camo_rug
+    - DHI_camo_print
+    - DHI_camo_cereal
+    - DHI_camo_garage
+    - DHI_camo_cork
+    - DHI_camo_river
+    - DHI_camo_cream
+    - DHI_camo_sage
+    - DHI_camo_navy
+    - DHI_camo_rust
+    - DHI_camo_ochre
+    - DHI_camo_plastic_navy
+    - DHI_camo_plastic_cream
+    - DHI_cork_base
+    - DHI3_CRT_Glass
+    - DHI4_Appliance_Glass
+    - DMH5_Stitched_Leather
+    - DMH6_Winter_Porches_Print
+    - DMH6_River_Industry_Print
+    - DMH6_Dahlia_Still_Life_Print
+    - DMH6_Workshop_Ink_Print
+    - DMH7_Burnished_Brass
+    - DMH10_Phenolic_Grip
+    - DMH10_Red_Vitreous_Enamel
+    - DMH12_Ceramic_White
+    - DMH12_Chrome
+    - DMH12_Black_Polymer
+    - DMH56_Potting_Soil
+    - DMH56_Leaf_Surface
+    - DMH79_Fine_Black_Finish
+    - DMH82_Polished_Chrome
+    - DMH32_Vinyl_Record
+    - DMH70_Brushed_Steel
+    materials:
+    - {fileID: 2100000, guid: 9c905ea6d42eaec43a38ddfc1c31d298, type: 2}
+    - {fileID: 2100000, guid: de046c6e32b6c1941b909107af8b32d5, type: 2}
+    - {fileID: 2100000, guid: c4715d4af3e72024b9c1db410f007380, type: 2}
+    - {fileID: 2100000, guid: cc819c3a693866a4fa800ccdb4fbddb9, type: 2}
+    - {fileID: 2100000, guid: 43733c935223a994db917af17127757a, type: 2}
+    - {fileID: 2100000, guid: 5be4af5e88eab62438891adb3c5ae07b, type: 2}
+    - {fileID: 2100000, guid: 21d13d177e48b1744990e775f1b2c536, type: 2}
+    - {fileID: 2100000, guid: b756518ae24ed9046841e578fe7cbc1d, type: 2}
+    - {fileID: 2100000, guid: 4796418e659fc3447a277df8f1a768ac, type: 2}
+    - {fileID: 2100000, guid: 92424d602211b014f8d598254db9c7f7, type: 2}
+    - {fileID: 2100000, guid: d23b2316e7da854478f07990fe5700d3, type: 2}
+    - {fileID: 2100000, guid: 68f9ad2e4bd70c04eb6fffc5f94821c3, type: 2}
+    - {fileID: 2100000, guid: 3ba7e6241de40bd45975207f5f0f84c0, type: 2}
+    - {fileID: 2100000, guid: 3817c2738ecd1664a9232bef62753e3e, type: 2}
+    - {fileID: 2100000, guid: 6eacb8ca4f8b7494c9a6d1341958d882, type: 2}
+    - {fileID: 2100000, guid: f5e84c902f6bc0844b61e6b639c83c42, type: 2}
+    - {fileID: 2100000, guid: 9fab448436bad6049ab1d293919564c6, type: 2}
+    - {fileID: 2100000, guid: 03a7f9c66b3af1441806903e6690f091, type: 2}
+    - {fileID: 2100000, guid: c17fa517f2d325e44b93afaae1c5c5b3, type: 2}
+    - {fileID: 2100000, guid: 701e47c27596c3f4784f7a9a68de2c7c, type: 2}
+    - {fileID: 2100000, guid: f860035b00bb77d4abad739799c76aca, type: 2}
+    - {fileID: 2100000, guid: 11885cf8bcced474fa8b1e1b6cf1cb61, type: 2}
+    - {fileID: 2100000, guid: 093e6eb73d42f324fa2a0800843d5844, type: 2}
+    - {fileID: 2100000, guid: bebc1b02657cb1f4d843794de04868de, type: 2}
+    - {fileID: 2100000, guid: e8354190ba7b42645a3ab404226db1ad, type: 2}
+    - {fileID: 2100000, guid: b64327706f5073a4ba3fd586f695bed7, type: 2}
+    - {fileID: 2100000, guid: 12a1bf19e55aa47469b5f414f479664f, type: 2}
+    - {fileID: 2100000, guid: 9738dcc76c64c9b41a9aabf12f61d7d2, type: 2}
+    - {fileID: 2100000, guid: 948c653231bf20e4db892a5fce3cf996, type: 2}
+    - {fileID: 2100000, guid: 882917ad95b554e43b1d86df4671efb7, type: 2}
+    - {fileID: 2100000, guid: e2e6eb117d7e5f84a9c82d03f4f72255, type: 2}
+    - {fileID: 2100000, guid: ffe3b350694b0a549a2a758607d59f8d, type: 2}
+    - {fileID: 2100000, guid: 7767f0c5e785a8e4c91819ab4ecedb2b, type: 2}
+    - {fileID: 2100000, guid: 9eca7902b49bc4a4e965683cd41f6c60, type: 2}
+    - {fileID: 2100000, guid: 6dc25fae1a01e7a4c8a2d2bfe5c8936e, type: 2}
+    - {fileID: 2100000, guid: 5ce8ed02a74dad5489a3d9c26b9c6313, type: 2}
+    - {fileID: 2100000, guid: 41eecc7e21831f44aa7fd269f79e74bc, type: 2}
+    - {fileID: 2100000, guid: 444dcdc4b1f7f0f469c0c388851b97e2, type: 2}
+    - {fileID: 2100000, guid: 11d6c56195f37204b93fe46f0b402199, type: 2}
+    - {fileID: 2100000, guid: d1c11eb1e674b9d47b134799305e04fb, type: 2}
+    - {fileID: 2100000, guid: 82704c9e3a0b1084991eed8085f4af68, type: 2}
+    - {fileID: 2100000, guid: fff18d8020ffbb54c90c8870ce031da6, type: 2}
+    - {fileID: 2100000, guid: 827eda25170e45f41a5989d305235518, type: 2}
+    - {fileID: 2100000, guid: 4147dd5278848474aa2c87251eb5ecd9, type: 2}
+    - {fileID: 2100000, guid: 2184d5991b134404e9c52f8300ad4180, type: 2}
+    - {fileID: 2100000, guid: 84e5096177ad37948ac5ae603a34e79e, type: 2}
+    - {fileID: 2100000, guid: a5424cfe6adeb564689278598cf68073, type: 2}
+    - {fileID: 2100000, guid: 8c5ae1ef3d860684888607a98f836458, type: 2}
+    - {fileID: 2100000, guid: ab4e58437910bf5498c0a7ced577e74a, type: 2}
+    - {fileID: 2100000, guid: 31edb393557cf6542b11572a8378613a, type: 2}
+    - {fileID: 2100000, guid: 3e2b1eed132b4c74883e2e1804606a7c, type: 2}
+    - {fileID: 2100000, guid: d378698215df8964cb46766425bade79, type: 2}
+    - {fileID: 2100000, guid: 203e8974bfc39f84ab2f4371387dcc57, type: 2}
+    - {fileID: 2100000, guid: c202f6d0feca543459fcfb3d4f1e4096, type: 2}
+    - {fileID: 2100000, guid: d797d7723fda4f847a55affcd71966c1, type: 2}
+    - {fileID: 2100000, guid: 43f37f9432d91ed4c9f9b8c9b73d5670, type: 2}
+    - {fileID: 2100000, guid: 4de4054bd56be434fa709c5accdb31fa, type: 2}
+    - {fileID: 2100000, guid: b941fb824be4ff54a87e3508ed6e05d7, type: 2}
+    - {fileID: 2100000, guid: 55f2135559bc8bb40a706b5c66cb1eb6, type: 2}
+    - {fileID: 2100000, guid: a89f181cfdc798f458f1f6420caa7e18, type: 2}
+    - {fileID: 2100000, guid: f1670cef7b582ea44aff3acc551877e3, type: 2}
+    - {fileID: 2100000, guid: 2242f6e9593fd8a4c9525c52e3a09d08, type: 2}
+    - {fileID: 2100000, guid: 4078153ba1c2cef41820d4d1e074d5e6, type: 2}
+    - {fileID: 2100000, guid: 2de6bcbc9313b4f448a4096928fa0877, type: 2}
+    - {fileID: 2100000, guid: 2cb065c844660194db06149d2a7def9d, type: 2}
+    - {fileID: 2100000, guid: 47abe36040c1a5f42a890aa2efdcc908, type: 2}
+    - {fileID: 2100000, guid: eeff6f70bcefb5e479c1381943cfd5a0, type: 2}
+    - {fileID: 2100000, guid: b29c5d5fa30298241b7626e4785d97df, type: 2}
+  layouts: []

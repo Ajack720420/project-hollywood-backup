@@ -1,0 +1,110 @@
+{
+  "revision": "0.10",
+  "published": true,
+  "personally_viewed": true,
+  "native_unchanged": true,
+  "native_sha256": "baafced6ad801612615cc8a5a2ccda1b70b5817fbdbed15e9cc37c7cc5970ee3",
+  "geometry": [
+    {
+      "id": "DRR_Ornate_Wall",
+      "triangles": [
+        232,
+        232,
+        124
+      ]
+    },
+    {
+      "id": "DRR_Ornate_Window",
+      "triangles": [
+        936,
+        552,
+        248
+      ]
+    },
+    {
+      "id": "DRR_Steak_Wall",
+      "triangles": [
+        232,
+        232,
+        124
+      ]
+    },
+    {
+      "id": "DRR_Steak_Window",
+      "triangles": [
+        936,
+        552,
+        248
+      ]
+    },
+    {
+      "id": "DRR_Fast_Wall",
+      "triangles": [
+        76,
+        76,
+        36
+      ]
+    },
+    {
+      "id": "DRR_Fast_Window",
+      "triangles": [
+        936,
+        552,
+        248
+      ]
+    },
+    {
+      "id": "DRR_Coney_Wall",
+      "triangles": [
+        6320,
+        720,
+        160
+      ]
+    },
+    {
+      "id": "DRR_Coney_Window",
+      "triangles": [
+        5908,
+        1044,
+        340
+      ]
+    }
+  ],
+  "photos": [
+    {
+      "file": "Preview/Architecture_Previous_Window.jpg",
+      "sha256": "77cbb29bc8b279a68215ffa7a94eb2dfa7417ac927bf97ba0ea6cc7480f1e229"
+    },
+    {
+      "file": "Preview/Architecture_Window_Families.jpg",
+      "sha256": "a938981917bebc147260db3096a5303b6cd298595573bdf92831d4d680cb3226"
+    },
+    {
+      "file": "Preview/Architecture_Wall_Families.jpg",
+      "sha256": "d71d62492914190432b12b45f88a9dc62f9ead5fa55955667f97d7508b85cf56"
+    },
+    {
+      "file": "Preview/Architecture_Window_Reveal.jpg",
+      "sha256": "c6110dacf486347f1f5d3db0ff315565424398b3ad2add35639eead6197c8765"
+    },
+    {
+      "file": "Preview/Architecture_Wainscot_Detail.jpg",
+      "sha256": "19bfd69d61581fb54824afbc4c3ad55bf2b90f1d81a6edf44625820b84d550c9"
+    },
+    {
+      "file": "Preview/Architecture_Tile_Detail.jpg",
+      "sha256": "f75157146ae0ec3807806f8c2934158e5f6a24fec3516a8974f03ce22510d933"
+    }
+  ],
+  "recipe_sha256": "1f5c712318e07eeefab08e788a4d024eb6d8282e96a347274c317a35138b466e",
+  "observations": [
+    "All six final source recipe views inspected; previous-window image documents 0.9 construction.",
+    "New window frames have deep closed profiles, fitted glazing beads and gaskets, a proper stool and a separate apron.",
+    "Brass retains its color with a satin response; panel and rail grain orientation inspected.",
+    "Diagonal highlights on ceramic caps corrected; rounded edges and grout recessed 3 mm below tile faces inspected."
+  ],
+  "preview_method": "Recipe previews made before publication; the previous-window image shows 0.9 construction. Current saved-room and installed-detail views are separate.",
+  "integrated_library": "Sources/Restaurant_Modular_Library.blend",
+  "integrated_library_sha256": "d13274495180dc5dcd8f384557d1a41682e860905070b6801b5f8251b5187227",
+  "current_saved_room_review": "Documentation/ROOM_ART_REVIEW_0_10.json"
+}

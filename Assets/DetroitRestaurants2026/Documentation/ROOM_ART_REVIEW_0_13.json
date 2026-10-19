@@ -1,0 +1,90 @@
+{
+  "revision": "0.13",
+  "photos": [
+    {
+      "file": "Preview/Review_0_13/Cheesefake_Factory.jpg",
+      "sha256": "d11d3e03765881342fc5f8193da33be4ea57bd168798154d10d900e9332ac695",
+      "native": "Examples/Cheesefake_Factory.blend",
+      "native_sha256": "eb529ad362b081fd394cb543c15366d0b15d4009527efd9472453647fbe81a2d",
+      "kind": "current furnished room"
+    },
+    {
+      "file": "Preview/Review_0_13/Opening_Installed_Entrance_Head.jpg",
+      "sha256": "3ff6ca36544a659808f13aff058ce33ffc9f8795c25e697c9eff3bda2e061816",
+      "native": "Examples/Cheesefake_Factory.blend",
+      "native_sha256": "eb529ad362b081fd394cb543c15366d0b15d4009527efd9472453647fbe81a2d",
+      "kind": "isolated actual saved architecture under authoring light"
+    },
+    {
+      "file": "Preview/Review_0_13/Rude_Chris.jpg",
+      "sha256": "81b0cf0f4f287987e47dce933c32a75ef37a605edf5ae500f685967dd6142d0b",
+      "native": "Examples/Rude_Chris.blend",
+      "native_sha256": "c7ef8e3a528eab27ad7193e04c763dc1af6c59056f0cc953b45505c5b3d986b5",
+      "kind": "current furnished room"
+    },
+    {
+      "file": "Preview/Review_0_13/Combover_Burger.jpg",
+      "sha256": "a3ebba56b40ae0b1b9ad3ca7229db5193ebb59435ec94aed05faaeafc5be283f",
+      "native": "Examples/Combover_Burger.blend",
+      "native_sha256": "4d0fb59ea7dfee44e6cd797953ca9674ee0d835cf394af52783388fc9566dc62",
+      "kind": "current furnished room"
+    },
+    {
+      "file": "Preview/Review_0_13/Opening_Installed_Kitchen_Head.jpg",
+      "sha256": "f239f038ce30822c9d45c0df23665681819bf96730e5f4aea9862c168a08e72c",
+      "native": "Examples/Combover_Burger.blend",
+      "native_sha256": "4d0fb59ea7dfee44e6cd797953ca9674ee0d835cf394af52783388fc9566dc62",
+      "kind": "isolated actual saved architecture under authoring light"
+    },
+    {
+      "file": "Preview/Review_0_13/Motor_Mouth_Coney.jpg",
+      "sha256": "298bb854f0a784dd7e7b7420a143dfd5cd6eaa87f3bfadd7650addcb17b5f03f",
+      "native": "Examples/Motor_Mouth_Coney.blend",
+      "native_sha256": "6f90c3ba6af68e17cd89139b31dc356bfd997b0ba77c99395a0ae4f6c389aa35",
+      "kind": "current furnished room"
+    },
+    {
+      "file": "Preview/Review_0_13/Opening_Installed_Coney_Entry.jpg",
+      "sha256": "6a9f4c042d5d889f1ca3b67370b5972db4f2eecb42b2d46f448443e6c5b064f6",
+      "native": "Examples/Motor_Mouth_Coney.blend",
+      "native_sha256": "6f90c3ba6af68e17cd89139b31dc356bfd997b0ba77c99395a0ae4f6c389aa35",
+      "kind": "isolated actual saved architecture under authoring light"
+    }
+  ],
+  "natives": [
+    {
+      "file": "Examples/Cheesefake_Factory.blend",
+      "sha256": "eb529ad362b081fd394cb543c15366d0b15d4009527efd9472453647fbe81a2d",
+      "unchanged_during_render": true
+    },
+    {
+      "file": "Examples/Rude_Chris.blend",
+      "sha256": "c7ef8e3a528eab27ad7193e04c763dc1af6c59056f0cc953b45505c5b3d986b5",
+      "unchanged_during_render": true
+    },
+    {
+      "file": "Examples/Combover_Burger.blend",
+      "sha256": "4d0fb59ea7dfee44e6cd797953ca9674ee0d835cf394af52783388fc9566dc62",
+      "unchanged_during_render": true
+    },
+    {
+      "file": "Examples/Motor_Mouth_Coney.blend",
+      "sha256": "6f90c3ba6af68e17cd89139b31dc356bfd997b0ba77c99395a0ae4f6c389aa35",
+      "unchanged_during_render": true
+    }
+  ],
+  "personally_viewed": true,
+  "engine": "Blender Cycles CPU",
+  "unity_import_tested": false,
+  "observations": [
+    "All four current saved furnished interiors inspected after doorway/entrance repairs.",
+    "Actual saved entrance-head connection, kitchen casing and corrected Coney entrance assembly inspected under authoring light.",
+    "The burger and coney front facades previously contained no entry opening. Two existing bays in each now share a four-metre entry/sidelight assembly, preserving the facade span and intended door centre.",
+    "Sampled geometry crossing rays are clear through all four front entries and all four kitchen openings; this does not establish player-controller or Unity collision behavior.",
+    "Original business identities, artwork, palettes, floor plans and catalogue inventory retained.",
+    "Unity compilation/import, engine lighting, collision, lightmaps and runtime performance remain untested."
+  ],
+  "historical_capture": true,
+  "native_hashes_describe_capture_time": true,
+  "note": "These retained photos show the saved natives at capture time. Later revisions change current room files; scoped recovery records identify the affected original geometry and transforms."
+}

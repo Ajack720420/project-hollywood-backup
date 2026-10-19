@@ -1,0 +1,3871 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "DMH_Kitchen_Wall_Cabinet_V1",
+      "name": "600mm Wall Cabinet",
+      "category": "wall_cabinet",
+      "style": "Contemporary",
+      "mount": "wall",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH13_Craft_Polish_Library.fbx",
+          "node": "DMH_Kitchen_Wall_Cabinet_V1_LOD0",
+          "triangles": 1548
+        },
+        {
+          "file": "Models/DMH13_Craft_Polish_Library.fbx",
+          "node": "DMH_Kitchen_Wall_Cabinet_V1_LOD1",
+          "triangles": 700
+        },
+        {
+          "file": "Models/DMH13_Craft_Polish_Library.fbx",
+          "node": "DMH_Kitchen_Wall_Cabinet_V1_LOD2",
+          "triangles": 284
+        }
+      ],
+      "width": 0.6000000238418579,
+      "depth": 0.40799999237060547,
+      "height": 0.690000057220459,
+      "polished_lod0_triangles": 1548
+    },
+    {
+      "id": "DMH_Bathroom_Vanity_V1",
+      "name": "Compact Flat Vanity",
+      "category": "vanity",
+      "style": "Contemporary",
+      "mount": "floor",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH13_Craft_Polish_Library.fbx",
+          "node": "DMH_Bathroom_Vanity_V1_LOD0",
+          "triangles": 6764
+        },
+        {
+          "file": "Models/DMH13_Craft_Polish_Library.fbx",
+          "node": "DMH_Bathroom_Vanity_V1_LOD1",
+          "triangles": 3192
+        },
+        {
+          "file": "Models/DMH13_Craft_Polish_Library.fbx",
+          "node": "DMH_Bathroom_Vanity_V1_LOD2",
+          "triangles": 1364
+        }
+      ],
+      "width": 0.6349999904632568,
+      "depth": 0.6904999911785126,
+      "height": 1.21750009059906,
+      "supportHeight": 0.955,
+      "polished_lod0_triangles": 6764
+    },
+    {
+      "id": "DMH_Dining_Chair_V1",
+      "name": "Spindle Dining Chair",
+      "category": "dining_chair",
+      "style": "Contemporary",
+      "mount": "floor",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH14_Furniture_Craft_Library.fbx",
+          "node": "DMH_Dining_Chair_V1_LOD0",
+          "triangles": 2644
+        },
+        {
+          "file": "Models/DMH14_Furniture_Craft_Library.fbx",
+          "node": "DMH_Dining_Chair_V1_LOD1",
+          "triangles": 1128
+        },
+        {
+          "file": "Models/DMH14_Furniture_Craft_Library.fbx",
+          "node": "DMH_Dining_Chair_V1_LOD2",
+          "triangles": 424
+        }
+      ],
+      "width": 0.49000000953674316,
+      "depth": 0.5219999998807907,
+      "height": 0.9990000128746033
+    },
+    {
+      "id": "DMH_Bookshelf_V2",
+      "name": "Low Cubby Bookcase",
+      "category": "bookshelf",
+      "style": "Craftsman",
+      "mount": "floor",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH14_Furniture_Craft_Library.fbx",
+          "node": "DMH_Bookshelf_V2_LOD0",
+          "triangles": 1556
+        },
+        {
+          "file": "Models/DMH14_Furniture_Craft_Library.fbx",
+          "node": "DMH_Bookshelf_V2_LOD1",
+          "triangles": 484
+        },
+        {
+          "file": "Models/DMH14_Furniture_Craft_Library.fbx",
+          "node": "DMH_Bookshelf_V2_LOD2",
+          "triangles": 132
+        }
+      ],
+      "width": 1.3919999599456787,
+      "depth": 0.3720000088214874,
+      "height": 0.8654999732971191
+    },
+    {
+      "id": "DHI_Water_Heater",
+      "name": "Water Heater",
+      "category": "water_heater",
+      "style": "Classic",
+      "mount": "floor",
+      "width": 0.6069999933242798,
+      "depth": 0.5995000004768372,
+      "height": 1.7730001211166382,
+      "lods": [
+        {
+          "file": "Models/DMH17_Utility_Fixture_Craft_Library.fbx",
+          "node": "DHI_Water_Heater_LOD0",
+          "triangles": 7152
+        },
+        {
+          "file": "Models/DMH17_Utility_Fixture_Craft_Library.fbx",
+          "node": "DHI_Water_Heater_LOD1",
+          "triangles": 3664
+        },
+        {
+          "file": "Models/DMH17_Utility_Fixture_Craft_Library.fbx",
+          "node": "DHI_Water_Heater_LOD2",
+          "triangles": 1500
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Utility_Sink",
+      "name": "Utility Sink",
+      "category": "utility_sink",
+      "style": "Classic",
+      "mount": "floor",
+      "width": 0.7559999823570251,
+      "depth": 0.6195196807384491,
+      "height": 1.2454321384429932,
+      "lods": [
+        {
+          "file": "Models/DMH17_Utility_Fixture_Craft_Library.fbx",
+          "node": "DHI_Utility_Sink_LOD0",
+          "triangles": 8112
+        },
+        {
+          "file": "Models/DMH17_Utility_Fixture_Craft_Library.fbx",
+          "node": "DHI_Utility_Sink_LOD1",
+          "triangles": 3820
+        },
+        {
+          "file": "Models/DMH17_Utility_Fixture_Craft_Library.fbx",
+          "node": "DHI_Utility_Sink_LOD2",
+          "triangles": 1424
+        }
+      ],
+      "new_shape": false,
+      "supportHeight": 0.918
+    },
+    {
+      "id": "DHI_Towel_Rail_And_Towel",
+      "name": "Towel Rail And Towel",
+      "category": "towel_rail_and_towel",
+      "style": "Classic",
+      "mount": "floor",
+      "width": 0.5940000414848328,
+      "depth": 0.11954998364672065,
+      "height": 0.37624287605285645,
+      "lods": [
+        {
+          "file": "Models/DMH17_Utility_Fixture_Craft_Library.fbx",
+          "node": "DHI_Towel_Rail_And_Towel_LOD0",
+          "triangles": 2880
+        },
+        {
+          "file": "Models/DMH17_Utility_Fixture_Craft_Library.fbx",
+          "node": "DHI_Towel_Rail_And_Towel_LOD1",
+          "triangles": 1248
+        },
+        {
+          "file": "Models/DMH17_Utility_Fixture_Craft_Library.fbx",
+          "node": "DHI_Towel_Rail_And_Towel_LOD2",
+          "triangles": 392
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Floor_Lamp",
+      "name": "Floor Lamp",
+      "category": "floor_lamp",
+      "style": "Classic",
+      "mount": "floor",
+      "width": 0.49000000953674316,
+      "depth": 0.5184087455272675,
+      "height": 1.7111928462982178,
+      "lods": [
+        {
+          "file": "Models/DMH18_Original_Furniture_Craft_Library.fbx",
+          "node": "DHI_Floor_Lamp_LOD0",
+          "triangles": 6236
+        },
+        {
+          "file": "Models/DMH18_Original_Furniture_Craft_Library.fbx",
+          "node": "DHI_Floor_Lamp_LOD1",
+          "triangles": 3008
+        },
+        {
+          "file": "Models/DMH18_Original_Furniture_Craft_Library.fbx",
+          "node": "DHI_Floor_Lamp_LOD2",
+          "triangles": 676
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Table_Lamp",
+      "name": "Table Lamp",
+      "category": "table_lamp",
+      "style": "Classic",
+      "mount": "surface",
+      "width": 0.3700000047683716,
+      "depth": 0.3700000047683716,
+      "height": 0.6911945343017578,
+      "lods": [
+        {
+          "file": "Models/DMH18_Original_Furniture_Craft_Library.fbx",
+          "node": "DHI_Table_Lamp_LOD0",
+          "triangles": 6236
+        },
+        {
+          "file": "Models/DMH18_Original_Furniture_Craft_Library.fbx",
+          "node": "DHI_Table_Lamp_LOD1",
+          "triangles": 3008
+        },
+        {
+          "file": "Models/DMH18_Original_Furniture_Craft_Library.fbx",
+          "node": "DHI_Table_Lamp_LOD2",
+          "triangles": 676
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Pendant_Light",
+      "name": "Pendant Light",
+      "category": "pendant_light",
+      "style": "Classic",
+      "mount": "floor",
+      "width": 0.5059999823570251,
+      "depth": 0.5059999823570251,
+      "height": 0.862500011920929,
+      "lods": [
+        {
+          "file": "Models/DMH20_Tables_Fittings_Craft_Library.fbx",
+          "node": "DHI_Pendant_Light_LOD0",
+          "triangles": 12380
+        },
+        {
+          "file": "Models/DMH20_Tables_Fittings_Craft_Library.fbx",
+          "node": "DHI_Pendant_Light_LOD1",
+          "triangles": 4188
+        },
+        {
+          "file": "Models/DMH20_Tables_Fittings_Craft_Library.fbx",
+          "node": "DHI_Pendant_Light_LOD2",
+          "triangles": 1260
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Bathroom_Mirror",
+      "name": "Bathroom Mirror",
+      "category": "mirror",
+      "style": "Classic",
+      "mount": "wall",
+      "width": 0.8199999928474426,
+      "depth": 0.06200000084936619,
+      "height": 0.8999999761581421,
+      "lods": [
+        {
+          "file": "Models/DMH20_Tables_Fittings_Craft_Library.fbx",
+          "node": "DHI_Bathroom_Mirror_LOD0",
+          "triangles": 1272
+        },
+        {
+          "file": "Models/DMH20_Tables_Fittings_Craft_Library.fbx",
+          "node": "DHI_Bathroom_Mirror_LOD1",
+          "triangles": 672
+        },
+        {
+          "file": "Models/DMH20_Tables_Fittings_Craft_Library.fbx",
+          "node": "DHI_Bathroom_Mirror_LOD2",
+          "triangles": 72
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Wall_Outlet",
+      "name": "Wall Outlet",
+      "category": "wall_outlet",
+      "style": "Classic",
+      "mount": "wall",
+      "width": 0.07800000160932541,
+      "depth": 0.024700000882148743,
+      "height": 0.11999999731779099,
+      "lods": [
+        {
+          "file": "Models/DMH20_Tables_Fittings_Craft_Library.fbx",
+          "node": "DHI_Wall_Outlet_LOD0",
+          "triangles": 3194
+        },
+        {
+          "file": "Models/DMH20_Tables_Fittings_Craft_Library.fbx",
+          "node": "DHI_Wall_Outlet_LOD1",
+          "triangles": 1822
+        },
+        {
+          "file": "Models/DMH20_Tables_Fittings_Craft_Library.fbx",
+          "node": "DHI_Wall_Outlet_LOD2",
+          "triangles": 750
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Light_Switch",
+      "name": "Light Switch",
+      "category": "light_switch",
+      "style": "Classic",
+      "mount": "wall",
+      "width": 0.07800000160932541,
+      "depth": 0.03930471930652857,
+      "height": 0.11999999731779099,
+      "lods": [
+        {
+          "file": "Models/DMH20_Tables_Fittings_Craft_Library.fbx",
+          "node": "DHI_Light_Switch_LOD0",
+          "triangles": 968
+        },
+        {
+          "file": "Models/DMH20_Tables_Fittings_Craft_Library.fbx",
+          "node": "DHI_Light_Switch_LOD1",
+          "triangles": 592
+        },
+        {
+          "file": "Models/DMH20_Tables_Fittings_Craft_Library.fbx",
+          "node": "DHI_Light_Switch_LOD2",
+          "triangles": 328
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Tool_Pegboard",
+      "name": "Tool Pegboard",
+      "category": "tool_pegboard",
+      "style": "Classic",
+      "mount": "wall",
+      "width": 1.100000023841858,
+      "depth": 0.11620960757136345,
+      "height": 0.8999999761581421,
+      "lods": [
+        {
+          "file": "Models/DMH22_Garage_Door_Craft_Library.fbx",
+          "node": "DHI_Tool_Pegboard_LOD0",
+          "triangles": 61232
+        },
+        {
+          "file": "Models/DMH22_Garage_Door_Craft_Library.fbx",
+          "node": "DHI_Tool_Pegboard_LOD1",
+          "triangles": 24536
+        },
+        {
+          "file": "Models/DMH22_Garage_Door_Craft_Library.fbx",
+          "node": "DHI_Tool_Pegboard_LOD2",
+          "triangles": 3726
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Toilet",
+      "name": "Toilet",
+      "category": "toilet",
+      "style": "Classic",
+      "mount": "floor",
+      "width": 0.4699999988079071,
+      "depth": 0.6675000190734863,
+      "height": 0.7960000038146973,
+      "lods": [
+        {
+          "file": "Models/DMH23_Bath_Tableware_Craft_Library.fbx",
+          "node": "DHI_Toilet_LOD0",
+          "triangles": 8388
+        },
+        {
+          "file": "Models/DMH23_Bath_Tableware_Craft_Library.fbx",
+          "node": "DHI_Toilet_LOD1",
+          "triangles": 4620
+        },
+        {
+          "file": "Models/DMH23_Bath_Tableware_Craft_Library.fbx",
+          "node": "DHI_Toilet_LOD2",
+          "triangles": 1856
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Bathtub_Shower",
+      "name": "Bathtub Shower",
+      "category": "bathtub",
+      "style": "Classic",
+      "mount": "floor",
+      "width": 1.7200000286102295,
+      "depth": 0.7809999883174896,
+      "height": 2.0284998416900635,
+      "lods": [
+        {
+          "file": "Models/DMH23_Bath_Tableware_Craft_Library.fbx",
+          "node": "DHI_Bathtub_Shower_LOD0",
+          "triangles": 12104
+        },
+        {
+          "file": "Models/DMH23_Bath_Tableware_Craft_Library.fbx",
+          "node": "DHI_Bathtub_Shower_LOD1",
+          "triangles": 6512
+        },
+        {
+          "file": "Models/DMH23_Bath_Tableware_Craft_Library.fbx",
+          "node": "DHI_Bathtub_Shower_LOD2",
+          "triangles": 1920
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Toiletries",
+      "name": "Toiletries",
+      "category": "toiletries",
+      "style": "Classic",
+      "mount": "surface",
+      "width": 0.24000000953674316,
+      "depth": 0.10949999466538429,
+      "height": 0.18250000476837158,
+      "lods": [
+        {
+          "file": "Models/DMH23_Bath_Tableware_Craft_Library.fbx",
+          "node": "DHI_Toiletries_LOD0",
+          "triangles": 9668
+        },
+        {
+          "file": "Models/DMH23_Bath_Tableware_Craft_Library.fbx",
+          "node": "DHI_Toiletries_LOD1",
+          "triangles": 2532
+        },
+        {
+          "file": "Models/DMH23_Bath_Tableware_Craft_Library.fbx",
+          "node": "DHI_Toiletries_LOD2",
+          "triangles": 1084
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Dishes_And_Mug",
+      "name": "Dishes And Mug",
+      "category": "tableware",
+      "style": "Classic",
+      "mount": "surface",
+      "width": 0.4490000009536743,
+      "depth": 0.3059999942779541,
+      "height": 0.10899999737739563,
+      "lods": [
+        {
+          "file": "Models/DMH23_Bath_Tableware_Craft_Library.fbx",
+          "node": "DHI_Dishes_And_Mug_LOD0",
+          "triangles": 18920
+        },
+        {
+          "file": "Models/DMH23_Bath_Tableware_Craft_Library.fbx",
+          "node": "DHI_Dishes_And_Mug_LOD1",
+          "triangles": 9212
+        },
+        {
+          "file": "Models/DMH23_Bath_Tableware_Craft_Library.fbx",
+          "node": "DHI_Dishes_And_Mug_LOD2",
+          "triangles": 3504
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Books_Set",
+      "name": "Books Set",
+      "category": "books",
+      "style": "Classic",
+      "mount": "surface",
+      "width": 0.5260000079870224,
+      "depth": 0.18515000492334366,
+      "height": 0.2759999930858612,
+      "lods": [
+        {
+          "file": "Models/DMH24_Small_Household_Craft_Library.fbx",
+          "node": "DHI_Books_Set_LOD0",
+          "triangles": 9502
+        },
+        {
+          "file": "Models/DMH24_Small_Household_Craft_Library.fbx",
+          "node": "DHI_Books_Set_LOD1",
+          "triangles": 3544
+        },
+        {
+          "file": "Models/DMH24_Small_Household_Craft_Library.fbx",
+          "node": "DHI_Books_Set_LOD2",
+          "triangles": 1024
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Laundry_Basket",
+      "name": "Laundry Basket",
+      "category": "hamper",
+      "style": "Classic",
+      "mount": "floor",
+      "width": 0.40799999237060547,
+      "depth": 0.328000009059906,
+      "height": 0.38977885246276855,
+      "lods": [
+        {
+          "file": "Models/DMH24_Small_Household_Craft_Library.fbx",
+          "node": "DHI_Laundry_Basket_LOD0",
+          "triangles": 5172
+        },
+        {
+          "file": "Models/DMH24_Small_Household_Craft_Library.fbx",
+          "node": "DHI_Laundry_Basket_LOD1",
+          "triangles": 2868
+        },
+        {
+          "file": "Models/DMH24_Small_Household_Craft_Library.fbx",
+          "node": "DHI_Laundry_Basket_LOD2",
+          "triangles": 576
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Storage_Carton",
+      "name": "Storage Carton",
+      "category": "storage_box",
+      "style": "Classic",
+      "mount": "floor",
+      "width": 0.46000000834465027,
+      "depth": 0.34360000491142273,
+      "height": 0.4020000100135803,
+      "lods": [
+        {
+          "file": "Models/DMH24_Small_Household_Craft_Library.fbx",
+          "node": "DHI_Storage_Carton_LOD0",
+          "triangles": 2061
+        },
+        {
+          "file": "Models/DMH24_Small_Household_Craft_Library.fbx",
+          "node": "DHI_Storage_Carton_LOD1",
+          "triangles": 1177
+        },
+        {
+          "file": "Models/DMH24_Small_Household_Craft_Library.fbx",
+          "node": "DHI_Storage_Carton_LOD2",
+          "triangles": 148
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Television",
+      "name": "Television",
+      "category": "television",
+      "style": "Classic",
+      "mount": "floor",
+      "width": 1.1399999856948853,
+      "depth": 0.24767497926950455,
+      "height": 0.7699999809265137,
+      "lods": [
+        {
+          "file": "Models/DMH25_Electronics_Wall_Art_Craft_Library.fbx",
+          "node": "DHI_Television_LOD0",
+          "triangles": 7282
+        },
+        {
+          "file": "Models/DMH25_Electronics_Wall_Art_Craft_Library.fbx",
+          "node": "DHI_Television_LOD1",
+          "triangles": 4434
+        },
+        {
+          "file": "Models/DMH25_Electronics_Wall_Art_Craft_Library.fbx",
+          "node": "DHI_Television_LOD2",
+          "triangles": 906
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Living_Rug",
+      "name": "Living Rug",
+      "category": "rug",
+      "style": "Classic",
+      "mount": "floor",
+      "width": 2.0999999046325684,
+      "depth": 1.600000023841858,
+      "height": 0.01608656533062458,
+      "lods": [
+        {
+          "file": "Models/DMH25_Electronics_Wall_Art_Craft_Library.fbx",
+          "node": "DHI_Living_Rug_LOD0",
+          "triangles": 6088
+        },
+        {
+          "file": "Models/DMH25_Electronics_Wall_Art_Craft_Library.fbx",
+          "node": "DHI_Living_Rug_LOD1",
+          "triangles": 1308
+        },
+        {
+          "file": "Models/DMH25_Electronics_Wall_Art_Craft_Library.fbx",
+          "node": "DHI_Living_Rug_LOD2",
+          "triangles": 260
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Framed_Print",
+      "name": "Framed Print",
+      "category": "wall_art",
+      "style": "Classic",
+      "mount": "wall",
+      "width": 0.6399999856948853,
+      "depth": 0.054999999701976776,
+      "height": 0.5799999833106995,
+      "lods": [
+        {
+          "file": "Models/DMH25_Electronics_Wall_Art_Craft_Library.fbx",
+          "node": "DHI_Framed_Print_LOD0",
+          "triangles": 1418
+        },
+        {
+          "file": "Models/DMH25_Electronics_Wall_Art_Craft_Library.fbx",
+          "node": "DHI_Framed_Print_LOD1",
+          "triangles": 946
+        },
+        {
+          "file": "Models/DMH25_Electronics_Wall_Art_Craft_Library.fbx",
+          "node": "DHI_Framed_Print_LOD2",
+          "triangles": 90
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Broad_Stripe_Shower_Curtain",
+      "name": "Broad Stripe Shower Curtain",
+      "category": "shower_curtain",
+      "style": "Classic",
+      "mount": "floor",
+      "width": 1.7879999876022339,
+      "depth": 0.9450771249830723,
+      "height": 1.684956431388855,
+      "lods": [
+        {
+          "file": "Models/DMH26_Textile_Craft_Library.fbx",
+          "node": "DHI_Broad_Stripe_Shower_Curtain_LOD0",
+          "triangles": 41552
+        },
+        {
+          "file": "Models/DMH26_Textile_Craft_Library.fbx",
+          "node": "DHI_Broad_Stripe_Shower_Curtain_LOD1",
+          "triangles": 13168
+        },
+        {
+          "file": "Models/DMH26_Textile_Craft_Library.fbx",
+          "node": "DHI_Broad_Stripe_Shower_Curtain_LOD2",
+          "triangles": 3224
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Color_Block_Storage_Tote",
+      "name": "Color Block Storage Tote",
+      "category": "storage_box",
+      "style": "Classic",
+      "mount": "floor",
+      "width": 0.6417685151100159,
+      "depth": 0.4350000023841858,
+      "height": 0.38850000500679016,
+      "lods": [
+        {
+          "file": "Models/DMH27_Soft_Storage_Craft_Library.fbx",
+          "node": "DHI_Color_Block_Storage_Tote_LOD0",
+          "triangles": 5362
+        },
+        {
+          "file": "Models/DMH27_Soft_Storage_Craft_Library.fbx",
+          "node": "DHI_Color_Block_Storage_Tote_LOD1",
+          "triangles": 2658
+        },
+        {
+          "file": "Models/DMH27_Soft_Storage_Craft_Library.fbx",
+          "node": "DHI_Color_Block_Storage_Tote_LOD2",
+          "triangles": 946
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DMH3_CRT_Television_V1",
+      "name": "Wood Cabinet CRT Television",
+      "category": "television",
+      "style": "Classic",
+      "mount": "floor",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH29_Detroit_Household_Basics.fbx",
+          "node": "DMH3_CRT_Television_V1_LOD0",
+          "triangles": 9284
+        },
+        {
+          "file": "Models/DMH29_Detroit_Household_Basics.fbx",
+          "node": "DMH3_CRT_Television_V1_LOD1",
+          "triangles": 3968
+        },
+        {
+          "file": "Models/DMH29_Detroit_Household_Basics.fbx",
+          "node": "DMH3_CRT_Television_V1_LOD2",
+          "triangles": 444
+        }
+      ],
+      "width": 0.6499999761581421,
+      "depth": 0.511073887348175,
+      "height": 0.7407631278038025
+    },
+    {
+      "id": "DMH3_Household_Fan_V2",
+      "name": "Square Box Fan",
+      "category": "fan",
+      "style": "Contemporary",
+      "mount": "floor",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH29_Detroit_Household_Basics.fbx",
+          "node": "DMH3_Household_Fan_V2_LOD0",
+          "triangles": 4424
+        },
+        {
+          "file": "Models/DMH29_Detroit_Household_Basics.fbx",
+          "node": "DMH3_Household_Fan_V2_LOD1",
+          "triangles": 2432
+        },
+        {
+          "file": "Models/DMH29_Detroit_Household_Basics.fbx",
+          "node": "DMH3_Household_Fan_V2_LOD2",
+          "triangles": 820
+        }
+      ],
+      "width": 0.5099999904632568,
+      "depth": 0.21090100705623627,
+      "height": 0.578999936580658
+    },
+    {
+      "id": "DMH7_Shoe_Rack_V1",
+      "name": "Oak Slatted Shoe Bench",
+      "category": "shoe_rack",
+      "style": "Classic",
+      "mount": "floor",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH31_Detroit_Entry_Laundry.fbx",
+          "node": "DMH7_Shoe_Rack_V1_LOD0",
+          "triangles": 4392
+        },
+        {
+          "file": "Models/DMH31_Detroit_Entry_Laundry.fbx",
+          "node": "DMH7_Shoe_Rack_V1_LOD1",
+          "triangles": 2088
+        },
+        {
+          "file": "Models/DMH31_Detroit_Entry_Laundry.fbx",
+          "node": "DMH7_Shoe_Rack_V1_LOD2",
+          "triangles": 360
+        }
+      ],
+      "width": 0.9599999785423279,
+      "depth": 0.335999995470047,
+      "height": 0.5062249898910522
+    },
+    {
+      "id": "DMH7_Ironing_Board_V1",
+      "name": "Full Size Folding Ironing Board",
+      "category": "ironing_board",
+      "style": "Classic",
+      "mount": "floor",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH31_Detroit_Entry_Laundry.fbx",
+          "node": "DMH7_Ironing_Board_V1_LOD0",
+          "triangles": 4524
+        },
+        {
+          "file": "Models/DMH31_Detroit_Entry_Laundry.fbx",
+          "node": "DMH7_Ironing_Board_V1_LOD1",
+          "triangles": 2464
+        },
+        {
+          "file": "Models/DMH31_Detroit_Entry_Laundry.fbx",
+          "node": "DMH7_Ironing_Board_V1_LOD2",
+          "triangles": 1084
+        }
+      ],
+      "width": 1.4678000211715698,
+      "depth": 0.41100001335144043,
+      "height": 0.824999988079071
+    },
+    {
+      "id": "DMH3_Table_Lamp_V2",
+      "name": "Turned Timber Table Lamp",
+      "category": "table_lamp",
+      "style": "Contemporary",
+      "mount": "floor",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH32_Detroit_Lamps_Records.fbx",
+          "node": "DMH3_Table_Lamp_V2_LOD0",
+          "triangles": 12208
+        },
+        {
+          "file": "Models/DMH32_Detroit_Lamps_Records.fbx",
+          "node": "DMH3_Table_Lamp_V2_LOD1",
+          "triangles": 5536
+        },
+        {
+          "file": "Models/DMH32_Detroit_Lamps_Records.fbx",
+          "node": "DMH3_Table_Lamp_V2_LOD2",
+          "triangles": 1700
+        }
+      ],
+      "width": 0.4244000017642975,
+      "depth": 0.4286240339279175,
+      "height": 0.6039999723434448
+    },
+    {
+      "id": "DMH3_Vacuum_Cleaner_V1",
+      "name": "Bagged Upright Vacuum",
+      "category": "vacuum",
+      "style": "Classic",
+      "mount": "floor",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH37_Detroit_Vacuums_Toasters.fbx",
+          "node": "DMH3_Vacuum_Cleaner_V1_LOD0",
+          "triangles": 15604
+        },
+        {
+          "file": "Models/DMH37_Detroit_Vacuums_Toasters.fbx",
+          "node": "DMH3_Vacuum_Cleaner_V1_LOD1",
+          "triangles": 6004
+        },
+        {
+          "file": "Models/DMH37_Detroit_Vacuums_Toasters.fbx",
+          "node": "DMH3_Vacuum_Cleaner_V1_LOD2",
+          "triangles": 1016
+        }
+      ],
+      "width": 0.35899999737739563,
+      "depth": 0.4169999957084656,
+      "height": 1.0783859491348267
+    },
+    {
+      "id": "DMH4_Radiator_V2",
+      "name": "Metal Baseboard Heater",
+      "category": "radiator",
+      "style": "Contemporary",
+      "mount": "floor",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH38_Detroit_Heater_Turntable.fbx",
+          "node": "DMH4_Radiator_V2_LOD0",
+          "triangles": 1916
+        },
+        {
+          "file": "Models/DMH38_Detroit_Heater_Turntable.fbx",
+          "node": "DMH4_Radiator_V2_LOD1",
+          "triangles": 1244
+        },
+        {
+          "file": "Models/DMH38_Detroit_Heater_Turntable.fbx",
+          "node": "DMH4_Radiator_V2_LOD2",
+          "triangles": 636
+        }
+      ],
+      "width": 1.4500000476837158,
+      "depth": 0.11999999731779099,
+      "height": 0.20149999856948853
+    },
+    {
+      "id": "DMH3_Laundry_Basket_V1",
+      "name": "Vented Laundry Basket",
+      "category": "laundry_basket",
+      "style": "Classic",
+      "mount": "floor",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH40_Detroit_Baskets.fbx",
+          "node": "DMH3_Laundry_Basket_V1_LOD0",
+          "triangles": 11636
+        },
+        {
+          "file": "Models/DMH40_Detroit_Baskets.fbx",
+          "node": "DMH3_Laundry_Basket_V1_LOD1",
+          "triangles": 5204
+        },
+        {
+          "file": "Models/DMH40_Detroit_Baskets.fbx",
+          "node": "DMH3_Laundry_Basket_V1_LOD2",
+          "triangles": 1780
+        }
+      ],
+      "width": 0.5678841471672058,
+      "depth": 0.39399999380111694,
+      "height": 0.3720000088214874
+    },
+    {
+      "id": "DMH6_Wall_Art_Winter_Porches_V2",
+      "name": "Winter Porches \u2014 Slim Black Gallery Frame",
+      "category": "wall_art",
+      "style": "Contemporary",
+      "mount": "wall",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH42_Detroit_Framed_Art.fbx",
+          "node": "DMH6_Wall_Art_Winter_Porches_V2_LOD0",
+          "triangles": 6528
+        },
+        {
+          "file": "Models/DMH42_Detroit_Framed_Art.fbx",
+          "node": "DMH6_Wall_Art_Winter_Porches_V2_LOD1",
+          "triangles": 3008
+        },
+        {
+          "file": "Models/DMH42_Detroit_Framed_Art.fbx",
+          "node": "DMH6_Wall_Art_Winter_Porches_V2_LOD2",
+          "triangles": 268
+        }
+      ],
+      "width": 0.6499999761581421,
+      "depth": 0.06791495531797409,
+      "height": 0.6499999761581421
+    },
+    {
+      "id": "DMH6_Wall_Art_Workshop_Ink_V2",
+      "name": "Corner Workshop Sketch \u2014 Slim Black Gallery Frame",
+      "category": "wall_art",
+      "style": "Contemporary",
+      "mount": "wall",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH42_Detroit_Framed_Art.fbx",
+          "node": "DMH6_Wall_Art_Workshop_Ink_V2_LOD0",
+          "triangles": 6528
+        },
+        {
+          "file": "Models/DMH42_Detroit_Framed_Art.fbx",
+          "node": "DMH6_Wall_Art_Workshop_Ink_V2_LOD1",
+          "triangles": 3008
+        },
+        {
+          "file": "Models/DMH42_Detroit_Framed_Art.fbx",
+          "node": "DMH6_Wall_Art_Workshop_Ink_V2_LOD2",
+          "triangles": 268
+        }
+      ],
+      "width": 0.6499999761581421,
+      "depth": 0.06791495531797409,
+      "height": 0.6499999761581421
+    },
+    {
+      "id": "DMH7_Coat_Stand_V2",
+      "name": "Steel Tree Coat Stand",
+      "category": "coat_stand",
+      "style": "Contemporary",
+      "mount": "floor",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH43_Detroit_Utility_Clocks.fbx",
+          "node": "DMH7_Coat_Stand_V2_LOD0",
+          "triangles": 26572
+        },
+        {
+          "file": "Models/DMH43_Detroit_Utility_Clocks.fbx",
+          "node": "DMH7_Coat_Stand_V2_LOD1",
+          "triangles": 11084
+        },
+        {
+          "file": "Models/DMH43_Detroit_Utility_Clocks.fbx",
+          "node": "DMH7_Coat_Stand_V2_LOD2",
+          "triangles": 2072
+        }
+      ],
+      "width": 0.4750370681285858,
+      "depth": 0.4750370681285858,
+      "height": 1.7973295450210571
+    },
+    {
+      "id": "DMH7_Wall_Clock_V2",
+      "name": "Rounded Square Black Wall Clock",
+      "category": "wall_clock",
+      "style": "Contemporary",
+      "mount": "wall",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH43_Detroit_Utility_Clocks.fbx",
+          "node": "DMH7_Wall_Clock_V2_LOD0",
+          "triangles": 4892
+        },
+        {
+          "file": "Models/DMH43_Detroit_Utility_Clocks.fbx",
+          "node": "DMH7_Wall_Clock_V2_LOD1",
+          "triangles": 2860
+        },
+        {
+          "file": "Models/DMH43_Detroit_Utility_Clocks.fbx",
+          "node": "DMH7_Wall_Clock_V2_LOD2",
+          "triangles": 1204
+        }
+      ],
+      "width": 0.3199999928474426,
+      "depth": 0.07410000264644623,
+      "height": 0.3199999928474426
+    },
+    {
+      "id": "DMH12_Bathroom_Accessory_V2",
+      "name": "Ceramic Toilet Brush Holder",
+      "category": "cleaning_accessory",
+      "style": "Contemporary",
+      "mount": "floor",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH46_Detroit_Bath_Accessories.fbx",
+          "node": "DMH12_Bathroom_Accessory_V2_LOD0",
+          "triangles": 33968
+        },
+        {
+          "file": "Models/DMH46_Detroit_Bath_Accessories.fbx",
+          "node": "DMH12_Bathroom_Accessory_V2_LOD1",
+          "triangles": 10736
+        },
+        {
+          "file": "Models/DMH46_Detroit_Bath_Accessories.fbx",
+          "node": "DMH12_Bathroom_Accessory_V2_LOD2",
+          "triangles": 1224
+        }
+      ],
+      "width": 0.09799999743700027,
+      "depth": 0.09799999743700027,
+      "height": 0.45500001311302185
+    },
+    {
+      "id": "DMH5_Ottoman_V1",
+      "name": "Stitched Leather Footstool",
+      "category": "ottoman",
+      "style": "Classic",
+      "mount": "floor",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH49_Detroit_Leather_Seating.fbx",
+          "node": "DMH5_Ottoman_V1_LOD0",
+          "triangles": 13804
+        },
+        {
+          "file": "Models/DMH49_Detroit_Leather_Seating.fbx",
+          "node": "DMH5_Ottoman_V1_LOD1",
+          "triangles": 4860
+        },
+        {
+          "file": "Models/DMH49_Detroit_Leather_Seating.fbx",
+          "node": "DMH5_Ottoman_V1_LOD2",
+          "triangles": 2060
+        }
+      ],
+      "width": 0.6746019721031189,
+      "depth": 0.6242778301239014,
+      "height": 0.4277300238609314
+    },
+    {
+      "id": "DHI_Three_Seat_Sofa",
+      "name": "Three Seat Sofa",
+      "category": "sofa",
+      "style": "Classic",
+      "mount": "floor",
+      "width": 2.3029000759124756,
+      "depth": 1.0026699900627136,
+      "height": 1.1233665943145752,
+      "lods": [
+        {
+          "file": "Models/DMH50_Original_Soft_Distance.fbx",
+          "node": "DHI_Three_Seat_Sofa_LOD0",
+          "triangles": 22784
+        },
+        {
+          "file": "Models/DMH50_Original_Soft_Distance.fbx",
+          "node": "DHI_Three_Seat_Sofa_LOD1",
+          "triangles": 7552
+        },
+        {
+          "file": "Models/DMH50_Original_Soft_Distance.fbx",
+          "node": "DHI_Three_Seat_Sofa_LOD2",
+          "triangles": 3456
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Armchair",
+      "name": "Armchair",
+      "category": "armchair",
+      "style": "Classic",
+      "mount": "floor",
+      "width": 1.052899956703186,
+      "depth": 1.0026699900627136,
+      "height": 1.1233665943145752,
+      "lods": [
+        {
+          "file": "Models/DMH50_Original_Soft_Distance.fbx",
+          "node": "DHI_Armchair_LOD0",
+          "triangles": 10112
+        },
+        {
+          "file": "Models/DMH50_Original_Soft_Distance.fbx",
+          "node": "DHI_Armchair_LOD1",
+          "triangles": 3424
+        },
+        {
+          "file": "Models/DMH50_Original_Soft_Distance.fbx",
+          "node": "DHI_Armchair_LOD2",
+          "triangles": 2016
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DMH_Three_Seat_Sofa_V1",
+      "name": "Rolled Arm Loveseat",
+      "category": "sofa",
+      "style": "Contemporary",
+      "mount": "floor",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH51_Furniture_Seating_Distance.fbx",
+          "node": "DMH_Three_Seat_Sofa_V1_LOD0",
+          "triangles": 16756
+        },
+        {
+          "file": "Models/DMH51_Furniture_Seating_Distance.fbx",
+          "node": "DMH_Three_Seat_Sofa_V1_LOD1",
+          "triangles": 6212
+        },
+        {
+          "file": "Models/DMH51_Furniture_Seating_Distance.fbx",
+          "node": "DMH_Three_Seat_Sofa_V1_LOD2",
+          "triangles": 2332
+        }
+      ],
+      "width": 1.8600000143051147,
+      "depth": 0.9456400275230408,
+      "height": 1.111951470375061
+    },
+    {
+      "id": "DMH_Queen_Bed_V1",
+      "name": "Paneled Queen Bed",
+      "category": "bed",
+      "style": "Contemporary",
+      "mount": "floor",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH52_Furniture_Bed_Integrity.fbx",
+          "node": "DMH_Queen_Bed_V1_LOD0",
+          "triangles": 13160
+        },
+        {
+          "file": "Models/DMH52_Furniture_Bed_Integrity.fbx",
+          "node": "DMH_Queen_Bed_V1_LOD1",
+          "triangles": 4700
+        },
+        {
+          "file": "Models/DMH52_Furniture_Bed_Integrity.fbx",
+          "node": "DMH_Queen_Bed_V1_LOD2",
+          "triangles": 2444
+        }
+      ],
+      "width": 1.7400000095367432,
+      "depth": 2.1707160472869873,
+      "height": 1.2949999570846558,
+      "polished_lod0_triangles": 13160
+    },
+    {
+      "id": "DMH_Queen_Bed_V2",
+      "name": "Tubular Twin Bed",
+      "category": "bed",
+      "style": "Craftsman",
+      "mount": "floor",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH52_Furniture_Bed_Integrity.fbx",
+          "node": "DMH_Queen_Bed_V2_LOD0",
+          "triangles": 13852
+        },
+        {
+          "file": "Models/DMH52_Furniture_Bed_Integrity.fbx",
+          "node": "DMH_Queen_Bed_V2_LOD1",
+          "triangles": 5296
+        },
+        {
+          "file": "Models/DMH52_Furniture_Bed_Integrity.fbx",
+          "node": "DMH_Queen_Bed_V2_LOD2",
+          "triangles": 2232
+        }
+      ],
+      "width": 1.055999994277954,
+      "depth": 2.1087149381637573,
+      "height": 1.2179999351501465,
+      "polished_lod0_triangles": 12104
+    },
+    {
+      "id": "DHI_Dining_Chair",
+      "name": "Dining Chair",
+      "category": "dining_chair",
+      "style": "Classic",
+      "mount": "floor",
+      "width": 0.4663600027561188,
+      "depth": 0.5473850220441818,
+      "height": 0.9850000143051147,
+      "lods": [
+        {
+          "file": "Models/DMH53_Dining_Padding_Distance.fbx",
+          "node": "DHI_Dining_Chair_LOD0",
+          "triangles": 4200
+        },
+        {
+          "file": "Models/DMH53_Dining_Padding_Distance.fbx",
+          "node": "DHI_Dining_Chair_LOD1",
+          "triangles": 1544
+        },
+        {
+          "file": "Models/DMH53_Dining_Padding_Distance.fbx",
+          "node": "DHI_Dining_Chair_LOD2",
+          "triangles": 520
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Potted_Plant",
+      "name": "Potted Plant",
+      "category": "plant",
+      "style": "Classic",
+      "mount": "floor",
+      "width": 0.7467831671237946,
+      "depth": 0.7383315861225128,
+      "height": 0.7142473459243774,
+      "lods": [
+        {
+          "file": "Models/DMH56_Plant_Surface.fbx",
+          "node": "DHI_Potted_Plant_LOD0",
+          "triangles": 21488
+        },
+        {
+          "file": "Models/DMH56_Plant_Surface.fbx",
+          "node": "DHI_Potted_Plant_LOD1",
+          "triangles": 9248
+        },
+        {
+          "file": "Models/DMH56_Plant_Surface.fbx",
+          "node": "DHI_Potted_Plant_LOD2",
+          "triangles": 2642
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Tire_Stack",
+      "name": "Tire Stack",
+      "category": "tire_stack",
+      "style": "Classic",
+      "mount": "floor",
+      "width": 0.630999743938446,
+      "depth": 0.630999743938446,
+      "height": 0.6439999938011169,
+      "lods": [
+        {
+          "file": "Models/DMH57_Tire_Tread.fbx",
+          "node": "DHI_Tire_Stack_LOD0",
+          "triangles": 58584
+        },
+        {
+          "file": "Models/DMH57_Tire_Tread.fbx",
+          "node": "DHI_Tire_Stack_LOD1",
+          "triangles": 20736
+        },
+        {
+          "file": "Models/DMH57_Tire_Tread.fbx",
+          "node": "DHI_Tire_Stack_LOD2",
+          "triangles": 1920
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Air_Compressor",
+      "name": "Air Compressor",
+      "category": "air_compressor",
+      "style": "Classic",
+      "mount": "floor",
+      "width": 0.7229999899864197,
+      "depth": 0.5260000079870224,
+      "height": 0.7342725992202759,
+      "lods": [
+        {
+          "file": "Models/DMH58_Compressor_Fittings.fbx",
+          "node": "DHI_Air_Compressor_LOD0",
+          "triangles": 13772
+        },
+        {
+          "file": "Models/DMH58_Compressor_Fittings.fbx",
+          "node": "DHI_Air_Compressor_LOD1",
+          "triangles": 7470
+        },
+        {
+          "file": "Models/DMH58_Compressor_Fittings.fbx",
+          "node": "DHI_Air_Compressor_LOD2",
+          "triangles": 2424
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Tool_Cabinet",
+      "name": "Tool Cabinet",
+      "category": "tool_cabinet",
+      "style": "Classic",
+      "mount": "floor",
+      "width": 0.8325000107288361,
+      "depth": 0.5029999911785126,
+      "height": 0.9369999766349792,
+      "lods": [
+        {
+          "file": "Models/DMH60_Tool_Cabinet_Casters.fbx",
+          "node": "DHI_Tool_Cabinet_LOD0",
+          "triangles": 17454
+        },
+        {
+          "file": "Models/DMH60_Tool_Cabinet_Casters.fbx",
+          "node": "DHI_Tool_Cabinet_LOD1",
+          "triangles": 9770
+        },
+        {
+          "file": "Models/DMH60_Tool_Cabinet_Casters.fbx",
+          "node": "DHI_Tool_Cabinet_LOD2",
+          "triangles": 3200
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Floor_Jack",
+      "name": "Floor Jack",
+      "category": "floor_jack",
+      "style": "Classic",
+      "mount": "floor",
+      "width": 0.3400000035762787,
+      "depth": 1.1033154726028442,
+      "height": 0.6255128383636475,
+      "lods": [
+        {
+          "file": "Models/DMH61_Floor_Jack_Connections.fbx",
+          "node": "DHI_Floor_Jack_LOD0",
+          "triangles": 10316
+        },
+        {
+          "file": "Models/DMH61_Floor_Jack_Connections.fbx",
+          "node": "DHI_Floor_Jack_LOD1",
+          "triangles": 5828
+        },
+        {
+          "file": "Models/DMH61_Floor_Jack_Connections.fbx",
+          "node": "DHI_Floor_Jack_LOD2",
+          "triangles": 2224
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Refrigerator",
+      "name": "Refrigerator",
+      "category": "refrigerator",
+      "style": "Classic",
+      "mount": "floor",
+      "width": 0.8700000047683716,
+      "depth": 0.9298445582389832,
+      "height": 2.0,
+      "lods": [
+        {
+          "file": "Models/DMH70_Fridge_Surface.fbx",
+          "node": "DHI_Refrigerator_LOD0",
+          "triangles": 7172
+        },
+        {
+          "file": "Models/DMH70_Fridge_Surface.fbx",
+          "node": "DHI_Refrigerator_LOD1",
+          "triangles": 3964
+        },
+        {
+          "file": "Models/DMH70_Fridge_Surface.fbx",
+          "node": "DHI_Refrigerator_LOD2",
+          "triangles": 1228
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Range_Stove",
+      "name": "Range Stove",
+      "category": "range_stove",
+      "style": "Classic",
+      "mount": "floor",
+      "width": 0.7900000214576721,
+      "depth": 0.8115524649620056,
+      "height": 0.984000027179718,
+      "lods": [
+        {
+          "file": "Models/DMH73_Range_Surface.fbx",
+          "node": "DHI_Range_Stove_LOD0",
+          "triangles": 18480
+        },
+        {
+          "file": "Models/DMH73_Range_Surface.fbx",
+          "node": "DHI_Range_Stove_LOD1",
+          "triangles": 8976
+        },
+        {
+          "file": "Models/DMH73_Range_Surface.fbx",
+          "node": "DHI_Range_Stove_LOD2",
+          "triangles": 3548
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Range_Hood",
+      "name": "Range Hood",
+      "category": "range_hood",
+      "style": "Classic",
+      "mount": "wall",
+      "width": 0.8600000143051147,
+      "depth": 0.5259999930858612,
+      "height": 0.8258000016212463,
+      "lods": [
+        {
+          "file": "Models/DMH75_Range_Hood_Surface.fbx",
+          "node": "DHI_Range_Hood_LOD0",
+          "triangles": 4796
+        },
+        {
+          "file": "Models/DMH75_Range_Hood_Surface.fbx",
+          "node": "DHI_Range_Hood_LOD1",
+          "triangles": 2972
+        },
+        {
+          "file": "Models/DMH75_Range_Hood_Surface.fbx",
+          "node": "DHI_Range_Hood_LOD2",
+          "triangles": 308
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Microwave",
+      "name": "Microwave",
+      "category": "microwave",
+      "style": "Classic",
+      "mount": "floor",
+      "width": 0.5249999761581421,
+      "depth": 0.4882418364286423,
+      "height": 0.3399999737739563,
+      "lods": [
+        {
+          "file": "Models/DMH76_Microwave_Corners.fbx",
+          "node": "DHI_Microwave_LOD0",
+          "triangles": 7288
+        },
+        {
+          "file": "Models/DMH76_Microwave_Corners.fbx",
+          "node": "DHI_Microwave_LOD1",
+          "triangles": 3898
+        },
+        {
+          "file": "Models/DMH76_Microwave_Corners.fbx",
+          "node": "DHI_Microwave_LOD2",
+          "triangles": 1012
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DMH4_Refrigerator_V1",
+      "name": "Top Freezer Enamel Refrigerator",
+      "category": "refrigerator",
+      "style": "Classic",
+      "mount": "floor",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH83_Fridge_Variant_Corners.fbx",
+          "node": "DMH4_Refrigerator_V1_LOD0",
+          "triangles": 8236
+        },
+        {
+          "file": "Models/DMH83_Fridge_Variant_Corners.fbx",
+          "node": "DMH4_Refrigerator_V1_LOD1",
+          "triangles": 4468
+        },
+        {
+          "file": "Models/DMH83_Fridge_Variant_Corners.fbx",
+          "node": "DMH4_Refrigerator_V1_LOD2",
+          "triangles": 864
+        }
+      ],
+      "width": 0.7300000190734863,
+      "depth": 0.8930000066757202,
+      "height": 1.7890000343322754
+    },
+    {
+      "id": "DMH4_Kettle_V2",
+      "name": "Compact Electric Kettle",
+      "category": "kettle",
+      "style": "Contemporary",
+      "mount": "floor",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH86_Kettle_Surface.fbx",
+          "node": "DMH4_Kettle_V2_LOD0",
+          "triangles": 9244
+        },
+        {
+          "file": "Models/DMH86_Kettle_Surface.fbx",
+          "node": "DMH4_Kettle_V2_LOD1",
+          "triangles": 4068
+        },
+        {
+          "file": "Models/DMH86_Kettle_Surface.fbx",
+          "node": "DMH4_Kettle_V2_LOD2",
+          "triangles": 1236
+        }
+      ],
+      "width": 0.2842002809047699,
+      "depth": 0.22869037836790085,
+      "height": 0.24699999392032623
+    },
+    {
+      "id": "DHI_Washing_Machine",
+      "name": "Washing Machine",
+      "category": "washer",
+      "style": "Classic",
+      "mount": "floor",
+      "width": 0.6499999761581421,
+      "depth": 0.8084255456924438,
+      "height": 0.8604999780654907,
+      "lods": [
+        {
+          "file": "Models/DMH87_Laundry_Door_Curves.fbx",
+          "node": "DHI_Washing_Machine_LOD0",
+          "triangles": 25942
+        },
+        {
+          "file": "Models/DMH87_Laundry_Door_Curves.fbx",
+          "node": "DHI_Washing_Machine_LOD1",
+          "triangles": 10798
+        },
+        {
+          "file": "Models/DMH87_Laundry_Door_Curves.fbx",
+          "node": "DHI_Washing_Machine_LOD2",
+          "triangles": 2598
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Clothes_Dryer",
+      "name": "Clothes Dryer",
+      "category": "dryer",
+      "style": "Classic",
+      "mount": "floor",
+      "width": 0.6589999794960022,
+      "depth": 0.9349999725818634,
+      "height": 0.8604999780654907,
+      "lods": [
+        {
+          "file": "Models/DMH87_Laundry_Door_Curves.fbx",
+          "node": "DHI_Clothes_Dryer_LOD0",
+          "triangles": 28982
+        },
+        {
+          "file": "Models/DMH87_Laundry_Door_Curves.fbx",
+          "node": "DHI_Clothes_Dryer_LOD1",
+          "triangles": 12142
+        },
+        {
+          "file": "Models/DMH87_Laundry_Door_Curves.fbx",
+          "node": "DHI_Clothes_Dryer_LOD2",
+          "triangles": 2250
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DMH3_Kitchen_Toaster_V1",
+      "name": "Two Slot Steel Toaster",
+      "category": "toaster",
+      "style": "Classic",
+      "mount": "floor",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH88_Toaster_Curves.fbx",
+          "node": "DMH3_Kitchen_Toaster_V1_LOD0",
+          "triangles": 21740
+        },
+        {
+          "file": "Models/DMH88_Toaster_Curves.fbx",
+          "node": "DMH3_Kitchen_Toaster_V1_LOD1",
+          "triangles": 8312
+        },
+        {
+          "file": "Models/DMH88_Toaster_Curves.fbx",
+          "node": "DMH3_Kitchen_Toaster_V1_LOD2",
+          "triangles": 1576
+        }
+      ],
+      "width": 0.31619319319725037,
+      "depth": 0.28849999606609344,
+      "height": 0.20600000023841858
+    },
+    {
+      "id": "DMH4_Turntable_V1",
+      "name": "Wood Case Record Player",
+      "category": "turntable",
+      "style": "Classic",
+      "mount": "floor",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH93_Wood_Player_Case_Normals.fbx",
+          "node": "DMH4_Turntable_V1_LOD0",
+          "triangles": 24958
+        },
+        {
+          "file": "Models/DMH93_Wood_Player_Case_Normals.fbx",
+          "node": "DMH4_Turntable_V1_LOD1",
+          "triangles": 8370
+        },
+        {
+          "file": "Models/DMH93_Wood_Player_Case_Normals.fbx",
+          "node": "DMH4_Turntable_V1_LOD2",
+          "triangles": 1148
+        }
+      ],
+      "width": 0.45749999582767487,
+      "depth": 0.40392568707466125,
+      "height": 0.3998457193374634
+    },
+    {
+      "id": "DMH_Coffee_Table_V1",
+      "name": "Oval Coffee Table",
+      "category": "coffee_table",
+      "style": "Contemporary",
+      "mount": "floor",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH95_Oval_Table_Surface_Curves.fbx",
+          "node": "DMH_Coffee_Table_V1_LOD0",
+          "triangles": 2388
+        },
+        {
+          "file": "Models/DMH95_Oval_Table_Surface_Curves.fbx",
+          "node": "DMH_Coffee_Table_V1_LOD1",
+          "triangles": 1204
+        },
+        {
+          "file": "Models/DMH95_Oval_Table_Surface_Curves.fbx",
+          "node": "DMH_Coffee_Table_V1_LOD2",
+          "triangles": 200
+        }
+      ],
+      "width": 1.149999976158142,
+      "depth": 0.6499999761581421,
+      "height": 0.4519999921321869
+    },
+    {
+      "id": "DMH10_Cookware_V2",
+      "name": "Open Steel Saucepan",
+      "category": "cookware",
+      "style": "Contemporary",
+      "mount": "floor",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH97_Cookware_Flat_Basins.fbx",
+          "node": "DMH10_Cookware_V2_LOD0",
+          "triangles": 23528
+        },
+        {
+          "file": "Models/DMH97_Cookware_Flat_Basins.fbx",
+          "node": "DMH10_Cookware_V2_LOD1",
+          "triangles": 8208
+        },
+        {
+          "file": "Models/DMH97_Cookware_Flat_Basins.fbx",
+          "node": "DMH10_Cookware_V2_LOD2",
+          "triangles": 1424
+        }
+      ],
+      "width": 0.471000000834465,
+      "depth": 0.2240000069141388,
+      "height": 0.11485695838928223
+    },
+    {
+      "id": "DMH_Dining_Table_V2",
+      "name": "Compact Steel Dining Table",
+      "category": "dining_table",
+      "style": "Craftsman",
+      "mount": "floor",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH100_Rectangular_Dining_Panels.fbx",
+          "node": "DMH_Dining_Table_V2_LOD0",
+          "triangles": 2452
+        },
+        {
+          "file": "Models/DMH100_Rectangular_Dining_Panels.fbx",
+          "node": "DMH_Dining_Table_V2_LOD1",
+          "triangles": 1060
+        },
+        {
+          "file": "Models/DMH100_Rectangular_Dining_Panels.fbx",
+          "node": "DMH_Dining_Table_V2_LOD2",
+          "triangles": 420
+        }
+      ],
+      "width": 1.5664000511169434,
+      "depth": 0.8799999952316284,
+      "height": 0.7900000214576721
+    },
+    {
+      "id": "DHI_Coffee_Maker",
+      "name": "Coffee Maker",
+      "category": "coffee_maker",
+      "style": "Classic",
+      "mount": "floor",
+      "width": 0.2649999409914017,
+      "depth": 0.2580000013113022,
+      "height": 0.38749998807907104,
+      "lods": [
+        {
+          "file": "Models/DMH104_Coffee_Maker_Steel.fbx",
+          "node": "DHI_Coffee_Maker_LOD0",
+          "triangles": 5360
+        },
+        {
+          "file": "Models/DMH104_Coffee_Maker_Steel.fbx",
+          "node": "DHI_Coffee_Maker_LOD1",
+          "triangles": 2856
+        },
+        {
+          "file": "Models/DMH104_Coffee_Maker_Steel.fbx",
+          "node": "DHI_Coffee_Maker_LOD2",
+          "triangles": 960
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DMH_Kitchen_Base_Cabinet_V1",
+      "name": "600mm Flat Cabinet",
+      "category": "base_cabinet",
+      "style": "Contemporary",
+      "mount": "floor",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH106_Variant_Counter_Panels.fbx",
+          "node": "DMH_Kitchen_Base_Cabinet_V1_LOD0",
+          "triangles": 1844
+        },
+        {
+          "file": "Models/DMH106_Variant_Counter_Panels.fbx",
+          "node": "DMH_Kitchen_Base_Cabinet_V1_LOD1",
+          "triangles": 868
+        },
+        {
+          "file": "Models/DMH106_Variant_Counter_Panels.fbx",
+          "node": "DMH_Kitchen_Base_Cabinet_V1_LOD2",
+          "triangles": 356
+        }
+      ],
+      "width": 0.6349999904632568,
+      "depth": 0.6904999911785126,
+      "height": 0.9539999961853027,
+      "supportHeight": 0.955,
+      "polished_lod0_triangles": 1844
+    },
+    {
+      "id": "DHI_Nightstand",
+      "name": "Nightstand",
+      "category": "nightstand",
+      "style": "Classic",
+      "mount": "floor",
+      "width": 0.49399998784065247,
+      "depth": 0.4989999681711197,
+      "height": 0.5740000009536743,
+      "lods": [
+        {
+          "file": "Models/DMH111_Wood_Storage_Oak_Joinery.fbx",
+          "node": "DHI_Nightstand_LOD0",
+          "triangles": 5444
+        },
+        {
+          "file": "Models/DMH111_Wood_Storage_Oak_Joinery.fbx",
+          "node": "DHI_Nightstand_LOD1",
+          "triangles": 2388
+        },
+        {
+          "file": "Models/DMH111_Wood_Storage_Oak_Joinery.fbx",
+          "node": "DHI_Nightstand_LOD2",
+          "triangles": 852
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Coffee_Table",
+      "name": "Coffee Table",
+      "category": "coffee_table",
+      "style": "Classic",
+      "mount": "floor",
+      "width": 1.1799999475479126,
+      "depth": 0.6200000047683716,
+      "height": 0.4625000059604645,
+      "lods": [
+        {
+          "file": "Models/DMH112_Original_Table_Joinery.fbx",
+          "node": "DHI_Coffee_Table_LOD0",
+          "triangles": 2064
+        },
+        {
+          "file": "Models/DMH112_Original_Table_Joinery.fbx",
+          "node": "DHI_Coffee_Table_LOD1",
+          "triangles": 1040
+        },
+        {
+          "file": "Models/DMH112_Original_Table_Joinery.fbx",
+          "node": "DHI_Coffee_Table_LOD2",
+          "triangles": 256
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Side_Table",
+      "name": "Side Table",
+      "category": "side_table",
+      "style": "Classic",
+      "mount": "floor",
+      "width": 0.47999998927116394,
+      "depth": 0.46000000834465027,
+      "height": 0.5724999904632568,
+      "lods": [
+        {
+          "file": "Models/DMH112_Original_Table_Joinery.fbx",
+          "node": "DHI_Side_Table_LOD0",
+          "triangles": 1516
+        },
+        {
+          "file": "Models/DMH112_Original_Table_Joinery.fbx",
+          "node": "DHI_Side_Table_LOD1",
+          "triangles": 716
+        },
+        {
+          "file": "Models/DMH112_Original_Table_Joinery.fbx",
+          "node": "DHI_Side_Table_LOD2",
+          "triangles": 164
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Dining_Table",
+      "name": "Dining Table",
+      "category": "dining_table",
+      "style": "Classic",
+      "mount": "floor",
+      "width": 1.850000023841858,
+      "depth": 0.8999999761581421,
+      "height": 0.7925000190734863,
+      "lods": [
+        {
+          "file": "Models/DMH112_Original_Table_Joinery.fbx",
+          "node": "DHI_Dining_Table_LOD0",
+          "triangles": 1516
+        },
+        {
+          "file": "Models/DMH112_Original_Table_Joinery.fbx",
+          "node": "DHI_Dining_Table_LOD1",
+          "triangles": 716
+        },
+        {
+          "file": "Models/DMH112_Original_Table_Joinery.fbx",
+          "node": "DHI_Dining_Table_LOD2",
+          "triangles": 164
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_TV_Console",
+      "name": "TV Console",
+      "category": "tv_console",
+      "style": "Classic",
+      "mount": "floor",
+      "width": 1.7139999866485596,
+      "depth": 0.5089999735355377,
+      "height": 0.5540000200271606,
+      "lods": [
+        {
+          "file": "Models/DMH113_TV_Console_Joinery.fbx",
+          "node": "DHI_TV_Console_LOD0",
+          "triangles": 4160
+        },
+        {
+          "file": "Models/DMH113_TV_Console_Joinery.fbx",
+          "node": "DHI_TV_Console_LOD1",
+          "triangles": 1824
+        },
+        {
+          "file": "Models/DMH113_TV_Console_Joinery.fbx",
+          "node": "DHI_TV_Console_LOD2",
+          "triangles": 640
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DMH_Kitchen_Sink_Cabinet_V1",
+      "name": "600mm Sink Cabinet",
+      "category": "sink_cabinet",
+      "style": "Contemporary",
+      "mount": "floor",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH117_Variant_Sink_Rim_Curves.fbx",
+          "node": "DMH_Kitchen_Sink_Cabinet_V1_LOD0",
+          "triangles": 7628
+        },
+        {
+          "file": "Models/DMH117_Variant_Sink_Rim_Curves.fbx",
+          "node": "DMH_Kitchen_Sink_Cabinet_V1_LOD1",
+          "triangles": 3384
+        },
+        {
+          "file": "Models/DMH117_Variant_Sink_Rim_Curves.fbx",
+          "node": "DMH_Kitchen_Sink_Cabinet_V1_LOD2",
+          "triangles": 1364
+        }
+      ],
+      "width": 0.6349999904632568,
+      "depth": 0.6904999911785126,
+      "height": 1.21750009059906,
+      "supportHeight": 0.955,
+      "polished_lod0_triangles": 6764
+    },
+    {
+      "id": "DHI_Three_Panel_Folding_Screen",
+      "name": "Three Panel Folding Screen",
+      "category": "screen",
+      "style": "Classic",
+      "mount": "floor",
+      "width": 1.7911787033081055,
+      "depth": 0.19978730380535126,
+      "height": 1.75,
+      "lods": [
+        {
+          "file": "Models/DMH118_Folding_Screen_Connections.fbx",
+          "triangles": 2764
+        },
+        {
+          "file": "Models/DMH118_Folding_Screen_Connections.fbx",
+          "triangles": 1516
+        },
+        {
+          "file": "Models/DMH118_Folding_Screen_Connections.fbx",
+          "triangles": 396
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Sugar_Rush_Cereal_Box",
+      "name": "Sugar Rush Cereal Box",
+      "category": "cereal",
+      "style": "Classic",
+      "mount": "surface",
+      "width": 0.2199999988079071,
+      "depth": 0.09514999762177467,
+      "height": 0.34040001034736633,
+      "lods": [
+        {
+          "file": "Models/DMH119_Cereal_Carton_Folds.fbx",
+          "triangles": 314
+        },
+        {
+          "file": "Models/DMH119_Cereal_Carton_Folds.fbx",
+          "triangles": 154
+        },
+        {
+          "file": "Models/DMH119_Cereal_Carton_Folds.fbx",
+          "triangles": 14
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Temporary_Fix_Garage_Sign",
+      "name": "Temporary Fix Garage Sign",
+      "category": "garage_sign",
+      "style": "Classic",
+      "mount": "wall",
+      "width": 1.0499999523162842,
+      "depth": 0.004500000039115548,
+      "height": 0.6499999761581421,
+      "lods": [
+        {
+          "file": "Models/DMH120_Garage_Sign_Plate.fbx",
+          "triangles": 478
+        },
+        {
+          "file": "Models/DMH120_Garage_Sign_Plate.fbx",
+          "triangles": 286
+        },
+        {
+          "file": "Models/DMH120_Garage_Sign_Plate.fbx",
+          "triangles": 14
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DHI_Corkboard_Color_Notes",
+      "name": "Corkboard Color Notes",
+      "category": "noticeboard",
+      "style": "Classic",
+      "mount": "wall",
+      "width": 0.9200000166893005,
+      "depth": 0.03734999988228083,
+      "height": 0.6499999761581421,
+      "lods": [
+        {
+          "file": "Models/DMH121_Corkboard_Paper.fbx",
+          "triangles": 990
+        },
+        {
+          "file": "Models/DMH121_Corkboard_Paper.fbx",
+          "triangles": 638
+        },
+        {
+          "file": "Models/DMH121_Corkboard_Paper.fbx",
+          "triangles": 142
+        }
+      ],
+      "new_shape": false
+    },
+    {
+      "id": "DMH_Workbench_V1",
+      "name": "Long Open Workbench",
+      "category": "workbench",
+      "style": "Contemporary",
+      "mount": "floor",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH123_Workbench_Variant_Panels.fbx",
+          "node": "DMH_Workbench_V1_LOD0",
+          "triangles": 1080
+        },
+        {
+          "file": "Models/DMH123_Workbench_Variant_Panels.fbx",
+          "node": "DMH_Workbench_V1_LOD1",
+          "triangles": 440
+        },
+        {
+          "file": "Models/DMH123_Workbench_Variant_Panels.fbx",
+          "node": "DMH_Workbench_V1_LOD2",
+          "triangles": 120
+        }
+      ],
+      "width": 1.8799999952316284,
+      "depth": 0.7400000095367432,
+      "height": 0.9350000023841858,
+      "supportHeight": 0.935
+    },
+    {
+      "id": "DMH124_Home_Desk_V2",
+      "name": "Compact Painted Writing Desk",
+      "category": "desk",
+      "style": "Craftsman",
+      "mount": "floor",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH124_Home_Office_Desks.fbx",
+          "node": "DMH124_Home_Desk_V2_LOD0",
+          "triangles": 3640
+        },
+        {
+          "file": "Models/DMH124_Home_Office_Desks.fbx",
+          "node": "DMH124_Home_Desk_V2_LOD1",
+          "triangles": 1016
+        },
+        {
+          "file": "Models/DMH124_Home_Office_Desks.fbx",
+          "node": "DMH124_Home_Desk_V2_LOD2",
+          "triangles": 296
+        }
+      ],
+      "supportHeight": 0.774,
+      "width": 1.1799999475479126,
+      "depth": 0.6019999980926514,
+      "height": 0.7739999890327454
+    },
+    {
+      "id": "DMH125_Home_Chair_V2",
+      "name": "Padded Timber Slat Back Study Chair",
+      "category": "desk_chair",
+      "style": "Classic",
+      "mount": "floor",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH125_Home_Office_Chairs.fbx",
+          "node": "DMH125_Home_Chair_V2_LOD0",
+          "triangles": 6880
+        },
+        {
+          "file": "Models/DMH125_Home_Office_Chairs.fbx",
+          "node": "DMH125_Home_Chair_V2_LOD1",
+          "triangles": 1696
+        },
+        {
+          "file": "Models/DMH125_Home_Office_Chairs.fbx",
+          "node": "DMH125_Home_Chair_V2_LOD2",
+          "triangles": 380
+        }
+      ],
+      "width": 0.44784602522850037,
+      "depth": 0.48613449931144714,
+      "height": 0.9249788522720337
+    },
+    {
+      "id": "DMH_Nightstand_V1",
+      "name": "Flat Front Nightstand",
+      "category": "nightstand",
+      "style": "Contemporary",
+      "mount": "floor",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH127_Bedroom_Storage.fbx",
+          "node": "DMH_Nightstand_V1_LOD0",
+          "triangles": 3268
+        },
+        {
+          "file": "Models/DMH127_Bedroom_Storage.fbx",
+          "node": "DMH_Nightstand_V1_LOD1",
+          "triangles": 1524
+        },
+        {
+          "file": "Models/DMH127_Bedroom_Storage.fbx",
+          "node": "DMH_Nightstand_V1_LOD2",
+          "triangles": 628
+        }
+      ],
+      "width": 0.5540000200271606,
+      "depth": 0.5010000169277191,
+      "height": 0.6054999828338623,
+      "polished_lod0_triangles": 3176
+    },
+    {
+      "id": "DMH_Dresser_V1",
+      "name": "Four Drawer Dresser",
+      "category": "dresser",
+      "style": "Contemporary",
+      "mount": "floor",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH127_Bedroom_Storage.fbx",
+          "node": "DMH_Dresser_V1_LOD0",
+          "triangles": 5468
+        },
+        {
+          "file": "Models/DMH127_Bedroom_Storage.fbx",
+          "node": "DMH_Dresser_V1_LOD1",
+          "triangles": 2572
+        },
+        {
+          "file": "Models/DMH127_Bedroom_Storage.fbx",
+          "node": "DMH_Dresser_V1_LOD2",
+          "triangles": 1100
+        }
+      ],
+      "width": 1.3739999532699585,
+      "depth": 0.5609999895095825,
+      "height": 0.9054999947547913,
+      "polished_lod0_triangles": 5192
+    },
+    {
+      "id": "DMH128_Computer_Tower_V2",
+      "name": "Compact White Desktop Tower",
+      "category": "computer_tower",
+      "style": "Contemporary",
+      "mount": "floor",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH128_Home_Computers.fbx",
+          "node": "DMH128_Computer_Tower_V2_LOD0",
+          "triangles": 9892
+        },
+        {
+          "file": "Models/DMH128_Home_Computers.fbx",
+          "node": "DMH128_Computer_Tower_V2_LOD1",
+          "triangles": 2528
+        },
+        {
+          "file": "Models/DMH128_Home_Computers.fbx",
+          "node": "DMH128_Computer_Tower_V2_LOD2",
+          "triangles": 964
+        }
+      ],
+      "width": 0.1914999932050705,
+      "depth": 0.37950000166893005,
+      "height": 0.3579999804496765
+    },
+    {
+      "id": "DMH128_Desktop_Monitor",
+      "name": "Twenty Four Inch Desktop Monitor",
+      "category": "computer_monitor",
+      "style": "Contemporary",
+      "mount": "surface",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH128_Home_Computers.fbx",
+          "node": "DMH128_Desktop_Monitor_LOD0",
+          "triangles": 5604
+        },
+        {
+          "file": "Models/DMH128_Home_Computers.fbx",
+          "node": "DMH128_Desktop_Monitor_LOD1",
+          "triangles": 1660
+        },
+        {
+          "file": "Models/DMH128_Home_Computers.fbx",
+          "node": "DMH128_Desktop_Monitor_LOD2",
+          "triangles": 600
+        }
+      ],
+      "width": 0.5379999876022339,
+      "depth": 0.15619999170303345,
+      "height": 0.429500013589859
+    },
+    {
+      "id": "DMH129_Cordless_Dock_Phone",
+      "name": "Cordless Home Phone and Dock",
+      "category": "telephone",
+      "style": "Contemporary",
+      "mount": "surface",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH129_Home_Telephones.fbx",
+          "node": "DMH129_Cordless_Dock_Phone_LOD0",
+          "triangles": 8429
+        },
+        {
+          "file": "Models/DMH129_Home_Telephones.fbx",
+          "node": "DMH129_Cordless_Dock_Phone_LOD1",
+          "triangles": 2324
+        },
+        {
+          "file": "Models/DMH129_Home_Telephones.fbx",
+          "node": "DMH129_Cordless_Dock_Phone_LOD2",
+          "triangles": 832
+        }
+      ],
+      "width": 0.11080000549554825,
+      "depth": 0.12780000269412994,
+      "height": 0.19594217836856842
+    },
+    {
+      "id": "DMH128_Keyboard",
+      "name": "Full Size Wired Keyboard",
+      "category": "computer_keyboard",
+      "style": "Classic",
+      "mount": "surface",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH130_Peripheral_USB.fbx",
+          "node": "DMH128_Keyboard_LOD0",
+          "triangles": 23667
+        },
+        {
+          "file": "Models/DMH130_Peripheral_USB.fbx",
+          "node": "DMH128_Keyboard_LOD1",
+          "triangles": 5108
+        },
+        {
+          "file": "Models/DMH130_Peripheral_USB.fbx",
+          "node": "DMH128_Keyboard_LOD2",
+          "triangles": 168
+        }
+      ],
+      "width": 0.4350000023841858,
+      "depth": 0.21765273064374924,
+      "height": 0.02955000102519989
+    },
+    {
+      "id": "DMH128_Mouse",
+      "name": "Wired Desktop Mouse",
+      "category": "computer_mouse",
+      "style": "Classic",
+      "mount": "surface",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH130_Peripheral_USB.fbx",
+          "node": "DMH128_Mouse_LOD0",
+          "triangles": 4352
+        },
+        {
+          "file": "Models/DMH130_Peripheral_USB.fbx",
+          "node": "DMH128_Mouse_LOD1",
+          "triangles": 1368
+        },
+        {
+          "file": "Models/DMH130_Peripheral_USB.fbx",
+          "node": "DMH128_Mouse_LOD2",
+          "triangles": 156
+        }
+      ],
+      "width": 0.08433033898472786,
+      "depth": 0.17843609675765038,
+      "height": 0.04840780049562454
+    },
+    {
+      "id": "DMH131_Desktop_Speaker",
+      "name": "Compact Powered Desktop Speaker",
+      "category": "speaker",
+      "style": "Contemporary",
+      "mount": "surface",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH131_Home_Speakers.fbx",
+          "node": "DMH131_Desktop_Speaker_LOD0",
+          "triangles": 6692
+        },
+        {
+          "file": "Models/DMH131_Home_Speakers.fbx",
+          "node": "DMH131_Desktop_Speaker_LOD1",
+          "triangles": 3116
+        },
+        {
+          "file": "Models/DMH131_Home_Speakers.fbx",
+          "node": "DMH131_Desktop_Speaker_LOD2",
+          "triangles": 1232
+        }
+      ],
+      "width": 0.10199999809265137,
+      "depth": 0.13180000334978104,
+      "height": 0.18799999356269836
+    },
+    {
+      "id": "DMH131_Timber_Bookshelf_Speaker",
+      "name": "Timber Two Way Bookshelf Speaker",
+      "category": "speaker",
+      "style": "Classic",
+      "mount": "surface",
+      "new_shape": true,
+      "lods": [
+        {
+          "file": "Models/DMH131_Home_Speakers.fbx",
+          "node": "DMH131_Timber_Bookshelf_Speaker_LOD0",
+          "triangles": 6916
+        },
+        {
+          "file": "Models/DMH131_Home_Speakers.fbx",
+          "node": "DMH131_Timber_Bookshelf_Speaker_LOD1",
+          "triangles": 3028
+        },
+        {
+          "file": "Models/DMH131_Home_Speakers.fbx",
+          "node": "DMH131_Timber_Bookshelf_Speaker_LOD2",
+          "triangles": 1068
+        }
+      ],
+      "width": 0.20600000023841858,
+      "depth": 0.25199999660253525,
+      "height": 0.3190000057220459
+    }
+  ],
+  "materials": [
+    {
+      "name": "DHI_plaster",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.0,
+      "roughness": 0.8399962186813354,
+      "base_color": "plaster_BaseColor.jpg",
+      "normal": "plaster_Normal.png",
+      "metallic_smoothness": "plaster_MetallicSmoothness.png",
+      "ao": "plaster_AO.png",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_paint_white",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.0,
+      "roughness": 0.4799962043762207,
+      "base_color": "paint_white_BaseColor.jpg",
+      "normal": "paint_white_Normal.png",
+      "metallic_smoothness": "paint_white_MetallicSmoothness.png",
+      "ao": "paint_white_AO.png",
+      "role": "paint",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_sage",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.0,
+      "roughness": 0.5799962282180786,
+      "base_color": "sage_BaseColor.jpg",
+      "normal": "sage_Normal.png",
+      "metallic_smoothness": "sage_MetallicSmoothness.png",
+      "ao": "sage_AO.png",
+      "role": "paint",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_navy",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.0,
+      "roughness": 0.900008717753982,
+      "base_color": "navy_BaseColor.jpg",
+      "normal": "navy_Normal.png",
+      "metallic_smoothness": "navy_MetallicSmoothness.png",
+      "ao": "navy_AO.png",
+      "role": "fabric",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_fabric",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.0,
+      "roughness": 0.900008717753982,
+      "base_color": "fabric_BaseColor.jpg",
+      "normal": "fabric_Normal.png",
+      "metallic_smoothness": "fabric_MetallicSmoothness.png",
+      "ao": "fabric_AO.png",
+      "role": "fabric",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_linen",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.0,
+      "roughness": 0.900008717753982,
+      "base_color": "linen_BaseColor.jpg",
+      "normal": "linen_Normal.png",
+      "metallic_smoothness": "linen_MetallicSmoothness.png",
+      "ao": "linen_AO.png",
+      "role": "fabric",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_rug",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.0,
+      "roughness": 0.900008717753982,
+      "base_color": "rug_BaseColor.jpg",
+      "normal": "rug_Normal.png",
+      "metallic_smoothness": "rug_MetallicSmoothness.png",
+      "ao": "rug_AO.png",
+      "role": "fabric",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_oak",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.0,
+      "roughness": 0.5999966859817505,
+      "base_color": "oak_BaseColor.jpg",
+      "normal": "oak_Normal.png",
+      "metallic_smoothness": "oak_MetallicSmoothness.png",
+      "ao": "oak_AO.png",
+      "role": "wood",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_walnut",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.0,
+      "roughness": 0.5497815012931824,
+      "base_color": "walnut_BaseColor.jpg",
+      "normal": "walnut_Normal.png",
+      "metallic_smoothness": "walnut_MetallicSmoothness.png",
+      "ao": "walnut_AO.png",
+      "role": "wood",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_tile",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.0,
+      "roughness": 0.3506396484375,
+      "base_color": "tile_BaseColor.jpg",
+      "normal": "tile_Normal.png",
+      "metallic_smoothness": "tile_MetallicSmoothness.png",
+      "ao": "tile_AO.png",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_bath_tile",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.0,
+      "roughness": 0.3506396484375,
+      "base_color": "bath_tile_BaseColor.jpg",
+      "normal": "bath_tile_Normal.png",
+      "metallic_smoothness": "bath_tile_MetallicSmoothness.png",
+      "ao": "bath_tile_AO.png",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_counter",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.0,
+      "roughness": 0.2999962270259857,
+      "base_color": "counter_BaseColor.jpg",
+      "normal": "counter_Normal.png",
+      "metallic_smoothness": "counter_MetallicSmoothness.png",
+      "ao": "counter_AO.png",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_stainless",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.9200000000000002,
+      "roughness": 0.35994207859039307,
+      "base_color": "stainless_BaseColor.jpg",
+      "normal": "stainless_Normal.png",
+      "metallic_smoothness": "stainless_MetallicSmoothness.png",
+      "ao": "stainless_AO.png",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_black_metal",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.6799999999999998,
+      "roughness": 0.39999622106552124,
+      "base_color": "black_metal_BaseColor.jpg",
+      "normal": "black_metal_Normal.png",
+      "metallic_smoothness": "black_metal_MetallicSmoothness.png",
+      "ao": "black_metal_AO.png",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_chrome",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.9700000000000002,
+      "roughness": 0.1699962019920349,
+      "base_color": "chrome_BaseColor.jpg",
+      "normal": "chrome_Normal.png",
+      "metallic_smoothness": "chrome_MetallicSmoothness.png",
+      "ao": "chrome_AO.png",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_ceramic",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.0,
+      "roughness": 0.21999621391296387,
+      "base_color": "ceramic_BaseColor.jpg",
+      "normal": "ceramic_Normal.png",
+      "metallic_smoothness": "ceramic_MetallicSmoothness.png",
+      "ao": "ceramic_AO.png",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_rubber",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.0,
+      "roughness": 0.9199962615966797,
+      "base_color": "rubber_BaseColor.jpg",
+      "normal": "rubber_Normal.png",
+      "metallic_smoothness": "rubber_MetallicSmoothness.png",
+      "ao": "rubber_AO.png",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_cardboard",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.0,
+      "roughness": 0.9399962425231934,
+      "base_color": "cardboard_BaseColor.jpg",
+      "normal": "cardboard_Normal.png",
+      "metallic_smoothness": "cardboard_MetallicSmoothness.png",
+      "ao": "cardboard_AO.png",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_glass",
+      "color": [
+        0.22,
+        0.32,
+        0.35,
+        1
+      ],
+      "metallic": 0.05,
+      "roughness": 0.12,
+      "base_color": "",
+      "normal": "",
+      "metallic_smoothness": "",
+      "ao": "",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_mirror",
+      "color": [
+        0.61,
+        0.66,
+        0.65,
+        1
+      ],
+      "metallic": 0.96,
+      "roughness": 0.08,
+      "base_color": "",
+      "normal": "",
+      "metallic_smoothness": "",
+      "ao": "",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_shadow",
+      "color": [
+        0.035,
+        0.04,
+        0.042,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.95,
+      "base_color": "",
+      "normal": "",
+      "metallic_smoothness": "",
+      "ao": "",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_screen",
+      "color": [
+        0.075,
+        0.105,
+        0.12,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.16,
+      "base_color": "",
+      "normal": "",
+      "metallic_smoothness": "",
+      "ao": "",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_red",
+      "color": [
+        0.52,
+        0.12,
+        0.09,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.54,
+      "base_color": "",
+      "normal": "",
+      "metallic_smoothness": "",
+      "ao": "",
+      "role": "accent",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_yellow",
+      "color": [
+        0.71,
+        0.54,
+        0.15,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.63,
+      "base_color": "",
+      "normal": "",
+      "metallic_smoothness": "",
+      "ao": "",
+      "role": "accent",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_green",
+      "color": [
+        0.19,
+        0.32,
+        0.14,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.86,
+      "base_color": "",
+      "normal": "",
+      "metallic_smoothness": "",
+      "ao": "",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_pages",
+      "color": [
+        0.76,
+        0.72,
+        0.63,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.92,
+      "base_color": "",
+      "normal": "",
+      "metallic_smoothness": "",
+      "ao": "",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_iron",
+      "color": [
+        0.11,
+        0.12,
+        0.12,
+        1
+      ],
+      "metallic": 0.75,
+      "roughness": 0.45,
+      "base_color": "",
+      "normal": "",
+      "metallic_smoothness": "",
+      "ao": "",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_galvanized",
+      "color": [
+        0.56,
+        0.58,
+        0.56,
+        1
+      ],
+      "metallic": 0.75,
+      "roughness": 0.36,
+      "base_color": "",
+      "normal": "",
+      "metallic_smoothness": "",
+      "ao": "",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_lamp",
+      "color": [
+        0.92,
+        0.8,
+        0.58,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.3,
+      "base_color": "",
+      "normal": "",
+      "metallic_smoothness": "",
+      "ao": "",
+      "role": "fixed",
+      "emission_strength": 0.8
+    },
+    {
+      "name": "DHI_art",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.65,
+      "base_color": "art.png",
+      "normal": "",
+      "metallic_smoothness": "",
+      "ao": "",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_appliance_panel",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.65,
+      "base_color": "appliance_panel.png",
+      "normal": "",
+      "metallic_smoothness": "",
+      "ao": "",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_oak_joinery",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.0,
+      "roughness": 0.5497815012931824,
+      "base_color": "oak_joinery_BaseColor.jpg",
+      "normal": "oak_joinery_Normal.png",
+      "metallic_smoothness": "oak_joinery_MetallicSmoothness.png",
+      "ao": "oak_joinery_AO.png",
+      "role": "wood",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_camo_patch",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.0,
+      "roughness": 0.900008717753982,
+      "base_color": "camo_patch_BaseColor.jpg",
+      "normal": "camo_patch_Normal.png",
+      "metallic_smoothness": "camo_patch_MetallicSmoothness.png",
+      "ao": "camo_patch_AO.png",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_camo_stripe",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.0,
+      "roughness": 0.900008717753982,
+      "base_color": "camo_stripe_BaseColor.jpg",
+      "normal": "camo_stripe_Normal.png",
+      "metallic_smoothness": "camo_stripe_MetallicSmoothness.png",
+      "ao": "camo_stripe_AO.png",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_camo_shower",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.0,
+      "roughness": 0.7000087177539821,
+      "base_color": "camo_shower_BaseColor.jpg",
+      "normal": "camo_shower_Normal.png",
+      "metallic_smoothness": "camo_shower_MetallicSmoothness.png",
+      "ao": "camo_shower_AO.png",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_camo_rug",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.0,
+      "roughness": 0.900008717753982,
+      "base_color": "camo_rug_BaseColor.jpg",
+      "normal": "camo_rug_Normal.png",
+      "metallic_smoothness": "camo_rug_MetallicSmoothness.png",
+      "ao": "camo_rug_AO.png",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_camo_print",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.0,
+      "roughness": 0.8000003099441528,
+      "base_color": "camo_print_BaseColor.jpg",
+      "normal": "camo_print_Normal.png",
+      "metallic_smoothness": "camo_print_MetallicSmoothness.png",
+      "ao": "camo_print_AO.png",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_camo_cereal",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.0,
+      "roughness": 0.7000003457069397,
+      "base_color": "camo_cereal_BaseColor.jpg",
+      "normal": "camo_cereal_Normal.png",
+      "metallic_smoothness": "camo_cereal_MetallicSmoothness.png",
+      "ao": "camo_cereal_AO.png",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_camo_garage",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.0,
+      "roughness": 0.4500003457069397,
+      "base_color": "camo_garage_BaseColor.jpg",
+      "normal": "camo_garage_Normal.png",
+      "metallic_smoothness": "camo_garage_MetallicSmoothness.png",
+      "ao": "camo_garage_AO.png",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_camo_cork",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.0,
+      "roughness": 0.900000274181366,
+      "base_color": "camo_cork_BaseColor.jpg",
+      "normal": "camo_cork_Normal.png",
+      "metallic_smoothness": "camo_cork_MetallicSmoothness.png",
+      "ao": "camo_cork_AO.png",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_camo_river",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.0,
+      "roughness": 0.8499999999999999,
+      "base_color": "camo_river_Artwork.png",
+      "normal": "camo_river_Normal.png",
+      "metallic_smoothness": "camo_river_MetallicSmoothness.png",
+      "ao": "camo_river_AO.png",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_camo_cream",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.0,
+      "roughness": 0.9100000000000001,
+      "base_color": "camo_cream_BaseColor.jpg",
+      "normal": "camo_cream_Normal.png",
+      "metallic_smoothness": "camo_cream_MetallicSmoothness.png",
+      "ao": "camo_cream_AO.png",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_camo_sage",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.0,
+      "roughness": 0.9100000000000001,
+      "base_color": "camo_sage_BaseColor.jpg",
+      "normal": "camo_sage_Normal.png",
+      "metallic_smoothness": "camo_sage_MetallicSmoothness.png",
+      "ao": "camo_sage_AO.png",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_camo_navy",
+      "color": [
+        0.1607843137254902,
+        0.2784313725490196,
+        0.2980392156862745,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.78,
+      "base_color": "",
+      "normal": "",
+      "metallic_smoothness": "",
+      "ao": "",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_camo_rust",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.0,
+      "roughness": 0.9100000000000001,
+      "base_color": "camo_rust_BaseColor.jpg",
+      "normal": "camo_rust_Normal.png",
+      "metallic_smoothness": "camo_rust_MetallicSmoothness.png",
+      "ao": "camo_rust_AO.png",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_camo_ochre",
+      "color": [
+        0.7215686274509804,
+        0.5333333333333333,
+        0.20392156862745098,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.78,
+      "base_color": "",
+      "normal": "",
+      "metallic_smoothness": "",
+      "ao": "",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_camo_plastic_navy",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.0,
+      "roughness": 0.49001964926719666,
+      "base_color": "camo_plastic_navy_BaseColor.jpg",
+      "normal": "camo_plastic_navy_Normal.png",
+      "metallic_smoothness": "camo_plastic_navy_MetallicSmoothness.png",
+      "ao": "camo_plastic_navy_AO.png",
+      "role": "plastic",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_camo_plastic_cream",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.0,
+      "roughness": 0.49001964926719666,
+      "base_color": "camo_plastic_cream_BaseColor.jpg",
+      "normal": "camo_plastic_cream_Normal.png",
+      "metallic_smoothness": "camo_plastic_cream_MetallicSmoothness.png",
+      "ao": "camo_plastic_cream_AO.png",
+      "role": "plastic",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI_cork_base",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.0,
+      "roughness": 0.9399999999999997,
+      "base_color": "cork_base_BaseColor.jpg",
+      "normal": "cork_base_Normal.png",
+      "metallic_smoothness": "cork_base_MetallicSmoothness.png",
+      "ao": "cork_base_AO.png",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI3_CRT_Glass",
+      "role": "fixed",
+      "color": [
+        0.096,
+        0.123,
+        0.134,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.12,
+      "emission_strength": 0
+    },
+    {
+      "name": "DHI4_Appliance_Glass",
+      "role": "fixed",
+      "color": [
+        0.11,
+        0.123,
+        0.134,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.13,
+      "emission_strength": 0
+    },
+    {
+      "name": "DMH5_Stitched_Leather",
+      "role": "fixed",
+      "base_color": "AIGenLeather001_1K-JPG_Color.jpg",
+      "normal": "AIGenLeather001_1K-JPG_NormalGL.jpg",
+      "ao": "AIGenLeather001_1K-JPG_AmbientOcclusion.jpg",
+      "metallic_smoothness": "DMH5_Leather_MetallicSmoothness.png",
+      "color": [
+        0.2,
+        0.28,
+        0.18,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.44,
+      "emission_strength": 0
+    },
+    {
+      "name": "DMH6_Winter_Porches_Print",
+      "role": "fixed",
+      "base_color": "DMH6_Winter_Porches_Print.jpg",
+      "normal": "linen_Normal.png",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.8,
+      "emission_strength": 0
+    },
+    {
+      "name": "DMH6_River_Industry_Print",
+      "role": "fixed",
+      "base_color": "DMH6_River_Industry_Print.jpg",
+      "normal": "linen_Normal.png",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.8,
+      "emission_strength": 0
+    },
+    {
+      "name": "DMH6_Dahlia_Still_Life_Print",
+      "role": "fixed",
+      "base_color": "DMH6_Dahlia_Still_Life_Print.jpg",
+      "normal": "linen_Normal.png",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.8,
+      "emission_strength": 0
+    },
+    {
+      "name": "DMH6_Workshop_Ink_Print",
+      "role": "fixed",
+      "base_color": "DMH6_Workshop_Ink_Print.jpg",
+      "normal": "linen_Normal.png",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.8,
+      "emission_strength": 0
+    },
+    {
+      "name": "DMH7_Burnished_Brass",
+      "role": "fixed",
+      "color": [
+        0.46,
+        0.32,
+        0.14,
+        1
+      ],
+      "metallic": 0.86,
+      "roughness": 0.32,
+      "emission_strength": 0
+    },
+    {
+      "name": "DMH10_Phenolic_Grip",
+      "role": "fixed",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "base_color": "rubber_BaseColor.jpg",
+      "normal": "rubber_Normal.png",
+      "ao": "rubber_AO.png",
+      "metallic": 0,
+      "roughness": 0.32,
+      "emission_strength": 0
+    },
+    {
+      "name": "DMH10_Red_Vitreous_Enamel",
+      "role": "fixed",
+      "color": [
+        0.52,
+        0.12,
+        0.09,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.19,
+      "emission_strength": 0
+    },
+    {
+      "name": "DMH12_Ceramic_White",
+      "role": "fixed",
+      "color": [
+        0.79,
+        0.77,
+        0.72,
+        1
+      ],
+      "normal": "paint_white_Normal.png",
+      "metallic": 0,
+      "roughness": 0.22,
+      "emission_strength": 0
+    },
+    {
+      "name": "DMH12_Chrome",
+      "role": "fixed",
+      "color": [
+        0.72,
+        0.74,
+        0.76,
+        1
+      ],
+      "normal": null,
+      "metallic": 1,
+      "roughness": 0.2,
+      "emission_strength": 0
+    },
+    {
+      "name": "DMH12_Black_Polymer",
+      "role": "fixed",
+      "color": [
+        0.025,
+        0.03,
+        0.031,
+        1
+      ],
+      "normal": null,
+      "metallic": 0,
+      "roughness": 0.55,
+      "emission_strength": 0
+    },
+    {
+      "name": "DMH56_Potting_Soil",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.0,
+      "roughness": 0.96,
+      "base_color": "DMH56_Soil_BaseColor.png",
+      "normal": "DMH56_Soil_Normal.png",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DMH56_Leaf_Surface",
+      "color": [
+        0.19,
+        0.32,
+        0.14,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.52,
+      "base_color": "",
+      "normal": "DMH56_Leaf_Normal.png",
+      "metallic_smoothness": "",
+      "ao": "",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DMH79_Fine_Black_Finish",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.6799999999999998,
+      "roughness": 0.39999622106552124,
+      "base_color": "black_metal_BaseColor.jpg",
+      "normal": "black_metal_Normal.png",
+      "metallic_smoothness": "black_metal_MetallicSmoothness.png",
+      "ao": "black_metal_AO.png",
+      "role": "fixed",
+      "emission_strength": 0,
+      "normal_strength": 0.08
+    },
+    {
+      "name": "DMH82_Polished_Chrome",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.9700000000000002,
+      "roughness": 0.1699962019920349,
+      "base_color": "chrome_BaseColor.jpg",
+      "normal": "chrome_Normal.png",
+      "metallic_smoothness": "chrome_MetallicSmoothness.png",
+      "ao": "chrome_AO.png",
+      "role": "fixed",
+      "emission_strength": 0,
+      "normal_strength": 0.03
+    },
+    {
+      "name": "DMH32_Vinyl_Record",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.28,
+      "base_color": "black_metal_BaseColor.jpg",
+      "normal": "black_metal_Normal.png",
+      "ao": "black_metal_AO.png",
+      "role": "fixed",
+      "emission_strength": 0
+    },
+    {
+      "name": "DMH70_Brushed_Steel",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.9200000000000002,
+      "roughness": 0.35994207859039307,
+      "base_color": "stainless_BaseColor.jpg",
+      "normal": "stainless_Normal.png",
+      "metallic_smoothness": "stainless_MetallicSmoothness.png",
+      "ao": "stainless_AO.png",
+      "role": "fixed",
+      "emission_strength": 0,
+      "normal_strength": 0.12
+    }
+  ],
+  "palettes": [
+    {
+      "id": "palette_0",
+      "name": "Westside Warmth",
+      "wood": [
+        0.5843137254901961,
+        0.4470588235294118,
+        0.3058823529411765,
+        1
+      ],
+      "fabric": [
+        0.6784313725490196,
+        0.4666666666666667,
+        0.35294117647058826,
+        1
+      ],
+      "paint": [
+        0.9019607843137255,
+        0.8745098039215686,
+        0.8196078431372549,
+        1
+      ],
+      "plastic": [
+        0.23921568627450981,
+        0.4666666666666667,
+        0.47058823529411764,
+        1
+      ],
+      "accent": [
+        0.6784313725490196,
+        0.4666666666666667,
+        0.35294117647058826,
+        1
+      ]
+    },
+    {
+      "id": "palette_1",
+      "name": "Grandma Oak",
+      "wood": [
+        0.4627450980392157,
+        0.34509803921568627,
+        0.23529411764705882,
+        1
+      ],
+      "fabric": [
+        0.5137254901960784,
+        0.5803921568627451,
+        0.4823529411764706,
+        1
+      ],
+      "paint": [
+        0.9137254901960784,
+        0.8627450980392157,
+        0.7490196078431373,
+        1
+      ],
+      "plastic": [
+        0.49019607843137253,
+        0.2901960784313726,
+        0.24313725490196078,
+        1
+      ],
+      "accent": [
+        0.7372549019607844,
+        0.5686274509803921,
+        0.2980392156862745,
+        1
+      ]
+    },
+    {
+      "id": "palette_2",
+      "name": "Rental Neutral",
+      "wood": [
+        0.6039215686274509,
+        0.5058823529411764,
+        0.39215686274509803,
+        1
+      ],
+      "fabric": [
+        0.5372549019607843,
+        0.5372549019607843,
+        0.5254901960784314,
+        1
+      ],
+      "paint": [
+        0.9254901960784314,
+        0.9137254901960784,
+        0.8745098039215686,
+        1
+      ],
+      "plastic": [
+        0.3686274509803922,
+        0.4,
+        0.4117647058823529,
+        1
+      ],
+      "accent": [
+        0.5333333333333333,
+        0.5882352941176471,
+        0.5490196078431373,
+        1
+      ]
+    },
+    {
+      "id": "palette_3",
+      "name": "Blue Collar Navy",
+      "wood": [
+        0.4470588235294118,
+        0.396078431372549,
+        0.30980392156862746,
+        1
+      ],
+      "fabric": [
+        0.20784313725490197,
+        0.3058823529411765,
+        0.41568627450980394,
+        1
+      ],
+      "paint": [
+        0.8588235294117647,
+        0.8745098039215686,
+        0.8666666666666667,
+        1
+      ],
+      "plastic": [
+        0.33725490196078434,
+        0.4627450980392157,
+        0.49019607843137253,
+        1
+      ],
+      "accent": [
+        0.6392156862745098,
+        0.41568627450980394,
+        0.26666666666666666,
+        1
+      ]
+    },
+    {
+      "id": "palette_4",
+      "name": "Motor City Burgundy",
+      "wood": [
+        0.36470588235294116,
+        0.25098039215686274,
+        0.20784313725490197,
+        1
+      ],
+      "fabric": [
+        0.4823529411764706,
+        0.20784313725490197,
+        0.26666666666666666,
+        1
+      ],
+      "paint": [
+        0.8980392156862745,
+        0.8470588235294118,
+        0.792156862745098,
+        1
+      ],
+      "plastic": [
+        0.28627450980392155,
+        0.396078431372549,
+        0.39215686274509803,
+        1
+      ],
+      "accent": [
+        0.7725490196078432,
+        0.596078431372549,
+        0.3137254901960784,
+        1
+      ]
+    },
+    {
+      "id": "palette_5",
+      "name": "Late 90s Honey",
+      "wood": [
+        0.7058823529411765,
+        0.5137254901960784,
+        0.2823529411764706,
+        1
+      ],
+      "fabric": [
+        0.5529411764705883,
+        0.4470588235294118,
+        0.35294117647058826,
+        1
+      ],
+      "paint": [
+        0.9137254901960784,
+        0.8666666666666667,
+        0.7725490196078432,
+        1
+      ],
+      "plastic": [
+        0.3254901960784314,
+        0.403921568627451,
+        0.26666666666666666,
+        1
+      ],
+      "accent": [
+        0.6705882352941176,
+        0.396078431372549,
+        0.3137254901960784,
+        1
+      ]
+    },
+    {
+      "id": "palette_6",
+      "name": "Fresh Paint Sage",
+      "wood": [
+        0.5843137254901961,
+        0.49411764705882355,
+        0.38823529411764707,
+        1
+      ],
+      "fabric": [
+        0.4392156862745098,
+        0.5333333333333333,
+        0.47058823529411764,
+        1
+      ],
+      "paint": [
+        0.9411764705882353,
+        0.9254901960784314,
+        0.8862745098039215,
+        1
+      ],
+      "plastic": [
+        0.792156862745098,
+        0.8156862745098039,
+        0.7411764705882353,
+        1
+      ],
+      "accent": [
+        0.796078431372549,
+        0.5843137254901961,
+        0.35294117647058826,
+        1
+      ]
+    },
+    {
+      "id": "palette_7",
+      "name": "Charcoal Upgrade",
+      "wood": [
+        0.34509803921568627,
+        0.2980392156862745,
+        0.2627450980392157,
+        1
+      ],
+      "fabric": [
+        0.3254901960784314,
+        0.3568627450980392,
+        0.36470588235294116,
+        1
+      ],
+      "paint": [
+        0.8549019607843137,
+        0.8509803921568627,
+        0.8313725490196079,
+        1
+      ],
+      "plastic": [
+        0.4666666666666667,
+        0.5450980392156862,
+        0.5372549019607843,
+        1
+      ],
+      "accent": [
+        0.6941176470588235,
+        0.48627450980392156,
+        0.34509803921568627,
+        1
+      ]
+    }
+  ],
+  "room_layouts": [],
+  "planner_version": 2
+}

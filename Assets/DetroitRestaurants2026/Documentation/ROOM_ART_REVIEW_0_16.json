@@ -1,0 +1,98 @@
+{
+  "revision": "0.16",
+  "photos": [
+    {
+      "file": "Preview/Review_0_16/Cheesefake_Factory.jpg",
+      "sha256": "cc75d5d16d49d94672fe8a9b1f6391f13b72ce1de8013f6b1487d8b1465b5a71",
+      "native": "Examples/Cheesefake_Factory.blend",
+      "native_sha256": "d08df9aeaf45b7f97ce52dc6b49909345b4c4d35dce464584f9b135cc28e7095",
+      "kind": "current furnished room"
+    },
+    {
+      "file": "Preview/Review_0_16/Counter_Installed_Host.jpg",
+      "sha256": "4e92f82b9a3a7d0460fb1ad02d4a6b690648efb770fefbc971f82857fc104278",
+      "native": "Examples/Cheesefake_Factory.blend",
+      "native_sha256": "d08df9aeaf45b7f97ce52dc6b49909345b4c4d35dce464584f9b135cc28e7095",
+      "kind": "actual saved cabinet placement isolated under authoring light"
+    },
+    {
+      "file": "Preview/Review_0_16/Rude_Chris.jpg",
+      "sha256": "5101b353897432b272d7e45b4a968f99d5324ee55af48ac7e31dfd02ed19248d",
+      "native": "Examples/Rude_Chris.blend",
+      "native_sha256": "9c82a02c7b78dad39e379471b95f0d1973c4b21f4c745785add5b50cc89e2563",
+      "kind": "current furnished room"
+    },
+    {
+      "file": "Preview/Review_0_16/Counter_Installed_Steak.jpg",
+      "sha256": "004c53b1d93c02e50465ee12cd2631cba6deee0e894639434923cf6778c66210",
+      "native": "Examples/Rude_Chris.blend",
+      "native_sha256": "9c82a02c7b78dad39e379471b95f0d1973c4b21f4c745785add5b50cc89e2563",
+      "kind": "actual saved cabinet placement isolated under authoring light"
+    },
+    {
+      "file": "Preview/Review_0_16/Combover_Burger.jpg",
+      "sha256": "a763e7a8be1ab763771f449f0284a6535c6b1d423c690d84e6ed0eb8db88d392",
+      "native": "Examples/Combover_Burger.blend",
+      "native_sha256": "71e9c9aa761b274d5c5ead192515b93ad1e7c51020800d99cc2ce953722f4315",
+      "kind": "current furnished room"
+    },
+    {
+      "file": "Preview/Review_0_16/Counter_Installed_Joint.jpg",
+      "sha256": "ad10b8835fbd91ff1371f626e4bd5943b6064f96ecf8246be8ef5db5e5d4ced2",
+      "native": "Examples/Combover_Burger.blend",
+      "native_sha256": "71e9c9aa761b274d5c5ead192515b93ad1e7c51020800d99cc2ce953722f4315",
+      "kind": "actual saved cabinet placement isolated under authoring light"
+    },
+    {
+      "file": "Preview/Review_0_16/Motor_Mouth_Coney.jpg",
+      "sha256": "c44209bfa4f1f0aa0c7e6176d510ad052e49afac1a44d9680020c1e4b99dc662",
+      "native": "Examples/Motor_Mouth_Coney.blend",
+      "native_sha256": "1b578baa2c02c9522a8a352ba2a6ac3b6456bd2d4d1d038fde37ca5b3147ccb8",
+      "kind": "current furnished room"
+    },
+    {
+      "file": "Preview/Review_0_16/Counter_Installed_Coney_Floor.jpg",
+      "sha256": "95d815824520a0acd15d1cc962381f13a9e141f35ea93b0adcb1f7bcf81b8407",
+      "native": "Examples/Motor_Mouth_Coney.blend",
+      "native_sha256": "1b578baa2c02c9522a8a352ba2a6ac3b6456bd2d4d1d038fde37ca5b3147ccb8",
+      "kind": "actual saved cabinet placement isolated under authoring light"
+    }
+  ],
+  "natives": [
+    {
+      "file": "Examples/Cheesefake_Factory.blend",
+      "sha256": "d08df9aeaf45b7f97ce52dc6b49909345b4c4d35dce464584f9b135cc28e7095",
+      "unchanged_during_render": true
+    },
+    {
+      "file": "Examples/Rude_Chris.blend",
+      "sha256": "9c82a02c7b78dad39e379471b95f0d1973c4b21f4c745785add5b50cc89e2563",
+      "unchanged_during_render": true
+    },
+    {
+      "file": "Examples/Combover_Burger.blend",
+      "sha256": "71e9c9aa761b274d5c5ead192515b93ad1e7c51020800d99cc2ce953722f4315",
+      "unchanged_during_render": true
+    },
+    {
+      "file": "Examples/Motor_Mouth_Coney.blend",
+      "sha256": "1b578baa2c02c9522a8a352ba2a6ac3b6456bd2d4d1d038fde37ca5b3147ccb8",
+      "unchanged_during_render": true
+    }
+  ],
+  "personally_viewed": true,
+  "engine": "Blender Cycles CPU",
+  "unity_import_tested": false,
+  "observations": [
+    "All four current saved furnished restaurant rooms personally inspected after the cabinet update.",
+    "Installed host stand, steakhouse counter, actual fast-service module joint and diner base/floor contact inspected under authoring light.",
+    "Closed mitred profiles replace the old separate decorative trim bars on the host and steakhouse cabinetry.",
+    "Quieter laminate, paint, brass and wood finishes retain the original colors and texture image bytes.",
+    "Three counter styles have 1.998 m tops on the existing 2 m module pitch, replacing 125 mm of interpenetration with a measured 2 mm joint.",
+    "Local support heights and pivots remain. Cabinetry penetrating a raised floor and its supported props were fitted together to that finish.",
+    "Unity compilation/import, gameplay collision, lightmaps and runtime performance remain untested."
+  ],
+  "historical_capture": true,
+  "native_hashes_describe_capture_time": true,
+  "note": "These retained photos show the saved natives at capture time. Later revisions change current room files; scoped recovery records identify the affected original geometry and transforms."
+}

@@ -1,0 +1,65 @@
+{
+  "revision": "0.13",
+  "published": true,
+  "personally_viewed": true,
+  "photos": [
+    {
+      "file": "Preview/Opening_Entrance_Comparison.jpg",
+      "sha256": "f60b242a0b4824c8398b038e57fd30eba46c0e978bb583a1812361aded3a627e",
+      "retained_from_recipe_sha256": "1430586ba10641189be99fb3da927c999a35a2779579e5a937479fa550046274",
+      "retained_reason": "Only the raw kitchen partition cut and its review camera were changed; entrance construction, materials, lighting and camera remain identical."
+    },
+    {
+      "file": "Preview/Opening_Entrance_Head.jpg",
+      "sha256": "d3d14a2f0106374de34cdecac6c96e63c01a33ecb7eaf24b653e02d821887b0c",
+      "retained_from_recipe_sha256": "1430586ba10641189be99fb3da927c999a35a2779579e5a937479fa550046274",
+      "retained_reason": "Only the raw kitchen partition cut and its review camera were changed; entrance construction, materials, lighting and camera remain identical."
+    },
+    {
+      "file": "Preview/Opening_Kitchen_Casing.jpg",
+      "sha256": "99a8c4fe8fe0965b1ee070321ff344ffba60b40f74479b3a439a08b7c7e273b2"
+    },
+    {
+      "file": "Preview/Opening_Kitchen_Reveal.jpg",
+      "sha256": "46d53aacaf46a7f6aa703667335b5db7e131ce4d66e3ecf58f1404350361b029"
+    },
+    {
+      "file": "Preview/Opening_Doorway_Foot.jpg",
+      "sha256": "ee5208bc3a18a8cbd7adb3d294289cf8f30e56565579e67f040d3525e5752297"
+    },
+    {
+      "file": "Preview/Opening_Corrected_Coney_Entry.jpg",
+      "sha256": "32fc38d5d44797cb77336dd6954a6cd044127829170da92d498749237ca2e3b9",
+      "retained_from_recipe_sha256": "1430586ba10641189be99fb3da927c999a35a2779579e5a937479fa550046274",
+      "retained_reason": "Only the raw kitchen partition cut and its review camera were changed; entrance construction, materials, lighting and camera remain identical."
+    }
+  ],
+  "geometry": [
+    {
+      "kind": "Entrance",
+      "triangles": 256
+    },
+    {
+      "kind": "Wide",
+      "triangles": 12072
+    },
+    {
+      "kind": "Kitchen",
+      "triangles": 96
+    }
+  ],
+  "comparison_old_source": "Examples/Cheesefake_Factory.blend: Ornate_Entry_Header",
+  "native_unchanged": true,
+  "native": "Examples/Motor_Mouth_Coney.blend",
+  "native_sha256": "f401c06411c8c2f41df0047b00e0e253012f9e9f64bf8e402af963382a20d312",
+  "recipe_sha256": "d6c7a52a16be6ad2bf0647a4424b85bfc8a2ec800ae52f46148a779ead860b6b",
+  "preview_method": "Unsaved proposed architecture rendered before publication. The comparison uses the actual former Ornate_Entry_Header at left. Current saved room placements are reviewed separately.",
+  "integrated_rooms": [
+    "Examples/Cheesefake_Factory.blend",
+    "Examples/Rude_Chris.blend",
+    "Examples/Combover_Burger.blend",
+    "Examples/Motor_Mouth_Coney.blend"
+  ],
+  "current_saved_room_review": "Documentation/ROOM_ART_REVIEW_0_13.json",
+  "modular_library_unchanged": true
+}

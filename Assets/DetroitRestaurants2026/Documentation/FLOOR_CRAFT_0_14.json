@@ -1,0 +1,99 @@
+{
+  "revision": "0.14",
+  "recipe_sha256": "ecabd46edb3d59740b7eb7acb20fae0a27ddf374951b6d00e8fe3db4206d1cc8",
+  "rooms": [
+    {
+      "room": "The Cheesefake Factory",
+      "floors": [
+        {
+          "node": "Ornate_Kitchen_Floor",
+          "previous_triangles": 12,
+          "triangles": 32
+        }
+      ],
+      "kiosk_supports": []
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "floors": [
+        {
+          "node": "Steak_Kitchen_Floor",
+          "previous_triangles": 12,
+          "triangles": 32
+        }
+      ],
+      "kiosk_supports": []
+    },
+    {
+      "room": "Combover Burger",
+      "floors": [
+        {
+          "node": "Fast_Kitchen_Floor",
+          "previous_triangles": 12,
+          "triangles": 32
+        },
+        {
+          "node": "Fast_Queue_Floor_Zone",
+          "previous_triangles": 12,
+          "triangles": 188
+        }
+      ],
+      "kiosk_supports": [
+        {
+          "node": "RI_Fast_0049_Kiosk",
+          "previous_position": [
+            -1.7999999523162842,
+            2.0,
+            0.0
+          ],
+          "position": [
+            -1.399999976158142,
+            2.450000047683716,
+            0.006149999797344208
+          ],
+          "pad_clearance_metres": 0.00015000253915786743,
+          "base_fits_flat_queue_zone": true
+        },
+        {
+          "node": "RI_Fast_0050_Kiosk",
+          "previous_position": [
+            0.0,
+            2.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            2.450000047683716,
+            0.006149999797344208
+          ],
+          "pad_clearance_metres": 0.00015000998973846436,
+          "base_fits_flat_queue_zone": true
+        }
+      ]
+    },
+    {
+      "room": "Motor Mouth Coney Island",
+      "floors": [
+        {
+          "node": "Coney_Kitchen_Floor",
+          "previous_triangles": 12,
+          "triangles": 20
+        },
+        {
+          "node": "Coney_Checkered_Dining_Floor",
+          "previous_triangles": 6528,
+          "triangles": 58764
+        }
+      ],
+      "kiosk_supports": []
+    }
+  ],
+  "modular_library_unchanged": true,
+  "modular_library_sha256": "3947d9fdb9af7fc7c5095a6fbe65de6ce1be6c1b43c0735ef4c171f4cd471c5f",
+  "catalogue_inventory_unchanged": true,
+  "selected_texture_payloads_and_colors_retained": true,
+  "kitchen_top_plane_metres": 0.008,
+  "coney_tile_top_plane_metres": 0.008,
+  "queue_top_plane_metres": 0.006,
+  "unity_import_tested": false
+}

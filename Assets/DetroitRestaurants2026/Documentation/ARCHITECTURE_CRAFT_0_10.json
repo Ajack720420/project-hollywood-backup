@@ -1,0 +1,333 @@
+{
+  "revision": "0.10",
+  "assets": [
+    {
+      "id": "DRR_Ornate_Wall",
+      "previous_triangles": [
+        640,
+        208,
+        208
+      ],
+      "triangles": [
+        232,
+        232,
+        124
+      ],
+      "module_width_metres": 2,
+      "module_height_metres": 3
+    },
+    {
+      "id": "DRR_Ornate_Window",
+      "previous_triangles": [
+        2068,
+        724,
+        532
+      ],
+      "triangles": [
+        936,
+        552,
+        248
+      ],
+      "module_width_metres": 2,
+      "module_height_metres": 3
+    },
+    {
+      "id": "DRR_Steak_Wall",
+      "previous_triangles": [
+        640,
+        208,
+        208
+      ],
+      "triangles": [
+        232,
+        232,
+        124
+      ],
+      "module_width_metres": 2,
+      "module_height_metres": 3
+    },
+    {
+      "id": "DRR_Steak_Window",
+      "previous_triangles": [
+        2068,
+        724,
+        532
+      ],
+      "triangles": [
+        936,
+        552,
+        248
+      ],
+      "module_width_metres": 2,
+      "module_height_metres": 3
+    },
+    {
+      "id": "DRR_Fast_Wall",
+      "previous_triangles": [
+        576,
+        144,
+        144
+      ],
+      "triangles": [
+        76,
+        76,
+        36
+      ],
+      "module_width_metres": 2,
+      "module_height_metres": 3
+    },
+    {
+      "id": "DRR_Fast_Window",
+      "previous_triangles": [
+        2068,
+        724,
+        532
+      ],
+      "triangles": [
+        936,
+        552,
+        248
+      ],
+      "module_width_metres": 2,
+      "module_height_metres": 3
+    },
+    {
+      "id": "DRR_Coney_Wall",
+      "previous_triangles": [
+        1056,
+        624,
+        624
+      ],
+      "triangles": [
+        6320,
+        720,
+        160
+      ],
+      "module_width_metres": 2,
+      "module_height_metres": 3
+    },
+    {
+      "id": "DRR_Coney_Window",
+      "previous_triangles": [
+        2068,
+        724,
+        532
+      ],
+      "triangles": [
+        5908,
+        1044,
+        340
+      ],
+      "module_width_metres": 2,
+      "module_height_metres": 3
+    }
+  ],
+  "rooms": [
+    {
+      "room": "The Cheesefake Factory",
+      "architectural_placements": 43,
+      "sconce_contacts": [
+        {
+          "node": "RI_Ornate_0144_Sconce",
+          "support": "RI_Ornate_0029_Ornate_Wall",
+          "support_material": "DRR_cream",
+          "previous_position": [
+            -11.854857444763184,
+            6.0,
+            1.649999976158142
+          ],
+          "position": [
+            -11.854857444763184,
+            6.0,
+            1.649999976158142
+          ]
+        },
+        {
+          "node": "RI_Ornate_0146_Sconce",
+          "support": "RI_Ornate_0030_Ornate_Window",
+          "support_material": "DRR_arch_brass",
+          "previous_position": [
+            11.76756763458252,
+            6.0,
+            1.649999976158142
+          ],
+          "position": [
+            11.76756763458252,
+            6.0,
+            1.649999976158142
+          ]
+        },
+        {
+          "node": "RI_Ornate_0148_Sconce",
+          "support": "RI_Ornate_0031_Ornate_Wall",
+          "support_material": "DRR_cream",
+          "previous_position": [
+            -11.857990264892578,
+            10.0,
+            1.649999976158142
+          ],
+          "position": [
+            -11.857990264892578,
+            10.0,
+            1.649999976158142
+          ]
+        },
+        {
+          "node": "RI_Ornate_0150_Sconce",
+          "support": "RI_Ornate_0034_Ornate_Window",
+          "support_material": "DRR_arch_brass",
+          "previous_position": [
+            11.76986312866211,
+            10.0,
+            1.649999976158142
+          ],
+          "position": [
+            11.76986312866211,
+            10.0,
+            1.649999976158142
+          ]
+        },
+        {
+          "node": "RI_Ornate_0152_Sconce",
+          "support": "RI_Ornate_0037_Ornate_Wall",
+          "support_material": "DRR_cream",
+          "previous_position": [
+            -11.854857444763184,
+            14.0,
+            1.649999976158142
+          ],
+          "position": [
+            -11.854857444763184,
+            14.0,
+            1.649999976158142
+          ]
+        },
+        {
+          "node": "RI_Ornate_0154_Sconce",
+          "support": "RI_Ornate_0038_Ornate_Window",
+          "support_material": "DRR_arch_brass",
+          "previous_position": [
+            11.76756763458252,
+            14.0,
+            1.649999976158142
+          ],
+          "position": [
+            11.76756763458252,
+            14.0,
+            1.649999976158142
+          ]
+        }
+      ]
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "architectural_placements": 37,
+      "sconce_contacts": [
+        {
+          "node": "RI_Steak_0137_Sconce",
+          "support": "RI_Steak_0021_Steak_Wall",
+          "support_material": "DRR_wall_walnut",
+          "previous_position": [
+            -9.857990264892578,
+            4.0,
+            1.649999976158142
+          ],
+          "position": [
+            -9.857990264892578,
+            4.0,
+            1.649999976158142
+          ]
+        },
+        {
+          "node": "RI_Steak_0138_Sconce",
+          "support": "RI_Steak_0024_Steak_Window",
+          "support_material": "DRR_arch_brass",
+          "previous_position": [
+            9.77366828918457,
+            4.0,
+            1.649999976158142
+          ],
+          "position": [
+            9.769262313842773,
+            4.0,
+            1.649999976158142
+          ]
+        },
+        {
+          "node": "RI_Steak_0139_Sconce",
+          "support": "RI_Steak_0025_Steak_Wall",
+          "support_material": "DRR_wall_walnut",
+          "previous_position": [
+            -9.857990264892578,
+            8.0,
+            1.649999976158142
+          ],
+          "position": [
+            -9.857990264892578,
+            8.0,
+            1.649999976158142
+          ]
+        },
+        {
+          "node": "RI_Steak_0140_Sconce",
+          "support": "RI_Steak_0028_Steak_Window",
+          "support_material": "DRR_arch_brass",
+          "previous_position": [
+            9.773667335510254,
+            8.0,
+            1.649999976158142
+          ],
+          "position": [
+            9.769262313842773,
+            8.0,
+            1.649999976158142
+          ]
+        },
+        {
+          "node": "RI_Steak_0141_Sconce",
+          "support": "RI_Steak_0031_Steak_Wall",
+          "support_material": "DRR_wall_walnut",
+          "previous_position": [
+            -9.857990264892578,
+            12.0,
+            1.649999976158142
+          ],
+          "position": [
+            -9.857990264892578,
+            12.0,
+            1.649999976158142
+          ]
+        },
+        {
+          "node": "RI_Steak_0142_Sconce",
+          "support": "RI_Steak_0032_Steak_Window",
+          "support_material": "DRR_arch_brass",
+          "previous_position": [
+            9.769988059997559,
+            12.0,
+            1.649999976158142
+          ],
+          "position": [
+            9.769262313842773,
+            12.0,
+            1.649999976158142
+          ]
+        }
+      ]
+    },
+    {
+      "room": "Combover Burger",
+      "architectural_placements": 34,
+      "sconce_contacts": []
+    },
+    {
+      "room": "Motor Mouth Coney Island",
+      "architectural_placements": 24,
+      "sconce_contacts": []
+    }
+  ],
+  "recipe_sha256": "1f5c712318e07eeefab08e788a4d024eb6d8282e96a347274c317a35138b466e",
+  "source_preview_method": "recipe geometry rendered before publication; current saved-room views are reviewed separately",
+  "colors_and_selected_texture_payloads_retained": true,
+  "unity_import_tested": false
+}

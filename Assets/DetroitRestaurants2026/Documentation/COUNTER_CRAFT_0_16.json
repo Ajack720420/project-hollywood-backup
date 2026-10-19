@@ -1,0 +1,226 @@
+{
+  "revision": "0.16",
+  "assets": [
+    {
+      "id": "DRR_Steak_Counter",
+      "previous_triangles": [
+        6116,
+        3636,
+        1736
+      ],
+      "triangles": [
+        6132,
+        3652,
+        1720
+      ],
+      "dimensions": [
+        1.9980000257492065,
+        1.0355000495910645,
+        1.0140000581741333
+      ]
+    },
+    {
+      "id": "DRR_Fast_Counter",
+      "previous_triangles": [
+        4244,
+        2628,
+        1176
+      ],
+      "triangles": [
+        4244,
+        2628,
+        1176
+      ],
+      "dimensions": [
+        1.9980000257492065,
+        0.9149999618530273,
+        1.0140000581741333
+      ]
+    },
+    {
+      "id": "DRR_Coney_Counter",
+      "previous_triangles": [
+        5136,
+        3136,
+        1460
+      ],
+      "triangles": [
+        5136,
+        3136,
+        1460
+      ],
+      "dimensions": [
+        1.9980000257492065,
+        1.0355000495910645,
+        1.0140000581741333
+      ]
+    },
+    {
+      "id": "DRR_Host",
+      "previous_triangles": [
+        4516,
+        2900,
+        1088
+      ],
+      "triangles": [
+        4524,
+        2908,
+        1080
+      ],
+      "dimensions": [
+        0.9100000262260437,
+        0.6859999895095825,
+        1.1085000038146973
+      ]
+    }
+  ],
+  "rooms": [
+    {
+      "native": "Examples/Cheesefake_Factory.blend",
+      "refined_placements": 1,
+      "unrelated_mesh_transforms_unchanged": true,
+      "floor_fits": [],
+      "measured_modular_joints": []
+    },
+    {
+      "native": "Examples/Rude_Chris.blend",
+      "refined_placements": 2,
+      "unrelated_mesh_transforms_unchanged": true,
+      "floor_fits": [],
+      "measured_modular_joints": []
+    },
+    {
+      "native": "Examples/Combover_Burger.blend",
+      "refined_placements": 5,
+      "unrelated_mesh_transforms_unchanged": true,
+      "floor_fits": [],
+      "measured_modular_joints": [
+        {
+          "left": "RI_Fast_0042_Fast_Counter",
+          "right": "RI_Fast_0043_Fast_Counter",
+          "measured_clearance_metres": 0.0019998550415039062
+        },
+        {
+          "left": "RI_Fast_0043_Fast_Counter",
+          "right": "RI_Fast_0044_Fast_Counter",
+          "measured_clearance_metres": 0.0019999146461486816
+        },
+        {
+          "left": "RI_Fast_0044_Fast_Counter",
+          "right": "RI_Fast_0045_Fast_Counter",
+          "measured_clearance_metres": 0.0019999146461486816
+        }
+      ]
+    },
+    {
+      "native": "Examples/Motor_Mouth_Coney.blend",
+      "refined_placements": 2,
+      "unrelated_mesh_transforms_unchanged": true,
+      "floor_fits": [
+        {
+          "node": "RI_Coney_0044_Coney_Counter",
+          "previous_position": [
+            -4.800000190734863,
+            5.650000095367432,
+            0.0
+          ],
+          "position": [
+            -4.800000190734863,
+            5.650000095367432,
+            0.008150001056492329
+          ],
+          "supporting_floor_z": 0.008000001311302185,
+          "base_clearance_metres": 0.00015,
+          "attached_props": [
+            {
+              "node": "RI_Coney_0052_Caddy",
+              "previous_position": [
+                -4.800000190734863,
+                5.550000190734863,
+                1.0128000974655151
+              ],
+              "position": [
+                -4.800000190734863,
+                5.550000190734863,
+                1.0209500789642334
+              ]
+            },
+            {
+              "node": "RI_Coney_0053_Napkin_Dispenser",
+              "previous_position": [
+                -4.349999904632568,
+                5.550000190734863,
+                1.0128000974655151
+              ],
+              "position": [
+                -4.349999904632568,
+                5.550000190734863,
+                1.0209500789642334
+              ]
+            }
+          ]
+        },
+        {
+          "node": "RI_Coney_0045_Coney_Counter",
+          "previous_position": [
+            -2.799999952316284,
+            5.650000095367432,
+            0.0
+          ],
+          "position": [
+            -2.799999952316284,
+            5.650000095367432,
+            0.008150001056492329
+          ],
+          "supporting_floor_z": 0.008000001311302185,
+          "base_clearance_metres": 0.00015,
+          "attached_props": [
+            {
+              "node": "RI_Coney_0054_Caddy",
+              "previous_position": [
+                -2.799999952316284,
+                5.550000190734863,
+                1.0128000974655151
+              ],
+              "position": [
+                -2.799999952316284,
+                5.550000190734863,
+                1.0209500789642334
+              ]
+            },
+            {
+              "node": "RI_Coney_0055_Napkin_Dispenser",
+              "previous_position": [
+                -2.3499999046325684,
+                5.550000190734863,
+                1.0128000974655151
+              ],
+              "position": [
+                -2.3499999046325684,
+                5.550000190734863,
+                1.0209500789642334
+              ]
+            }
+          ]
+        }
+      ],
+      "measured_modular_joints": [
+        {
+          "left": "RI_Coney_0044_Coney_Counter",
+          "right": "RI_Coney_0045_Coney_Counter",
+          "measured_clearance_metres": 0.002000093460083008
+        }
+      ]
+    }
+  ],
+  "recipe_sha256": "58e9558ed4aa67609a50a74787ac95409cf3293fe1ae44e2b6f7d007efa5ea08",
+  "local_worktop_heights_and_base_pivots_retained": true,
+  "host_bounds_retained": true,
+  "counter_width_metres": 1.998,
+  "modular_pitch_metres": 2,
+  "nominal_joint_metres": 0.002,
+  "previous_countertop_overlap_metres": 0.125,
+  "unrelated_mesh_transforms_retained": true,
+  "existing_texture_payloads_unchanged": true,
+  "unity_import_tested": false
+}

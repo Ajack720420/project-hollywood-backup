@@ -1,0 +1,2367 @@
+{
+  "revision": "0.12",
+  "assets": [
+    {
+      "id": "DRR_Ornate_Table",
+      "previous_triangles": [
+        1136,
+        720,
+        352
+      ],
+      "triangles": [
+        6652,
+        2620,
+        828
+      ],
+      "top_support_plane_metres": 0.756
+    },
+    {
+      "id": "DRR_Fast_Table",
+      "previous_triangles": [
+        1136,
+        720,
+        352
+      ],
+      "triangles": [
+        6580,
+        2580,
+        828
+      ],
+      "top_support_plane_metres": 0.756
+    },
+    {
+      "id": "DRR_Coney_Table",
+      "previous_triangles": [
+        1136,
+        720,
+        352
+      ],
+      "triangles": [
+        6652,
+        2620,
+        828
+      ],
+      "top_support_plane_metres": 0.756
+    },
+    {
+      "id": "DRR_Fast_Menu",
+      "previous_triangles": [
+        358,
+        230,
+        54
+      ],
+      "triangles": [
+        358,
+        230,
+        54
+      ],
+      "top_support_plane_metres": null
+    }
+  ],
+  "rooms": [
+    {
+      "room": "The Cheesefake Factory",
+      "table_placements": 12,
+      "all_refined_placements": 12,
+      "feet": [
+        {
+          "node": "RI_Ornate_0053_Ornate_Table",
+          "previous_position": [
+            -6.71999979019165,
+            4.0,
+            0.0
+          ],
+          "position": [
+            -6.71999979019165,
+            4.0,
+            0.0001500000071246177
+          ],
+          "floor_z": 0.0,
+          "pad_clearance_metres": 0.00015
+        },
+        {
+          "node": "RI_Ornate_0068_Ornate_Table",
+          "previous_position": [
+            6.71999979019165,
+            4.0,
+            0.0
+          ],
+          "position": [
+            6.71999979019165,
+            4.0,
+            0.0001500000071246177
+          ],
+          "floor_z": 0.0,
+          "pad_clearance_metres": 0.00015
+        },
+        {
+          "node": "RI_Ornate_0083_Ornate_Table",
+          "previous_position": [
+            -6.71999979019165,
+            7.699999809265137,
+            0.0
+          ],
+          "position": [
+            -6.71999979019165,
+            7.699999809265137,
+            0.0001500000071246177
+          ],
+          "floor_z": 0.0,
+          "pad_clearance_metres": 0.00015
+        },
+        {
+          "node": "RI_Ornate_0098_Ornate_Table",
+          "previous_position": [
+            6.71999979019165,
+            7.699999809265137,
+            0.0
+          ],
+          "position": [
+            6.71999979019165,
+            7.699999809265137,
+            0.0001500000071246177
+          ],
+          "floor_z": 0.0,
+          "pad_clearance_metres": 0.00015
+        },
+        {
+          "node": "RI_Ornate_0113_Ornate_Table",
+          "previous_position": [
+            -6.71999979019165,
+            11.399999618530273,
+            0.0
+          ],
+          "position": [
+            -6.71999979019165,
+            11.399999618530273,
+            0.0001500000071246177
+          ],
+          "floor_z": 0.0,
+          "pad_clearance_metres": 0.00015
+        },
+        {
+          "node": "RI_Ornate_0128_Ornate_Table",
+          "previous_position": [
+            6.71999979019165,
+            11.399999618530273,
+            0.0
+          ],
+          "position": [
+            6.71999979019165,
+            11.399999618530273,
+            0.0001500000071246177
+          ],
+          "floor_z": 0.0,
+          "pad_clearance_metres": 0.00015
+        },
+        {
+          "node": "Refined_Ornate_0000_Ornate_Table",
+          "previous_position": [
+            -2.4000000953674316,
+            4.0,
+            0.0
+          ],
+          "position": [
+            -2.4000000953674316,
+            4.0,
+            0.0001500000071246177
+          ],
+          "floor_z": 0.0,
+          "pad_clearance_metres": 0.00015
+        },
+        {
+          "node": "Refined_Ornate_0014_Ornate_Table",
+          "previous_position": [
+            2.4000000953674316,
+            4.0,
+            0.0
+          ],
+          "position": [
+            2.4000000953674316,
+            4.0,
+            0.0001500000071246177
+          ],
+          "floor_z": 0.0,
+          "pad_clearance_metres": 0.00015
+        },
+        {
+          "node": "Refined_Ornate_0028_Ornate_Table",
+          "previous_position": [
+            -2.4000000953674316,
+            7.699999809265137,
+            0.0
+          ],
+          "position": [
+            -2.4000000953674316,
+            7.699999809265137,
+            0.0001500000071246177
+          ],
+          "floor_z": 0.0,
+          "pad_clearance_metres": 0.00015
+        },
+        {
+          "node": "Refined_Ornate_0042_Ornate_Table",
+          "previous_position": [
+            2.4000000953674316,
+            7.699999809265137,
+            0.0
+          ],
+          "position": [
+            2.4000000953674316,
+            7.699999809265137,
+            0.0001500000071246177
+          ],
+          "floor_z": 0.0,
+          "pad_clearance_metres": 0.00015
+        },
+        {
+          "node": "Refined_Ornate_0056_Ornate_Table",
+          "previous_position": [
+            -2.4000000953674316,
+            11.399999618530273,
+            0.0
+          ],
+          "position": [
+            -2.4000000953674316,
+            11.399999618530273,
+            0.0001500000071246177
+          ],
+          "floor_z": 0.0,
+          "pad_clearance_metres": 0.00015
+        },
+        {
+          "node": "Refined_Ornate_0070_Ornate_Table",
+          "previous_position": [
+            2.4000000953674316,
+            11.399999618530273,
+            0.0
+          ],
+          "position": [
+            2.4000000953674316,
+            11.399999618530273,
+            0.0001500000071246177
+          ],
+          "floor_z": 0.0,
+          "pad_clearance_metres": 0.00015
+        }
+      ],
+      "supported_prop_moves": [
+        {
+          "node": "RI_Ornate_0057_Plate",
+          "support": "RI_Ornate_0053_Ornate_Table",
+          "previous_position": [
+            -7.099999904632568,
+            3.880000114440918,
+            0.7563000321388245
+          ],
+          "position": [
+            -7.099999904632568,
+            3.880000114440918,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Ornate_0058_Cutlery",
+          "support": "RI_Ornate_0053_Ornate_Table",
+          "previous_position": [
+            -6.880000114440918,
+            3.880000114440918,
+            0.7553000450134277
+          ],
+          "position": [
+            -6.880000114440918,
+            3.880000114440918,
+            0.7554500699043274
+          ]
+        },
+        {
+          "node": "RI_Ornate_0059_Napkin",
+          "support": "RI_Ornate_0053_Ornate_Table",
+          "previous_position": [
+            -7.320000171661377,
+            3.880000114440918,
+            0.7563000321388245
+          ],
+          "position": [
+            -7.320000171661377,
+            3.880000114440918,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Ornate_0060_Water_Glass",
+          "support": "RI_Ornate_0053_Ornate_Table",
+          "previous_position": [
+            -6.909999847412109,
+            4.079999923706055,
+            0.7563000321388245
+          ],
+          "position": [
+            -6.909999847412109,
+            4.079999923706055,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Ornate_0061_Plate",
+          "support": "RI_Ornate_0053_Ornate_Table",
+          "previous_position": [
+            -6.340000152587891,
+            4.119999885559082,
+            0.7563000321388245
+          ],
+          "position": [
+            -6.340000152587891,
+            4.119999885559082,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Ornate_0062_Cutlery",
+          "support": "RI_Ornate_0053_Ornate_Table",
+          "previous_position": [
+            -6.119999885559082,
+            4.119999885559082,
+            0.7553000450134277
+          ],
+          "position": [
+            -6.119999885559082,
+            4.119999885559082,
+            0.7554500699043274
+          ]
+        },
+        {
+          "node": "RI_Ornate_0063_Napkin",
+          "support": "RI_Ornate_0053_Ornate_Table",
+          "previous_position": [
+            -6.559999942779541,
+            4.119999885559082,
+            0.7563000321388245
+          ],
+          "position": [
+            -6.559999942779541,
+            4.119999885559082,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Ornate_0064_Water_Glass",
+          "support": "RI_Ornate_0053_Ornate_Table",
+          "previous_position": [
+            -6.150000095367432,
+            4.320000171661377,
+            0.7563000321388245
+          ],
+          "position": [
+            -6.150000095367432,
+            4.320000171661377,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Ornate_0065_Lamp",
+          "support": "RI_Ornate_0053_Ornate_Table",
+          "previous_position": [
+            -6.71999979019165,
+            4.0,
+            0.7563100457191467
+          ],
+          "position": [
+            -6.71999979019165,
+            4.0,
+            0.7564600706100464
+          ]
+        },
+        {
+          "node": "RI_Ornate_0072_Plate",
+          "support": "RI_Ornate_0068_Ornate_Table",
+          "previous_position": [
+            6.340000152587891,
+            3.880000114440918,
+            0.7563000321388245
+          ],
+          "position": [
+            6.340000152587891,
+            3.880000114440918,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Ornate_0073_Cutlery",
+          "support": "RI_Ornate_0068_Ornate_Table",
+          "previous_position": [
+            6.559999942779541,
+            3.880000114440918,
+            0.7553000450134277
+          ],
+          "position": [
+            6.559999942779541,
+            3.880000114440918,
+            0.7554500699043274
+          ]
+        },
+        {
+          "node": "RI_Ornate_0074_Napkin",
+          "support": "RI_Ornate_0068_Ornate_Table",
+          "previous_position": [
+            6.119999885559082,
+            3.880000114440918,
+            0.7563000321388245
+          ],
+          "position": [
+            6.119999885559082,
+            3.880000114440918,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Ornate_0075_Water_Glass",
+          "support": "RI_Ornate_0068_Ornate_Table",
+          "previous_position": [
+            6.53000020980835,
+            4.079999923706055,
+            0.7563000321388245
+          ],
+          "position": [
+            6.53000020980835,
+            4.079999923706055,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Ornate_0076_Plate",
+          "support": "RI_Ornate_0068_Ornate_Table",
+          "previous_position": [
+            7.099999904632568,
+            4.119999885559082,
+            0.7563000321388245
+          ],
+          "position": [
+            7.099999904632568,
+            4.119999885559082,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Ornate_0077_Cutlery",
+          "support": "RI_Ornate_0068_Ornate_Table",
+          "previous_position": [
+            7.320000171661377,
+            4.119999885559082,
+            0.7553000450134277
+          ],
+          "position": [
+            7.320000171661377,
+            4.119999885559082,
+            0.7554500699043274
+          ]
+        },
+        {
+          "node": "RI_Ornate_0078_Napkin",
+          "support": "RI_Ornate_0068_Ornate_Table",
+          "previous_position": [
+            6.880000114440918,
+            4.119999885559082,
+            0.7563000321388245
+          ],
+          "position": [
+            6.880000114440918,
+            4.119999885559082,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Ornate_0079_Water_Glass",
+          "support": "RI_Ornate_0068_Ornate_Table",
+          "previous_position": [
+            7.289999961853027,
+            4.320000171661377,
+            0.7563000321388245
+          ],
+          "position": [
+            7.289999961853027,
+            4.320000171661377,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Ornate_0080_Lamp",
+          "support": "RI_Ornate_0068_Ornate_Table",
+          "previous_position": [
+            6.71999979019165,
+            4.0,
+            0.7563100457191467
+          ],
+          "position": [
+            6.71999979019165,
+            4.0,
+            0.7564600706100464
+          ]
+        },
+        {
+          "node": "RI_Ornate_0087_Plate",
+          "support": "RI_Ornate_0083_Ornate_Table",
+          "previous_position": [
+            -7.099999904632568,
+            7.579999923706055,
+            0.7563000321388245
+          ],
+          "position": [
+            -7.099999904632568,
+            7.579999923706055,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Ornate_0088_Cutlery",
+          "support": "RI_Ornate_0083_Ornate_Table",
+          "previous_position": [
+            -6.880000114440918,
+            7.579999923706055,
+            0.7553000450134277
+          ],
+          "position": [
+            -6.880000114440918,
+            7.579999923706055,
+            0.7554500699043274
+          ]
+        },
+        {
+          "node": "RI_Ornate_0089_Napkin",
+          "support": "RI_Ornate_0083_Ornate_Table",
+          "previous_position": [
+            -7.320000171661377,
+            7.579999923706055,
+            0.7563000321388245
+          ],
+          "position": [
+            -7.320000171661377,
+            7.579999923706055,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Ornate_0090_Water_Glass",
+          "support": "RI_Ornate_0083_Ornate_Table",
+          "previous_position": [
+            -6.909999847412109,
+            7.78000020980835,
+            0.7563000321388245
+          ],
+          "position": [
+            -6.909999847412109,
+            7.78000020980835,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Ornate_0091_Plate",
+          "support": "RI_Ornate_0083_Ornate_Table",
+          "previous_position": [
+            -6.340000152587891,
+            7.820000171661377,
+            0.7563000321388245
+          ],
+          "position": [
+            -6.340000152587891,
+            7.820000171661377,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Ornate_0092_Cutlery",
+          "support": "RI_Ornate_0083_Ornate_Table",
+          "previous_position": [
+            -6.119999885559082,
+            7.820000171661377,
+            0.7553000450134277
+          ],
+          "position": [
+            -6.119999885559082,
+            7.820000171661377,
+            0.7554500699043274
+          ]
+        },
+        {
+          "node": "RI_Ornate_0093_Napkin",
+          "support": "RI_Ornate_0083_Ornate_Table",
+          "previous_position": [
+            -6.559999942779541,
+            7.820000171661377,
+            0.7563000321388245
+          ],
+          "position": [
+            -6.559999942779541,
+            7.820000171661377,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Ornate_0094_Water_Glass",
+          "support": "RI_Ornate_0083_Ornate_Table",
+          "previous_position": [
+            -6.150000095367432,
+            8.020000457763672,
+            0.7563000321388245
+          ],
+          "position": [
+            -6.150000095367432,
+            8.020000457763672,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Ornate_0095_Lamp",
+          "support": "RI_Ornate_0083_Ornate_Table",
+          "previous_position": [
+            -6.71999979019165,
+            7.699999809265137,
+            0.7563100457191467
+          ],
+          "position": [
+            -6.71999979019165,
+            7.699999809265137,
+            0.7564600706100464
+          ]
+        },
+        {
+          "node": "RI_Ornate_0102_Plate",
+          "support": "RI_Ornate_0098_Ornate_Table",
+          "previous_position": [
+            6.340000152587891,
+            7.579999923706055,
+            0.7563000321388245
+          ],
+          "position": [
+            6.340000152587891,
+            7.579999923706055,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Ornate_0103_Cutlery",
+          "support": "RI_Ornate_0098_Ornate_Table",
+          "previous_position": [
+            6.559999942779541,
+            7.579999923706055,
+            0.7553000450134277
+          ],
+          "position": [
+            6.559999942779541,
+            7.579999923706055,
+            0.7554500699043274
+          ]
+        },
+        {
+          "node": "RI_Ornate_0104_Napkin",
+          "support": "RI_Ornate_0098_Ornate_Table",
+          "previous_position": [
+            6.119999885559082,
+            7.579999923706055,
+            0.7563000321388245
+          ],
+          "position": [
+            6.119999885559082,
+            7.579999923706055,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Ornate_0105_Water_Glass",
+          "support": "RI_Ornate_0098_Ornate_Table",
+          "previous_position": [
+            6.53000020980835,
+            7.78000020980835,
+            0.7563000321388245
+          ],
+          "position": [
+            6.53000020980835,
+            7.78000020980835,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Ornate_0106_Plate",
+          "support": "RI_Ornate_0098_Ornate_Table",
+          "previous_position": [
+            7.099999904632568,
+            7.820000171661377,
+            0.7563000321388245
+          ],
+          "position": [
+            7.099999904632568,
+            7.820000171661377,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Ornate_0107_Cutlery",
+          "support": "RI_Ornate_0098_Ornate_Table",
+          "previous_position": [
+            7.320000171661377,
+            7.820000171661377,
+            0.7553000450134277
+          ],
+          "position": [
+            7.320000171661377,
+            7.820000171661377,
+            0.7554500699043274
+          ]
+        },
+        {
+          "node": "RI_Ornate_0108_Napkin",
+          "support": "RI_Ornate_0098_Ornate_Table",
+          "previous_position": [
+            6.880000114440918,
+            7.820000171661377,
+            0.7563000321388245
+          ],
+          "position": [
+            6.880000114440918,
+            7.820000171661377,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Ornate_0109_Water_Glass",
+          "support": "RI_Ornate_0098_Ornate_Table",
+          "previous_position": [
+            7.289999961853027,
+            8.020000457763672,
+            0.7563000321388245
+          ],
+          "position": [
+            7.289999961853027,
+            8.020000457763672,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Ornate_0110_Lamp",
+          "support": "RI_Ornate_0098_Ornate_Table",
+          "previous_position": [
+            6.71999979019165,
+            7.699999809265137,
+            0.7563100457191467
+          ],
+          "position": [
+            6.71999979019165,
+            7.699999809265137,
+            0.7564600706100464
+          ]
+        },
+        {
+          "node": "RI_Ornate_0117_Plate",
+          "support": "RI_Ornate_0113_Ornate_Table",
+          "previous_position": [
+            -7.099999904632568,
+            11.279999732971191,
+            0.7563000321388245
+          ],
+          "position": [
+            -7.099999904632568,
+            11.279999732971191,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Ornate_0118_Cutlery",
+          "support": "RI_Ornate_0113_Ornate_Table",
+          "previous_position": [
+            -6.880000114440918,
+            11.279999732971191,
+            0.7553000450134277
+          ],
+          "position": [
+            -6.880000114440918,
+            11.279999732971191,
+            0.7554500699043274
+          ]
+        },
+        {
+          "node": "RI_Ornate_0119_Napkin",
+          "support": "RI_Ornate_0113_Ornate_Table",
+          "previous_position": [
+            -7.320000171661377,
+            11.279999732971191,
+            0.7563000321388245
+          ],
+          "position": [
+            -7.320000171661377,
+            11.279999732971191,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Ornate_0120_Water_Glass",
+          "support": "RI_Ornate_0113_Ornate_Table",
+          "previous_position": [
+            -6.909999847412109,
+            11.479999542236328,
+            0.7563000321388245
+          ],
+          "position": [
+            -6.909999847412109,
+            11.479999542236328,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Ornate_0121_Plate",
+          "support": "RI_Ornate_0113_Ornate_Table",
+          "previous_position": [
+            -6.340000152587891,
+            11.520000457763672,
+            0.7563000321388245
+          ],
+          "position": [
+            -6.340000152587891,
+            11.520000457763672,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Ornate_0122_Cutlery",
+          "support": "RI_Ornate_0113_Ornate_Table",
+          "previous_position": [
+            -6.119999885559082,
+            11.520000457763672,
+            0.7553000450134277
+          ],
+          "position": [
+            -6.119999885559082,
+            11.520000457763672,
+            0.7554500699043274
+          ]
+        },
+        {
+          "node": "RI_Ornate_0123_Napkin",
+          "support": "RI_Ornate_0113_Ornate_Table",
+          "previous_position": [
+            -6.559999942779541,
+            11.520000457763672,
+            0.7563000321388245
+          ],
+          "position": [
+            -6.559999942779541,
+            11.520000457763672,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Ornate_0124_Water_Glass",
+          "support": "RI_Ornate_0113_Ornate_Table",
+          "previous_position": [
+            -6.150000095367432,
+            11.720000267028809,
+            0.7563000321388245
+          ],
+          "position": [
+            -6.150000095367432,
+            11.720000267028809,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Ornate_0125_Lamp",
+          "support": "RI_Ornate_0113_Ornate_Table",
+          "previous_position": [
+            -6.71999979019165,
+            11.399999618530273,
+            0.7563100457191467
+          ],
+          "position": [
+            -6.71999979019165,
+            11.399999618530273,
+            0.7564600706100464
+          ]
+        },
+        {
+          "node": "RI_Ornate_0132_Plate",
+          "support": "RI_Ornate_0128_Ornate_Table",
+          "previous_position": [
+            6.340000152587891,
+            11.279999732971191,
+            0.7563000321388245
+          ],
+          "position": [
+            6.340000152587891,
+            11.279999732971191,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Ornate_0133_Cutlery",
+          "support": "RI_Ornate_0128_Ornate_Table",
+          "previous_position": [
+            6.559999942779541,
+            11.279999732971191,
+            0.7553000450134277
+          ],
+          "position": [
+            6.559999942779541,
+            11.279999732971191,
+            0.7554500699043274
+          ]
+        },
+        {
+          "node": "RI_Ornate_0134_Napkin",
+          "support": "RI_Ornate_0128_Ornate_Table",
+          "previous_position": [
+            6.119999885559082,
+            11.279999732971191,
+            0.7563000321388245
+          ],
+          "position": [
+            6.119999885559082,
+            11.279999732971191,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Ornate_0135_Water_Glass",
+          "support": "RI_Ornate_0128_Ornate_Table",
+          "previous_position": [
+            6.53000020980835,
+            11.479999542236328,
+            0.7563000321388245
+          ],
+          "position": [
+            6.53000020980835,
+            11.479999542236328,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Ornate_0136_Plate",
+          "support": "RI_Ornate_0128_Ornate_Table",
+          "previous_position": [
+            7.099999904632568,
+            11.520000457763672,
+            0.7563000321388245
+          ],
+          "position": [
+            7.099999904632568,
+            11.520000457763672,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Ornate_0137_Cutlery",
+          "support": "RI_Ornate_0128_Ornate_Table",
+          "previous_position": [
+            7.320000171661377,
+            11.520000457763672,
+            0.7553000450134277
+          ],
+          "position": [
+            7.320000171661377,
+            11.520000457763672,
+            0.7554500699043274
+          ]
+        },
+        {
+          "node": "RI_Ornate_0138_Napkin",
+          "support": "RI_Ornate_0128_Ornate_Table",
+          "previous_position": [
+            6.880000114440918,
+            11.520000457763672,
+            0.7563000321388245
+          ],
+          "position": [
+            6.880000114440918,
+            11.520000457763672,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Ornate_0139_Water_Glass",
+          "support": "RI_Ornate_0128_Ornate_Table",
+          "previous_position": [
+            7.289999961853027,
+            11.720000267028809,
+            0.7563000321388245
+          ],
+          "position": [
+            7.289999961853027,
+            11.720000267028809,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Ornate_0140_Lamp",
+          "support": "RI_Ornate_0128_Ornate_Table",
+          "previous_position": [
+            6.71999979019165,
+            11.399999618530273,
+            0.7563100457191467
+          ],
+          "position": [
+            6.71999979019165,
+            11.399999618530273,
+            0.7564600706100464
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0004_Plate",
+          "support": "Refined_Ornate_0000_Ornate_Table",
+          "previous_position": [
+            -2.7799999713897705,
+            3.880000114440918,
+            0.7563000321388245
+          ],
+          "position": [
+            -2.7799999713897705,
+            3.880000114440918,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0005_Cutlery",
+          "support": "Refined_Ornate_0000_Ornate_Table",
+          "previous_position": [
+            -2.559999942779541,
+            3.880000114440918,
+            0.7553000450134277
+          ],
+          "position": [
+            -2.559999942779541,
+            3.880000114440918,
+            0.7554500699043274
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0006_Napkin",
+          "support": "Refined_Ornate_0000_Ornate_Table",
+          "previous_position": [
+            -3.0,
+            3.880000114440918,
+            0.7563000321388245
+          ],
+          "position": [
+            -3.0,
+            3.880000114440918,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0007_Water_Glass",
+          "support": "Refined_Ornate_0000_Ornate_Table",
+          "previous_position": [
+            -2.5899999141693115,
+            4.079999923706055,
+            0.7563000321388245
+          ],
+          "position": [
+            -2.5899999141693115,
+            4.079999923706055,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0008_Plate",
+          "support": "Refined_Ornate_0000_Ornate_Table",
+          "previous_position": [
+            -2.0199999809265137,
+            4.119999885559082,
+            0.7563000321388245
+          ],
+          "position": [
+            -2.0199999809265137,
+            4.119999885559082,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0009_Cutlery",
+          "support": "Refined_Ornate_0000_Ornate_Table",
+          "previous_position": [
+            -1.7999999523162842,
+            4.119999885559082,
+            0.7553000450134277
+          ],
+          "position": [
+            -1.7999999523162842,
+            4.119999885559082,
+            0.7554500699043274
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0010_Napkin",
+          "support": "Refined_Ornate_0000_Ornate_Table",
+          "previous_position": [
+            -2.240000009536743,
+            4.119999885559082,
+            0.7563000321388245
+          ],
+          "position": [
+            -2.240000009536743,
+            4.119999885559082,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0011_Water_Glass",
+          "support": "Refined_Ornate_0000_Ornate_Table",
+          "previous_position": [
+            -1.8300000429153442,
+            4.320000171661377,
+            0.7563000321388245
+          ],
+          "position": [
+            -1.8300000429153442,
+            4.320000171661377,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0012_Lamp",
+          "support": "Refined_Ornate_0000_Ornate_Table",
+          "previous_position": [
+            -2.4000000953674316,
+            4.0,
+            0.7563100457191467
+          ],
+          "position": [
+            -2.4000000953674316,
+            4.0,
+            0.7564600706100464
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0018_Plate",
+          "support": "Refined_Ornate_0014_Ornate_Table",
+          "previous_position": [
+            2.0199999809265137,
+            3.880000114440918,
+            0.7563000321388245
+          ],
+          "position": [
+            2.0199999809265137,
+            3.880000114440918,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0019_Cutlery",
+          "support": "Refined_Ornate_0014_Ornate_Table",
+          "previous_position": [
+            2.240000009536743,
+            3.880000114440918,
+            0.7553000450134277
+          ],
+          "position": [
+            2.240000009536743,
+            3.880000114440918,
+            0.7554500699043274
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0020_Napkin",
+          "support": "Refined_Ornate_0014_Ornate_Table",
+          "previous_position": [
+            1.7999999523162842,
+            3.880000114440918,
+            0.7563000321388245
+          ],
+          "position": [
+            1.7999999523162842,
+            3.880000114440918,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0021_Water_Glass",
+          "support": "Refined_Ornate_0014_Ornate_Table",
+          "previous_position": [
+            2.2100000381469727,
+            4.079999923706055,
+            0.7563000321388245
+          ],
+          "position": [
+            2.2100000381469727,
+            4.079999923706055,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0022_Plate",
+          "support": "Refined_Ornate_0014_Ornate_Table",
+          "previous_position": [
+            2.7799999713897705,
+            4.119999885559082,
+            0.7563000321388245
+          ],
+          "position": [
+            2.7799999713897705,
+            4.119999885559082,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0023_Cutlery",
+          "support": "Refined_Ornate_0014_Ornate_Table",
+          "previous_position": [
+            3.0,
+            4.119999885559082,
+            0.7553000450134277
+          ],
+          "position": [
+            3.0,
+            4.119999885559082,
+            0.7554500699043274
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0024_Napkin",
+          "support": "Refined_Ornate_0014_Ornate_Table",
+          "previous_position": [
+            2.559999942779541,
+            4.119999885559082,
+            0.7563000321388245
+          ],
+          "position": [
+            2.559999942779541,
+            4.119999885559082,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0025_Water_Glass",
+          "support": "Refined_Ornate_0014_Ornate_Table",
+          "previous_position": [
+            2.9700000286102295,
+            4.320000171661377,
+            0.7563000321388245
+          ],
+          "position": [
+            2.9700000286102295,
+            4.320000171661377,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0026_Lamp",
+          "support": "Refined_Ornate_0014_Ornate_Table",
+          "previous_position": [
+            2.4000000953674316,
+            4.0,
+            0.7563100457191467
+          ],
+          "position": [
+            2.4000000953674316,
+            4.0,
+            0.7564600706100464
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0032_Plate",
+          "support": "Refined_Ornate_0028_Ornate_Table",
+          "previous_position": [
+            -2.7799999713897705,
+            7.579999923706055,
+            0.7563000321388245
+          ],
+          "position": [
+            -2.7799999713897705,
+            7.579999923706055,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0033_Cutlery",
+          "support": "Refined_Ornate_0028_Ornate_Table",
+          "previous_position": [
+            -2.559999942779541,
+            7.579999923706055,
+            0.7553000450134277
+          ],
+          "position": [
+            -2.559999942779541,
+            7.579999923706055,
+            0.7554500699043274
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0034_Napkin",
+          "support": "Refined_Ornate_0028_Ornate_Table",
+          "previous_position": [
+            -3.0,
+            7.579999923706055,
+            0.7563000321388245
+          ],
+          "position": [
+            -3.0,
+            7.579999923706055,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0035_Water_Glass",
+          "support": "Refined_Ornate_0028_Ornate_Table",
+          "previous_position": [
+            -2.5899999141693115,
+            7.78000020980835,
+            0.7563000321388245
+          ],
+          "position": [
+            -2.5899999141693115,
+            7.78000020980835,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0036_Plate",
+          "support": "Refined_Ornate_0028_Ornate_Table",
+          "previous_position": [
+            -2.0199999809265137,
+            7.820000171661377,
+            0.7563000321388245
+          ],
+          "position": [
+            -2.0199999809265137,
+            7.820000171661377,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0037_Cutlery",
+          "support": "Refined_Ornate_0028_Ornate_Table",
+          "previous_position": [
+            -1.7999999523162842,
+            7.820000171661377,
+            0.7553000450134277
+          ],
+          "position": [
+            -1.7999999523162842,
+            7.820000171661377,
+            0.7554500699043274
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0038_Napkin",
+          "support": "Refined_Ornate_0028_Ornate_Table",
+          "previous_position": [
+            -2.240000009536743,
+            7.820000171661377,
+            0.7563000321388245
+          ],
+          "position": [
+            -2.240000009536743,
+            7.820000171661377,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0039_Water_Glass",
+          "support": "Refined_Ornate_0028_Ornate_Table",
+          "previous_position": [
+            -1.8300000429153442,
+            8.020000457763672,
+            0.7563000321388245
+          ],
+          "position": [
+            -1.8300000429153442,
+            8.020000457763672,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0040_Lamp",
+          "support": "Refined_Ornate_0028_Ornate_Table",
+          "previous_position": [
+            -2.4000000953674316,
+            7.699999809265137,
+            0.7563100457191467
+          ],
+          "position": [
+            -2.4000000953674316,
+            7.699999809265137,
+            0.7564600706100464
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0046_Plate",
+          "support": "Refined_Ornate_0042_Ornate_Table",
+          "previous_position": [
+            2.0199999809265137,
+            7.579999923706055,
+            0.7563000321388245
+          ],
+          "position": [
+            2.0199999809265137,
+            7.579999923706055,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0047_Cutlery",
+          "support": "Refined_Ornate_0042_Ornate_Table",
+          "previous_position": [
+            2.240000009536743,
+            7.579999923706055,
+            0.7553000450134277
+          ],
+          "position": [
+            2.240000009536743,
+            7.579999923706055,
+            0.7554500699043274
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0048_Napkin",
+          "support": "Refined_Ornate_0042_Ornate_Table",
+          "previous_position": [
+            1.7999999523162842,
+            7.579999923706055,
+            0.7563000321388245
+          ],
+          "position": [
+            1.7999999523162842,
+            7.579999923706055,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0049_Water_Glass",
+          "support": "Refined_Ornate_0042_Ornate_Table",
+          "previous_position": [
+            2.2100000381469727,
+            7.78000020980835,
+            0.7563000321388245
+          ],
+          "position": [
+            2.2100000381469727,
+            7.78000020980835,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0050_Plate",
+          "support": "Refined_Ornate_0042_Ornate_Table",
+          "previous_position": [
+            2.7799999713897705,
+            7.820000171661377,
+            0.7563000321388245
+          ],
+          "position": [
+            2.7799999713897705,
+            7.820000171661377,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0051_Cutlery",
+          "support": "Refined_Ornate_0042_Ornate_Table",
+          "previous_position": [
+            3.0,
+            7.820000171661377,
+            0.7553000450134277
+          ],
+          "position": [
+            3.0,
+            7.820000171661377,
+            0.7554500699043274
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0052_Napkin",
+          "support": "Refined_Ornate_0042_Ornate_Table",
+          "previous_position": [
+            2.559999942779541,
+            7.820000171661377,
+            0.7563000321388245
+          ],
+          "position": [
+            2.559999942779541,
+            7.820000171661377,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0053_Water_Glass",
+          "support": "Refined_Ornate_0042_Ornate_Table",
+          "previous_position": [
+            2.9700000286102295,
+            8.020000457763672,
+            0.7563000321388245
+          ],
+          "position": [
+            2.9700000286102295,
+            8.020000457763672,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0054_Lamp",
+          "support": "Refined_Ornate_0042_Ornate_Table",
+          "previous_position": [
+            2.4000000953674316,
+            7.699999809265137,
+            0.7563100457191467
+          ],
+          "position": [
+            2.4000000953674316,
+            7.699999809265137,
+            0.7564600706100464
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0060_Plate",
+          "support": "Refined_Ornate_0056_Ornate_Table",
+          "previous_position": [
+            -2.7799999713897705,
+            11.279999732971191,
+            0.7563000321388245
+          ],
+          "position": [
+            -2.7799999713897705,
+            11.279999732971191,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0061_Cutlery",
+          "support": "Refined_Ornate_0056_Ornate_Table",
+          "previous_position": [
+            -2.559999942779541,
+            11.279999732971191,
+            0.7553000450134277
+          ],
+          "position": [
+            -2.559999942779541,
+            11.279999732971191,
+            0.7554500699043274
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0062_Napkin",
+          "support": "Refined_Ornate_0056_Ornate_Table",
+          "previous_position": [
+            -3.0,
+            11.279999732971191,
+            0.7563000321388245
+          ],
+          "position": [
+            -3.0,
+            11.279999732971191,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0063_Water_Glass",
+          "support": "Refined_Ornate_0056_Ornate_Table",
+          "previous_position": [
+            -2.5899999141693115,
+            11.479999542236328,
+            0.7563000321388245
+          ],
+          "position": [
+            -2.5899999141693115,
+            11.479999542236328,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0064_Plate",
+          "support": "Refined_Ornate_0056_Ornate_Table",
+          "previous_position": [
+            -2.0199999809265137,
+            11.520000457763672,
+            0.7563000321388245
+          ],
+          "position": [
+            -2.0199999809265137,
+            11.520000457763672,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0065_Cutlery",
+          "support": "Refined_Ornate_0056_Ornate_Table",
+          "previous_position": [
+            -1.7999999523162842,
+            11.520000457763672,
+            0.7553000450134277
+          ],
+          "position": [
+            -1.7999999523162842,
+            11.520000457763672,
+            0.7554500699043274
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0066_Napkin",
+          "support": "Refined_Ornate_0056_Ornate_Table",
+          "previous_position": [
+            -2.240000009536743,
+            11.520000457763672,
+            0.7563000321388245
+          ],
+          "position": [
+            -2.240000009536743,
+            11.520000457763672,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0067_Water_Glass",
+          "support": "Refined_Ornate_0056_Ornate_Table",
+          "previous_position": [
+            -1.8300000429153442,
+            11.720000267028809,
+            0.7563000321388245
+          ],
+          "position": [
+            -1.8300000429153442,
+            11.720000267028809,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0068_Lamp",
+          "support": "Refined_Ornate_0056_Ornate_Table",
+          "previous_position": [
+            -2.4000000953674316,
+            11.399999618530273,
+            0.7563100457191467
+          ],
+          "position": [
+            -2.4000000953674316,
+            11.399999618530273,
+            0.7564600706100464
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0074_Plate",
+          "support": "Refined_Ornate_0070_Ornate_Table",
+          "previous_position": [
+            2.0199999809265137,
+            11.279999732971191,
+            0.7563000321388245
+          ],
+          "position": [
+            2.0199999809265137,
+            11.279999732971191,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0075_Cutlery",
+          "support": "Refined_Ornate_0070_Ornate_Table",
+          "previous_position": [
+            2.240000009536743,
+            11.279999732971191,
+            0.7553000450134277
+          ],
+          "position": [
+            2.240000009536743,
+            11.279999732971191,
+            0.7554500699043274
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0076_Napkin",
+          "support": "Refined_Ornate_0070_Ornate_Table",
+          "previous_position": [
+            1.7999999523162842,
+            11.279999732971191,
+            0.7563000321388245
+          ],
+          "position": [
+            1.7999999523162842,
+            11.279999732971191,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0077_Water_Glass",
+          "support": "Refined_Ornate_0070_Ornate_Table",
+          "previous_position": [
+            2.2100000381469727,
+            11.479999542236328,
+            0.7563000321388245
+          ],
+          "position": [
+            2.2100000381469727,
+            11.479999542236328,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0078_Plate",
+          "support": "Refined_Ornate_0070_Ornate_Table",
+          "previous_position": [
+            2.7799999713897705,
+            11.520000457763672,
+            0.7563000321388245
+          ],
+          "position": [
+            2.7799999713897705,
+            11.520000457763672,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0079_Cutlery",
+          "support": "Refined_Ornate_0070_Ornate_Table",
+          "previous_position": [
+            3.0,
+            11.520000457763672,
+            0.7553000450134277
+          ],
+          "position": [
+            3.0,
+            11.520000457763672,
+            0.7554500699043274
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0080_Napkin",
+          "support": "Refined_Ornate_0070_Ornate_Table",
+          "previous_position": [
+            2.559999942779541,
+            11.520000457763672,
+            0.7563000321388245
+          ],
+          "position": [
+            2.559999942779541,
+            11.520000457763672,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0081_Water_Glass",
+          "support": "Refined_Ornate_0070_Ornate_Table",
+          "previous_position": [
+            2.9700000286102295,
+            11.720000267028809,
+            0.7563000321388245
+          ],
+          "position": [
+            2.9700000286102295,
+            11.720000267028809,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0082_Lamp",
+          "support": "Refined_Ornate_0070_Ornate_Table",
+          "previous_position": [
+            2.4000000953674316,
+            11.399999618530273,
+            0.7563100457191467
+          ],
+          "position": [
+            2.4000000953674316,
+            11.399999618530273,
+            0.7564600706100464
+          ]
+        }
+      ]
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "table_placements": 0,
+      "all_refined_placements": 0,
+      "feet": [],
+      "supported_prop_moves": []
+    },
+    {
+      "room": "Combover Burger",
+      "table_placements": 8,
+      "all_refined_placements": 11,
+      "feet": [
+        {
+          "node": "RI_Fast_0054_Fast_Table",
+          "previous_position": [
+            -5.800000190734863,
+            4.0,
+            0.0
+          ],
+          "position": [
+            -5.800000190734863,
+            4.0,
+            0.0001500000071246177
+          ],
+          "floor_z": 0.0,
+          "pad_clearance_metres": 0.00015
+        },
+        {
+          "node": "RI_Fast_0059_Fast_Table",
+          "previous_position": [
+            -5.800000190734863,
+            7.0,
+            0.0
+          ],
+          "position": [
+            -5.800000190734863,
+            7.0,
+            0.0001500000071246177
+          ],
+          "floor_z": 0.0,
+          "pad_clearance_metres": 0.00015
+        },
+        {
+          "node": "RI_Fast_0064_Fast_Table",
+          "previous_position": [
+            4.5,
+            4.0,
+            0.0
+          ],
+          "position": [
+            4.5,
+            4.0,
+            0.0001500000071246177
+          ],
+          "floor_z": 0.0,
+          "pad_clearance_metres": 0.00015
+        },
+        {
+          "node": "RI_Fast_0069_Fast_Table",
+          "previous_position": [
+            4.5,
+            7.0,
+            0.0
+          ],
+          "position": [
+            4.5,
+            7.0,
+            0.0001500000071246177
+          ],
+          "floor_z": 0.0,
+          "pad_clearance_metres": 0.00015
+        },
+        {
+          "node": "RI_Fast_0074_Fast_Table",
+          "previous_position": [
+            6.5,
+            4.0,
+            0.0
+          ],
+          "position": [
+            6.5,
+            4.0,
+            0.0001500000071246177
+          ],
+          "floor_z": 0.0,
+          "pad_clearance_metres": 0.00015
+        },
+        {
+          "node": "RI_Fast_0079_Fast_Table",
+          "previous_position": [
+            6.5,
+            7.0,
+            0.0
+          ],
+          "position": [
+            6.5,
+            7.0,
+            0.0001500000071246177
+          ],
+          "floor_z": 0.0,
+          "pad_clearance_metres": 0.00015
+        },
+        {
+          "node": "Service_Fast_0000_Fast_Table",
+          "previous_position": [
+            -3.5,
+            4.0,
+            0.0
+          ],
+          "position": [
+            -3.5,
+            4.0,
+            0.0001500000071246177
+          ],
+          "floor_z": 0.0,
+          "pad_clearance_metres": 0.00015
+        },
+        {
+          "node": "Service_Fast_0005_Fast_Table",
+          "previous_position": [
+            -3.5,
+            7.0,
+            0.0
+          ],
+          "position": [
+            -3.5,
+            7.0,
+            0.0001500000071246177
+          ],
+          "floor_z": 0.0,
+          "pad_clearance_metres": 0.00015
+        }
+      ],
+      "supported_prop_moves": [
+        {
+          "node": "RI_Fast_0057_Tray",
+          "support": "RI_Fast_0054_Fast_Table",
+          "previous_position": [
+            -5.800000190734863,
+            4.0,
+            0.7563000321388245
+          ],
+          "position": [
+            -5.800000190734863,
+            4.0,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Fast_0058_Cup",
+          "support": "RI_Fast_0054_Fast_Table",
+          "previous_position": [
+            -5.519999980926514,
+            4.150000095367432,
+            0.7563000321388245
+          ],
+          "position": [
+            -5.519999980926514,
+            4.150000095367432,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Fast_0062_Tray",
+          "support": "RI_Fast_0059_Fast_Table",
+          "previous_position": [
+            -5.800000190734863,
+            7.0,
+            0.7563000321388245
+          ],
+          "position": [
+            -5.800000190734863,
+            7.0,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Fast_0063_Cup",
+          "support": "RI_Fast_0059_Fast_Table",
+          "previous_position": [
+            -5.519999980926514,
+            7.150000095367432,
+            0.7563000321388245
+          ],
+          "position": [
+            -5.519999980926514,
+            7.150000095367432,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Fast_0067_Tray",
+          "support": "RI_Fast_0064_Fast_Table",
+          "previous_position": [
+            4.5,
+            4.0,
+            0.7563000321388245
+          ],
+          "position": [
+            4.5,
+            4.0,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Fast_0068_Cup",
+          "support": "RI_Fast_0064_Fast_Table",
+          "previous_position": [
+            4.78000020980835,
+            4.150000095367432,
+            0.7563000321388245
+          ],
+          "position": [
+            4.78000020980835,
+            4.150000095367432,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Fast_0072_Tray",
+          "support": "RI_Fast_0069_Fast_Table",
+          "previous_position": [
+            4.5,
+            7.0,
+            0.7563000321388245
+          ],
+          "position": [
+            4.5,
+            7.0,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Fast_0073_Cup",
+          "support": "RI_Fast_0069_Fast_Table",
+          "previous_position": [
+            4.78000020980835,
+            7.150000095367432,
+            0.7563000321388245
+          ],
+          "position": [
+            4.78000020980835,
+            7.150000095367432,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Fast_0077_Tray",
+          "support": "RI_Fast_0074_Fast_Table",
+          "previous_position": [
+            6.5,
+            4.0,
+            0.7563000321388245
+          ],
+          "position": [
+            6.5,
+            4.0,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Fast_0078_Cup",
+          "support": "RI_Fast_0074_Fast_Table",
+          "previous_position": [
+            6.78000020980835,
+            4.150000095367432,
+            0.7563000321388245
+          ],
+          "position": [
+            6.78000020980835,
+            4.150000095367432,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Fast_0082_Tray",
+          "support": "RI_Fast_0079_Fast_Table",
+          "previous_position": [
+            6.5,
+            7.0,
+            0.7563000321388245
+          ],
+          "position": [
+            6.5,
+            7.0,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "RI_Fast_0083_Cup",
+          "support": "RI_Fast_0079_Fast_Table",
+          "previous_position": [
+            6.78000020980835,
+            7.150000095367432,
+            0.7563000321388245
+          ],
+          "position": [
+            6.78000020980835,
+            7.150000095367432,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Service_Fast_0003_Tray",
+          "support": "Service_Fast_0000_Fast_Table",
+          "previous_position": [
+            -3.5,
+            4.0,
+            0.7563000321388245
+          ],
+          "position": [
+            -3.5,
+            4.0,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Service_Fast_0004_Cup",
+          "support": "Service_Fast_0000_Fast_Table",
+          "previous_position": [
+            -3.200000047683716,
+            4.150000095367432,
+            0.7563000321388245
+          ],
+          "position": [
+            -3.200000047683716,
+            4.150000095367432,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Service_Fast_0008_Tray",
+          "support": "Service_Fast_0005_Fast_Table",
+          "previous_position": [
+            -3.5,
+            7.0,
+            0.7563000321388245
+          ],
+          "position": [
+            -3.5,
+            7.0,
+            0.7564500570297241
+          ]
+        },
+        {
+          "node": "Service_Fast_0009_Cup",
+          "support": "Service_Fast_0005_Fast_Table",
+          "previous_position": [
+            -3.200000047683716,
+            7.150000095367432,
+            0.7563000321388245
+          ],
+          "position": [
+            -3.200000047683716,
+            7.150000095367432,
+            0.7564500570297241
+          ]
+        }
+      ]
+    },
+    {
+      "room": "Motor Mouth Coney Island",
+      "table_placements": 4,
+      "all_refined_placements": 4,
+      "feet": [
+        {
+          "node": "RI_Coney_0032_Coney_Table",
+          "previous_position": [
+            3.6500000953674316,
+            2.0,
+            0.0
+          ],
+          "position": [
+            3.6500000953674316,
+            2.0,
+            0.008150030858814716
+          ],
+          "floor_z": 0.008000031113624573,
+          "pad_clearance_metres": 0.00015
+        },
+        {
+          "node": "RI_Coney_0038_Coney_Table",
+          "previous_position": [
+            3.6500000953674316,
+            4.599999904632568,
+            0.0
+          ],
+          "position": [
+            3.6500000953674316,
+            4.599999904632568,
+            0.008150015957653522
+          ],
+          "floor_z": 0.008000016212463379,
+          "pad_clearance_metres": 0.00015
+        },
+        {
+          "node": "Service_Coney_0000_Coney_Table",
+          "previous_position": [
+            1.100000023841858,
+            2.0,
+            0.0
+          ],
+          "position": [
+            1.100000023841858,
+            2.0,
+            0.008150015957653522
+          ],
+          "floor_z": 0.008000016212463379,
+          "pad_clearance_metres": 0.00015
+        },
+        {
+          "node": "Service_Coney_0006_Coney_Table",
+          "previous_position": [
+            1.100000023841858,
+            4.599999904632568,
+            0.0
+          ],
+          "position": [
+            1.100000023841858,
+            4.599999904632568,
+            0.008150030858814716
+          ],
+          "floor_z": 0.008000031113624573,
+          "pad_clearance_metres": 0.00015
+        }
+      ],
+      "supported_prop_moves": [
+        {
+          "node": "RI_Coney_0035_Coney_Dog",
+          "support": "RI_Coney_0032_Coney_Table",
+          "previous_position": [
+            3.6500000953674316,
+            2.0,
+            0.7563000321388245
+          ],
+          "position": [
+            3.6500000953674316,
+            2.0,
+            0.7644500732421875
+          ]
+        },
+        {
+          "node": "RI_Coney_0036_Napkin_Dispenser",
+          "support": "RI_Coney_0032_Coney_Table",
+          "previous_position": [
+            4.090000152587891,
+            2.1600000858306885,
+            0.7563000321388245
+          ],
+          "position": [
+            4.090000152587891,
+            2.1600000858306885,
+            0.7644500732421875
+          ]
+        },
+        {
+          "node": "RI_Coney_0037_Caddy",
+          "support": "RI_Coney_0032_Coney_Table",
+          "previous_position": [
+            4.03000020980835,
+            1.8200000524520874,
+            0.7563000321388245
+          ],
+          "position": [
+            4.03000020980835,
+            1.8200000524520874,
+            0.7644500732421875
+          ]
+        },
+        {
+          "node": "RI_Coney_0041_Coney_Dog",
+          "support": "RI_Coney_0038_Coney_Table",
+          "previous_position": [
+            3.6500000953674316,
+            4.599999904632568,
+            0.7563000321388245
+          ],
+          "position": [
+            3.6500000953674316,
+            4.599999904632568,
+            0.7644500732421875
+          ]
+        },
+        {
+          "node": "RI_Coney_0042_Napkin_Dispenser",
+          "support": "RI_Coney_0038_Coney_Table",
+          "previous_position": [
+            4.090000152587891,
+            4.760000228881836,
+            0.7563000321388245
+          ],
+          "position": [
+            4.090000152587891,
+            4.760000228881836,
+            0.7644500732421875
+          ]
+        },
+        {
+          "node": "RI_Coney_0043_Caddy",
+          "support": "RI_Coney_0038_Coney_Table",
+          "previous_position": [
+            4.03000020980835,
+            4.420000076293945,
+            0.7563000321388245
+          ],
+          "position": [
+            4.03000020980835,
+            4.420000076293945,
+            0.7644500732421875
+          ]
+        },
+        {
+          "node": "Service_Coney_0003_Coney_Dog",
+          "support": "Service_Coney_0000_Coney_Table",
+          "previous_position": [
+            1.100000023841858,
+            2.0,
+            0.7563000321388245
+          ],
+          "position": [
+            1.100000023841858,
+            2.0,
+            0.7644500732421875
+          ]
+        },
+        {
+          "node": "Service_Coney_0004_Caddy",
+          "support": "Service_Coney_0000_Coney_Table",
+          "previous_position": [
+            1.4800000190734863,
+            1.8200000524520874,
+            0.7563000321388245
+          ],
+          "position": [
+            1.4800000190734863,
+            1.8200000524520874,
+            0.7644500732421875
+          ]
+        },
+        {
+          "node": "Service_Coney_0005_Napkin_Dispenser",
+          "support": "Service_Coney_0000_Coney_Table",
+          "previous_position": [
+            1.5399999618530273,
+            2.1600000858306885,
+            0.7563000321388245
+          ],
+          "position": [
+            1.5399999618530273,
+            2.1600000858306885,
+            0.7644500732421875
+          ]
+        },
+        {
+          "node": "Service_Coney_0009_Coney_Dog",
+          "support": "Service_Coney_0006_Coney_Table",
+          "previous_position": [
+            1.100000023841858,
+            4.599999904632568,
+            0.7563000321388245
+          ],
+          "position": [
+            1.100000023841858,
+            4.599999904632568,
+            0.7644500732421875
+          ]
+        },
+        {
+          "node": "Service_Coney_0010_Caddy",
+          "support": "Service_Coney_0006_Coney_Table",
+          "previous_position": [
+            1.4800000190734863,
+            4.420000076293945,
+            0.7563000321388245
+          ],
+          "position": [
+            1.4800000190734863,
+            4.420000076293945,
+            0.7644500732421875
+          ]
+        },
+        {
+          "node": "Service_Coney_0011_Napkin_Dispenser",
+          "support": "Service_Coney_0006_Coney_Table",
+          "previous_position": [
+            1.5399999618530273,
+            4.760000228881836,
+            0.7563000321388245
+          ],
+          "position": [
+            1.5399999618530273,
+            4.760000228881836,
+            0.7644500732421875
+          ]
+        }
+      ]
+    }
+  ],
+  "recipe_sha256": "d5d52c5b0fb455ce56873c3e3b9af5b1ddaef76e705e0207c3ad425e04177a3d",
+  "fast_menu_recipe_sha256": "4703abc91fbf1ea194261712539da39652f8f7dacd67b020043e7023c4a20bd6",
+  "fast_menu_texture_sha256": "6a3d5c04c465d4be9889f643d214f63dc685938cc1165139c3b306d9130b3eee",
+  "existing_selected_texture_payloads_unchanged": true,
+  "tabletop_height_retained": true,
+  "unity_import_tested": false
+}

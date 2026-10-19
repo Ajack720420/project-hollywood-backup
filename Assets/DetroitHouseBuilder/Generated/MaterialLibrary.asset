@@ -1,0 +1,674 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 566a43df78c178e43aebc826fdba3ad2, type: 3}
+  m_Name: MaterialLibrary
+  m_EditorClassIdentifier: DetroitHouseBuilder::DetroitHouseBuilder.MaterialLibrary
+  entries:
+  - id: Aluminum_Almond
+    family: Metal
+    variants:
+    - {fileID: 2100000, guid: 69aa3a365c6c25f4993d92c8aa70987f, type: 2}
+  - id: Aluminum_Brown
+    family: Metal
+    variants:
+    - {fileID: 2100000, guid: 5773b5103fb97b049879e19c2c2d9eb6, type: 2}
+  - id: Aluminum_Mill
+    family: Metal
+    variants:
+    - {fileID: 2100000, guid: 7ccea13fcb90af24492a86338265f668, type: 2}
+  - id: Aluminum_White
+    family: Metal
+    variants:
+    - {fileID: 2100000, guid: 5f5df1a6be486e149a3bdf472d4ddd84, type: 2}
+  - id: Asphalt_Drive
+    family: Asphalt
+    variants:
+    - {fileID: 2100000, guid: 12f3fd0edf89ca34a91726cb90fbb748, type: 2}
+    - {fileID: 2100000, guid: 5a811703c2c4a134c92d3af8315c272d, type: 2}
+  - id: Asphalt_Street
+    family: Asphalt
+    variants:
+    - {fileID: 2100000, guid: f653f15d8d520a6458517d99a7e30791, type: 2}
+  - id: Awning_Brown
+    family: Awning
+    variants:
+    - {fileID: 2100000, guid: f4ab2310fc0b04c47a837854d0f169d5, type: 2}
+  - id: Awning_BrownStripe
+    family: Awning
+    variants:
+    - {fileID: 2100000, guid: df32890756fa74d478a7f2792a8e21d6, type: 2}
+  - id: Awning_Green
+    family: Awning
+    variants:
+    - {fileID: 2100000, guid: 62ec9029e0a3d494cb0fbd7100056cb3, type: 2}
+  - id: Awning_GreenStripe
+    family: Awning
+    variants:
+    - {fileID: 2100000, guid: bbabf8b1a7f60dc4b936a4e9175b3c8a, type: 2}
+  - id: Awning_White
+    family: Awning
+    variants:
+    - {fileID: 2100000, guid: 579d2550d173dd244a12aa0624bdc37a, type: 2}
+  - id: Bark
+    family: Foliage
+    variants:
+    - {fileID: 2100000, guid: ae0b4a3aefa1a874796517207da38dcd, type: 2}
+    - {fileID: 2100000, guid: c2e3e3acf50477842aad1f300bcbc055, type: 2}
+  - id: Beadboard_Blue
+    family: Wood
+    variants:
+    - {fileID: 2100000, guid: 1e3067109e06fb2428798dba09888e8d, type: 2}
+  - id: Beadboard_Stained
+    family: Wood
+    variants:
+    - {fileID: 2100000, guid: 3f8c700a5db284e44911a822d3c867fd, type: 2}
+  - id: Beadboard_White
+    family: Wood
+    variants:
+    - {fileID: 2100000, guid: 10ae86839c5a8514386cd03f8bb4faed, type: 2}
+  - id: Brick_Aged
+    family: Brick
+    variants:
+    - {fileID: 2100000, guid: e3840429b6eee0b4083602f752d22d1d, type: 2}
+    - {fileID: 2100000, guid: 2d329cb41bac23941bae67a8b71ab65a, type: 2}
+    - {fileID: 2100000, guid: a223311d225ea0247ac739b3c99668ed, type: 2}
+    - {fileID: 2100000, guid: 99499a95fd84e324295a9d7383adfc1d, type: 2}
+  - id: Brick_Brown
+    family: Brick
+    variants:
+    - {fileID: 2100000, guid: 6416f69b30637a04180758bc5b38e271, type: 2}
+    - {fileID: 2100000, guid: 21ee04dd4d651984baf7b48e74dc9f54, type: 2}
+    - {fileID: 2100000, guid: 61878eaa962fb73489277ed938a336e0, type: 2}
+    - {fileID: 2100000, guid: f3b49ea8faee89f498cb9aa2c1baa859, type: 2}
+  - id: Brick_DarkRed
+    family: Brick
+    variants:
+    - {fileID: 2100000, guid: 59f1f2731a1fb234eaf2d57af64f07b7, type: 2}
+    - {fileID: 2100000, guid: 265fe7ed6b29f1a42b91e91152138521, type: 2}
+    - {fileID: 2100000, guid: f5a08396e39899347a02ca5d02435821, type: 2}
+    - {fileID: 2100000, guid: 6129dd22096809044ba35d4bce4410b1, type: 2}
+  - id: Brick_DetroitRed
+    family: Brick
+    variants:
+    - {fileID: 2100000, guid: cda9f1480ebf9ef4ea0072d5ee244880, type: 2}
+    - {fileID: 2100000, guid: a900ef84ee8ea3540aabb2a0e85366ce, type: 2}
+    - {fileID: 2100000, guid: ad221bf6aeaf13b4d8a0a715eacf7032, type: 2}
+    - {fileID: 2100000, guid: 2a7204dde1479104faa40700dab1bf86, type: 2}
+  - id: Brick_OrangeRed
+    family: Brick
+    variants:
+    - {fileID: 2100000, guid: 7000e3cc38b53c541aa63ef1eb0b70bf, type: 2}
+    - {fileID: 2100000, guid: 6072e031229fcdc41b2bdd80f03b5ed9, type: 2}
+    - {fileID: 2100000, guid: c2538886f1f24244fa2d4cfdf481e351, type: 2}
+    - {fileID: 2100000, guid: f29f795a557d0f44698b2b9c09f40222, type: 2}
+  - id: Brick_Painted
+    family: Brick
+    variants:
+    - {fileID: 2100000, guid: 254eb84462c92bc42ac56cab7b9a0d8c, type: 2}
+    - {fileID: 2100000, guid: d4a9088317e4a594c8812e1a70c33886, type: 2}
+    - {fileID: 2100000, guid: 8445a9de0b3e30c408a7fddb68dd58c4, type: 2}
+    - {fileID: 2100000, guid: 49f53b96d73b7de4eb9ee804f657d62f, type: 2}
+  - id: CarPaint_Black
+    family: CarPaint
+    variants:
+    - {fileID: 2100000, guid: 0b424f45698e65d418425c51bf0f91d2, type: 2}
+  - id: CarPaint_Blue
+    family: CarPaint
+    variants:
+    - {fileID: 2100000, guid: 587d4d7b2b89ac44cb568f2761613d4f, type: 2}
+  - id: CarPaint_Champagne
+    family: CarPaint
+    variants:
+    - {fileID: 2100000, guid: bf3749c21c9c6e944afddaac9c0db285, type: 2}
+  - id: CarPaint_Gray
+    family: CarPaint
+    variants:
+    - {fileID: 2100000, guid: 5a323be06a7fb13458a58275521cd92c, type: 2}
+  - id: CarPaint_Green
+    family: CarPaint
+    variants:
+    - {fileID: 2100000, guid: 4f776247da3cce845926a1867417a58a, type: 2}
+  - id: CarPaint_Red
+    family: CarPaint
+    variants:
+    - {fileID: 2100000, guid: e9ed12114bc5a3a4d88e5c05bd5b7bb4, type: 2}
+  - id: CarPaint_Silver
+    family: CarPaint
+    variants:
+    - {fileID: 2100000, guid: 97fa17f08c5e2344bba0a598b20cf103, type: 2}
+  - id: CarPaint_White
+    family: CarPaint
+    variants:
+    - {fileID: 2100000, guid: a21669159e16e064daa5887fed11143a, type: 2}
+  - id: ChainLink_Aged
+    family: Fence
+    variants:
+    - {fileID: 2100000, guid: 31919b12046f8c7459c6b12c8b5e27bd, type: 2}
+  - id: ChainLink_Black
+    family: Fence
+    variants:
+    - {fileID: 2100000, guid: 50aa6c237b3e46b48ba61c11bf7d4b6e, type: 2}
+  - id: ChainLink_Galv
+    family: Fence
+    variants:
+    - {fileID: 2100000, guid: 75e6589f0a3baa641b794187704c8b69, type: 2}
+  - id: Concrete_Aged
+    family: Concrete
+    variants:
+    - {fileID: 2100000, guid: aeb5e90e822d2fd4aaf910f25d5af8f2, type: 2}
+    - {fileID: 2100000, guid: a8bb11fca05a30e4d90f1db39047b4fc, type: 2}
+    - {fileID: 2100000, guid: 25bd4af3ca614fe40ad5e432f78617aa, type: 2}
+  - id: Concrete_Cracked
+    family: Concrete
+    variants:
+    - {fileID: 2100000, guid: 3cc3d149cc6f5c04bbc97e595ab60ab4, type: 2}
+    - {fileID: 2100000, guid: 2332969c0e63e8447a87564686d2e46d, type: 2}
+    - {fileID: 2100000, guid: 1963f71c56d27e94bb88169aef39fea3, type: 2}
+  - id: Concrete_New
+    family: Concrete
+    variants:
+    - {fileID: 2100000, guid: 1c90a00fde3931945b4af90468a9c499, type: 2}
+    - {fileID: 2100000, guid: 9bb6329b2f5509149b8ab4b1d0f97a22, type: 2}
+    - {fileID: 2100000, guid: e99cd5f194a00404d9d929e93b079315, type: 2}
+  - id: Concrete_Oily
+    family: Concrete
+    variants:
+    - {fileID: 2100000, guid: 8368f27a64b376841aed0724f059589f, type: 2}
+    - {fileID: 2100000, guid: 7c80b89936fb66c419be4eacc9c6840e, type: 2}
+  - id: Concrete_Parged
+    family: Concrete
+    variants:
+    - {fileID: 2100000, guid: 4962db63f7033bb4baf6e6f8220328b1, type: 2}
+    - {fileID: 2100000, guid: e332ad16fb0ebc5449563609e749ec53, type: 2}
+    - {fileID: 2100000, guid: ed353577f94f49048b412dace12e63c3, type: 2}
+  - id: Concrete_Patched
+    family: Concrete
+    variants:
+    - {fileID: 2100000, guid: 540b6ae9c5e54904db1ce34a87a88ffc, type: 2}
+    - {fileID: 2100000, guid: 845d0953bdafa8a439d8fa59a6591f6b, type: 2}
+  - id: Dirt
+    family: Ground
+    variants:
+    - {fileID: 2100000, guid: 2ac3f27557bcce740a8c55dc27113a17, type: 2}
+  - id: FlowersCard
+    family: Foliage
+    variants:
+    - {fileID: 2100000, guid: 6a21df3e7821f11419c0b3b65b8026ae, type: 2}
+  - id: GarageDoor_Almond
+    family: GarageDoor
+    variants:
+    - {fileID: 2100000, guid: 0e4cf0d3678fd6a4aac87577c736aae3, type: 2}
+  - id: GarageDoor_Brown
+    family: GarageDoor
+    variants:
+    - {fileID: 2100000, guid: 01b3d89b7de58b84a8795467e0c67efe, type: 2}
+  - id: GarageDoor_White
+    family: GarageDoor
+    variants:
+    - {fileID: 2100000, guid: da8efcb45f55e724c9c2c5f13c7b7094, type: 2}
+  - id: GlassBlock
+    family: Glass
+    variants:
+    - {fileID: 2100000, guid: 40edb1d676c6380499d224a947f4dc05, type: 2}
+  - id: Glass_Clear
+    family: Glass
+    variants:
+    - {fileID: 2100000, guid: 0edef200146ecb746846dc62e22a9e15, type: 2}
+  - id: Glass_Dark
+    family: Glass
+    variants:
+    - {fileID: 2100000, guid: f808e4c19adfba04d8698d6ab8d9f2e7, type: 2}
+  - id: Glass_Obscure
+    family: Glass
+    variants:
+    - {fileID: 2100000, guid: 13d3cbb6be0ea1a47b4c1be0da375e23, type: 2}
+  - id: GrassCard
+    family: Foliage
+    variants:
+    - {fileID: 2100000, guid: 9214d96b8b326b44da2380e2bafd77b0, type: 2}
+    - {fileID: 2100000, guid: 63997d5f802034a4d9bed4ef936887d0, type: 2}
+    - {fileID: 2100000, guid: b98333c0b47cc0e45b07503a80bf74c8, type: 2}
+  - id: Grime_Splash
+    family: Decal
+    variants:
+    - {fileID: 2100000, guid: 14e5b5594e4ae984aa6c210bc544a526, type: 2}
+  - id: Grime_SplashLight
+    family: Decal
+    variants:
+    - {fileID: 2100000, guid: 7033920cd0d2dab45a62c15d28a5a119, type: 2}
+  - id: Grime_Streaks
+    family: Decal
+    variants:
+    - {fileID: 2100000, guid: 70dd282ed504c8a47a723ebeb0194e3c, type: 2}
+  - id: Grime_StreaksLight
+    family: Decal
+    variants:
+    - {fileID: 2100000, guid: 4b1e6dd8d610f534dbdbe90ceff447fc, type: 2}
+  - id: Interior_Blinds
+    family: Interior
+    variants:
+    - {fileID: 2100000, guid: 38bd197841b4f144a903d513694a6d19, type: 2}
+  - id: Interior_CurtainsBlue
+    family: Interior
+    variants:
+    - {fileID: 2100000, guid: 92a29de4ff0e20542bcc3a5fbab37a6c, type: 2}
+  - id: Interior_CurtainsCream
+    family: Interior
+    variants:
+    - {fileID: 2100000, guid: 8c621304b49b7344f94a622fc5048c76, type: 2}
+  - id: Interior_CurtainsRed
+    family: Interior
+    variants:
+    - {fileID: 2100000, guid: fa310a0a10ed0a044a91552c1303f7e8, type: 2}
+  - id: Interior_Dark
+    family: Interior
+    variants:
+    - {fileID: 2100000, guid: 4261a8321a7dda245b4f007e46780f35, type: 2}
+  - id: Interior_Sheers
+    family: Interior
+    variants:
+    - {fileID: 2100000, guid: 4dd1c4c33f8f5aa4ab5722372e48bccd, type: 2}
+  - id: Lattice_Brown
+    family: Wood
+    variants:
+    - {fileID: 2100000, guid: 4b80776099c26484284644aa35d9ec85, type: 2}
+  - id: Lattice_Green
+    family: Wood
+    variants:
+    - {fileID: 2100000, guid: 438dfef4be46b574d916caa53bf6d88c, type: 2}
+  - id: Lattice_White
+    family: Wood
+    variants:
+    - {fileID: 2100000, guid: fb965cdc6aceccf4680f3c1f91d48d66, type: 2}
+  - id: Lawn_Maintained
+    family: Lawn
+    variants:
+    - {fileID: 2100000, guid: 80f187705f5764340aece67f1ef86090, type: 2}
+    - {fileID: 2100000, guid: 87d7d2250fd466742b791de48a17aa9a, type: 2}
+  - id: Lawn_Patchy
+    family: Lawn
+    variants:
+    - {fileID: 2100000, guid: e5c727b0f4122654eb160e4b344f98f5, type: 2}
+    - {fileID: 2100000, guid: 63918d036592c564ab9d734f8318f960, type: 2}
+  - id: Lawn_Worn
+    family: Lawn
+    variants:
+    - {fileID: 2100000, guid: 38ec6b05ca66f7f4395d4132654fb17e, type: 2}
+    - {fileID: 2100000, guid: 5d97e0a60e9ef53439121562eb06528e, type: 2}
+  - id: Leaves_Boxwood
+    family: Foliage
+    variants:
+    - {fileID: 2100000, guid: 616cabab36373464e917c18275d8422f, type: 2}
+    - {fileID: 2100000, guid: 9b919340bfe15aa45a69d9cbf964a122, type: 2}
+    - {fileID: 2100000, guid: ec1c10c710ce4f948b01da30607c5507, type: 2}
+  - id: Leaves_Locust
+    family: Foliage
+    variants:
+    - {fileID: 2100000, guid: d1bd75effbf306c4f9f7759aba097155, type: 2}
+    - {fileID: 2100000, guid: bac51c827b76768418f9d05cae4aa546, type: 2}
+    - {fileID: 2100000, guid: 0b37a41c01535794faaab7067b280de9, type: 2}
+  - id: Leaves_Maple
+    family: Foliage
+    variants:
+    - {fileID: 2100000, guid: 4e31946067d9d4c4cba583b61e982e14, type: 2}
+    - {fileID: 2100000, guid: caf354582e07dce469d035f37bea15ad, type: 2}
+    - {fileID: 2100000, guid: 79423c838a1615340b117f66dc28f327, type: 2}
+  - id: Leaves_Overgrown
+    family: Foliage
+    variants:
+    - {fileID: 2100000, guid: b53c9e4a8a8423e4196834b6d7a2ba37, type: 2}
+    - {fileID: 2100000, guid: 8b90e222c6045de44837d06c98d6ae56, type: 2}
+    - {fileID: 2100000, guid: b424a8ae783061b44a5bc7ee7a69295a, type: 2}
+  - id: Leaves_Spruce
+    family: Foliage
+    variants:
+    - {fileID: 2100000, guid: f35a8cf9818c5e64c9dce2ff5224397b, type: 2}
+    - {fileID: 2100000, guid: 65ba3deee316b7d478af7f4c2c29a61e, type: 2}
+  - id: Leaves_Volunteer
+    family: Foliage
+    variants:
+    - {fileID: 2100000, guid: 266cd040ad1747b4e997dd437e37d53f, type: 2}
+    - {fileID: 2100000, guid: 8dca1a9ac5943104780658d26634667e, type: 2}
+  - id: Leaves_Yew
+    family: Foliage
+    variants:
+    - {fileID: 2100000, guid: 7c7904b666c4ea1499140374ebb8ad2e, type: 2}
+    - {fileID: 2100000, guid: 45436d8dcd240f64bb57360d5d65ca5d, type: 2}
+    - {fileID: 2100000, guid: 2688f0c307a2b9440b06685259c696fc, type: 2}
+  - id: Limestone_Gray
+    family: Stone
+    variants:
+    - {fileID: 2100000, guid: 1c1431bbcff963643af76d926e6eda9c, type: 2}
+    - {fileID: 2100000, guid: ecec07ad3c8037e45b40cb4a1a1e2711, type: 2}
+  - id: Limestone_Light
+    family: Stone
+    variants:
+    - {fileID: 2100000, guid: b852693dd87a60c4a985c0d949a839b8, type: 2}
+    - {fileID: 2100000, guid: a5bc6bd53d367354990f8fe9394e423f, type: 2}
+  - id: Mesh_SecurityBlack
+    family: Fence
+    variants:
+    - {fileID: 2100000, guid: 1bdb7771b5db8a044b2e94606788bf98, type: 2}
+  - id: Metal_BlackPaint
+    family: Metal
+    variants:
+    - {fileID: 2100000, guid: fac22ca970ff8d247a03ae701f7b374a, type: 2}
+  - id: Metal_Brass
+    family: Metal
+    variants:
+    - {fileID: 2100000, guid: 398c64175f87b8f4195bc9173c8540c6, type: 2}
+  - id: Metal_Galvanized
+    family: Metal
+    variants:
+    - {fileID: 2100000, guid: d7e73968b0a9b244986482d0eef8d3e7, type: 2}
+  - id: Metal_Rust
+    family: Metal
+    variants:
+    - {fileID: 2100000, guid: 531985b41fcff4142973d122e9802d39, type: 2}
+  - id: Mulch_Dark
+    family: Ground
+    variants:
+    - {fileID: 2100000, guid: 776cac959c2513f40b76bc5407ab1b8b, type: 2}
+  - id: Mulch_Red
+    family: Ground
+    variants:
+    - {fileID: 2100000, guid: 8d96bb67ab782d0409abbdb22913318f, type: 2}
+  - id: Paint_Almond
+    family: Paint
+    variants:
+    - {fileID: 2100000, guid: 6a28ba9ec868c054b8a87ece3b8674ca, type: 2}
+  - id: Paint_Black
+    family: Paint
+    variants:
+    - {fileID: 2100000, guid: 63ddd3256aa331f418cc4d3020999841, type: 2}
+  - id: Paint_Bronze
+    family: Paint
+    variants:
+    - {fileID: 2100000, guid: aaa0be3abb20804418b74cc3d2765088, type: 2}
+  - id: Paint_Brown
+    family: Paint
+    variants:
+    - {fileID: 2100000, guid: dd594fd4e68c68e4a9296c9f6db9bdf2, type: 2}
+  - id: Paint_Cream
+    family: Paint
+    variants:
+    - {fileID: 2100000, guid: cb21ea7c6dd1dc4458495fe0f0a5e161, type: 2}
+  - id: Paint_DarkGreen
+    family: Paint
+    variants:
+    - {fileID: 2100000, guid: 174eedcfc1758f44cb19db83b1cfd3d3, type: 2}
+  - id: Paint_Gray
+    family: Paint
+    variants:
+    - {fileID: 2100000, guid: cdd163dfd6a0afa479f78e526bf727c7, type: 2}
+  - id: Paint_Green
+    family: Paint
+    variants:
+    - {fileID: 2100000, guid: 269e257885520df4e8f40f3dfd7afcba, type: 2}
+  - id: Paint_Mint
+    family: Paint
+    variants:
+    - {fileID: 2100000, guid: 2a1eaf2b045d30e4b8d50e0f2f0384de, type: 2}
+  - id: Paint_Navy
+    family: Paint
+    variants:
+    - {fileID: 2100000, guid: f778ce25a0aab794b9201a094e46cff6, type: 2}
+  - id: Paint_Red
+    family: Paint
+    variants:
+    - {fileID: 2100000, guid: 67e2f15b0a09b6844b5f6ae241c0fc37, type: 2}
+  - id: Paint_Turquoise
+    family: Paint
+    variants:
+    - {fileID: 2100000, guid: 036242ca23d18304db8576b516edf572, type: 2}
+  - id: Paint_White
+    family: Paint
+    variants:
+    - {fileID: 2100000, guid: 9b154445d3cf108498666f16725b3689, type: 2}
+  - id: Paint_Yellow
+    family: Paint
+    variants:
+    - {fileID: 2100000, guid: 3cca0acfa69bc0f4988e2040c728abc3, type: 2}
+  - id: Plastic_Black
+    family: Plastic
+    variants:
+    - {fileID: 2100000, guid: 0d89170cc69279541874df244fc2461e, type: 2}
+  - id: Plastic_Blue
+    family: Plastic
+    variants:
+    - {fileID: 2100000, guid: 80e5b5946ed48a545abf4b87055f7d6b, type: 2}
+  - id: Plastic_Gray
+    family: Plastic
+    variants:
+    - {fileID: 2100000, guid: 643b26fc2474ccc4fb966067cb835714, type: 2}
+  - id: Plastic_Green
+    family: Plastic
+    variants:
+    - {fileID: 2100000, guid: 2dd4745b8a45dd34c91512f5cb6f9469, type: 2}
+  - id: Plastic_Red
+    family: Plastic
+    variants:
+    - {fileID: 2100000, guid: bb9711eaeb63cce41b45f6c131fe5a6c, type: 2}
+  - id: Plastic_Tan
+    family: Plastic
+    variants:
+    - {fileID: 2100000, guid: 56f5df5527485f34dac1233ca997de4f, type: 2}
+  - id: Plastic_White
+    family: Plastic
+    variants:
+    - {fileID: 2100000, guid: 5a15f7a6a5e905a47a0bdae87ade8d30, type: 2}
+  - id: Plastic_Yellow
+    family: Plastic
+    variants:
+    - {fileID: 2100000, guid: 7fc1b91613796524b80fdd697a66ae27, type: 2}
+  - id: PorchFloor_Battleship
+    family: Wood
+    variants:
+    - {fileID: 2100000, guid: 94533ec73245c154190e42e33805bb1d, type: 2}
+    - {fileID: 2100000, guid: 54543701803c0134f898c2a58dcd2ca7, type: 2}
+  - id: PorchFloor_Gray
+    family: Wood
+    variants:
+    - {fileID: 2100000, guid: 205e2c6effa99bf44839a844df50060e, type: 2}
+    - {fileID: 2100000, guid: 257896b81078c27499687acab522c23a, type: 2}
+  - id: PorchFloor_Green
+    family: Wood
+    variants:
+    - {fileID: 2100000, guid: 6ed529c3f4e88f14692b1ec800388df9, type: 2}
+    - {fileID: 2100000, guid: 8e5ed0477e2a0e140b0a6729e8fe390b, type: 2}
+  - id: PorchFloor_Red
+    family: Wood
+    variants:
+    - {fileID: 2100000, guid: 7a641bb068bf90649a676d1db366a050, type: 2}
+    - {fileID: 2100000, guid: 9f5837d8b9c863a4f881ea84b5e0c7f1, type: 2}
+  - id: Rubber
+    family: Plastic
+    variants:
+    - {fileID: 2100000, guid: 114695a4fbdab634382d4d6ad511bfa5, type: 2}
+  - id: Shakes_Brown
+    family: Siding
+    variants:
+    - {fileID: 2100000, guid: 9258eaedfbf5c18479ed973b33f14ff8, type: 2}
+    - {fileID: 2100000, guid: 01f24d06fd3d0064ea4adaca6409c0ad, type: 2}
+  - id: Shakes_Cedar
+    family: Siding
+    variants:
+    - {fileID: 2100000, guid: b1194877037eca246a2f3051fcb1c757, type: 2}
+    - {fileID: 2100000, guid: 4a7b55fd9603e7e4e93879158909cbf7, type: 2}
+  - id: Shakes_Cream
+    family: Siding
+    variants:
+    - {fileID: 2100000, guid: 07a7f6f605dde6941b0c5deef926d801, type: 2}
+    - {fileID: 2100000, guid: 32cc3d0ef873c12498f8d5a49b31ee74, type: 2}
+  - id: Shakes_Gray
+    family: Siding
+    variants:
+    - {fileID: 2100000, guid: 01808ac33b86fd643b09d2853799b157, type: 2}
+    - {fileID: 2100000, guid: f662d7dc5fb107140b454bdbaba5e221, type: 2}
+  - id: Shakes_Green
+    family: Siding
+    variants:
+    - {fileID: 2100000, guid: 6464f50a780f5ea43b418ffbac09adcf, type: 2}
+    - {fileID: 2100000, guid: a14a6f8a3d7590047b00bb6b01ad91a0, type: 2}
+  - id: Shakes_Red
+    family: Siding
+    variants:
+    - {fileID: 2100000, guid: e38d987cbdafb97409dd4a3c5621c8bc, type: 2}
+    - {fileID: 2100000, guid: f2fbe9e49032c9743a70710765d9e79e, type: 2}
+  - id: Shakes_Slate
+    family: Siding
+    variants:
+    - {fileID: 2100000, guid: c91c84724e59d9d4ba4a78e5fbde29d5, type: 2}
+    - {fileID: 2100000, guid: 14f3928be098a4a46b7724bced55f9de, type: 2}
+  - id: Shakes_White
+    family: Siding
+    variants:
+    - {fileID: 2100000, guid: 9500c61ba70c7654dbfc75dd76bcf500, type: 2}
+    - {fileID: 2100000, guid: d174e2ca5664cfe49bb2dae897a4827f, type: 2}
+  - id: Shingle_3Tab
+    family: Roof
+    variants:
+    - {fileID: 2100000, guid: 2fa8fc417d0068845ae693cf1afcce9d, type: 2}
+    - {fileID: 2100000, guid: 83c5adfdab5f54542a2799a7aa578cb1, type: 2}
+    - {fileID: 2100000, guid: 80c1d9b8b625fcf4f9334757f9fc261d, type: 2}
+    - {fileID: 2100000, guid: fa840fd11adbca04d9c584ff45d14e86, type: 2}
+  - id: Shingle_Brown
+    family: Roof
+    variants:
+    - {fileID: 2100000, guid: dbf41d57da1584241a089666a60ff7b4, type: 2}
+    - {fileID: 2100000, guid: a3cb835cf166f234195d9dfe2a35e423, type: 2}
+    - {fileID: 2100000, guid: 38abcba9bec3ae246ab494a7a7ab09b3, type: 2}
+    - {fileID: 2100000, guid: 8c31040f18f6df64abc4275810db48d3, type: 2}
+  - id: Shingle_Dark
+    family: Roof
+    variants:
+    - {fileID: 2100000, guid: 52b0ff9f2bb46234b839f1f171414a82, type: 2}
+    - {fileID: 2100000, guid: 92c485f0cea767e448092c5f7be0ee7b, type: 2}
+    - {fileID: 2100000, guid: 7524217150247d74489eafcfb2103946, type: 2}
+    - {fileID: 2100000, guid: 3fa241b4659403c4aa27386a24c5f902, type: 2}
+  - id: Shingle_Weathered
+    family: Roof
+    variants:
+    - {fileID: 2100000, guid: 63aab4d44851c9442a6bc2392d89e03f, type: 2}
+    - {fileID: 2100000, guid: 79b66df841dcba74d8ab3e09d6b9c380, type: 2}
+    - {fileID: 2100000, guid: 84e1894531335bc4b9fda7d0bd4a992d, type: 2}
+    - {fileID: 2100000, guid: 7cc2387e4a54b6e49b98edaf31ed1400, type: 2}
+  - id: Siding_Beige
+    family: Siding
+    variants:
+    - {fileID: 2100000, guid: 2ae2c3ff351080c47b49440a433fd7c9, type: 2}
+    - {fileID: 2100000, guid: ae33639c72df5a9488aaf71f164e6483, type: 2}
+  - id: Siding_Blue
+    family: Siding
+    variants:
+    - {fileID: 2100000, guid: a51fe2fff663eba489e32e2a583d9ab6, type: 2}
+    - {fileID: 2100000, guid: 37ddb6dd27e0ea243a0cfa2d3f1141cb, type: 2}
+  - id: Siding_Cream
+    family: Siding
+    variants:
+    - {fileID: 2100000, guid: 82cf8b662ca6bb2489190807e615080c, type: 2}
+    - {fileID: 2100000, guid: ccf19bfe5e164ce46894bda0463dc7c8, type: 2}
+  - id: Siding_DarkGray
+    family: Siding
+    variants:
+    - {fileID: 2100000, guid: 2645652f3a21abc4b896121e72763cab, type: 2}
+    - {fileID: 2100000, guid: 30e85242178d1264e86fcc04ebe8bc3f, type: 2}
+  - id: Siding_Green
+    family: Siding
+    variants:
+    - {fileID: 2100000, guid: 2de4728976a4b5b46b33ed3e832319b2, type: 2}
+    - {fileID: 2100000, guid: 57558e2b1081b984ba23238e4e462d0d, type: 2}
+  - id: Siding_LightGray
+    family: Siding
+    variants:
+    - {fileID: 2100000, guid: a85023f9ee47f9f4d851adc5167a4cb5, type: 2}
+    - {fileID: 2100000, guid: aa45257bad3a9b34292a04b404b1e22f, type: 2}
+  - id: Siding_White
+    family: Siding
+    variants:
+    - {fileID: 2100000, guid: a4baae66ea6d854408d57f452ed2481d, type: 2}
+    - {fileID: 2100000, guid: 6f880629b2cbeda4db65ea40df092dc0, type: 2}
+  - id: Stone_Accent
+    family: Stone
+    variants:
+    - {fileID: 2100000, guid: 79639ff1b15260a4980157429156fe3b, type: 2}
+    - {fileID: 2100000, guid: 3a0092e68332c2b44a749ac3f189489f, type: 2}
+  - id: Stucco_Cream
+    family: Siding
+    variants:
+    - {fileID: 2100000, guid: c0db48a156e9b5043b92f084a1d12a44, type: 2}
+    - {fileID: 2100000, guid: 7b50461062a391b4b9cd227d492e52dc, type: 2}
+  - id: Stucco_Gray
+    family: Siding
+    variants:
+    - {fileID: 2100000, guid: f53c2db5f6105fa40af06c3aabd63229, type: 2}
+    - {fileID: 2100000, guid: 7e333157239da8f4a9e8b9ddf8f8183b, type: 2}
+  - id: Stucco_Tan
+    family: Siding
+    variants:
+    - {fileID: 2100000, guid: 0c97a1256827b274996ea6dd1ab168c2, type: 2}
+    - {fileID: 2100000, guid: 83035068a5dd5084687c283768ed4e82, type: 2}
+  - id: Stucco_White
+    family: Siding
+    variants:
+    - {fileID: 2100000, guid: d22bf6d5a4830ea4388f33653f56e88c, type: 2}
+    - {fileID: 2100000, guid: d362005d54b189449b2928fd6e1d83c9, type: 2}
+  - id: Terracotta
+    family: Plastic
+    variants:
+    - {fileID: 2100000, guid: 2248f1c4f7a6ff642b50c02f004ed59d, type: 2}
+  - id: WeedsCard
+    family: Foliage
+    variants:
+    - {fileID: 2100000, guid: e8c8164aeb138134d94c7d4a76b00d0b, type: 2}
+  - id: Wood_Cedar
+    family: Wood
+    variants:
+    - {fileID: 2100000, guid: 592ca5b66d1180e48a3c2c51d21f4038, type: 2}
+    - {fileID: 2100000, guid: ccddd062c0b1fe34ba9f552c962acfc6, type: 2}
+    - {fileID: 2100000, guid: 9ce73104a4b12ca40bbf1f4d49127591, type: 2}
+  - id: Wood_PaintedGray
+    family: Wood
+    variants:
+    - {fileID: 2100000, guid: a25ff18dde5285742b5b7c19592f6ffd, type: 2}
+  - id: Wood_PaintedGreen
+    family: Wood
+    variants:
+    - {fileID: 2100000, guid: ba89da7dcb0ac8f4f810f458deb982ef, type: 2}
+  - id: Wood_PaintedRed
+    family: Wood
+    variants:
+    - {fileID: 2100000, guid: e2912b6f4d8c22a449ba5e62c38dbe4f, type: 2}
+  - id: Wood_PaintedWhite
+    family: Wood
+    variants:
+    - {fileID: 2100000, guid: 174bc2739162a60449fc2b2d2c8158ae, type: 2}
+  - id: Wood_Plywood
+    family: Wood
+    variants:
+    - {fileID: 2100000, guid: 9e4e0520150904f4e9da18c30ef5e3df, type: 2}
+    - {fileID: 2100000, guid: 7cc6f2845098dc74e8b26c92b0e58938, type: 2}
+  - id: Wood_StainedDark
+    family: Wood
+    variants:
+    - {fileID: 2100000, guid: 0185511717b126a4783e50bf341fabcb, type: 2}
+  - id: Wood_StainedOak
+    family: Wood
+    variants:
+    - {fileID: 2100000, guid: 8c419d5996d501743a73074e27b23d23, type: 2}
+  - id: Wood_Weathered
+    family: Wood
+    variants:
+    - {fileID: 2100000, guid: 68f841074ea0f9047b28569b48dba044, type: 2}
+    - {fileID: 2100000, guid: 371ab5e0efe6aa2489e64ed302e8db0c, type: 2}
+    - {fileID: 2100000, guid: e41b529222db73f489221e6651c2720e, type: 2}
+  fallback: {fileID: 2100000, guid: 9b154445d3cf108498666f16725b3689, type: 2}

@@ -1,0 +1,80 @@
+{
+  "revision": "0.16",
+  "published": true,
+  "personally_viewed": true,
+  "native_unchanged": true,
+  "native_sha256": "ccbc9b508aec3412478696d73042502e969a1284b3ae5ff0d4bc2be0cecef2ec",
+  "recipe_sha256": "58e9558ed4aa67609a50a74787ac95409cf3293fe1ae44e2b6f7d007efa5ea08",
+  "geometry": [
+    {
+      "id": "DRR_Steak_Counter",
+      "triangles": [
+        6132,
+        3652,
+        1720
+      ]
+    },
+    {
+      "id": "DRR_Fast_Counter",
+      "triangles": [
+        4244,
+        2628,
+        1176
+      ]
+    },
+    {
+      "id": "DRR_Coney_Counter",
+      "triangles": [
+        5136,
+        3136,
+        1460
+      ]
+    },
+    {
+      "id": "DRR_Host",
+      "triangles": [
+        4524,
+        2908,
+        1080
+      ]
+    }
+  ],
+  "photos": [
+    {
+      "file": "Preview/Counter_Families.jpg",
+      "sha256": "04125cbb9aa22572b5bc9c4c912c10023d04deb602e7676ee52fbfdbd281a224"
+    },
+    {
+      "file": "Preview/Counter_Host_Comparison.jpg",
+      "sha256": "023f086d22fcaadf2243cecfe6e47a2ada71393d2796dbdfc18d4af4a598ad08"
+    },
+    {
+      "file": "Preview/Counter_Host_Mitres.jpg",
+      "sha256": "3c251c8b48806c438ba32661b76eff2e53c286b721cfe135c4cb05d77acdf5e6"
+    },
+    {
+      "file": "Preview/Counter_Steak_Joinery.jpg",
+      "sha256": "8a927b70d9eb0efa28ed9414ca0047b2518fa3afe8f664fafa9307504051b984"
+    },
+    {
+      "file": "Preview/Counter_Laminate_Edge.jpg",
+      "sha256": "aed6edfd570e18fde835e6012e0c79085a5bbb4df0c35ae95797203fab4af9ff"
+    },
+    {
+      "file": "Preview/Counter_Coney_Storage.jpg",
+      "sha256": "48b05c44c5f373bce26dd0d364d3914457638e62cffcb53fc595a1493f3d6b94"
+    },
+    {
+      "file": "Preview/Counter_Detail_Levels.jpg",
+      "sha256": "4468ac04042f245b00c41c1128318214c8218acb5c702f883ed9225059d558f4"
+    },
+    {
+      "file": "Preview/Counter_Modular_Joint.jpg",
+      "sha256": "7277ac54e999787fb6c3eee7c3967de6b38b5cc55d492b3b535bfe18df9f43e6"
+    }
+  ],
+  "modular_counter_pitch_metres": 2,
+  "counter_width_metres": 1.998,
+  "nominal_joint_metres": 0.002,
+  "current_saved_room_review": "Documentation/ROOM_ART_REVIEW_0_16.json"
+}

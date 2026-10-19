@@ -1,0 +1,92 @@
+{
+  "revision": "0.15",
+  "photos": [
+    {
+      "file": "Preview/Review_0_15/Cheesefake_Factory.jpg",
+      "sha256": "7454f6efbdb2d34835e2846738a4ef67e7da177678a8e1b4a4b9e4dd4ae52d57",
+      "native": "Examples/Cheesefake_Factory.blend",
+      "native_sha256": "65f9d3a6c97f35e054ae369947340089e85cddf6d7710d35bbf1c2a7278bbb2d",
+      "kind": "current furnished room",
+      "reused_from_revision": "0.14",
+      "reuse_reason": "Native bytes and personally inspected photo bytes unchanged"
+    },
+    {
+      "file": "Preview/Review_0_15/Rude_Chris.jpg",
+      "sha256": "12ec5af74af868b3a17bb6acf17d2a5e7db215a4c7ec4c68396650a991bc8fbb",
+      "native": "Examples/Rude_Chris.blend",
+      "native_sha256": "a8837c8fe4fc525e9af3bf0c9c7448f6cedffb37434e14c4acf4c2d4811318d9",
+      "kind": "current furnished room",
+      "reused_from_revision": "0.14",
+      "reuse_reason": "Native bytes and personally inspected photo bytes unchanged"
+    },
+    {
+      "file": "Preview/Review_0_15/Combover_Burger.jpg",
+      "sha256": "0acce5f2396c685c11408cb0d2a89bf2153b4c177e4ceeac437f2c6aba6849d6",
+      "native": "Examples/Combover_Burger.blend",
+      "native_sha256": "110783ab4032b30e0039f38c8477acd1505a7baa7b384aec748864ce0876be76",
+      "kind": "current furnished room"
+    },
+    {
+      "file": "Preview/Review_0_15/Kiosk_Installed_Reader.jpg",
+      "sha256": "2a9b3b94e6055c2e91fd89b5592de393de637fd4b956d0bd838b02d85554ce15",
+      "native": "Examples/Combover_Burger.blend",
+      "native_sha256": "110783ab4032b30e0039f38c8477acd1505a7baa7b384aec748864ce0876be76",
+      "kind": "actual saved kiosk placement isolated under authoring light"
+    },
+    {
+      "file": "Preview/Review_0_15/Kiosk_Installed_Base.jpg",
+      "sha256": "320711f9034e6de90d800533d37afd04bf043d740a3305fddc054892bfa363ab",
+      "native": "Examples/Combover_Burger.blend",
+      "native_sha256": "110783ab4032b30e0039f38c8477acd1505a7baa7b384aec748864ce0876be76",
+      "kind": "actual saved kiosk placement isolated under authoring light"
+    },
+    {
+      "file": "Preview/Review_0_15/Motor_Mouth_Coney.jpg",
+      "sha256": "09f4274008c29d5e58ac3a8a8811dfe926720603ce24b971e6ea3c798a0300b3",
+      "native": "Examples/Motor_Mouth_Coney.blend",
+      "native_sha256": "f0eec74cf64ae3fe5f8eefac72b687c794cb4d7b52d0479147874e7b4b17894e",
+      "kind": "current furnished room",
+      "reused_from_revision": "0.14",
+      "reuse_reason": "Native bytes and personally inspected photo bytes unchanged"
+    }
+  ],
+  "natives": [
+    {
+      "file": "Examples/Cheesefake_Factory.blend",
+      "sha256": "65f9d3a6c97f35e054ae369947340089e85cddf6d7710d35bbf1c2a7278bbb2d",
+      "unchanged_during_render": true,
+      "reused_existing_capture": true
+    },
+    {
+      "file": "Examples/Rude_Chris.blend",
+      "sha256": "a8837c8fe4fc525e9af3bf0c9c7448f6cedffb37434e14c4acf4c2d4811318d9",
+      "unchanged_during_render": true,
+      "reused_existing_capture": true
+    },
+    {
+      "file": "Examples/Combover_Burger.blend",
+      "sha256": "110783ab4032b30e0039f38c8477acd1505a7baa7b384aec748864ce0876be76",
+      "unchanged_during_render": true
+    },
+    {
+      "file": "Examples/Motor_Mouth_Coney.blend",
+      "sha256": "f0eec74cf64ae3fe5f8eefac72b687c794cb4d7b52d0479147874e7b4b17894e",
+      "unchanged_during_render": true,
+      "reused_existing_capture": true
+    }
+  ],
+  "personally_viewed": true,
+  "engine": "Blender Cycles CPU",
+  "unchanged_room_captures_reused": true,
+  "unity_import_tested": false,
+  "observations": [
+    "Current Combover dining room, installed terminal and supported base personally inspected after publication.",
+    "Three other rooms retain identical native bytes; their previously inspected 0.14 photographs are retained with explicit capture reuse.",
+    "The terminal has a complete 0-9 keypad, cancel and confirm legends, fine molded plastic and planar key faces.",
+    "Existing screen art, colors, kiosk bounds, base pivot and both fitted room transforms are retained.",
+    "Unity compilation/import, gameplay collision, lightmaps and runtime performance remain untested."
+  ],
+  "historical_capture": true,
+  "native_hashes_describe_capture_time": true,
+  "note": "These retained photos show the saved natives at capture time. Later revisions change current room files; scoped recovery records identify the affected original geometry and transforms."
+}

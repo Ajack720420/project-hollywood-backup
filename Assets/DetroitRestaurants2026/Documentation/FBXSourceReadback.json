@@ -1,0 +1,127 @@
+{
+  "revision": "0.17",
+  "method": "binary FBX data readback; not a Unity import test or a Blender reimport",
+  "library": {
+    "full_file": "Exports/Restaurant_Modular_Library.fbx",
+    "full_sha256": "39bb1f6f6be7827acc6ca521f11776f0b59c4c9501e5c19329e946e33a4f73bf",
+    "compact_file": "Exports/Unity/Restaurant_Modular_Library.fbx",
+    "compact_sha256": "dab7fdabc34df13337819069a303c1017f041d9071dcccd11ecca9b28c3f6fcd",
+    "full_bytes": 95574684,
+    "compact_bytes": 65856844,
+    "fbx_version": 7400,
+    "node_count": 180,
+    "placement_markers": 0,
+    "full_geometry_and_material_nodes": 180,
+    "all_named_nodes_and_transform_bases_match": true,
+    "geometry_uv_normal_tangent_material_data_match": true,
+    "material_assignment_check": "resolved material name at every polygon, independent of slot ordering",
+    "catalogue_and_metadata_nodes_match": true,
+    "tangent_binormal_tolerance": 1e-06,
+    "tolerance_scope": "tangent and binormal floating-point arrays only; positions, topology, UVs and normals exact; resolved material names equal at every polygon",
+    "roundoff_nodes": [
+      {
+        "node": "DRR_Ornate_Booth_LOD0",
+        "max_tangent_binormal_absolute_error": 1.7881393432617188e-07
+      },
+      {
+        "node": "DRR_Steak_Booth_LOD0",
+        "max_tangent_binormal_absolute_error": 1.7881393432617188e-07
+      },
+      {
+        "node": "DRR_Coney_Booth_LOD0",
+        "max_tangent_binormal_absolute_error": 1.1920928955078125e-07
+      },
+      {
+        "node": "DRR_Dessert_Case_LOD1",
+        "max_tangent_binormal_absolute_error": 1.7881393432617188e-07
+      },
+      {
+        "node": "DRR_Fountain_LOD0",
+        "max_tangent_binormal_absolute_error": 1.1920928955078125e-07
+      },
+      {
+        "node": "DRR_Sink_LOD0",
+        "max_tangent_binormal_absolute_error": 1.1920928955078125e-07
+      }
+    ]
+  },
+  "rooms": [
+    {
+      "full_file": "Exports/Scenes/Cheesefake_Factory.fbx",
+      "full_sha256": "172deaa6114df508686c1b91923ea7b75bda9fb3edd571ce109523cd7d5a8492",
+      "compact_file": "Exports/Unity/Scenes/Cheesefake_Factory.fbx",
+      "compact_sha256": "a6f3235750312abbc4df68ec6b3303b02fb9f55d5d4cf3fdbb04d5e95c1b7a25",
+      "full_bytes": 47350508,
+      "compact_bytes": 535260,
+      "fbx_version": 7400,
+      "node_count": 249,
+      "placement_markers": 241,
+      "full_geometry_and_material_nodes": 8,
+      "all_named_nodes_and_transform_bases_match": true,
+      "geometry_uv_normal_tangent_material_data_match": true,
+      "material_assignment_check": "resolved material name at every polygon, independent of slot ordering",
+      "catalogue_and_metadata_nodes_match": true,
+      "tangent_binormal_tolerance": 1e-06,
+      "tolerance_scope": "tangent and binormal floating-point arrays only; positions, topology, UVs and normals exact; resolved material names equal at every polygon",
+      "roundoff_nodes": []
+    },
+    {
+      "full_file": "Exports/Scenes/Rude_Chris.fbx",
+      "full_sha256": "d37ed69148b2a4b5b61a46f824d6dbcd7a294daff762780f8a9fd5ffbb70d70d",
+      "compact_file": "Exports/Unity/Scenes/Rude_Chris.fbx",
+      "compact_sha256": "e6bc751423a3a4cdb2652711a287edb55d6a60fa8d98de5c7fd5b4118b3f6aa7",
+      "full_bytes": 38158124,
+      "compact_bytes": 698860,
+      "fbx_version": 7400,
+      "node_count": 238,
+      "placement_markers": 229,
+      "full_geometry_and_material_nodes": 9,
+      "all_named_nodes_and_transform_bases_match": true,
+      "geometry_uv_normal_tangent_material_data_match": true,
+      "material_assignment_check": "resolved material name at every polygon, independent of slot ordering",
+      "catalogue_and_metadata_nodes_match": true,
+      "tangent_binormal_tolerance": 1e-06,
+      "tolerance_scope": "tangent and binormal floating-point arrays only; positions, topology, UVs and normals exact; resolved material names equal at every polygon",
+      "roundoff_nodes": []
+    },
+    {
+      "full_file": "Exports/Scenes/Combover_Burger.fbx",
+      "full_sha256": "2272dbcb849fa5ae20b4876ba6b8a3fb33b61577fb2d85f3bc97bca3e7204868",
+      "compact_file": "Exports/Unity/Scenes/Combover_Burger.fbx",
+      "compact_sha256": "51f2233d93d7300dfad3fcd1d492b89d28f0da824f367e6e229f3604d74476fa",
+      "full_bytes": 32680028,
+      "compact_bytes": 957020,
+      "fbx_version": 7400,
+      "node_count": 118,
+      "placement_markers": 94,
+      "full_geometry_and_material_nodes": 24,
+      "all_named_nodes_and_transform_bases_match": true,
+      "geometry_uv_normal_tangent_material_data_match": true,
+      "material_assignment_check": "resolved material name at every polygon, independent of slot ordering",
+      "catalogue_and_metadata_nodes_match": true,
+      "tangent_binormal_tolerance": 1e-06,
+      "tolerance_scope": "tangent and binormal floating-point arrays only; positions, topology, UVs and normals exact; resolved material names equal at every polygon",
+      "roundoff_nodes": []
+    },
+    {
+      "full_file": "Exports/Scenes/Motor_Mouth_Coney.fbx",
+      "full_sha256": "0f0b75f7518f714b8843e60df5dbd4f41aee650fc5f21a420b071d0e0f9db131",
+      "compact_file": "Exports/Unity/Scenes/Motor_Mouth_Coney.fbx",
+      "compact_sha256": "7a9c6143aba638086a03949b1d1250bb4ccb9d025fa9a54f85a21ed0969be7c2",
+      "full_bytes": 40130124,
+      "compact_bytes": 9199116,
+      "fbx_version": 7400,
+      "node_count": 91,
+      "placement_markers": 71,
+      "full_geometry_and_material_nodes": 20,
+      "all_named_nodes_and_transform_bases_match": true,
+      "geometry_uv_normal_tangent_material_data_match": true,
+      "material_assignment_check": "resolved material name at every polygon, independent of slot ordering",
+      "catalogue_and_metadata_nodes_match": true,
+      "tangent_binormal_tolerance": 1e-06,
+      "tolerance_scope": "tangent and binormal floating-point arrays only; positions, topology, UVs and normals exact; resolved material names equal at every polygon",
+      "roundoff_nodes": []
+    }
+  ],
+  "unity_import_tested": false
+}

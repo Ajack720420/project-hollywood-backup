@@ -1,0 +1,100 @@
+{
+  "revision": "0.11",
+  "published": true,
+  "personally_viewed": true,
+  "native_unchanged": true,
+  "native_sha256": "d13274495180dc5dcd8f384557d1a41682e860905070b6801b5f8251b5187227",
+  "recipe_sha256": "f8266c31cb20df3e4f15864a5b98ca3da385d876caa169093519b0022174841f",
+  "geometry": [
+    {
+      "id": "DRR_Column",
+      "triangles": [
+        12368,
+        7856,
+        2672
+      ]
+    },
+    {
+      "id": "DRR_Divider",
+      "triangles": [
+        2300,
+        1468,
+        636
+      ]
+    },
+    {
+      "id": "DRR_Ornate_Mural",
+      "triangles": [
+        182,
+        182,
+        78
+      ]
+    },
+    {
+      "id": "DRR_Detroit_Art",
+      "triangles": [
+        134,
+        134,
+        46
+      ]
+    },
+    {
+      "id": "DRR_Combover_Poster",
+      "triangles": [
+        126,
+        126,
+        46
+      ]
+    },
+    {
+      "id": "DRR_Coney_Menu",
+      "triangles": [
+        358,
+        230,
+        54
+      ]
+    },
+    {
+      "id": "DRR_Fast_Menu",
+      "triangles": [
+        358,
+        230,
+        54
+      ]
+    }
+  ],
+  "photos": [
+    {
+      "file": "Preview/Decor_Column_Comparison.jpg",
+      "sha256": "bc00ef96d783619b9f654f204e91b84e44bd45988ffe800d5c247dbfe74d53cd"
+    },
+    {
+      "file": "Preview/Decor_Column_Profile.jpg",
+      "sha256": "746c2e2d961fba0c70002904e45c1475be8aae92293805a7219753b90c42abc3"
+    },
+    {
+      "file": "Preview/Decor_Divider_Joinery.jpg",
+      "sha256": "237dabd8025336799a66728bda878f2f6f067e5710d4ed1ca098b8fee485ac38"
+    },
+    {
+      "file": "Preview/Decor_Framed_Artwork.jpg",
+      "sha256": "fb354ead54d20d1e81c219ac3acba36136302b6dd98fd36c3b3eddf9ab5cc942"
+    },
+    {
+      "file": "Preview/Decor_Artwork_Rebate.jpg",
+      "sha256": "4f443caf46f868a0eff8199754ff2a6beaca7eeb570fb2f5230c49049a36206a"
+    },
+    {
+      "file": "Preview/Decor_Menu_Boards.jpg",
+      "sha256": "b006e42c8d2e825205da60a0d23581625cd1b5af915a9b0f9a2f6f7e32b48c7e"
+    },
+    {
+      "file": "Preview/Decor_Menu_LODs.jpg",
+      "sha256": "d25a0dea15e50520c0183b4ff777399245cd9a570f2d1413a02b0838f95d3edf"
+    }
+  ],
+  "preview_method": "Recipe previews made before publication. Column comparison shows prior 0.10 at left and proposed 0.11 at right. Installed current saved-room views are recorded separately.",
+  "integrated_library": "Sources/Restaurant_Modular_Library.blend",
+  "integrated_library_sha256": "a507d9acd0eff6b98d85299afada8df08ae1f19842abcc076dc79364e17f62fb",
+  "current_saved_room_review": "Documentation/ROOM_ART_REVIEW_0_11.json"
+}

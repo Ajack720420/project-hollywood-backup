@@ -1,0 +1,75 @@
+{
+  "revision": "0.12",
+  "published": true,
+  "personally_viewed": true,
+  "photos": [
+    {
+      "file": "Preview/Table_Edge_Families.jpg",
+      "sha256": "ab0fdb7772ca7add7edffb6275c5f26d6394eefd503d24976fa28ac211f4893b"
+    },
+    {
+      "file": "Preview/Table_Ornate_Edge.jpg",
+      "sha256": "97f8994fa59cf3b318e6febdcd97cee0afb928800692b8110c44ce39a94469f1"
+    },
+    {
+      "file": "Preview/Table_Coney_Edge.jpg",
+      "sha256": "08d03a798a322a3819a56c5dddc59427c74ba086aa938e4af349598f5f379ef7"
+    },
+    {
+      "file": "Preview/Table_Pedestal_Mount.jpg",
+      "sha256": "fa19c535887fe651279fb3b24ce3bcc947ca09df05bcd609cb1979e7a614b8b0"
+    },
+    {
+      "file": "Preview/Table_Floor_Contact.jpg",
+      "sha256": "e5c9410aa8dbb43f0782537faed8c6940c3a5df257f979f42b5f1c74b3928305"
+    },
+    {
+      "file": "Preview/Table_Detail_Levels.jpg",
+      "sha256": "363a1d3efbd0baa79a2405a496fd25ebf4827640628fa88603d09e83d887d3ac"
+    },
+    {
+      "file": "Preview/Combover_Menu_Detail_Levels.jpg",
+      "sha256": "6eae85b261073773b0df689e6fa1763cbe28bb26e0d404964f8a548e2f061e64"
+    },
+    {
+      "file": "Preview/Combover_Menu_Closeup.jpg",
+      "sha256": "88109a738467eddd573f49ca210b6c83fc30db6eefc5c5c7039d2724c37a0e8c"
+    }
+  ],
+  "table_recipe_sha256": "d5d52c5b0fb455ce56873c3e3b9af5b1ddaef76e705e0207c3ad425e04177a3d",
+  "menu_recipe_sha256": "4703abc91fbf1ea194261712539da39652f8f7dacd67b020043e7023c4a20bd6",
+  "menu_texture_sha256": "6a3d5c04c465d4be9889f643d214f63dc685938cc1165139c3b306d9130b3eee",
+  "geometry": [
+    {
+      "id": "DRR_Ornate_Table",
+      "triangles": [
+        6652,
+        2620,
+        828
+      ]
+    },
+    {
+      "id": "DRR_Fast_Table",
+      "triangles": [
+        6580,
+        2580,
+        828
+      ]
+    },
+    {
+      "id": "DRR_Coney_Table",
+      "triangles": [
+        6652,
+        2620,
+        828
+      ]
+    }
+  ],
+  "preview_method": "Recipes rendered before publication; actual saved-room placements are reviewed separately.",
+  "integrated_library": "Sources/Restaurant_Modular_Library.blend",
+  "integrated_library_sha256": "3947d9fdb9af7fc7c5095a6fbe65de6ce1be6c1b43c0735ef4c171f4cd471c5f",
+  "current_saved_room_review": "Documentation/ROOM_ART_REVIEW_0_12.json",
+  "image_generation_mode": "built-in imagegen",
+  "image_prompt": "Documentation/IMAGE_PROMPTS_0_12.md",
+  "existing_atlas_and_wall_posters_unchanged": true
+}

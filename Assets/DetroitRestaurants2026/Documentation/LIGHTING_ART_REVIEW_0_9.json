@@ -1,0 +1,34 @@
+{
+  "native": "H:\\Restaurant_Lighting_Craft_0_9\\Restaurant_Lighting_Craft_0_9.blend",
+  "native_sha256": "20709d5eba0c1038f421254dc83d8dd5c22358f77659950e376de62f06576e72",
+  "photos": [
+    {
+      "file": "Preview/Lighting_New_Table_Lamp.jpg",
+      "sha256": "706794ce1083195f02d0329b4d77a4be1f9ad17c3742daf0c740264d224c0363"
+    },
+    {
+      "file": "Preview/Lighting_New_Sconce.jpg",
+      "sha256": "733d0c5ce7554bde9061a3c21b2af9430c7b581a4896aa86eba110852baf0286"
+    },
+    {
+      "file": "Preview/Lighting_New_Pendants.jpg",
+      "sha256": "3067b318ea8a63fd20412add05bf10768574347cb0666248b0285c4aaa11355c"
+    },
+    {
+      "file": "Preview/Lighting_Shade_Interiors.jpg",
+      "sha256": "93a38dff48da608b48fd6d9b0c589c918e5a400389018b46cfd22e469f0702ef"
+    }
+  ],
+  "personally_viewed": true,
+  "native_unchanged_during_render": true,
+  "engine": "Blender Cycles CPU",
+  "samples": 12,
+  "observations": [
+    "Four distinct pendant forms retain cream, brass and red palettes; open formed shades, rounded rims, sockets and bulbs inspected from below.",
+    "Lamp has a turned stem, rounded shade and supported foot; sconce has a thin mounting plate, curved arm, formed shade and screw heads."
+  ],
+  "scope": "Saved lighting patch source photos; these exact reviewed mesh datablocks are integrated by publish_lighting_craft.py. Room review is separate.",
+  "integrated_library": "Sources/Restaurant_Modular_Library.blend",
+  "integrated_library_sha256": "baafced6ad801612615cc8a5a2ccda1b70b5817fbdbed15e9cc37c7cc5970ee3",
+  "integration_report": "Documentation/LIGHTING_CRAFT_0_9.json"
+}

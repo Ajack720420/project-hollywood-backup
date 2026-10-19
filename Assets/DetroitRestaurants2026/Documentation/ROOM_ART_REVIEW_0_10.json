@@ -1,0 +1,85 @@
+{
+  "revision": "0.10",
+  "photos": [
+    {
+      "file": "Preview/Cheesefake_Factory.jpg",
+      "sha256": "d996e20a3d44b85aba52652a866bcbf357badfedfc23692097d809773655c414",
+      "native": "Examples/Cheesefake_Factory.blend",
+      "native_sha256": "35939db7d54c5afbe0b650794005ae1c2bfad85a5875ac5e6f251101844aa885",
+      "kind": "current furnished room",
+      "samples": 8
+    },
+    {
+      "file": "Preview/Architecture_Installed_Window_Joint.jpg",
+      "sha256": "ddf0bbb4b8ba03558046e868d16e0a86ff2d6c096429921f58c4e950e5cfd986",
+      "native": "Examples/Cheesefake_Factory.blend",
+      "native_sha256": "35939db7d54c5afbe0b650794005ae1c2bfad85a5875ac5e6f251101844aa885",
+      "kind": "isolated actual saved architectural placement under authoring light",
+      "samples": 12
+    },
+    {
+      "file": "Preview/Rude_Chris.jpg",
+      "sha256": "9099b39bc9583ab103a7c38ea74c2aa02d578e3e490eae97252cb51fdcb1ee46",
+      "native": "Examples/Rude_Chris.blend",
+      "native_sha256": "ae2d7757b7e2cf0ee49f32c27944b526a62e6da922e87965cde081b362a17f34",
+      "kind": "current furnished room",
+      "samples": 8
+    },
+    {
+      "file": "Preview/Combover_Burger.jpg",
+      "sha256": "579ed6d934dedf8377e9a648dbbcd6f92cf47e5b4e233f5feee7fcda02ad52c5",
+      "native": "Examples/Combover_Burger.blend",
+      "native_sha256": "0948b271f6256774cf835f9845dcd16fd551b1e9b679c07ebe9704a20e3ddf02",
+      "kind": "current furnished room",
+      "samples": 8
+    },
+    {
+      "file": "Preview/Motor_Mouth_Coney.jpg",
+      "sha256": "d89c647a68892219e61671e1ba41fbae0a6908f3b1451806659a52ce1b7e043a",
+      "native": "Examples/Motor_Mouth_Coney.blend",
+      "native_sha256": "cbd1b5776470c60c8f83e6179d6115971c1b4ad147f0df7670db452ffde81d01",
+      "kind": "current furnished room",
+      "samples": 8
+    },
+    {
+      "file": "Preview/Architecture_Installed_Diner_Tile.jpg",
+      "sha256": "045d5f4da5e84f6a11111df8205638d280c972f9ca3eb1980e95e893e5e8b810",
+      "native": "Examples/Motor_Mouth_Coney.blend",
+      "native_sha256": "cbd1b5776470c60c8f83e6179d6115971c1b4ad147f0df7670db452ffde81d01",
+      "kind": "isolated actual saved architectural placement under authoring light",
+      "samples": 12
+    }
+  ],
+  "natives": [
+    {
+      "file": "Examples/Cheesefake_Factory.blend",
+      "sha256": "35939db7d54c5afbe0b650794005ae1c2bfad85a5875ac5e6f251101844aa885",
+      "unchanged_during_render": true
+    },
+    {
+      "file": "Examples/Rude_Chris.blend",
+      "sha256": "ae2d7757b7e2cf0ee49f32c27944b526a62e6da922e87965cde081b362a17f34",
+      "unchanged_during_render": true
+    },
+    {
+      "file": "Examples/Combover_Burger.blend",
+      "sha256": "0948b271f6256774cf835f9845dcd16fd551b1e9b679c07ebe9704a20e3ddf02",
+      "unchanged_during_render": true
+    },
+    {
+      "file": "Examples/Motor_Mouth_Coney.blend",
+      "sha256": "cbd1b5776470c60c8f83e6179d6115971c1b4ad147f0df7670db452ffde81d01",
+      "unchanged_during_render": true
+    }
+  ],
+  "personally_viewed": true,
+  "engine": "Blender Cycles CPU",
+  "unity_import_tested": false,
+  "observations": [
+    "All four current furnished interiors inspected after wall/window replacement.",
+    "Installed window joint and sconce inspected on actual saved neighbouring bays, isolated under an authoring light.",
+    "Installed diner window cladding inspected for grout, edge shape, base and stool contact.",
+    "Source tile cap normals were corrected to remove diagonal highlights; grout fills to 3 mm below the tile face.",
+    "Unity material response, collision, lightmaps and runtime performance remain untested."
+  ]
+}

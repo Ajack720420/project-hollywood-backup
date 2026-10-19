@@ -1,0 +1,95 @@
+{
+  "revision": "0.17",
+  "photos": [
+    {
+      "file": "Preview/Review_0_16/Cheesefake_Factory.jpg",
+      "sha256": "cc75d5d16d49d94672fe8a9b1f6391f13b72ce1de8013f6b1487d8b1465b5a71",
+      "native": "Examples/Cheesefake_Factory.blend",
+      "native_sha256": "d08df9aeaf45b7f97ce52dc6b49909345b4c4d35dce464584f9b135cc28e7095",
+      "kind": "current furnished room",
+      "reused_from_revision": "0.16",
+      "reuse_reason": "Native bytes and personally inspected photograph unchanged"
+    },
+    {
+      "file": "Preview/Review_0_16/Rude_Chris.jpg",
+      "sha256": "5101b353897432b272d7e45b4a968f99d5324ee55af48ac7e31dfd02ed19248d",
+      "native": "Examples/Rude_Chris.blend",
+      "native_sha256": "9c82a02c7b78dad39e379471b95f0d1973c4b21f4c745785add5b50cc89e2563",
+      "kind": "current furnished room",
+      "reused_from_revision": "0.16",
+      "reuse_reason": "Native bytes and personally inspected photograph unchanged"
+    },
+    {
+      "file": "Preview/Combover_Burger.jpg",
+      "sha256": "bcaf242ef459f172f8fae03a77c5ce976e12e8e12a71dcba0fbb53e8e1a1a56c",
+      "native": "Examples/Combover_Burger.blend",
+      "native_sha256": "ca9ebe5c193891bae45e5d8414db13bd3bc09969d6ef7aa2bf85a95389b2f235",
+      "kind": "current furnished room"
+    },
+    {
+      "file": "Preview/Fountain_Installed_Fast.jpg",
+      "sha256": "44059a9efbe748653949416d822ca73a95e3b71d054acee52cfbf0a65f1d9a6e",
+      "native": "Examples/Combover_Burger.blend",
+      "native_sha256": "ca9ebe5c193891bae45e5d8414db13bd3bc09969d6ef7aa2bf85a95389b2f235",
+      "kind": "actual saved equipment and its support isolated under authoring light"
+    },
+    {
+      "file": "Preview/Tray_Return_Installed.jpg",
+      "sha256": "668c0a417a4cbb059d901a4ede57e05222da0b00208b5264806b1f785e96c27e",
+      "native": "Examples/Combover_Burger.blend",
+      "native_sha256": "ca9ebe5c193891bae45e5d8414db13bd3bc09969d6ef7aa2bf85a95389b2f235",
+      "kind": "actual saved equipment and its support isolated under authoring light"
+    },
+    {
+      "file": "Preview/Motor_Mouth_Coney.jpg",
+      "sha256": "15dedc1f09855749363e39efecf3ded8b88c9abe950ca51dab662f951100842e",
+      "native": "Examples/Motor_Mouth_Coney.blend",
+      "native_sha256": "1bcbac8057cb7406bdd998ea0d174485f0f83061dcfc5b2145bcb53df986de0e",
+      "kind": "current furnished room"
+    },
+    {
+      "file": "Preview/Fountain_Installed_Coney.jpg",
+      "sha256": "bbfe7a91b2511772ca920b7965fe7f87916fe7c6260bb7a85a1e587c492fcdde",
+      "native": "Examples/Motor_Mouth_Coney.blend",
+      "native_sha256": "1bcbac8057cb7406bdd998ea0d174485f0f83061dcfc5b2145bcb53df986de0e",
+      "kind": "actual saved equipment and its support isolated under authoring light"
+    }
+  ],
+  "natives": [
+    {
+      "file": "Examples/Cheesefake_Factory.blend",
+      "sha256": "d08df9aeaf45b7f97ce52dc6b49909345b4c4d35dce464584f9b135cc28e7095",
+      "unchanged_during_render": true,
+      "reused_existing_capture": true
+    },
+    {
+      "file": "Examples/Rude_Chris.blend",
+      "sha256": "9c82a02c7b78dad39e379471b95f0d1973c4b21f4c745785add5b50cc89e2563",
+      "unchanged_during_render": true,
+      "reused_existing_capture": true
+    },
+    {
+      "file": "Examples/Combover_Burger.blend",
+      "sha256": "ca9ebe5c193891bae45e5d8414db13bd3bc09969d6ef7aa2bf85a95389b2f235",
+      "unchanged_during_render": true
+    },
+    {
+      "file": "Examples/Motor_Mouth_Coney.blend",
+      "sha256": "1bcbac8057cb7406bdd998ea0d174485f0f83061dcfc5b2145bcb53df986de0e",
+      "unchanged_during_render": true
+    }
+  ],
+  "personally_viewed": true,
+  "engine": "Blender Cycles CPU",
+  "unchanged_room_captures_reused": true,
+  "unity_import_tested": false,
+  "observations": [
+    "Existing fountain and tray return have planar broad faces with baked formed-surface normals and local ABS, paint and satin steel finishes.",
+    "Six genuinely hollow nozzle outlets and under-grille supports retain the original machine silhouette and labels.",
+    "A continuous folded metal aperture surround and shallow lower door rebate improve the existing open return and hinged flap.",
+    "Existing selected texture pixels, business colors, base pivots, overall bounds and all room transforms are retained.",
+    "All twelve retained foot contacts meet their existing floor/worktop support within 0.01 mm; these are geometry measurements, not gameplay collision tests.",
+    "Eight source renders and five new saved-room renders personally inspected. Ornate and Steak room native bytes retain their personally inspected 0.16 captures.",
+    "Unity compilation/import, shaders, gameplay collision, lightmaps and runtime performance remain untested."
+  ]
+}

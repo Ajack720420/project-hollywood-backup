@@ -1,0 +1,246 @@
+{
+  "revision": "0.17",
+  "assets": [
+    {
+      "id": "DRR_Fountain",
+      "previous_triangles": [
+        14142,
+        8454,
+        2696
+      ],
+      "triangles": [
+        16638,
+        9742,
+        3392
+      ],
+      "bounds_metres": [
+        [
+          -0.46000000834465027,
+          0.46000000834465027
+        ],
+        [
+          -0.3739999830722809,
+          0.3400000035762787
+        ],
+        [
+          0.0,
+          0.7150000333786011
+        ]
+      ]
+    },
+    {
+      "id": "DRR_Tray_Return",
+      "previous_triangles": [
+        4496,
+        2888,
+        1400
+      ],
+      "triangles": [
+        4756,
+        3084,
+        1440
+      ],
+      "bounds_metres": [
+        [
+          -0.4000000059604645,
+          0.4000000059604645
+        ],
+        [
+          -0.3100000023841858,
+          0.3100000023841858
+        ],
+        [
+          0.0,
+          1.0628000497817993
+        ]
+      ]
+    }
+  ],
+  "placements": [
+    {
+      "native": "Examples/Combover_Burger.blend",
+      "node": "RI_Fast_0051_Fountain",
+      "id": "DRR_Fountain",
+      "position": [
+        7.800000190734863,
+        2.5999999046325684,
+        1.0125000476837158
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "support_contacts": [
+        {
+          "support": "RI_Fast_0052_Fast_Counter",
+          "foot": [
+            7.425000190734863,
+            2.369999885559082,
+            1.0125000476837158
+          ],
+          "support_height": 1.0125000476837158,
+          "clearance_metres": 0.0
+        },
+        {
+          "support": "RI_Fast_0052_Fast_Counter",
+          "foot": [
+            7.425000190734863,
+            2.8299999237060547,
+            1.0125000476837158
+          ],
+          "support_height": 1.0125000476837158,
+          "clearance_metres": 0.0
+        },
+        {
+          "support": "RI_Fast_0052_Fast_Counter",
+          "foot": [
+            8.175000190734863,
+            2.369999885559082,
+            1.0125000476837158
+          ],
+          "support_height": 1.0125000476837158,
+          "clearance_metres": 0.0
+        },
+        {
+          "support": "RI_Fast_0052_Fast_Counter",
+          "foot": [
+            8.175000190734863,
+            2.8299999237060547,
+            1.0125000476837158
+          ],
+          "support_height": 1.0125000476837158,
+          "clearance_metres": 0.0
+        }
+      ]
+    },
+    {
+      "native": "Examples/Combover_Burger.blend",
+      "node": "RI_Fast_0053_Tray_Return",
+      "id": "DRR_Tray_Return",
+      "position": [
+        -8.0,
+        2.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "support_contacts": [
+        {
+          "support": "Fast_Floor",
+          "foot": [
+            -8.305000305175781,
+            1.7799999713897705,
+            0.0
+          ],
+          "support_height": 0.0,
+          "clearance_metres": 0.0
+        },
+        {
+          "support": "Fast_Floor",
+          "foot": [
+            -8.305000305175781,
+            2.2200000286102295,
+            0.0
+          ],
+          "support_height": -4.656612873077393e-10,
+          "clearance_metres": 4.656612873077393e-10
+        },
+        {
+          "support": "Fast_Floor",
+          "foot": [
+            -7.695000171661377,
+            1.7799999713897705,
+            0.0
+          ],
+          "support_height": 0.0,
+          "clearance_metres": 0.0
+        },
+        {
+          "support": "Fast_Floor",
+          "foot": [
+            -7.695000171661377,
+            2.2200000286102295,
+            0.0
+          ],
+          "support_height": 0.0,
+          "clearance_metres": 0.0
+        }
+      ]
+    },
+    {
+      "native": "Examples/Motor_Mouth_Coney.blend",
+      "node": "RI_Coney_0056_Fountain",
+      "id": "DRR_Fountain",
+      "position": [
+        -5.800000190734863,
+        6.599999904632568,
+        0.9075000286102295
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "support_contacts": [
+        {
+          "support": "RI_Coney_0057_Prep",
+          "foot": [
+            -6.175000190734863,
+            6.369999885559082,
+            0.9075000286102295
+          ],
+          "support_height": 0.9074999690055847,
+          "clearance_metres": 5.960464477539063e-08
+        },
+        {
+          "support": "RI_Coney_0057_Prep",
+          "foot": [
+            -6.175000190734863,
+            6.829999923706055,
+            0.9075000286102295
+          ],
+          "support_height": 0.9074999690055847,
+          "clearance_metres": 5.960464477539063e-08
+        },
+        {
+          "support": "RI_Coney_0057_Prep",
+          "foot": [
+            -5.425000190734863,
+            6.369999885559082,
+            0.9075000286102295
+          ],
+          "support_height": 0.9074999690055847,
+          "clearance_metres": 5.960464477539063e-08
+        },
+        {
+          "support": "RI_Coney_0057_Prep",
+          "foot": [
+            -5.425000190734863,
+            6.829999923706055,
+            0.9075000286102295
+          ],
+          "support_height": 0.9074999690055847,
+          "clearance_metres": 5.960464477539063e-08
+        }
+      ]
+    }
+  ],
+  "unchanged_room_natives": [
+    {
+      "file": "Examples/Cheesefake_Factory.blend",
+      "sha256": "d08df9aeaf45b7f97ce52dc6b49909345b4c4d35dce464584f9b135cc28e7095"
+    },
+    {
+      "file": "Examples/Rude_Chris.blend",
+      "sha256": "9c82a02c7b78dad39e379471b95f0d1973c4b21f4c745785add5b50cc89e2563"
+    }
+  ],
+  "recipe_sha256": "02d6eb8f0bd36f5f917ecfd82adf2ae17a9d303cf39566f3ed3a7171a3733e00",
+  "existing_selected_texture_payloads_unchanged": true,
+  "base_pivots_bounds_and_all_room_transforms_retained": true,
+  "unity_import_tested": false
+}

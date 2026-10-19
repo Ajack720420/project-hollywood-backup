@@ -1,0 +1,48 @@
+{
+  "native": "Sources/Restaurant_Modular_Library.blend",
+  "photos": [
+    "Preview/Tableware_Cup_Print.jpg",
+    "Preview/Tableware_Place_Setting.jpg",
+    "Preview/Tableware_Diner_Service.jpg",
+    "Preview/Food_Coney_Plate.jpg",
+    "Preview/Food_Coney_Closeup.jpg",
+    "Preview/Tableware_Glassware.jpg",
+    "Preview/Tableware_Glass_Rims.jpg",
+    "Preview/Tableware_Cutlery.jpg",
+    "Preview/Tableware_Ceramics.jpg",
+    "Preview/Food_Dessert_Case.jpg",
+    "Preview/Food_Dessert_Detail.jpg",
+    "Preview/Tableware_Return_Station.jpg"
+  ],
+  "personally_viewed": true,
+  "engine": "Blender Cycles CPU",
+  "samples": 12,
+  "resolution": [
+    960,
+    640
+  ],
+  "unsaved_render_staging": true,
+  "native_sha256": "fdc1772fc904fde9123e8cef2c25ff07c9a7956ff302efbbd1cf0c42ad986054",
+  "review_scope": "All 12 LOD0 source views; lower LOD meshes constructed and FBX-readback checked, not individually rendered",
+  "photo_sha256": {
+    "Preview/Tableware_Cup_Print.jpg": "06029fb91dbaa24d3965e099c39ee2090e688e60ad093d3982db661ac67a3de1",
+    "Preview/Tableware_Place_Setting.jpg": "56c985a214b1bd5605877391d69252db0359ca5034e09649d928910ab6055c86",
+    "Preview/Tableware_Diner_Service.jpg": "b9d2f1daabd293ffac0878723bc03e088a41bcd96c05ee194a2ced331bd0e584",
+    "Preview/Food_Coney_Plate.jpg": "0aad3283e07bf5a118877be0d7df4aea70e415f84bd4d223c686fdeec8bba616",
+    "Preview/Food_Coney_Closeup.jpg": "6a74d3dcb22c55c8bdf600fd6dbc07ef98ece23441b31a0bccdb511c0b1ea6f8",
+    "Preview/Tableware_Glassware.jpg": "afe1d1f800509fbc41fa19f182a514fafbc59d211792e43b94a253a9a8ad51cb",
+    "Preview/Tableware_Glass_Rims.jpg": "94166f37ba73047002152a4f7641fd6ff02390201a9effcdbf0402472df59230",
+    "Preview/Tableware_Cutlery.jpg": "b235d2cfed3d874c140fe4031a7728dda39a617fd1a742bd1111edd26181d3b0",
+    "Preview/Tableware_Ceramics.jpg": "94bd5077dcbfff3d2460e3c407a6943543b5f04903253a98af5acafca3eb34c9",
+    "Preview/Food_Dessert_Case.jpg": "86bdf3300d15ce1161c0a2a467dcb175663bb6663dfe88ffe51cb986d7cb11bd",
+    "Preview/Food_Dessert_Detail.jpg": "4c65142d665ac4941d239e3beed5d8e83b49c8edd7ce6cf07d0b7feca8d418cd",
+    "Preview/Tableware_Return_Station.jpg": "2c485e7bc3e267866b2c9e31062dedf2b66ee861b31bb646842e91a1ec0b7ca8"
+  },
+  "observations": [
+    "Cup lettering is clear after curved-surface subdivision and clearance repair.",
+    "Glass lips have continuous rounded profiles; hollow interiors remain open.",
+    "Coney sauce skirts meet the casing; diced toppings follow the food surface.",
+    "Formed plate/bowl profiles, cutlery, folded napkin, condiment carrier, dispenser aperture, nested trays and dessert rosettes inspected.",
+    "Food micro-surface detail and final target-engine shader response still need refinement."
+  ]
+}

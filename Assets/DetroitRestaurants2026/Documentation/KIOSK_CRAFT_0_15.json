@@ -1,0 +1,71 @@
+{
+  "revision": "0.15",
+  "id": "DRR_Kiosk",
+  "previous_triangles": [
+    10066,
+    5240,
+    1946
+  ],
+  "triangles": [
+    10238,
+    5240,
+    1946
+  ],
+  "placements": [
+    {
+      "node": "RI_Fast_0049_Kiosk",
+      "position": [
+        -1.399999976158142,
+        2.450000047683716,
+        0.006149999797344208
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "node": "RI_Fast_0050_Kiosk",
+      "position": [
+        0.0,
+        2.450000047683716,
+        0.006149999797344208
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  ],
+  "unchanged_room_natives": [
+    {
+      "file": "Examples/Cheesefake_Factory.blend",
+      "sha256": "65f9d3a6c97f35e054ae369947340089e85cddf6d7710d35bbf1c2a7278bbb2d"
+    },
+    {
+      "file": "Examples/Rude_Chris.blend",
+      "sha256": "a8837c8fe4fc525e9af3bf0c9c7448f6cedffb37434e14c4acf4c2d4811318d9"
+    },
+    {
+      "file": "Examples/Motor_Mouth_Coney.blend",
+      "sha256": "f0eec74cf64ae3fe5f8eefac72b687c794cb4d7b52d0479147874e7b4b17894e"
+    }
+  ],
+  "recipe_sha256": "d5e00debc5f68c439d25684accd90dc45aa4159730db796428fc44e4b519d6a4",
+  "original_screen_texture_sha256": "aad57cbd63e5326ce2128d46729beb1397d0e7a45c2e1299df9967ad9ce2a44d",
+  "existing_selected_texture_payloads_unchanged": true,
+  "base_pivot_and_bounds_retained": true,
+  "unity_import_tested": false
+}

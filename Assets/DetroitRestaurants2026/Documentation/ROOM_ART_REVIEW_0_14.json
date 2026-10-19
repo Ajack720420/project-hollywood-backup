@@ -1,0 +1,90 @@
+{
+  "revision": "0.14",
+  "photos": [
+    {
+      "file": "Preview/Review_0_14/Cheesefake_Factory.jpg",
+      "sha256": "7454f6efbdb2d34835e2846738a4ef67e7da177678a8e1b4a4b9e4dd4ae52d57",
+      "native": "Examples/Cheesefake_Factory.blend",
+      "native_sha256": "65f9d3a6c97f35e054ae369947340089e85cddf6d7710d35bbf1c2a7278bbb2d",
+      "kind": "current furnished room"
+    },
+    {
+      "file": "Preview/Review_0_14/Rude_Chris.jpg",
+      "sha256": "12ec5af74af868b3a17bb6acf17d2a5e7db215a4c7ec4c68396650a991bc8fbb",
+      "native": "Examples/Rude_Chris.blend",
+      "native_sha256": "a8837c8fe4fc525e9af3bf0c9c7448f6cedffb37434e14c4acf4c2d4811318d9",
+      "kind": "current furnished room"
+    },
+    {
+      "file": "Preview/Review_0_14/Combover_Burger.jpg",
+      "sha256": "e2c041d59991f3380c3325954608e32cbc9abd81c5139b9c90a4a969cdb6abfc",
+      "native": "Examples/Combover_Burger.blend",
+      "native_sha256": "efc56081fc0c1b564afbc16ab63f51ad5dc7123af0b58a20cd8feacc0ee9bb4e",
+      "kind": "current furnished room"
+    },
+    {
+      "file": "Preview/Review_0_14/Floor_Installed_Kiosk_Pad.jpg",
+      "sha256": "34c4ddb9aec1e45592e888503e79d34934656206b49c5f9ba51c27fad509c520",
+      "native": "Examples/Combover_Burger.blend",
+      "native_sha256": "efc56081fc0c1b564afbc16ab63f51ad5dc7123af0b58a20cd8feacc0ee9bb4e",
+      "kind": "isolated actual saved floor and supporting geometry under authoring light"
+    },
+    {
+      "file": "Preview/Review_0_14/Motor_Mouth_Coney.jpg",
+      "sha256": "09f4274008c29d5e58ac3a8a8811dfe926720603ce24b971e6ea3c798a0300b3",
+      "native": "Examples/Motor_Mouth_Coney.blend",
+      "native_sha256": "f0eec74cf64ae3fe5f8eefac72b687c794cb4d7b52d0479147874e7b4b17894e",
+      "kind": "current furnished room"
+    },
+    {
+      "file": "Preview/Review_0_14/Floor_Installed_Diner_Pad.jpg",
+      "sha256": "36ab8d44556e245d836299210cb26aa48d59d44d577ce56edd625dbdf9d2fcf0",
+      "native": "Examples/Motor_Mouth_Coney.blend",
+      "native_sha256": "f0eec74cf64ae3fe5f8eefac72b687c794cb4d7b52d0479147874e7b4b17894e",
+      "kind": "isolated actual saved floor and supporting geometry under authoring light"
+    },
+    {
+      "file": "Preview/Review_0_14/Floor_Installed_Kitchen_Threshold.jpg",
+      "sha256": "6922c8a84ffd63bd6804a892a64e5a86377c3d94e3f29f3383674b4ee224f3f2",
+      "native": "Examples/Motor_Mouth_Coney.blend",
+      "native_sha256": "f0eec74cf64ae3fe5f8eefac72b687c794cb4d7b52d0479147874e7b4b17894e",
+      "kind": "isolated actual saved floor and supporting geometry under authoring light"
+    }
+  ],
+  "natives": [
+    {
+      "file": "Examples/Cheesefake_Factory.blend",
+      "sha256": "65f9d3a6c97f35e054ae369947340089e85cddf6d7710d35bbf1c2a7278bbb2d",
+      "unchanged_during_render": true
+    },
+    {
+      "file": "Examples/Rude_Chris.blend",
+      "sha256": "a8837c8fe4fc525e9af3bf0c9c7448f6cedffb37434e14c4acf4c2d4811318d9",
+      "unchanged_during_render": true
+    },
+    {
+      "file": "Examples/Combover_Burger.blend",
+      "sha256": "efc56081fc0c1b564afbc16ab63f51ad5dc7123af0b58a20cd8feacc0ee9bb4e",
+      "unchanged_during_render": true
+    },
+    {
+      "file": "Examples/Motor_Mouth_Coney.blend",
+      "sha256": "f0eec74cf64ae3fe5f8eefac72b687c794cb4d7b52d0479147874e7b4b17894e",
+      "unchanged_during_render": true
+    }
+  ],
+  "personally_viewed": true,
+  "engine": "Blender Cycles CPU",
+  "unity_import_tested": false,
+  "observations": [
+    "All four current furnished native interiors reviewed after floor refinement.",
+    "Actual kiosk-pad support, diner table/rounded tile contact and connected dining/kitchen finish inspected under authoring light.",
+    "The Coney checker pattern, original floor colors and retained texture payloads remain; shaped tile edges and shallower filled joints improve close views.",
+    "The queue floor has an eased perimeter, and its existing kiosks are fully supported on the flat finish area.",
+    "The kitchen surface retains its 8 mm top level. Other rooms have a formed approach ramp; the Coney dining/kitchen finishes now join at the same height across their former gap.",
+    "Unity import, engine shader response, player collision, lightmaps and runtime performance remain untested."
+  ],
+  "historical_capture": true,
+  "native_hashes_describe_capture_time": true,
+  "note": "These retained photos show the saved natives at capture time. Later revisions change current room files; scoped recovery records identify the affected original geometry and transforms."
+}

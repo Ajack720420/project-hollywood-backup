@@ -1,0 +1,89 @@
+{
+  "revision": "0.12",
+  "photos": [
+    {
+      "file": "Preview/Review_0_12/Cheesefake_Factory.jpg",
+      "sha256": "038fb7b08c795424412d8c8a76c9129174011aca026844d38b6c767aca0ab2c4",
+      "native": "Examples/Cheesefake_Factory.blend",
+      "native_sha256": "053f0b6cf94f0ef281ec9f5e229b2c325e7041c92a36b67f7d048efb03636eee",
+      "kind": "current furnished room"
+    },
+    {
+      "file": "Preview/Review_0_12/Table_Installed_Place_Setting.jpg",
+      "sha256": "0f3449e7dc590e4965ba617d3dc8c8365d36692fc045a2722b8ac87387070c24",
+      "native": "Examples/Cheesefake_Factory.blend",
+      "native_sha256": "053f0b6cf94f0ef281ec9f5e229b2c325e7041c92a36b67f7d048efb03636eee",
+      "kind": "isolated actual saved model placement under authoring light"
+    },
+    {
+      "file": "Preview/Review_0_12/Rude_Chris.jpg",
+      "sha256": "2cb1ccea785f267530b866205f169a726a0514ed19650d540eeae20cf9a08404",
+      "native": "Examples/Rude_Chris.blend",
+      "native_sha256": "670d0af689e0b4b178b2dba7d3b35ce2557568f6dca73f384b35a49c37fda2c6",
+      "kind": "current furnished room"
+    },
+    {
+      "file": "Preview/Review_0_12/Combover_Burger.jpg",
+      "sha256": "8f21a7f5a9d6ec5bd1447f9d0784bda46311b32a50ae0e0fcd625a282d1515cb",
+      "native": "Examples/Combover_Burger.blend",
+      "native_sha256": "2588d62e90b15266ed2dc249ae6e0004c0d24b6dfb20e740dba7d09ea3e68db6",
+      "kind": "current furnished room"
+    },
+    {
+      "file": "Preview/Review_0_12/Table_Installed_Combover_Menu.jpg",
+      "sha256": "4e343a5d0dcbc6e819e0a01e7055318e1f7ca3502aaf34658ef4c3e241333879",
+      "native": "Examples/Combover_Burger.blend",
+      "native_sha256": "2588d62e90b15266ed2dc249ae6e0004c0d24b6dfb20e740dba7d09ea3e68db6",
+      "kind": "isolated actual saved model placement under authoring light"
+    },
+    {
+      "file": "Preview/Review_0_12/Motor_Mouth_Coney.jpg",
+      "sha256": "cd55c8ea5dd1d135162a1b0541a381109af9bee63c22ae0a6ca7ae151a9cc5a0",
+      "native": "Examples/Motor_Mouth_Coney.blend",
+      "native_sha256": "f401c06411c8c2f41df0047b00e0e253012f9e9f64bf8e402af963382a20d312",
+      "kind": "current furnished room"
+    },
+    {
+      "file": "Preview/Review_0_12/Table_Installed_Diner_Foot.jpg",
+      "sha256": "6b26cf5a29ecae3fe5af74c53c066d6714e41732ade6542b8d2a6ff73c887762",
+      "native": "Examples/Motor_Mouth_Coney.blend",
+      "native_sha256": "f401c06411c8c2f41df0047b00e0e253012f9e9f64bf8e402af963382a20d312",
+      "kind": "isolated actual saved model placement under authoring light"
+    }
+  ],
+  "natives": [
+    {
+      "file": "Examples/Cheesefake_Factory.blend",
+      "sha256": "053f0b6cf94f0ef281ec9f5e229b2c325e7041c92a36b67f7d048efb03636eee",
+      "unchanged_during_render": true
+    },
+    {
+      "file": "Examples/Rude_Chris.blend",
+      "sha256": "670d0af689e0b4b178b2dba7d3b35ce2557568f6dca73f384b35a49c37fda2c6",
+      "unchanged_during_render": true
+    },
+    {
+      "file": "Examples/Combover_Burger.blend",
+      "sha256": "2588d62e90b15266ed2dc249ae6e0004c0d24b6dfb20e740dba7d09ea3e68db6",
+      "unchanged_during_render": true
+    },
+    {
+      "file": "Examples/Motor_Mouth_Coney.blend",
+      "sha256": "f401c06411c8c2f41df0047b00e0e253012f9e9f64bf8e402af963382a20d312",
+      "unchanged_during_render": true
+    }
+  ],
+  "personally_viewed": true,
+  "engine": "Blender Cycles CPU",
+  "unity_import_tested": false,
+  "observations": [
+    "All four current furnished native interiors inspected after table/menu refinement.",
+    "Actual fitted place settings, diner pedestal/floor contact and Combover menu display inspected under isolated authoring light.",
+    "Tabletop dimensions and local 0.756 m support plane retained; table feet are fitted to the actual room floor and supported place settings move with any floor-height correction.",
+    "Round tabletop edges were revised after a visible shading seam was found; final source images show the corrected normals.",
+    "Unity import, shader response, collision, lightmaps and runtime performance remain untested."
+  ],
+  "historical_capture": true,
+  "native_hashes_describe_capture_time": true,
+  "note": "These retained photos show the saved natives at capture time. Later revisions change current room files; scoped recovery records identify the affected original geometry and transforms."
+}

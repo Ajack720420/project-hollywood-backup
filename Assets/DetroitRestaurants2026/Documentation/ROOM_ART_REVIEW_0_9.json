@@ -1,0 +1,122 @@
+{
+  "revision": "0.9",
+  "photos": [
+    {
+      "file": "Preview/Cheesefake_Factory.jpg",
+      "sha256": "aa853c4b19d354bb1b8753030cb229b3b40c3e75d6b39f046fb2fe87820ec6da",
+      "native": "Examples/Cheesefake_Factory.blend",
+      "native_sha256": "60c8b52c1502305840fdd9eaa6f06c99d2f02bf1046794a68416c01507ced33f",
+      "kind": "furnished room",
+      "samples": 16,
+      "resolution": [
+        960,
+        640
+      ],
+      "completed_before_readonly_review_restart": true
+    },
+    {
+      "file": "Preview/Ornate_Ceiling_Joinery.jpg",
+      "sha256": "146d8b6fc222be5c76c844db6acb2f8f4d903f632a1c2e564eabb1e8cfe1fc2a",
+      "native": "Examples/Cheesefake_Factory.blend",
+      "native_sha256": "60c8b52c1502305840fdd9eaa6f06c99d2f02bf1046794a68416c01507ced33f",
+      "kind": "isolated saved ceiling geometry under authoring detail light",
+      "samples": 12,
+      "resolution": [
+        800,
+        534
+      ]
+    },
+    {
+      "file": "Preview/Sconce_Wall_Contact.jpg",
+      "sha256": "63807d1ef082264f398208e9f4d05e0df6d2b8292e9025bb6a106df9f406b19d",
+      "native": "Examples/Cheesefake_Factory.blend",
+      "native_sha256": "60c8b52c1502305840fdd9eaa6f06c99d2f02bf1046794a68416c01507ced33f",
+      "kind": "isolated saved wall fitting and its actual wall contact",
+      "samples": 12,
+      "resolution": [
+        800,
+        534
+      ]
+    },
+    {
+      "file": "Preview/Rude_Chris.jpg",
+      "sha256": "1c505059bd6795d8263bf0b4efe9ab6f9381cadf9889e3e96bbed5ed3cc8a8ff",
+      "native": "Examples/Rude_Chris.blend",
+      "native_sha256": "715cc6418a8a32972a2829c6a7c64eb03cc030327d8bccfb924d5425fd0c28e7",
+      "kind": "furnished room",
+      "samples": 8,
+      "resolution": [
+        800,
+        534
+      ]
+    },
+    {
+      "file": "Preview/Steak_Ceiling_Joinery.jpg",
+      "sha256": "3fe1f92ebd8d881e764995e7ae65cfcad40d25c636acf53090c97b2bfe0af7b5",
+      "native": "Examples/Rude_Chris.blend",
+      "native_sha256": "715cc6418a8a32972a2829c6a7c64eb03cc030327d8bccfb924d5425fd0c28e7",
+      "kind": "isolated saved ceiling geometry under authoring detail light",
+      "samples": 12,
+      "resolution": [
+        800,
+        534
+      ]
+    },
+    {
+      "file": "Preview/Combover_Burger.jpg",
+      "sha256": "aa51209f74303401a0ae7baccb9ab0f15bf9a7f2c6fc336b6bb56712d3d2dbc6",
+      "native": "Examples/Combover_Burger.blend",
+      "native_sha256": "52bda4d0d2a460fc968c5ad40e11fb49565b78d00e7a3ffc7d3c61d291bd2a0d",
+      "kind": "furnished room",
+      "samples": 8,
+      "resolution": [
+        800,
+        534
+      ]
+    },
+    {
+      "file": "Preview/Motor_Mouth_Coney.jpg",
+      "sha256": "7bf89ac2f060316f8b5bfee9a41ae7b256b688d0185dd14bb61202cdc06169b4",
+      "native": "Examples/Motor_Mouth_Coney.blend",
+      "native_sha256": "ab1699443a3f0faf153430bef4705faddd1e85b3efbd8b88cc20c928327b4c61",
+      "kind": "furnished room",
+      "samples": 8,
+      "resolution": [
+        800,
+        534
+      ]
+    }
+  ],
+  "natives": [
+    {
+      "file": "Examples/Cheesefake_Factory.blend",
+      "sha256": "60c8b52c1502305840fdd9eaa6f06c99d2f02bf1046794a68416c01507ced33f",
+      "unchanged_during_render": true
+    },
+    {
+      "file": "Examples/Rude_Chris.blend",
+      "sha256": "715cc6418a8a32972a2829c6a7c64eb03cc030327d8bccfb924d5425fd0c28e7",
+      "unchanged_during_render": true
+    },
+    {
+      "file": "Examples/Combover_Burger.blend",
+      "sha256": "52bda4d0d2a460fc968c5ad40e11fb49565b78d00e7a3ffc7d3c61d291bd2a0d",
+      "unchanged_during_render": true
+    },
+    {
+      "file": "Examples/Motor_Mouth_Coney.blend",
+      "sha256": "ab1699443a3f0faf153430bef4705faddd1e85b3efbd8b88cc20c928327b4c61",
+      "unchanged_during_render": true
+    }
+  ],
+  "personally_viewed": true,
+  "engine": "Blender Cycles CPU",
+  "samples": "per photo",
+  "unity_import_tested": false,
+  "observations": [
+    "All four current furnished room views inspected.",
+    "Ornate and walnut ceiling profile closeups show closed mitres and fitted ceiling contacts. These closeups isolate actual saved geometry under an authoring detail light.",
+    "The wall sconce contact image shows the thin backplate seated on the actual solid wall surface.",
+    "Dining lamp positions use the measured furniture support height. Engine collision and lighting remain untested."
+  ]
+}

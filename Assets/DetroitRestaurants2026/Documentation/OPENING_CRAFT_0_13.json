@@ -1,0 +1,159 @@
+{
+  "revision": "0.13",
+  "recipe_sha256": "d6c7a52a16be6ad2bf0647a4424b85bfc8a2ec800ae52f46148a779ead860b6b",
+  "rooms": [
+    {
+      "room": "The Cheesefake Factory",
+      "architecture": [
+        {
+          "node": "Ornate_Kitchen_Partition",
+          "previous_triangles": 36,
+          "triangles": 96,
+          "clear_width_metres": 1.8,
+          "clear_height_metres": 2.66,
+          "transform_preserved": true
+        },
+        {
+          "node": "Ornate_Entry_Header",
+          "previous_triangles": 36,
+          "triangles": 256,
+          "clear_width_metres": 1.76,
+          "clear_height_metres": 2.64,
+          "transform_preserved": true
+        }
+      ],
+      "clearance_checks": [
+        {
+          "opening": "front",
+          "sampled_crossing_rays_clear": 9,
+          "engine_player_collision_tested": false
+        },
+        {
+          "opening": "kitchen",
+          "sampled_crossing_rays_clear": 9,
+          "engine_player_collision_tested": false
+        }
+      ]
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "architecture": [
+        {
+          "node": "Steak_Kitchen_Partition",
+          "previous_triangles": 36,
+          "triangles": 96,
+          "clear_width_metres": 1.8,
+          "clear_height_metres": 2.66,
+          "transform_preserved": true
+        },
+        {
+          "node": "Steak_Entry_Header",
+          "previous_triangles": 36,
+          "triangles": 256,
+          "clear_width_metres": 1.76,
+          "clear_height_metres": 2.64,
+          "transform_preserved": true
+        }
+      ],
+      "clearance_checks": [
+        {
+          "opening": "front",
+          "sampled_crossing_rays_clear": 9,
+          "engine_player_collision_tested": false
+        },
+        {
+          "opening": "kitchen",
+          "sampled_crossing_rays_clear": 9,
+          "engine_player_collision_tested": false
+        }
+      ]
+    },
+    {
+      "room": "Combover Burger",
+      "architecture": [
+        {
+          "node": "Fast_Entry_Header",
+          "correction": "replace two solid front window bays with an open entry and retained sidelights in the same four-metre span",
+          "removed_window_nodes": [
+            "RI_Fast_0009_Fast_Window",
+            "RI_Fast_0011_Fast_Window"
+          ],
+          "previous_triangles": 1872,
+          "triangles": 2128,
+          "clear_width_metres": 1.76,
+          "clear_height_metres": 2.64,
+          "entry_center_x": 1
+        },
+        {
+          "node": "Fast_Kitchen_Partition",
+          "previous_triangles": 36,
+          "triangles": 96,
+          "clear_width_metres": 1.8,
+          "clear_height_metres": 2.66,
+          "transform_preserved": true
+        }
+      ],
+      "clearance_checks": [
+        {
+          "opening": "front",
+          "sampled_crossing_rays_clear": 9,
+          "engine_player_collision_tested": false
+        },
+        {
+          "opening": "kitchen",
+          "sampled_crossing_rays_clear": 9,
+          "engine_player_collision_tested": false
+        }
+      ]
+    },
+    {
+      "room": "Motor Mouth Coney Island",
+      "architecture": [
+        {
+          "node": "Coney_Entry_Header",
+          "correction": "replace two solid front window bays with an open entry and retained sidelights in the same four-metre span",
+          "removed_window_nodes": [
+            "RI_Coney_0005_Coney_Window",
+            "RI_Coney_0007_Coney_Window"
+          ],
+          "previous_triangles": 11816,
+          "triangles": 12072,
+          "clear_width_metres": 1.76,
+          "clear_height_metres": 2.64,
+          "entry_center_x": -1
+        },
+        {
+          "node": "Coney_Kitchen_Partition",
+          "previous_triangles": 36,
+          "triangles": 96,
+          "clear_width_metres": 1.8,
+          "clear_height_metres": 2.66,
+          "transform_preserved": true
+        }
+      ],
+      "clearance_checks": [
+        {
+          "opening": "front",
+          "sampled_crossing_rays_clear": 9,
+          "engine_player_collision_tested": false
+        },
+        {
+          "opening": "kitchen",
+          "sampled_crossing_rays_clear": 9,
+          "engine_player_collision_tested": false
+        }
+      ]
+    }
+  ],
+  "modular_library_unchanged": true,
+  "modular_library_sha256": "3947d9fdb9af7fc7c5095a6fbe65de6ce1be6c1b43c0735ef4c171f4cd471c5f",
+  "catalogue_inventory_unchanged": true,
+  "missing_front_entries_repaired": [
+    "Combover Burger",
+    "Motor Mouth Coney Island"
+  ],
+  "entrance_jamb_lintel_gap_before_metres": 0.12,
+  "entrance_jamb_lintel_gap_after_metres": 0,
+  "original_palette_and_texture_pixels_retained": true,
+  "unity_import_tested": false
+}

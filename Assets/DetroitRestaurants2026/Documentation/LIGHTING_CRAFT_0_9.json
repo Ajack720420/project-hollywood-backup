@@ -1,0 +1,605 @@
+{
+  "revision": "0.9",
+  "assets": [
+    {
+      "id": "DRR_Ornate_Pendant",
+      "previous_triangles": [
+        944,
+        656,
+        440
+      ],
+      "triangles": [
+        11732,
+        5356,
+        1364
+      ]
+    },
+    {
+      "id": "DRR_Steak_Pendant",
+      "previous_triangles": [
+        944,
+        656,
+        440
+      ],
+      "triangles": [
+        12308,
+        5676,
+        1508
+      ]
+    },
+    {
+      "id": "DRR_Fast_Pendant",
+      "previous_triangles": [
+        944,
+        656,
+        440
+      ],
+      "triangles": [
+        11156,
+        5036,
+        1220
+      ]
+    },
+    {
+      "id": "DRR_Coney_Pendant",
+      "previous_triangles": [
+        944,
+        656,
+        440
+      ],
+      "triangles": [
+        12020,
+        5516,
+        1436
+      ]
+    },
+    {
+      "id": "DRR_Sconce",
+      "previous_triangles": [
+        440,
+        304,
+        196
+      ],
+      "triangles": [
+        12920,
+        5312,
+        1180
+      ]
+    },
+    {
+      "id": "DRR_Lamp",
+      "previous_triangles": [
+        584,
+        392,
+        264
+      ],
+      "triangles": [
+        12524,
+        5804,
+        1620
+      ]
+    }
+  ],
+  "rooms": [
+    {
+      "room": "The Cheesefake Factory",
+      "lighting_placements": 30,
+      "contact_fixes": [
+        {
+          "node": "RI_Ornate_0065_Lamp",
+          "previous_position": [
+            -6.71999979019165,
+            4.0,
+            0.7639999985694885
+          ],
+          "new_position": [
+            -6.71999979019165,
+            4.0,
+            0.7563100457191467
+          ]
+        },
+        {
+          "node": "RI_Ornate_0080_Lamp",
+          "previous_position": [
+            6.71999979019165,
+            4.0,
+            0.7639999985694885
+          ],
+          "new_position": [
+            6.71999979019165,
+            4.0,
+            0.7563100457191467
+          ]
+        },
+        {
+          "node": "RI_Ornate_0095_Lamp",
+          "previous_position": [
+            -6.71999979019165,
+            7.699999809265137,
+            0.7639999985694885
+          ],
+          "new_position": [
+            -6.71999979019165,
+            7.699999809265137,
+            0.7563100457191467
+          ]
+        },
+        {
+          "node": "RI_Ornate_0110_Lamp",
+          "previous_position": [
+            6.71999979019165,
+            7.699999809265137,
+            0.7639999985694885
+          ],
+          "new_position": [
+            6.71999979019165,
+            7.699999809265137,
+            0.7563100457191467
+          ]
+        },
+        {
+          "node": "RI_Ornate_0125_Lamp",
+          "previous_position": [
+            -6.71999979019165,
+            11.399999618530273,
+            0.7639999985694885
+          ],
+          "new_position": [
+            -6.71999979019165,
+            11.399999618530273,
+            0.7563100457191467
+          ]
+        },
+        {
+          "node": "RI_Ornate_0140_Lamp",
+          "previous_position": [
+            6.71999979019165,
+            11.399999618530273,
+            0.7639999985694885
+          ],
+          "new_position": [
+            6.71999979019165,
+            11.399999618530273,
+            0.7563100457191467
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0012_Lamp",
+          "previous_position": [
+            -2.4000000953674316,
+            4.0,
+            0.7639999985694885
+          ],
+          "new_position": [
+            -2.4000000953674316,
+            4.0,
+            0.7563100457191467
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0026_Lamp",
+          "previous_position": [
+            2.4000000953674316,
+            4.0,
+            0.7639999985694885
+          ],
+          "new_position": [
+            2.4000000953674316,
+            4.0,
+            0.7563100457191467
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0040_Lamp",
+          "previous_position": [
+            -2.4000000953674316,
+            7.699999809265137,
+            0.7639999985694885
+          ],
+          "new_position": [
+            -2.4000000953674316,
+            7.699999809265137,
+            0.7563100457191467
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0054_Lamp",
+          "previous_position": [
+            2.4000000953674316,
+            7.699999809265137,
+            0.7639999985694885
+          ],
+          "new_position": [
+            2.4000000953674316,
+            7.699999809265137,
+            0.7563100457191467
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0068_Lamp",
+          "previous_position": [
+            -2.4000000953674316,
+            11.399999618530273,
+            0.7639999985694885
+          ],
+          "new_position": [
+            -2.4000000953674316,
+            11.399999618530273,
+            0.7563100457191467
+          ]
+        },
+        {
+          "node": "Refined_Ornate_0082_Lamp",
+          "previous_position": [
+            2.4000000953674316,
+            11.399999618530273,
+            0.7639999985694885
+          ],
+          "new_position": [
+            2.4000000953674316,
+            11.399999618530273,
+            0.7563100457191467
+          ]
+        },
+        {
+          "node": "RI_Ornate_0144_Sconce",
+          "previous_position": [
+            -11.5,
+            3.799999952316284,
+            1.649999976158142
+          ],
+          "new_position": [
+            -11.853339195251465,
+            6.0,
+            1.649999976158142
+          ]
+        },
+        {
+          "node": "RI_Ornate_0148_Sconce",
+          "previous_position": [
+            -11.5,
+            7.5,
+            1.649999976158142
+          ],
+          "new_position": [
+            -11.853339195251465,
+            10.0,
+            1.649999976158142
+          ]
+        },
+        {
+          "node": "RI_Ornate_0152_Sconce",
+          "previous_position": [
+            -11.5,
+            11.199999809265137,
+            1.649999976158142
+          ],
+          "new_position": [
+            -11.853339195251465,
+            14.0,
+            1.649999976158142
+          ]
+        },
+        {
+          "node": "RI_Ornate_0146_Sconce",
+          "previous_position": [
+            11.5,
+            3.799999952316284,
+            1.649999976158142
+          ],
+          "new_position": [
+            11.770770072937012,
+            6.0,
+            1.649999976158142
+          ]
+        },
+        {
+          "node": "RI_Ornate_0150_Sconce",
+          "previous_position": [
+            11.5,
+            7.5,
+            1.649999976158142
+          ],
+          "new_position": [
+            11.774056434631348,
+            10.0,
+            1.649999976158142
+          ]
+        },
+        {
+          "node": "RI_Ornate_0154_Sconce",
+          "previous_position": [
+            11.5,
+            11.199999809265137,
+            1.649999976158142
+          ],
+          "new_position": [
+            11.770771026611328,
+            14.0,
+            1.649999976158142
+          ]
+        }
+      ],
+      "ceiling_contacts": [
+        {
+          "node": "Ornate_Coffered_Ceiling_Trim",
+          "existing_top_z": 2.9650001525878906,
+          "ceiling_bottom_z": 3.0,
+          "actual_existing_gap": 0.034999847412109375,
+          "planned_profile_top_z": 3.001,
+          "geometry_rebuild_pending": false,
+          "rebuilt": true,
+          "triangles": 1440,
+          "closed_mitred_rail_profiles": true
+        }
+      ]
+    },
+    {
+      "room": "Rude Chris Steakhouse",
+      "lighting_placements": 30,
+      "contact_fixes": [
+        {
+          "node": "RI_Steak_0059_Lamp",
+          "previous_position": [
+            -5.599999904632568,
+            4.0,
+            0.7639999985694885
+          ],
+          "new_position": [
+            -5.599999904632568,
+            4.0,
+            0.7643100023269653
+          ]
+        },
+        {
+          "node": "RI_Steak_0074_Lamp",
+          "previous_position": [
+            5.599999904632568,
+            4.0,
+            0.7639999985694885
+          ],
+          "new_position": [
+            5.599999904632568,
+            4.0,
+            0.7643100023269653
+          ]
+        },
+        {
+          "node": "RI_Steak_0089_Lamp",
+          "previous_position": [
+            -5.599999904632568,
+            7.699999809265137,
+            0.7639999985694885
+          ],
+          "new_position": [
+            -5.599999904632568,
+            7.699999809265137,
+            0.7643100023269653
+          ]
+        },
+        {
+          "node": "RI_Steak_0104_Lamp",
+          "previous_position": [
+            5.599999904632568,
+            7.699999809265137,
+            0.7639999985694885
+          ],
+          "new_position": [
+            5.599999904632568,
+            7.699999809265137,
+            0.7643100023269653
+          ]
+        },
+        {
+          "node": "RI_Steak_0119_Lamp",
+          "previous_position": [
+            -5.599999904632568,
+            11.399999618530273,
+            0.7639999985694885
+          ],
+          "new_position": [
+            -5.599999904632568,
+            11.399999618530273,
+            0.7643100023269653
+          ]
+        },
+        {
+          "node": "RI_Steak_0134_Lamp",
+          "previous_position": [
+            5.599999904632568,
+            11.399999618530273,
+            0.7639999985694885
+          ],
+          "new_position": [
+            5.599999904632568,
+            11.399999618530273,
+            0.7643100023269653
+          ]
+        },
+        {
+          "node": "Refined_Steak_0012_Lamp",
+          "previous_position": [
+            -2.4000000953674316,
+            4.0,
+            0.7639999985694885
+          ],
+          "new_position": [
+            -2.4000000953674316,
+            4.0,
+            0.7643100023269653
+          ]
+        },
+        {
+          "node": "Refined_Steak_0026_Lamp",
+          "previous_position": [
+            2.4000000953674316,
+            4.0,
+            0.7639999985694885
+          ],
+          "new_position": [
+            2.4000000953674316,
+            4.0,
+            0.7643100023269653
+          ]
+        },
+        {
+          "node": "Refined_Steak_0040_Lamp",
+          "previous_position": [
+            -2.4000000953674316,
+            7.699999809265137,
+            0.7639999985694885
+          ],
+          "new_position": [
+            -2.4000000953674316,
+            7.699999809265137,
+            0.7643100023269653
+          ]
+        },
+        {
+          "node": "Refined_Steak_0054_Lamp",
+          "previous_position": [
+            2.4000000953674316,
+            7.699999809265137,
+            0.7639999985694885
+          ],
+          "new_position": [
+            2.4000000953674316,
+            7.699999809265137,
+            0.7643100023269653
+          ]
+        },
+        {
+          "node": "Refined_Steak_0068_Lamp",
+          "previous_position": [
+            -2.4000000953674316,
+            11.399999618530273,
+            0.7639999985694885
+          ],
+          "new_position": [
+            -2.4000000953674316,
+            11.399999618530273,
+            0.7643100023269653
+          ]
+        },
+        {
+          "node": "Refined_Steak_0082_Lamp",
+          "previous_position": [
+            2.4000000953674316,
+            11.399999618530273,
+            0.7639999985694885
+          ],
+          "new_position": [
+            2.4000000953674316,
+            11.399999618530273,
+            0.7643100023269653
+          ]
+        },
+        {
+          "node": "RI_Steak_0137_Sconce",
+          "previous_position": [
+            -9.5,
+            3.799999952316284,
+            1.649999976158142
+          ],
+          "new_position": [
+            -9.857990264892578,
+            4.0,
+            1.649999976158142
+          ]
+        },
+        {
+          "node": "RI_Steak_0139_Sconce",
+          "previous_position": [
+            -9.5,
+            7.5,
+            1.649999976158142
+          ],
+          "new_position": [
+            -9.857990264892578,
+            8.0,
+            1.649999976158142
+          ]
+        },
+        {
+          "node": "RI_Steak_0141_Sconce",
+          "previous_position": [
+            -9.5,
+            11.199999809265137,
+            1.649999976158142
+          ],
+          "new_position": [
+            -9.857990264892578,
+            12.0,
+            1.649999976158142
+          ]
+        },
+        {
+          "node": "RI_Steak_0138_Sconce",
+          "previous_position": [
+            9.5,
+            3.799999952316284,
+            1.649999976158142
+          ],
+          "new_position": [
+            9.77366828918457,
+            4.0,
+            1.649999976158142
+          ]
+        },
+        {
+          "node": "RI_Steak_0140_Sconce",
+          "previous_position": [
+            9.5,
+            7.5,
+            1.649999976158142
+          ],
+          "new_position": [
+            9.773667335510254,
+            8.0,
+            1.649999976158142
+          ]
+        },
+        {
+          "node": "RI_Steak_0142_Sconce",
+          "previous_position": [
+            9.5,
+            11.199999809265137,
+            1.649999976158142
+          ],
+          "new_position": [
+            9.769988059997559,
+            12.0,
+            1.649999976158142
+          ]
+        }
+      ],
+      "ceiling_contacts": [
+        {
+          "node": "Steak_Coffered_Ceiling_Trim",
+          "existing_top_z": 2.9650001525878906,
+          "ceiling_bottom_z": 3.0,
+          "actual_existing_gap": 0.034999847412109375,
+          "planned_profile_top_z": 3.001,
+          "geometry_rebuild_pending": false,
+          "rebuilt": true,
+          "triangles": 1440,
+          "closed_mitred_rail_profiles": true
+        }
+      ]
+    },
+    {
+      "room": "Combover Burger",
+      "lighting_placements": 0,
+      "contact_fixes": [],
+      "ceiling_contacts": []
+    },
+    {
+      "room": "Motor Mouth Coney Island",
+      "lighting_placements": 2,
+      "contact_fixes": [],
+      "ceiling_contacts": []
+    }
+  ],
+  "source_recovery": "H:/Restaurant_Lighting_Craft_0_9/Documentation/Recovery/SOURCE_RECOVERY_COMPLETE.json",
+  "unity_import_tested": false
+}
