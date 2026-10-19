@@ -1,0 +1,13 @@
+// Upload on Steamworks: App Admin > Community > Rich Presence (one file per language).
+// The game sets "steam_display" to "#Status" and "status" to a line such as "In a lobby · Mansion (2/5)"
+// (PlatformPresenceRules.Describe), so friends see that line next to the player's name.
+"lang"
+{
+	"english"
+	{
+		"tokens"
+		{
+			"#Status"	"%status%"
+		}
+	}
+}
