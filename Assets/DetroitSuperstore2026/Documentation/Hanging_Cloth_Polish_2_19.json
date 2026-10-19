@@ -1,0 +1,56 @@
+{
+  "revision": "2.19",
+  "new_asset_ids": 0,
+  "existing_types": 3,
+  "changes": [
+    {
+      "id": "DRI_Clip_Jeans_Dark",
+      "previous_lod_triangles": [
+        15160,
+        7256,
+        2224
+      ],
+      "lod_triangles": [
+        29656,
+        9952,
+        3560
+      ]
+    },
+    {
+      "id": "DRI_Mike_Hanging_Tee",
+      "previous_lod_triangles": [
+        12000,
+        4946,
+        1656
+      ],
+      "lod_triangles": [
+        15300,
+        6558,
+        2426
+      ]
+    },
+    {
+      "id": "DRI_Cartart_Hanging_Tee",
+      "previous_lod_triangles": [
+        12000,
+        4946,
+        1656
+      ],
+      "lod_triangles": [
+        15300,
+        6558,
+        2426
+      ]
+    }
+  ],
+  "library_assets": 150,
+  "lod_meshes": 450,
+  "original_palette_and_branding_retained": true,
+  "unity_import_tested": false,
+  "updated_existing_instances": {
+    "DRI_Mike_Hanging_Tee": 189,
+    "DRI_Cartart_Hanging_Tee": 189,
+    "DRI_Clip_Jeans_Dark": 28
+  },
+  "assembled_triangle_instances": 20768072
+}

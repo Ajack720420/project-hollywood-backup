@@ -1,0 +1,100 @@
+{
+  "revision": "2.9",
+  "new_asset_ids": 0,
+  "existing_types": 5,
+  "changes": [
+    {
+      "id": "DSS_PayStation5_Console",
+      "previous_lod_triangles": [
+        676,
+        548,
+        216
+      ],
+      "lod_triangles": [
+        3996,
+        2028,
+        304
+      ]
+    },
+    {
+      "id": "DSS_DebtBox_Console",
+      "previous_lod_triangles": [
+        1616,
+        1552,
+        128
+      ],
+      "lod_triangles": [
+        3284,
+        2024,
+        564
+      ]
+    },
+    {
+      "id": "DSS_Impulse_Controller",
+      "previous_lod_triangles": [
+        816,
+        528,
+        304
+      ],
+      "lod_triangles": [
+        4244,
+        2648,
+        1028
+      ]
+    },
+    {
+      "id": "DSS_Scamsung_TV55",
+      "previous_lod_triangles": [
+        670,
+        542,
+        170
+      ],
+      "lod_triangles": [
+        4186,
+        2742,
+        710
+      ]
+    },
+    {
+      "id": "DSS_Scamsung_TV65",
+      "previous_lod_triangles": [
+        670,
+        542,
+        170
+      ],
+      "lod_triangles": [
+        4186,
+        2742,
+        710
+      ]
+    }
+  ],
+  "library_assets": 150,
+  "lod_meshes": 450,
+  "retained_colours_and_screen_art": true,
+  "unity_import_tested": false,
+  "refinements": [
+    "Continuous flared console side plates and fitted base",
+    "Recessed DebtBox cooling perforations with cavity walls",
+    "Rounded controller shell, mould split, concave stick caps and shoulder controls",
+    "Slim television surrounds, fitted feet and rear electronic covers",
+    "Rear ventilation, mounting bosses and socket collars",
+    "Existing Scamsung skyline atlas cell retained with corrected unshifted UVs",
+    "Original black PBR maps retained at finer physical scale with reduced normal strength",
+    "Ten upper wall displays use rear brackets with standing feet removed"
+  ],
+  "original_texture_images_retained": true,
+  "new_asset_types": 0,
+  "placed_meshes": 5018,
+  "assembled_triangle_instances": 17637776,
+  "reviewed_source_images": [
+    "Preview/Display_Console_Closeup.jpg",
+    "Preview/Display_TV_Closeup.jpg"
+  ],
+  "reviewed_images": [
+    "Preview/Display_Console_Closeup.jpg",
+    "Preview/Display_TV_Closeup.jpg",
+    "Preview/Wal_Debt_TVs.jpg"
+  ],
+  "wall_mounted_tvs_without_stands": 10
+}

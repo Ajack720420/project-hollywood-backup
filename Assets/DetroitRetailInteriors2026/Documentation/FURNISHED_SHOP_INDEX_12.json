@@ -1,0 +1,46 @@
+{
+  "shops": [
+    {
+      "name": "GASLIGHTING MART",
+      "instances": 1459,
+      "unique_asset_types": 126,
+      "native": "Examples/Detroit_Gaslighting_Mart_Interior_11.blend",
+      "fbx": "Examples/Detroit_Gaslighting_Mart_Interior_11.fbx",
+      "glb": "Examples/Detroit_Gaslighting_Mart_Interior_11.glb",
+      "photos": [
+        "Preview/Detroit_Gaslighting_Mart_Overview_Actual_21.jpg",
+        "Preview/Detroit_Gaslighting_Mart_Entry_ATM_Actual_21.jpg"
+      ],
+      "images_embedded": true
+    },
+    {
+      "name": "LAST CALL CREDIT",
+      "instances": 2090,
+      "unique_asset_types": 104,
+      "native": "Examples/Detroit_Last_Call_Credit_Interior_11.blend",
+      "fbx": "Examples/Detroit_Last_Call_Credit_Interior_11.fbx",
+      "glb": "Examples/Detroit_Last_Call_Credit_Interior_11.glb",
+      "photos": [
+        "Preview/Detroit_Last_Call_Credit_Overview_Actual_21.jpg"
+      ],
+      "images_embedded": true
+    },
+    {
+      "name": "RENT MONEY OUTFITTERS",
+      "instances": 550,
+      "unique_asset_types": 81,
+      "native": "Examples/Detroit_Rent_Money_Outfitters_Interior_11.blend",
+      "fbx": "Examples/Detroit_Rent_Money_Outfitters_Interior_11.fbx",
+      "glb": "Examples/Detroit_Rent_Money_Outfitters_Interior_11.glb",
+      "photos": [
+        "Preview/Detroit_Rent_Money_Outfitters_Overview_Actual_23.jpg"
+      ],
+      "images_embedded": true
+    }
+  ],
+  "revision": 23,
+  "counts_source": "Documentation/SHOP_{GAS,LIQUOR,CLOTHING}_LAYOUT_11.json",
+  "actual_images_personally_viewed": true,
+  "unity_import_tested": false,
+  "full_pack_complete": false
+}

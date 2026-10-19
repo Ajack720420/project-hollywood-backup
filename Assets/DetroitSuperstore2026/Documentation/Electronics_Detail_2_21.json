@@ -1,0 +1,67 @@
+{
+  "revision": "2.21",
+  "existing_types": 4,
+  "changes": [
+    {
+      "id": "DSSX_Laptop",
+      "previous_lod_triangles": [
+        9622,
+        4310,
+        298
+      ],
+      "lod_triangles": [
+        22894,
+        10614,
+        466
+      ]
+    },
+    {
+      "id": "DSSX_Headset",
+      "previous_lod_triangles": [
+        4116,
+        1836,
+        740
+      ],
+      "lod_triangles": [
+        5496,
+        2600,
+        916
+      ]
+    },
+    {
+      "id": "DSSX_Bluetooth_Speaker",
+      "previous_lod_triangles": [
+        2440,
+        1288,
+        384
+      ],
+      "lod_triangles": [
+        3576,
+        1712,
+        384
+      ]
+    },
+    {
+      "id": "DSSX_Soundbar",
+      "previous_lod_triangles": [
+        2440,
+        1288,
+        384
+      ],
+      "lod_triangles": [
+        3576,
+        1712,
+        384
+      ]
+    }
+  ],
+  "original_palette_artwork_and_pbr_maps_retained": true,
+  "unity_import_tested": false,
+  "updated_existing_instances": {
+    "DSSX_Laptop": 6,
+    "DSSX_Headset": 6,
+    "DSSX_Bluetooth_Speaker": 6,
+    "DSSX_Soundbar": 4
+  },
+  "assembled_triangle_instances": 21044326
+}

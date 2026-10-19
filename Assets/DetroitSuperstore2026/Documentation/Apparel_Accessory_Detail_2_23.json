@@ -1,0 +1,53 @@
+{
+  "revision": "2.23",
+  "existing_types": 3,
+  "changes": [
+    {
+      "id": "DSSX_Backpack",
+      "previous_lod_triangles": [
+        4838,
+        1750,
+        406
+      ],
+      "lod_triangles": [
+        17174,
+        5542,
+        1318
+      ]
+    },
+    {
+      "id": "DSSX_Sneaker_Pair",
+      "previous_lod_triangles": [
+        14836,
+        7608,
+        1412
+      ],
+      "lod_triangles": [
+        18330,
+        8624,
+        1412
+      ]
+    },
+    {
+      "id": "DSSX_Folded_Tees",
+      "previous_lod_triangles": [
+        5632,
+        2720,
+        496
+      ],
+      "lod_triangles": [
+        12556,
+        3756,
+        624
+      ]
+    }
+  ],
+  "original_palette_artwork_and_pbr_maps_retained": true,
+  "unity_import_tested": false,
+  "updated_existing_instances": {
+    "DSSX_Folded_Tees": 9,
+    "DSSX_Backpack": 12,
+    "DSSX_Sneaker_Pair": 6
+  },
+  "assembled_triangle_instances": 21316379
+}

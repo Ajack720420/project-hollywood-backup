@@ -1,0 +1,54 @@
+{
+  "revision": 23,
+  "id": "DRI_Mike_Road_Sneaker",
+  "original_source": "Sources/Detroit_Retail_Stock_Apparel_02.blend",
+  "original_source_sha256": "ebb40a48a2162206750d8e1c05eee7c652aede42fd71a2098bdab02e66078ebb",
+  "native": "Sources/Detroit_Retail_Sneaker_Craft_23.blend",
+  "fbx": "Exports/Detroit_Retail_Sneaker_Craft_23.fbx",
+  "staged_glb": "Exports/GLB/DRI_Mike_Road_Sneaker_Craft_23.glb",
+  "dimensions": [
+    0.11371909826993942,
+    0.29820001125335693,
+    0.10747907310724258
+  ],
+  "lods": [
+    {
+      "lod": 0,
+      "triangles": 9972,
+      "side_trim_vertices": 72,
+      "toe_liner_vertices": 96,
+      "sole_toe_vertices": 96,
+      "max_trim_displacement": 0.003700001358985898,
+      "original_uvs_preserved": true,
+      "unrelated_vertices_preserved": true
+    },
+    {
+      "lod": 1,
+      "triangles": 3828,
+      "side_trim_vertices": 48,
+      "toe_liner_vertices": 56,
+      "sole_toe_vertices": 56,
+      "max_trim_displacement": 0.003738245189189908,
+      "original_uvs_preserved": true,
+      "unrelated_vertices_preserved": true
+    },
+    {
+      "lod": 2,
+      "triangles": 1384,
+      "side_trim_vertices": 0,
+      "toe_liner_vertices": 32,
+      "sole_toe_vertices": 32,
+      "max_trim_displacement": 0,
+      "original_uvs_preserved": true,
+      "unrelated_vertices_preserved": true
+    }
+  ],
+  "art_review_complete": true,
+  "published": true,
+  "art_review_scope": "Near hero, side and toe; middle and far detail views",
+  "original_embedded_bitmap_bytes_preserved": true,
+  "embedded_images": 2,
+  "canonical_glb": "Exports/GLB/DRI_Mike_Road_Sneaker.glb",
+  "canonical_glb_sha256": "8cbd47a76d35e5ed128d0e41bcc63ff00e4dc9054db7d94eb5b191394a434dfd",
+  "staged_glb_promoted_to_canonical": true
+}

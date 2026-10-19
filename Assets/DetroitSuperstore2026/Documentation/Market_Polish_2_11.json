@@ -1,0 +1,100 @@
+{
+  "revision": "2.11",
+  "new_asset_ids": 0,
+  "existing_types": 5,
+  "changes": [
+    {
+      "id": "DSS_Shopping_Cart",
+      "previous_lod_triangles": [
+        1840,
+        1000,
+        764
+      ],
+      "lod_triangles": [
+        18236,
+        9676,
+        4748
+      ]
+    },
+    {
+      "id": "DSS_Produce_Island",
+      "previous_lod_triangles": [
+        916,
+        468,
+        340
+      ],
+      "lod_triangles": [
+        2636,
+        1804,
+        540
+      ]
+    },
+    {
+      "id": "DSS_Apple_Crate",
+      "previous_lod_triangles": [
+        2412,
+        1772,
+        1100
+      ],
+      "lod_triangles": [
+        20016,
+        10264,
+        4544
+      ]
+    },
+    {
+      "id": "DSS_Orange_Crate",
+      "previous_lod_triangles": [
+        1836,
+        1292,
+        932
+      ],
+      "lod_triangles": [
+        19776,
+        10240,
+        4544
+      ]
+    },
+    {
+      "id": "DSS_Banana_Bunch",
+      "previous_lod_triangles": [
+        928,
+        640,
+        496
+      ],
+      "lod_triangles": [
+        4220,
+        1688,
+        736
+      ]
+    }
+  ],
+  "library_assets": 150,
+  "lod_meshes": 450,
+  "original_palette_and_branding_retained": true,
+  "unity_import_tested": false,
+  "refinements": [
+    "Complete four-sided cart basket lattice and wire floors",
+    "Fitted axle bearings, caster forks, mounting plates, bent tubular chassis and sloping blue rear insert",
+    "Reinforced produce crates with open carry slots, corner ribs, feet and vented floor",
+    "Lobed apple shoulders, recessed crowns and fitted stems; shaped oranges with restrained peel grain",
+    "Four tapered banana fingers joining a common crown",
+    "Produce island stocking surface at 780 mm meets existing crate base placements"
+  ],
+  "updated_existing_instances": {
+    "DSS_Produce_Island": 10,
+    "DSS_Apple_Crate": 40,
+    "DSS_Orange_Crate": 40,
+    "DSS_Shopping_Cart": 36
+  },
+  "assembled_triangle_instances": 19572444,
+  "reviewed_source_images": [
+    "Preview/Cart_Detail_Closeup.jpg",
+    "Preview/Produce_Detail_Closeup.jpg"
+  ],
+  "reviewed_images": [
+    "Preview/Cart_Detail_Closeup.jpg",
+    "Preview/Produce_Detail_Closeup.jpg",
+    "Preview/Wal_Debt_Produce.jpg"
+  ]
+}

@@ -1,0 +1,234 @@
+[
+  {
+    "id": "DMH5_Sofa_V2",
+    "name": "Two Seat Navy Timber Plinth Sofa",
+    "category": "sofa",
+    "style": "Contemporary",
+    "mount": "floor",
+    "new_shape": true,
+    "lods": [
+      {
+        "file": "Models/DMH48_Detroit_Seating.fbx",
+        "node": "DMH5_Sofa_V2_LOD0",
+        "triangles": 42776
+      },
+      {
+        "file": "Models/DMH48_Detroit_Seating.fbx",
+        "node": "DMH5_Sofa_V2_LOD1",
+        "triangles": 12120
+      },
+      {
+        "file": "Models/DMH48_Detroit_Seating.fbx",
+        "node": "DMH5_Sofa_V2_LOD2",
+        "triangles": 4456
+      }
+    ],
+    "width": 2.055109977722168,
+    "depth": 0.9141843020915985,
+    "height": 0.9142953157424927,
+    "source": "Detroit_Seating_Distance_Craft_48/Detroit_Seating_Distance_Craft_48.blend"
+  },
+  {
+    "id": "DMH5_Armchair_V2",
+    "name": "Tall Linen Wingback Chair",
+    "category": "armchair",
+    "style": "Contemporary",
+    "mount": "floor",
+    "new_shape": true,
+    "lods": [
+      {
+        "file": "Models/DMH48_Detroit_Seating.fbx",
+        "node": "DMH5_Armchair_V2_LOD0",
+        "triangles": 43596
+      },
+      {
+        "file": "Models/DMH48_Detroit_Seating.fbx",
+        "node": "DMH5_Armchair_V2_LOD1",
+        "triangles": 12668
+      },
+      {
+        "file": "Models/DMH48_Detroit_Seating.fbx",
+        "node": "DMH5_Armchair_V2_LOD2",
+        "triangles": 4844
+      }
+    ],
+    "width": 0.8965243101119995,
+    "depth": 0.8844543099403381,
+    "height": 1.2072889804840088,
+    "source": "Detroit_Seating_Distance_Craft_48/Detroit_Seating_Distance_Craft_48.blend"
+  },
+  {
+    "id": "DMH_Coffee_Table_V2",
+    "name": "Steel Frame Coffee Table",
+    "category": "coffee_table",
+    "style": "Craftsman",
+    "mount": "floor",
+    "new_shape": true,
+    "lods": [
+      {
+        "file": "Models/DMH96_Rectangular_Table_Panels.fbx",
+        "node": "DMH_Coffee_Table_V2_LOD0",
+        "triangles": 2560
+      },
+      {
+        "file": "Models/DMH96_Rectangular_Table_Panels.fbx",
+        "node": "DMH_Coffee_Table_V2_LOD1",
+        "triangles": 1104
+      },
+      {
+        "file": "Models/DMH96_Rectangular_Table_Panels.fbx",
+        "node": "DMH_Coffee_Table_V2_LOD2",
+        "triangles": 432
+      }
+    ],
+    "width": 1.2074999809265137,
+    "depth": 0.6499999761581421,
+    "height": 0.46000000834465027,
+    "source": "Rectangular_Table_Panel_Craft_96/Rectangular_Table_Panel_Craft_96.blend"
+  },
+  {
+    "id": "DMH_Dining_Table_V2",
+    "name": "Compact Steel Dining Table",
+    "category": "dining_table",
+    "style": "Craftsman",
+    "mount": "floor",
+    "new_shape": true,
+    "lods": [
+      {
+        "file": "Models/DMH100_Rectangular_Dining_Panels.fbx",
+        "node": "DMH_Dining_Table_V2_LOD0",
+        "triangles": 2452
+      },
+      {
+        "file": "Models/DMH100_Rectangular_Dining_Panels.fbx",
+        "node": "DMH_Dining_Table_V2_LOD1",
+        "triangles": 1060
+      },
+      {
+        "file": "Models/DMH100_Rectangular_Dining_Panels.fbx",
+        "node": "DMH_Dining_Table_V2_LOD2",
+        "triangles": 420
+      }
+    ],
+    "width": 1.5664000511169434,
+    "depth": 0.8799999952316284,
+    "height": 0.7900000214576721,
+    "source": "Rectangular_Dining_Panel_Craft_100/Rectangular_Dining_Panel_Craft_100.blend"
+  },
+  {
+    "id": "DMH_Dining_Chair_V2",
+    "name": "Cantilever Dining Chair",
+    "category": "dining_chair",
+    "style": "Craftsman",
+    "mount": "floor",
+    "new_shape": true,
+    "lods": [
+      {
+        "file": "Models/DMH53_Dining_Padding_Distance.fbx",
+        "node": "DMH_Dining_Chair_V2_LOD0",
+        "triangles": 6420
+      },
+      {
+        "file": "Models/DMH53_Dining_Padding_Distance.fbx",
+        "node": "DMH_Dining_Chair_V2_LOD1",
+        "triangles": 2024
+      },
+      {
+        "file": "Models/DMH53_Dining_Padding_Distance.fbx",
+        "node": "DMH_Dining_Chair_V2_LOD2",
+        "triangles": 872
+      }
+    ],
+    "width": 0.4728200137615204,
+    "depth": 0.5198050141334534,
+    "height": 0.9770799875259399,
+    "source": "Dining_Padding_Distance_Craft_53/Dining_Padding_Distance_Craft_53.blend"
+  },
+  {
+    "id": "DMH_Floor_Lamp_V1",
+    "name": "Dome Floor Lamp",
+    "category": "floor_lamp",
+    "style": "Contemporary",
+    "mount": "floor",
+    "new_shape": true,
+    "lods": [
+      {
+        "file": "Models/DMH15_Upholstery_Craft_Library.fbx",
+        "node": "DMH_Floor_Lamp_V1_LOD0",
+        "triangles": 12248
+      },
+      {
+        "file": "Models/DMH15_Upholstery_Craft_Library.fbx",
+        "node": "DMH_Floor_Lamp_V1_LOD1",
+        "triangles": 4708
+      },
+      {
+        "file": "Models/DMH15_Upholstery_Craft_Library.fbx",
+        "node": "DMH_Floor_Lamp_V1_LOD2",
+        "triangles": 1016
+      }
+    ],
+    "width": 0.7395000159740448,
+    "depth": 0.7820000052452087,
+    "height": 1.6916760206222534,
+    "source": "Upholstery_Craft_15/Upholstery_Craft_15.blend"
+  },
+  {
+    "id": "DHI_Dresser",
+    "name": "Dresser",
+    "category": "dresser",
+    "style": "Classic",
+    "mount": "floor",
+    "width": 1.2139999866485596,
+    "depth": 0.5589999705553055,
+    "height": 0.9539999961853027,
+    "lods": [
+      {
+        "file": "Models/DMH111_Wood_Storage_Oak_Joinery.fbx",
+        "node": "DHI_Dresser_LOD0",
+        "triangles": 9728
+      },
+      {
+        "file": "Models/DMH111_Wood_Storage_Oak_Joinery.fbx",
+        "node": "DHI_Dresser_LOD1",
+        "triangles": 4256
+      },
+      {
+        "file": "Models/DMH111_Wood_Storage_Oak_Joinery.fbx",
+        "node": "DHI_Dresser_LOD2",
+        "triangles": 1536
+      }
+    ],
+    "new_shape": false,
+    "source": "Wood_Storage_Oak_Joinery_Craft_111/Wood_Storage_Oak_Joinery_Craft_111.blend"
+  },
+  {
+    "id": "DHI_Nightstand",
+    "name": "Nightstand",
+    "category": "nightstand",
+    "style": "Classic",
+    "mount": "floor",
+    "width": 0.49399998784065247,
+    "depth": 0.4989999681711197,
+    "height": 0.5740000009536743,
+    "lods": [
+      {
+        "file": "Models/DMH111_Wood_Storage_Oak_Joinery.fbx",
+        "node": "DHI_Nightstand_LOD0",
+        "triangles": 5444
+      },
+      {
+        "file": "Models/DMH111_Wood_Storage_Oak_Joinery.fbx",
+        "node": "DHI_Nightstand_LOD1",
+        "triangles": 2388
+      },
+      {
+        "file": "Models/DMH111_Wood_Storage_Oak_Joinery.fbx",
+        "node": "DHI_Nightstand_LOD2",
+        "triangles": 852
+      }
+    ],
+    "new_shape": false,
+    "source": "Wood_Storage_Oak_Joinery_Craft_111/Wood_Storage_Oak_Joinery_Craft_111.blend"
+  }
+]

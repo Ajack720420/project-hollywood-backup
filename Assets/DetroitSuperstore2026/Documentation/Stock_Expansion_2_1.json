@@ -1,0 +1,1207 @@
+{
+  "new_assets": 40,
+  "lod_meshes": 120,
+  "items": [
+    {
+      "id": "DSSX_Microwave",
+      "name": "Counter Offer microwave",
+      "category": "kitchen_appliance",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Microwave_LOD0",
+          "triangles": 3440,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Microwave_LOD1",
+          "triangles": 1656,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Microwave_LOD2",
+          "triangles": 596,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.47999998927116394,
+        0.41087499260902405,
+        0.3059999942779541
+      ]
+    },
+    {
+      "id": "DSSX_Air_Fryer",
+      "name": "AirFare countertop air fryer",
+      "category": "kitchen_appliance",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Air_Fryer_LOD0",
+          "triangles": 1920,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Air_Fryer_LOD1",
+          "triangles": 836,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Air_Fryer_LOD2",
+          "triangles": 336,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.2750000059604645,
+        0.35118749737739563,
+        0.3400000035762787
+      ]
+    },
+    {
+      "id": "DSSX_Toaster",
+      "name": "Pop-Up Debt toaster",
+      "category": "kitchen_appliance",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Toaster_LOD0",
+          "triangles": 1374,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Toaster_LOD1",
+          "triangles": 834,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Toaster_LOD2",
+          "triangles": 402,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.28049999475479126,
+        0.17000000178813934,
+        0.21599999070167542
+      ]
+    },
+    {
+      "id": "DSSX_Blender",
+      "name": "Blend and Spend blender",
+      "category": "kitchen_appliance",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Blender_LOD0",
+          "triangles": 1832,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Blender_LOD1",
+          "triangles": 1040,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Blender_LOD2",
+          "triangles": 604,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.24836444854736328,
+        0.18400000035762787,
+        0.375
+      ]
+    },
+    {
+      "id": "DSSX_Coffee_Maker",
+      "name": "Daily Grind coffee maker",
+      "category": "kitchen_appliance",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Coffee_Maker_LOD0",
+          "triangles": 2746,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Coffee_Maker_LOD1",
+          "triangles": 1426,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Coffee_Maker_LOD2",
+          "triangles": 578,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.2440618872642517,
+        0.26899999380111694,
+        0.38749998807907104
+      ]
+    },
+    {
+      "id": "DSSX_Stick_Vacuum",
+      "name": "Loan Shark cordless vacuum",
+      "category": "household_appliance",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Stick_Vacuum_LOD0",
+          "triangles": 2384,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Stick_Vacuum_LOD1",
+          "triangles": 1248,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Stick_Vacuum_LOD2",
+          "triangles": 452,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.25999999046325684,
+        0.4424000084400177,
+        1.0199999809265137
+      ]
+    },
+    {
+      "id": "DSSX_Pedestal_Fan",
+      "name": "Owe-nly Fans pedestal fan",
+      "category": "household_appliance",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Pedestal_Fan_LOD0",
+          "triangles": 9208,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Pedestal_Fan_LOD1",
+          "triangles": 4356,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Pedestal_Fan_LOD2",
+          "triangles": 2660,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.423992395401001,
+        0.3799999952316284,
+        1.3320000171661377
+      ]
+    },
+    {
+      "id": "DSSX_Laptop",
+      "name": "LapDebt open display laptop",
+      "category": "electronics",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Laptop_LOD0",
+          "triangles": 9622,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Laptop_LOD1",
+          "triangles": 4310,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Laptop_LOD2",
+          "triangles": 298,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.35100001096725464,
+        0.28511667251586914,
+        0.2424066811800003
+      ]
+    },
+    {
+      "id": "DSSX_Headset",
+      "name": "DebtBeats gaming headset",
+      "category": "electronics",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Headset_LOD0",
+          "triangles": 4116,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Headset_LOD1",
+          "triangles": 1836,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Headset_LOD2",
+          "triangles": 740,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.21000000834465027,
+        0.13899999856948853,
+        0.21299999952316284
+      ]
+    },
+    {
+      "id": "DSSX_Bluetooth_Speaker",
+      "name": "Boom Due portable speaker",
+      "category": "electronics",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Bluetooth_Speaker_LOD0",
+          "triangles": 2440,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Bluetooth_Speaker_LOD1",
+          "triangles": 1288,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Bluetooth_Speaker_LOD2",
+          "triangles": 384,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.1899999976158142,
+        0.09000000357627869,
+        0.12539999186992645
+      ]
+    },
+    {
+      "id": "DSSX_Soundbar",
+      "name": "Sound Investment soundbar",
+      "category": "electronics",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Soundbar_LOD0",
+          "triangles": 2440,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Soundbar_LOD1",
+          "triangles": 1288,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Soundbar_LOD2",
+          "triangles": 384,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.8299999833106995,
+        0.09000000357627869,
+        0.07539999485015869
+      ]
+    },
+    {
+      "id": "DSSX_RC_Car",
+      "name": "Repo Racer remote control car",
+      "category": "toy_stock",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_RC_Car_LOD0",
+          "triangles": 10384,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_RC_Car_LOD1",
+          "triangles": 5424,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_RC_Car_LOD2",
+          "triangles": 1948,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.18320000171661377,
+        0.2744999825954437,
+        0.1498025804758072
+      ]
+    },
+    {
+      "id": "DSSX_Building_Bricks_Tub",
+      "name": "Blockchain building brick tub",
+      "category": "toy_stock",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Building_Bricks_Tub_LOD0",
+          "triangles": 2736,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Building_Bricks_Tub_LOD1",
+          "triangles": 1496,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Building_Bricks_Tub_LOD2",
+          "triangles": 640,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.25,
+        0.1899999976158142,
+        0.29749998450279236
+      ]
+    },
+    {
+      "id": "DSSX_Plush_Bear",
+      "name": "Bearly Affordable teddy bear",
+      "category": "toy_stock",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Plush_Bear_LOD0",
+          "triangles": 10476,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Plush_Bear_LOD1",
+          "triangles": 5052,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Plush_Bear_LOD2",
+          "triangles": 2040,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.3370000123977661,
+        0.21525001525878906,
+        0.4520000219345093
+      ]
+    },
+    {
+      "id": "DSSX_Basketball",
+      "name": "Air Ball basketball",
+      "category": "sports_stock",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Basketball_LOD0",
+          "triangles": 4844,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Basketball_LOD1",
+          "triangles": 2396,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Basketball_LOD2",
+          "triangles": 1200,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.2396877110004425,
+        0.2396877110004425,
+        0.2396877110004425
+      ]
+    },
+    {
+      "id": "DSSX_Football",
+      "name": "Fourth and Broke football",
+      "category": "sports_stock",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Football_LOD0",
+          "triangles": 4232,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Football_LOD1",
+          "triangles": 1984,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Football_LOD2",
+          "triangles": 696,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.16982273757457733,
+        0.2800000011920929,
+        0.17197008430957794
+      ]
+    },
+    {
+      "id": "DSSX_Backpack",
+      "name": "Back Due fabric daypack",
+      "category": "apparel_accessory",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Backpack_LOD0",
+          "triangles": 4838,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Backpack_LOD1",
+          "triangles": 1750,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Backpack_LOD2",
+          "triangles": 406,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.3067968785762787,
+        0.28420132398605347,
+        0.5072588324546814
+      ]
+    },
+    {
+      "id": "DSSX_Sneaker_Pair",
+      "name": "Mike Drop court shoes pair",
+      "category": "apparel_accessory",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Sneaker_Pair_LOD0",
+          "triangles": 4320,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Sneaker_Pair_LOD1",
+          "triangles": 2280,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Sneaker_Pair_LOD2",
+          "triangles": 1192,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.29499998688697815,
+        0.281000018119812,
+        0.12149859219789505
+      ]
+    },
+    {
+      "id": "DSSX_Stock_Pot",
+      "name": "Pan Handler lidded stock pot",
+      "category": "housewares_stock",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Stock_Pot_LOD0",
+          "triangles": 3340,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Stock_Pot_LOD1",
+          "triangles": 1724,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Stock_Pot_LOD2",
+          "triangles": 928,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.3969999849796295,
+        0.2639999985694885,
+        0.24199999868869781
+      ]
+    },
+    {
+      "id": "DSSX_Frying_Pan",
+      "name": "Pan Handler frying pan",
+      "category": "housewares_stock",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Frying_Pan_LOD0",
+          "triangles": 1596,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Frying_Pan_LOD1",
+          "triangles": 964,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Frying_Pan_LOD2",
+          "triangles": 508,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.5120000243186951,
+        0.2840000092983246,
+        0.0729999989271164
+      ]
+    },
+    {
+      "id": "DSSX_Bath_Towel_Stack",
+      "name": "Soft Default folded bath towels",
+      "category": "housewares_stock",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Bath_Towel_Stack_LOD0",
+          "triangles": 2176,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Bath_Towel_Stack_LOD1",
+          "triangles": 1440,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Bath_Towel_Stack_LOD2",
+          "triangles": 368,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.42500001192092896,
+        0.2952499985694885,
+        0.18007874488830566
+      ]
+    },
+    {
+      "id": "DSSX_Folded_Tees",
+      "name": "Thread Bare folded T-shirt stack",
+      "category": "apparel_accessory",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Folded_Tees_LOD0",
+          "triangles": 5632,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Folded_Tees_LOD1",
+          "triangles": 2720,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Folded_Tees_LOD2",
+          "triangles": 496,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.3149999976158142,
+        0.265250027179718,
+        0.09281919151544571
+      ]
+    },
+    {
+      "id": "DSSX_Detergent_Jug",
+      "name": "Spare Change laundry detergent jug",
+      "category": "cleaning_stock",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Detergent_Jug_LOD0",
+          "triangles": 1608,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Detergent_Jug_LOD1",
+          "triangles": 712,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Detergent_Jug_LOD2",
+          "triangles": 308,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.22114050388336182,
+        0.0972926914691925,
+        0.31599998474121094
+      ]
+    },
+    {
+      "id": "DSSX_Cooking_Oil",
+      "name": "Grate Value cooking oil bottle",
+      "category": "pantry_stock",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Cooking_Oil_LOD0",
+          "triangles": 1076,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Cooking_Oil_LOD1",
+          "triangles": 548,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Cooking_Oil_LOD2",
+          "triangles": 208,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.09860000014305115,
+        0.09870000183582306,
+        0.2680000066757202
+      ]
+    },
+    {
+      "id": "DSSX_Ketchup",
+      "name": "Grate Value ketchup squeeze bottle",
+      "category": "pantry_stock",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Ketchup_LOD0",
+          "triangles": 1456,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Ketchup_LOD1",
+          "triangles": 736,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Ketchup_LOD2",
+          "triangles": 208,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.0860000029206276,
+        0.08640000224113464,
+        0.2329999953508377
+      ]
+    },
+    {
+      "id": "DSSX_Peanut_Butter",
+      "name": "Nut Worth peanut butter jar",
+      "category": "pantry_stock",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Peanut_Butter_LOD0",
+          "triangles": 1076,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Peanut_Butter_LOD1",
+          "triangles": 548,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Peanut_Butter_LOD2",
+          "triangles": 184,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.10199999809265137,
+        0.10199999809265137,
+        0.15199999511241913
+      ]
+    },
+    {
+      "id": "DSSX_Bread_Loaf",
+      "name": "Breadwinner sliced sandwich loaf",
+      "category": "bakery_stock",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Bread_Loaf_LOD0",
+          "triangles": 2646,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Bread_Loaf_LOD1",
+          "triangles": 1438,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Bread_Loaf_LOD2",
+          "triangles": 1070,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.13293349742889404,
+        0.3259999752044678,
+        0.13740713894367218
+      ]
+    },
+    {
+      "id": "DSSX_Egg_Carton",
+      "name": "Nest Egg open dozen egg carton",
+      "category": "chilled_stock",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Egg_Carton_LOD0",
+          "triangles": 8078,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Egg_Carton_LOD1",
+          "triangles": 4718,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Egg_Carton_LOD2",
+          "triangles": 1554,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.28999999165534973,
+        0.19148483872413635,
+        0.14577898383140564
+      ]
+    },
+    {
+      "id": "DSSX_Water_Six_Pack",
+      "name": "Debtsani six-bottle multipack",
+      "category": "grocery_multipack",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Water_Six_Pack_LOD0",
+          "triangles": 9050,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Water_Six_Pack_LOD1",
+          "triangles": 2866,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Water_Six_Pack_LOD2",
+          "triangles": 1026,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.1509999930858612,
+        0.22269999980926514,
+        0.210999995470047
+      ]
+    },
+    {
+      "id": "DSSX_Cookie_Box",
+      "name": "Cookie Dough sandwich cookie box",
+      "category": "snacks",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Cookie_Box_LOD0",
+          "triangles": 406,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Cookie_Box_LOD1",
+          "triangles": 214,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Cookie_Box_LOD2",
+          "triangles": 62,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.20000000298023224,
+        0.06640000641345978,
+        0.24060000479221344
+      ]
+    },
+    {
+      "id": "DSSX_Chocolate_Cereal",
+      "name": "Grate Value Choco Loops cereal",
+      "category": "pantry_stock",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Chocolate_Cereal_LOD0",
+          "triangles": 406,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Chocolate_Cereal_LOD1",
+          "triangles": 214,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Chocolate_Cereal_LOD2",
+          "triangles": 62,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.1899999976158142,
+        0.0714000016450882,
+        0.2906000018119812
+      ]
+    },
+    {
+      "id": "DSSX_Corn_Snacks",
+      "name": "Corn Artist corn puff carton",
+      "category": "snacks",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Corn_Snacks_LOD0",
+          "triangles": 406,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Corn_Snacks_LOD1",
+          "triangles": 214,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Corn_Snacks_LOD2",
+          "triangles": 62,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.1599999964237213,
+        0.0714000016450882,
+        0.24060000479221344
+      ]
+    },
+    {
+      "id": "DSSX_Microwave_Box",
+      "name": "Counter Offer microwave retail carton",
+      "category": "boxed_appliance",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Microwave_Box_LOD0",
+          "triangles": 406,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Microwave_Box_LOD1",
+          "triangles": 214,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Microwave_Box_LOD2",
+          "triangles": 62,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.5299999713897705,
+        0.391400009393692,
+        0.33059999346733093
+      ]
+    },
+    {
+      "id": "DSSX_Air_Fryer_Box",
+      "name": "AirFare fryer retail carton",
+      "category": "boxed_appliance",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Air_Fryer_Box_LOD0",
+          "triangles": 406,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Air_Fryer_Box_LOD1",
+          "triangles": 214,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Air_Fryer_Box_LOD2",
+          "triangles": 62,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.3199999928474426,
+        0.34139999747276306,
+        0.40059998631477356
+      ]
+    },
+    {
+      "id": "DSSX_Vacuum_Box",
+      "name": "Loan Shark vacuum retail carton",
+      "category": "boxed_appliance",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Vacuum_Box_LOD0",
+          "triangles": 406,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Vacuum_Box_LOD1",
+          "triangles": 214,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Vacuum_Box_LOD2",
+          "triangles": 62,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.27000001072883606,
+        0.2313999980688095,
+        0.7505999803543091
+      ]
+    },
+    {
+      "id": "DSSX_Laptop_Box",
+      "name": "LapDebt laptop retail carton",
+      "category": "boxed_electronics",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Laptop_Box_LOD0",
+          "triangles": 406,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Laptop_Box_LOD1",
+          "triangles": 214,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Laptop_Box_LOD2",
+          "triangles": 62,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.38999998569488525,
+        0.08640000224113464,
+        0.280599981546402
+      ]
+    },
+    {
+      "id": "DSSX_Headset_Box",
+      "name": "DebtBeats headset retail carton",
+      "category": "boxed_electronics",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Headset_Box_LOD0",
+          "triangles": 406,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Headset_Box_LOD1",
+          "triangles": 214,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Headset_Box_LOD2",
+          "triangles": 62,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.23000000417232513,
+        0.11139999330043793,
+        0.2606000006198883
+      ]
+    },
+    {
+      "id": "DSSX_Phone_Box",
+      "name": "IOwePhone handset retail carton",
+      "category": "boxed_electronics",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Phone_Box_LOD0",
+          "triangles": 406,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Phone_Box_LOD1",
+          "triangles": 214,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Phone_Box_LOD2",
+          "triangles": 62,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.0949999988079071,
+        0.03839999809861183,
+        0.18060000240802765
+      ]
+    },
+    {
+      "id": "DSSX_RC_Car_Box",
+      "name": "Repo Racer toy retail carton",
+      "category": "toy_stock",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_RC_Car_Box_LOD0",
+          "triangles": 406,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_RC_Car_Box_LOD1",
+          "triangles": 214,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_RC_Car_Box_LOD2",
+          "triangles": 62,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.3199999928474426,
+        0.2013999968767166,
+        0.19060000777244568
+      ]
+    },
+    {
+      "id": "DSSX_Building_Bricks_Box",
+      "name": "Blockchain building set retail carton",
+      "category": "toy_stock",
+      "pivot": "base",
+      "static": true,
+      "source_kind": "new superstore expansion",
+      "lods": [
+        {
+          "node": "DSSX_Building_Bricks_Box_LOD0",
+          "triangles": 406,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Building_Bricks_Box_LOD1",
+          "triangles": 214,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        },
+        {
+          "node": "DSSX_Building_Bricks_Box_LOD2",
+          "triangles": 62,
+          "file": "Exports/Wal_Debt_Expansion_Stock.fbx"
+        }
+      ],
+      "dimensions": [
+        0.28999999165534973,
+        0.07639999687671661,
+        0.2305999994277954
+      ]
+    }
+  ],
+  "unity_import_tested": false
+}

@@ -1,0 +1,33 @@
+{
+  "revision": "2.2",
+  "scope": "Polish existing assets only",
+  "new_asset_ids": 0,
+  "library_assets": 150,
+  "lod_meshes": 450,
+  "previous_scene_meshes": 5018,
+  "changes": [
+    "Circular casing edge rolls on existing stock",
+    "Area-weighted product shading",
+    "Restrained metal grain and explicit tangent UV map",
+    "Close-view textile normal and roughness finish",
+    "Dark acoustic mesh replacing projecting silver grille dots",
+    "Fitted original laptop demonstration screen",
+    "Carton typography and artwork fitted to physical proportions",
+    "Existing under-table stock separated from display crossbars"
+  ],
+  "unity_import_tested": false,
+  "final_scene_meshes": 5018,
+  "contact_corrections_in_finalization": 192,
+  "refined_stock_types": 40,
+  "refined_stock_lod_meshes": 120,
+  "instanced_render_triangles": 15546066,
+  "reviewed_images": [
+    "Preview/Wal_Debt_Electronics.jpg",
+    "Preview/Wal_Debt_Appliances.jpg",
+    "Preview/Wal_Debt_Toys.jpg",
+    "Preview/Wal_Debt_Apparel.jpg",
+    "Preview/Wal_Debt_Grocery.jpg",
+    "Preview/Wal_Debt_Overview.jpg"
+  ],
+  "all_six_blender_views_personally_reviewed": true
+}

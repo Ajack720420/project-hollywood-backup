@@ -1,0 +1,41 @@
+{
+  "revision": "2.15",
+  "new_asset_ids": 0,
+  "existing_types": 2,
+  "changes": [
+    {
+      "id": "DRI_Shopping_Basket",
+      "previous_lod_triangles": [
+        7584,
+        2624,
+        772
+      ],
+      "lod_triangles": [
+        6764,
+        4108,
+        1500
+      ]
+    },
+    {
+      "id": "DRI_Open_Trash_Bin",
+      "previous_lod_triangles": [
+        1340,
+        780,
+        444
+      ],
+      "lod_triangles": [
+        4220,
+        1788,
+        700
+      ]
+    }
+  ],
+  "library_assets": 150,
+  "lod_meshes": 450,
+  "original_palette_and_branding_retained": true,
+  "unity_import_tested": false,
+  "updated_existing_instances": {
+    "DRI_Open_Trash_Bin": 4
+  },
+  "assembled_triangle_instances": 20004020
+}

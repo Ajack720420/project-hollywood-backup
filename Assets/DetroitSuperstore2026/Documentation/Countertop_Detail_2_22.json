@@ -1,0 +1,67 @@
+{
+  "revision": "2.22",
+  "existing_types": 4,
+  "changes": [
+    {
+      "id": "DSSX_Microwave",
+      "previous_lod_triangles": [
+        3440,
+        1656,
+        596
+      ],
+      "lod_triangles": [
+        6984,
+        2996,
+        852
+      ]
+    },
+    {
+      "id": "DSSX_Air_Fryer",
+      "previous_lod_triangles": [
+        1920,
+        836,
+        336
+      ],
+      "lod_triangles": [
+        5083,
+        2240,
+        680
+      ]
+    },
+    {
+      "id": "DSSX_Blender",
+      "previous_lod_triangles": [
+        1832,
+        1040,
+        604
+      ],
+      "lod_triangles": [
+        4592,
+        1800,
+        1004
+      ]
+    },
+    {
+      "id": "DSSX_Coffee_Maker",
+      "previous_lod_triangles": [
+        2746,
+        1426,
+        578
+      ],
+      "lod_triangles": [
+        5805,
+        2970,
+        1122
+      ]
+    }
+  ],
+  "original_palette_artwork_and_pbr_maps_retained": true,
+  "unity_import_tested": false,
+  "updated_existing_instances": {
+    "DSSX_Microwave": 3,
+    "DSSX_Air_Fryer": 4,
+    "DSSX_Coffee_Maker": 3,
+    "DSSX_Blender": 3
+  },
+  "assembled_triangle_instances": 21085067
+}

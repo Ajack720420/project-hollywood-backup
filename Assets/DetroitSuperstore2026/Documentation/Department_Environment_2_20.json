@@ -1,0 +1,73 @@
+{
+  "revision": "2.20",
+  "environment_meshes": 40,
+  "floor_zones": [
+    {
+      "department": "Apparel",
+      "bounds_xy": [
+        -10,
+        20,
+        -27,
+        0.75
+      ],
+      "finish": "Warm oak-look vinyl planks",
+      "surface_z": 0.0024
+    },
+    {
+      "department": "Home",
+      "bounds_xy": [
+        25,
+        59,
+        -22,
+        7.8
+      ],
+      "finish": "Warm porcelain-look tile",
+      "surface_z": 0.0024
+    },
+    {
+      "department": "Electronics",
+      "bounds_xy": [
+        23.5,
+        59.75,
+        27,
+        47.75
+      ],
+      "finish": "Charcoal resilient tiles",
+      "surface_z": 0.0024
+    },
+    {
+      "department": "Fresh",
+      "bounds_xy": [
+        -59.75,
+        -14,
+        -27,
+        -18
+      ],
+      "finish": "Light flecked resilient tiles",
+      "surface_z": 0.0024
+    },
+    {
+      "department": "Checkout",
+      "bounds_xy": [
+        -59.75,
+        36.5,
+        -47.75,
+        -31.5
+      ],
+      "finish": "Light grey commercial tiles",
+      "surface_z": 0.0024
+    }
+  ],
+  "clothing_offer_cards": 17,
+  "apparel_backdrops": 3,
+  "existing_merchandise_types": 150,
+  "original_product_colors_and_textures_retained": true,
+  "clear_connecting_aisles_retained": true,
+  "references": [
+    "https://corporate.walmart.com/news/2020/09/30/reimagining-store-design-to-help-customers-better-navigate-the-omni-shopping-experience",
+    "https://corporate.walmart.com/news/2022/01/27/designing-interactive-stores-that-wow"
+  ],
+  "unity_import_tested": false,
+  "placed_meshes": 5058,
+  "assembled_triangle_instances": 20945054
+}

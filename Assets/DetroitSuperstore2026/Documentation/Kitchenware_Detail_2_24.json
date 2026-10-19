@@ -1,0 +1,79 @@
+{
+  "revision": "2.24",
+  "existing_types": 3,
+  "changes": [
+    {
+      "id": "DSSX_Toaster",
+      "previous_dimensions": [
+        0.28049999475479126,
+        0.17000000178813934,
+        0.21599999070167542
+      ],
+      "previous_lod_triangles": [
+        1374,
+        834,
+        402
+      ],
+      "lod_triangles": [
+        5154,
+        2684,
+        920
+      ]
+    },
+    {
+      "id": "DSSX_Stock_Pot",
+      "previous_dimensions": [
+        0.3969999849796295,
+        0.2639999985694885,
+        0.24199999868869781
+      ],
+      "previous_lod_triangles": [
+        3340,
+        1724,
+        928
+      ],
+      "lod_triangles": [
+        7884,
+        3620,
+        1676
+      ]
+    },
+    {
+      "id": "DSSX_Frying_Pan",
+      "previous_dimensions": [
+        0.5120000243186951,
+        0.2840000092983246,
+        0.0729999989271164
+      ],
+      "previous_lod_triangles": [
+        1596,
+        964,
+        508
+      ],
+      "lod_triangles": [
+        4784,
+        1756,
+        872
+      ]
+    }
+  ],
+  "original_palette_artwork_and_pbr_maps_retained": true,
+  "unity_import_tested": false,
+  "updated_existing_instances": {
+    "DSSX_Toaster": 3,
+    "DSSX_Stock_Pot": 178,
+    "DSSX_Frying_Pan": 88
+  },
+  "individual_instances": {
+    "DSSX_Toaster": 3,
+    "DSSX_Stock_Pot": 4,
+    "DSSX_Frying_Pan": 4
+  },
+  "shelf_instances": {
+    "DSSX_Frying_Pan": 84,
+    "DSSX_Stock_Pot": 174
+  },
+  "shared_templates_updated": 6,
+  "unrelated_stock_faces_uvs_and_normals_preserved": true,
+  "assembled_triangle_instances": 21539883
+}

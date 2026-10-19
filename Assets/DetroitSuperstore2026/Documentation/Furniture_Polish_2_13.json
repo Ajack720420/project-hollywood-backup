@@ -1,0 +1,100 @@
+{
+  "revision": "2.13",
+  "new_asset_ids": 0,
+  "existing_types": 5,
+  "changes": [
+    {
+      "id": "DMH5_Sofa_V2",
+      "previous_lod_triangles": [
+        42776,
+        12120,
+        4456
+      ],
+      "lod_triangles": [
+        49816,
+        12120,
+        4456
+      ],
+      "fitted_stitch_dashes": 352,
+      "remapped_wood_faces": 0
+    },
+    {
+      "id": "DMH5_Armchair_V2",
+      "previous_lod_triangles": [
+        43596,
+        12668,
+        4844
+      ],
+      "lod_triangles": [
+        46396,
+        12668,
+        4844
+      ],
+      "fitted_stitch_dashes": 140,
+      "remapped_wood_faces": 0
+    },
+    {
+      "id": "DMH_Coffee_Table_V2",
+      "previous_lod_triangles": [
+        2560,
+        1104,
+        432
+      ],
+      "lod_triangles": [
+        3600,
+        1728,
+        432
+      ],
+      "fitted_stitch_dashes": 0,
+      "remapped_wood_faces": 228
+    },
+    {
+      "id": "DMH_Dining_Table_V2",
+      "previous_lod_triangles": [
+        2452,
+        1060,
+        420
+      ],
+      "lod_triangles": [
+        3492,
+        1684,
+        420
+      ],
+      "fitted_stitch_dashes": 0,
+      "remapped_wood_faces": 228
+    },
+    {
+      "id": "DMH_Dining_Chair_V2",
+      "previous_lod_triangles": [
+        6420,
+        2024,
+        872
+      ],
+      "lod_triangles": [
+        8740,
+        2096,
+        872
+      ],
+      "fitted_stitch_dashes": 106,
+      "remapped_wood_faces": 0
+    }
+  ],
+  "library_assets": 150,
+  "lod_meshes": 450,
+  "original_palette_and_branding_retained": true,
+  "unity_import_tested": false,
+  "updated_existing_instances": {
+    "DMH5_Sofa_V2": 8,
+    "DMH_Coffee_Table_V2": 8,
+    "DMH5_Armchair_V2": 8,
+    "DMH_Dining_Table_V2": 4,
+    "DMH_Dining_Chair_V2": 16
+  },
+  "assembled_triangle_instances": 19873636,
+  "current_revision_reviewed_images": [
+    "Preview/Furniture_Detail_Closeup.jpg",
+    "Preview/Dining_Detail_Closeup.jpg",
+    "Preview/Seating_Seam_Closeup.jpg",
+    "Preview/Wal_Debt_Furniture.jpg"
+  ]
+}

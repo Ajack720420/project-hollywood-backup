@@ -1,0 +1,38 @@
+{
+  "revision": "2.3",
+  "scope": "Refine existing merchandise only",
+  "new_asset_ids": 0,
+  "library_assets": 150,
+  "lod_meshes": 450,
+  "refined_existing_asset_ids": [
+    "DSSX_Backpack",
+    "DSSX_Sneaker_Pair",
+    "DSSX_Bath_Towel_Stack",
+    "DSSX_Folded_Tees",
+    "DSSX_Plush_Bear",
+    "DSS_Scamsung_TV55_Box",
+    "DSS_Scamsung_TV65_Box"
+  ],
+  "changes": [
+    "Continuously curved backpack body and flattened straps",
+    "Rounded sneaker vamps, sloped tongues and recessed padded ankle openings",
+    "Compressed cloth edges and smooth fabric shading",
+    "Folded teddy neck ribbon and surface-following rear seams",
+    "Flint Paper003 finish on both existing TV carton sizes, preserving printed front art"
+  ],
+  "previous_scene_meshes": 5018,
+  "unity_import_tested": false,
+  "final_scene_meshes": 5018,
+  "instanced_render_triangles": 15623826,
+  "geometry_review": "Reviewed the source soft-goods closeup and all six updated Blender store views.",
+  "all_seven_blender_views_personally_reviewed": true,
+  "reviewed_images": [
+    "Preview/Soft_Goods_Closeup.jpg",
+    "Preview/Wal_Debt_Apparel.jpg",
+    "Preview/Wal_Debt_Electronics.jpg",
+    "Preview/Wal_Debt_Toys.jpg",
+    "Preview/Wal_Debt_Appliances.jpg",
+    "Preview/Wal_Debt_Grocery.jpg",
+    "Preview/Wal_Debt_Overview.jpg"
+  ]
+}

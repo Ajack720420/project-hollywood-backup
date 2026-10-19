@@ -1,0 +1,28 @@
+{
+  "revision": "2.17",
+  "new_asset_ids": 0,
+  "existing_types": 1,
+  "changes": [
+    {
+      "id": "DSS_Self_Checkout",
+      "previous_lod_triangles": [
+        1898,
+        954,
+        246
+      ],
+      "lod_triangles": [
+        20786,
+        8150,
+        1838
+      ]
+    }
+  ],
+  "library_assets": 150,
+  "lod_meshes": 450,
+  "original_palette_and_branding_retained": true,
+  "unity_import_tested": false,
+  "updated_existing_instances": {
+    "DSS_Self_Checkout": 12
+  },
+  "assembled_triangle_instances": 20267444
+}

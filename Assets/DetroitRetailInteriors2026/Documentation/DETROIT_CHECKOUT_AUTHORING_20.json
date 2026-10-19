@@ -1,0 +1,27 @@
+{
+  "revision": 20,
+  "research": "Documentation/DETROIT_CHECKOUT_REFERENCE_20.md",
+  "shops": [
+    {
+      "kind": "gas",
+      "source_sha256": "b512df7bec2ae909e71baca5c37d51c13c8bcfbc60a431a0b0e3e068b5308b09",
+      "fbx_sha256": "a526822cde4a34abcc66e089dae2a343e3ad9cd6799c59ed21c845b3e57fe7dd",
+      "glb_sha256": "864d816cf9274ddb4395f38e9ecdfb40b7b0907538fb7c4d860d2b15b8cbe121",
+      "checkout_photo": "Preview/Detroit_Gaslighting_Mart_Checkout_Actual_20.jpg",
+      "checkout_photo_sha256": "19f6a189b1c3a3037c7d8af53bb5544d9bbce2aabcca253a41a671f54f7ae0e9",
+      "placed_meshes": 1390,
+      "premium_bottles": 90
+    },
+    {
+      "kind": "liquor",
+      "source_sha256": "4e31201e9369b92e592342ff1963f1d0fdd9c58e6909504e7ceb6022fe6f9228",
+      "fbx_sha256": "c5fbfdebd3fb96b5908030f71cd47f37eb6fd3e20d200d081dca4bbfae7788a3",
+      "glb_sha256": "89ba89e164d0a37a3f20aef918ee1703ed1bb507f566b0b7fda65550649f14d7",
+      "checkout_photo": "Preview/Detroit_Last_Call_Credit_Checkout_Actual_20.jpg",
+      "checkout_photo_sha256": "1fac2b8e0ce1d10b50a2b9601c8d4f7a56b0af55e26dc5033d8f6a723c23dfe2",
+      "placed_meshes": 2021,
+      "premium_bottles": 90
+    }
+  ],
+  "notes": "Protected cashier zones and dense backbar stock are scene geometry/placements. Reusable prop catalog remains at 199. Unity Editor import and gameplay interactions remain untested."
+}

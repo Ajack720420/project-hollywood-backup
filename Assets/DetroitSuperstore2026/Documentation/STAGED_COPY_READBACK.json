@@ -1,0 +1,1188 @@
+{
+  "portable_copies": [
+    {
+      "path": "Assets/DetroitSuperstore2026/ReferenceModels/Wal_Debt_Supercenter.fbx",
+      "sha256": "0c21a69c973e1e0dd516296566ab64a1a3ed21c9001fd085346a0e31d7d82ae4",
+      "bytes": 196942124,
+      "verification": "Fresh full source and target byte hashes matched during this expansion delivery"
+    },
+    {
+      "path": "Embedded_GLB/Wal_Debt_Supercenter.glb",
+      "bytes": 244589200,
+      "sha256": "079d9da3575d0b100d255c25b88fc1fd91a61444b62983e3ffa89a3aeb30f939"
+    },
+    {
+      "path": "Packed_Blender/Wal_Debt_Supercenter.blend",
+      "bytes": 128475047,
+      "sha256": "c59943d42fb91d28f3b1792d3f740ddd4f6b2efa8eceafab490cec6a7eacbdbb",
+      "verified_during_native_publication": true
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Models/Wal_Debt_Expansion_Stock.fbx",
+      "bytes": 17197132,
+      "sha256": "da199f65cf146ee1d4092ae5b3dcc22b10a67ee651363059e49b258163feca9d",
+      "archive_source_only": true
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Models/Wal_Debt_Reusable_Library.fbx",
+      "bytes": 88436828,
+      "sha256": "2c00944f55277cd52ae1cd77fc51a5048527436be8bb1e70b734d3a9e99e1b77",
+      "archive_source_only": true
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Editor/DetroitSuperstoreBuilder.cs",
+      "bytes": 21672,
+      "sha256": "3d1fc0e992fb164e13cfb6d2e37941a0cba540a52f57722084bb95b288bd3eea"
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Runtime/SuperstoreMerchandise.cs",
+      "bytes": 232,
+      "sha256": "01b2dd074f7e623b908513536bd79822f25eb3c7c1e0403cb78689e829c806ca"
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Runtime/SuperstoreMissionAnchor.cs",
+      "bytes": 216,
+      "sha256": "00dbf8a715a14d42cdf1c7904a03c4ed9f1d49a6b90e6046f264dbb12d825c67"
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Documentation/BUILD_SUMMARY.json",
+      "bytes": 6371,
+      "sha256": "8aac14f0b9756b3194c7012f4f7858b6b69fe92991040a31a6defd57fb511053"
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Documentation/CURRENT_ART_REVIEW.json",
+      "bytes": 602,
+      "sha256": "bf3002b1556b3efd20567f90693e32bd36046d94580b60c6caa0d265917b3743"
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Documentation/Expansion_2_0.json",
+      "bytes": 4512,
+      "sha256": "304917606675ffccb650c6606da7646a26e28e60a75c72d4117e6872d6dd5af5"
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Documentation/GameplayHooks.json",
+      "bytes": 1109,
+      "sha256": "fb48f33de30593ab27cd20dab504a305ec64eee0858a28140d9f9292ab1dff40"
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Documentation/Merchandise_Expansion_Layout.json",
+      "bytes": 1252,
+      "sha256": "d7ecc6d808138b77254be8464874e7bc05725663a863c9e77ba25845d8462c85"
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Documentation/Reused_Household_Items.json",
+      "bytes": 6736,
+      "sha256": "722dada14355ad4c0d00a158a3eaa0a677d770b157e07dd7059c7882c6088744"
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Documentation/Reused_Retail_Items.json",
+      "bytes": 68355,
+      "sha256": "bd5014e1e6f878b95d6cf8d067cd7ffc7f5c4b8c405ed92bbcf4383241a8758a"
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Documentation/SOURCE_PROVENANCE.json",
+      "bytes": 3150,
+      "sha256": "b209afe48d5b7e987d5de81cfad6dd2cd18da5bd2abc98c5950774408b567d38"
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Documentation/STAGED_COPY_READBACK.json",
+      "bytes": 46458,
+      "sha256": "f8afcee35b987f7d32d9b0f437487b30d9dcb9ffa1aa625c2eb852042500d03b"
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Documentation/Stock_Expansion_2_1.json",
+      "bytes": 33525,
+      "sha256": "2edb8c26d3b40f2f5df0d41acfb6e6aaecf5b9690de11952a519a8adf137b899"
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Documentation/Stock_Expansion_Brands.json",
+      "bytes": 4316,
+      "sha256": "2e59f7accadb2043b774eb4cf27af7b4bc69a066bc1ad478d6cb287966ee53f4"
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Documentation/SuperstoreLayout.json",
+      "bytes": 1469045,
+      "sha256": "4fa8cfff546e4d788b41289ed54027b014a186c25627f8aa834c1cb6bb1c7b67"
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Documentation/DESIGN_REFERENCES.md",
+      "bytes": 1121,
+      "sha256": "20fd1171d97e1d2c24ff128c763069697129516eeebb133c597eab63c567e7bc"
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Documentation/EXPANSION_NOTES.md",
+      "bytes": 1655,
+      "sha256": "8260d379d153ed6b763aa7694d6b717c4d0833cfae0f89cc7dea62eabb8baf2b"
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Documentation/Wal_Debt_Overview.jpg",
+      "bytes": 100133,
+      "sha256": "008c30c28076c097200b424532d52d8b58466adfb6edce5163fcdbee34dadf9c",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Documentation/Wal_Debt_Appliances.jpg",
+      "bytes": 146471,
+      "sha256": "be8c0d1fa45f267154806e8059408cb53e642f11eda045d0e8fa22a5ab76c127"
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Documentation/Wal_Debt_Toys.jpg",
+      "bytes": 133760,
+      "sha256": "bf0bbbe8666a7374cc5a975f61d1c5c146f5b68789be73210cc54ca4f3615d93"
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Documentation/Wal_Debt_Electronics.jpg",
+      "bytes": 116248,
+      "sha256": "e46c12e11c992c898fc191d4438727bba0520448fe47fca81bdc91ae804ddd86"
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Documentation/Wal_Debt_Grocery.jpg",
+      "bytes": 180377,
+      "sha256": "e888c82c607cc1c5af683bc82cd07ce4319c3e333b9e00c2c3b8889cc932a2c6"
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Documentation/Wal_Debt_Apparel.jpg",
+      "bytes": 141177,
+      "sha256": "4f7cbe1a70eaef4283640bbc18762e6b87f2c07cf4e26c8f9e5c012171cbc768"
+    },
+    {
+      "path": "Preview/Wal_Debt_Apparel.jpg",
+      "bytes": 141177,
+      "sha256": "4f7cbe1a70eaef4283640bbc18762e6b87f2c07cf4e26c8f9e5c012171cbc768"
+    },
+    {
+      "path": "Preview/Wal_Debt_Appliances.jpg",
+      "bytes": 146471,
+      "sha256": "be8c0d1fa45f267154806e8059408cb53e642f11eda045d0e8fa22a5ab76c127"
+    },
+    {
+      "path": "Preview/Wal_Debt_Checkout.jpg",
+      "bytes": 108562,
+      "sha256": "328fb536d89ebfb6dc694d40f4312269059ff12ae29c562f9529d30e5cb26fb2",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Preview/Wal_Debt_Electronics.jpg",
+      "bytes": 116248,
+      "sha256": "e46c12e11c992c898fc191d4438727bba0520448fe47fca81bdc91ae804ddd86"
+    },
+    {
+      "path": "Preview/Wal_Debt_Entrance.jpg",
+      "bytes": 123843,
+      "sha256": "8768c14e567d88d889f963896a75d727467522be5f894c05c8952b995293f99b",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Preview/Wal_Debt_Furniture.jpg",
+      "bytes": 153050,
+      "sha256": "8181d294fc36ef76cba6c18ce61d1c061e5ddc5445b7251cb51816434f0d9802",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Preview/Wal_Debt_Grocery.jpg",
+      "bytes": 180377,
+      "sha256": "e888c82c607cc1c5af683bc82cd07ce4319c3e333b9e00c2c3b8889cc932a2c6"
+    },
+    {
+      "path": "Preview/Wal_Debt_Overview.jpg",
+      "bytes": 100133,
+      "sha256": "008c30c28076c097200b424532d52d8b58466adfb6edce5163fcdbee34dadf9c",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Preview/Wal_Debt_Toys.jpg",
+      "bytes": 133760,
+      "sha256": "bf0bbbe8666a7374cc5a975f61d1c5c146f5b68789be73210cc54ca4f3615d93"
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Documentation/START_HERE.md",
+      "bytes": 9031,
+      "sha256": "de2d6799c7d088739364b746153b0e8145a879d4ec3fe3679c42cb8409eb0f38"
+    },
+    {
+      "path": "START_HERE.md",
+      "bytes": 9031,
+      "sha256": "de2d6799c7d088739364b746153b0e8145a879d4ec3fe3679c42cb8409eb0f38"
+    },
+    {
+      "path": "Packed_Blender/Wal_Debt_Expansion_Stock.blend",
+      "bytes": 15781569,
+      "sha256": "11cec3c289ae09314d918335d76bf05e2085f1a7d156ed7fb824e8df3b505ca9",
+      "verified_during_native_publication": true
+    },
+    {
+      "path": "Packed_Blender/Wal_Debt_Reusable_Library.blend",
+      "bytes": 57490964,
+      "sha256": "314d58f78dc2ce9b4298433e788821d2c2d60106dff526773627874ae6a03547"
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DHI_Dresser.glb",
+      "bytes": 1564772,
+      "sha256": "9eafc981ce6c1e5ba4d933fb76b873de0a42649acc893fc1a72dc398f22ce0ff",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DHI_Nightstand.glb",
+      "bytes": 1312008,
+      "sha256": "d72bf827eeece5d67682c50d86d0ae99743433d43c00553f0a208dbc77de03d2",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DMH5_Armchair_V2.glb",
+      "bytes": 3250184,
+      "sha256": "c73d250d6390ab5ca826842ac3e39af0fbfbf00e89f5778cd2f34b28515a71e8",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DMH5_Sofa_V2.glb",
+      "bytes": 3759932,
+      "sha256": "a9eec3b9a2e1c845c8e33d13b392827a4346d13ccdf0dd50ff3e302e5652c75b",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DMH_Coffee_Table_V2.glb",
+      "bytes": 1320316,
+      "sha256": "e63cd3a2e1492ac9183b8bef8dcd2034341ad5b6c5a82505e7e5560d6cc0a616",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DMH_Dining_Chair_V2.glb",
+      "bytes": 1792952,
+      "sha256": "7db755465db17cff17e1fb43d886f735452a27171ebe75a60ec49e3053909391",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DMH_Dining_Table_V2.glb",
+      "bytes": 1089468,
+      "sha256": "b19b4e1244c57c137b6d53c48d5a57a875d87c93713cb7783a93751d218e878b",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DMH_Floor_Lamp_V1.glb",
+      "bytes": 1427016,
+      "sha256": "3e337b1262e26185c336df07529ee9a9f4ad9184a04378a0c0852cf5a5bfbd24",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Accessory_Shelf.glb",
+      "bytes": 2173420,
+      "sha256": "435fc56424e52766c484bb8e5f64d18f9dd0feb35de81d8720a3b2106fb1d409",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Air_Apparent_Spray.glb",
+      "bytes": 3611864,
+      "sha256": "4978e1db7a3338f1b73f0a4aeb5be93f19c6d6801eb780f86262cc36a25aa688",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Barcode_Scanner.glb",
+      "bytes": 484680,
+      "sha256": "56e3fe2114f1f03fe1614b6d53976761e266b2a177b0f8de9381bff983bb4602",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Barely_Made_BBQ.glb",
+      "bytes": 4243636,
+      "sha256": "5ea39927a08926847e287f6f9a2d8447735a333cc2f56e56ef1d04fdab40c793",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Barely_Made_Original.glb",
+      "bytes": 4243664,
+      "sha256": "573926d996a7ec8dad21c441474ed45be28bc45cc50201c604bfde995c71e692",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Bean_Count_Beans.glb",
+      "bytes": 806504,
+      "sha256": "0aa808b42ca6a386737f62c73d0e9cce730c6dfd185fca3428ce340428e703f5",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Bright_Debt_Toothpaste.glb",
+      "bytes": 725144,
+      "sha256": "797c6e8d468cc80e1306c9e59ef9d8272708e4e521b8405e7753b25fcf3d0fd2",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Broke_Broth_Soup.glb",
+      "bytes": 807244,
+      "sha256": "8f6075d77d773da9cfb569f49a4300b64ce923c10cecc64f17a11e888981682b",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Budget_Cling_Wrap.glb",
+      "bytes": 1108732,
+      "sha256": "f6750fe49a03d7c0b8eb5ebdac0f89a098254b580ac9b4e974ff7d5396b72167",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Bumyuns_Onion_Rings.glb",
+      "bytes": 6670120,
+      "sha256": "4f3cebea651cb641b060dfd31bf832bfdfb0b7bc5a1d01ae7871d0192e4e08cc",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Card_Terminal.glb",
+      "bytes": 1065372,
+      "sha256": "1bb39cb805a562fb8771ada1fb2880b36171273b610f2f7aa10c51b4ca6cbb73",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Cartart_Hanging_Tee.glb",
+      "bytes": 11984056,
+      "sha256": "3e94d16b79c5d6d71f7ab7186caf52a6af40e0817f4c12a5e393643970551e52",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Cash_Register.glb",
+      "bytes": 11386464,
+      "sha256": "75b247de7eae8bd2f810f178c3c4da6213b1ac2fcb5ef5542c751269b8403aab",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Cat_Astrophe_Food.glb",
+      "bytes": 809976,
+      "sha256": "52e402c681433bfae39eeb606f9e2f3bd09e71c7cb35819839676532d017551a",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Charge_Me_USBC_Cable.glb",
+      "bytes": 3232824,
+      "sha256": "be0cc21f1748bea758a69e9196df21abbb9bdda2fc8f64feaa6e711910038057",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Circular_Rack.glb",
+      "bytes": 3596516,
+      "sha256": "19915becf5dc1c38029a0fdce775746a1258e925adf8d014eae6f0d1de395d90",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Cleanish_Hand_Gel.glb",
+      "bytes": 731512,
+      "sha256": "062e6bd6dfcef28768818db908f85948a7d27afc5ff0b252a06c452cbd4d80b9",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Cleanish_Hand_Wash.glb",
+      "bytes": 732368,
+      "sha256": "d30fd83624a9268511daae663d7dfe52822ecfa1e4900d2c993484072921b3bb",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Clean_Slate_Sponges.glb",
+      "bytes": 787320,
+      "sha256": "8d3fbd1855d728d0e2df73dcffc702f2da520c4da419e1376db6b7b05bc65c1a",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Clip_Jeans_Dark.glb",
+      "bytes": 13256344,
+      "sha256": "b825fe719a2ee120f408dd98c5a478f3090e60726719c8b86273ef8e3150a34e",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Clothing_Rail.glb",
+      "bytes": 9760368,
+      "sha256": "2c0f62a2f735d6de82a3650e5c14715e74db288d3020030a2c9c7ffda6677084",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Cup_O_Late_Noodles.glb",
+      "bytes": 1154352,
+      "sha256": "b6d0e26bc97ff5851466eb4fcceeda31b44067ef460fbe4b298b5082b0c59645",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Debtitos_Cheese_Triangles.glb",
+      "bytes": 6674000,
+      "sha256": "d44c4ddcd22c6566802ba68314af17bccf6815654d33b1011b92837da7d347f5",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Debtsani_Water_500mL.glb",
+      "bytes": 3498408,
+      "sha256": "771f700587dd6a72abc80d55e71b0b5a0b04a0726038514a5197f5f5356e2871",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Display_Table.glb",
+      "bytes": 2219596,
+      "sha256": "28338c2dec2d17054500e56ff3a3eab075978cb1f303738d21257fe252c6fd4f"
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Eyes_Open_Quad_Monitor.glb",
+      "bytes": 9307456,
+      "sha256": "14d6b03f2ad954a7128d8858f28d9932e43112cdf1c28c74f2e281cd25e4a9f8",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Fauxgo_Grape.glb",
+      "bytes": 9986508,
+      "sha256": "b4a37678ce8360c35148fee9b0a20ed5ebfd8a11025ab670f002700411258bb5",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Fauxgo_Grape_PET_20oz.glb",
+      "bytes": 3661772,
+      "sha256": "a0c8d45ecb63dc4031e89173986380a03c043c56dcee7a3687c637a0bc66e37b",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Fauxgo_Grape_PET_24oz.glb",
+      "bytes": 3664564,
+      "sha256": "8645c5c700820771828c2a956fea62a21d7c1230a9e91762b4ff919d3fa77cff",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Fauxgo_Grape_PET_2L.glb",
+      "bytes": 3658284,
+      "sha256": "689678625849235ce20cac13cd5bd3fff8b5fee34afb16005b688a73a6e06a75",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Fauxgo_Red.glb",
+      "bytes": 9986500,
+      "sha256": "baca692b2c0d78b05d8650d6882b99addeaa34eb80bfad83e9222c6498964d9a",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Fauxgo_Red_PET_20oz.glb",
+      "bytes": 3661756,
+      "sha256": "c290d980968b6d09282c14078cb78a33fbcc502ae0abef93483f77082127932b",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Fauxgo_Red_PET_24oz.glb",
+      "bytes": 3664552,
+      "sha256": "f583101432b22e15c7457fe705f83598f91fa977e325463f76de38e0f6d4688c",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Fauxgo_Red_PET_2L.glb",
+      "bytes": 3658272,
+      "sha256": "f55563386b148d995b6d8c8c6e072b15765cdb48c17318c4431a73b69740b5aa",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Fire_Extinguisher.glb",
+      "bytes": 4663504,
+      "sha256": "f14708bc02703985206f4c65e4c12c6ac47a3d83806146869bd70d5a19d8da29",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Four_Way_Rack.glb",
+      "bytes": 3535932,
+      "sha256": "f178a128f5a8826b168fcee926fa23ead865743377dc7170249823bae7583d63",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Freshish_Deodorant.glb",
+      "bytes": 711780,
+      "sha256": "e2c7f8584d6a55d941b11cd55e7251e702427c14d94ba3bc86e8579295cac21a",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Good_Owe_Dog_Food.glb",
+      "bytes": 732540,
+      "sha256": "49f9812853b8037849d3c498b222478527d8850c6f8261bffc712eb6951c1908",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Heavy_Baggage_Bags.glb",
+      "bytes": 729192,
+      "sha256": "285f9aca1c0e54fd6f0ab7b73a2bc6a69bffbcd3cf918c000b88c9889fd12afe",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Hush_Tissues.glb",
+      "bytes": 1126488,
+      "sha256": "686223d28063af33abd59c3ed594636db097f78598de21c1b781dbef1732f52e",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Jack_Leans_Jerky.glb",
+      "bytes": 6646908,
+      "sha256": "ab974732c84f0ad2179d914e9c26c24c234e069e630a3c840228d3db451673dc",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Last_Drop_Dish_Soap.glb",
+      "bytes": 730336,
+      "sha256": "b31e3cfad05cc3ad9931632f619bb11649c2f529855a3f52bdfc7b44195a7510",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Lil_Debt_Honey_Bun.glb",
+      "bytes": 4247352,
+      "sha256": "cf8779690ba0c3635e5e34373f717f2f2154f5e905be3a42514173f8b44706cc",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Mike_Hanging_Tee.glb",
+      "bytes": 11984048,
+      "sha256": "dd157e9697df4ffc93110b46cbb34548b21a1663bf0755bf34eae986b69d755c",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Monster_Debt_Energy.glb",
+      "bytes": 5806736,
+      "sha256": "6d6b00efd1c00b81969071f575f86146a2656d5c0805615626e6f191dea2292b",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Night_Drop_Undercounter_Safe.glb",
+      "bytes": 9329536,
+      "sha256": "707175d197a334bafd39487ffad78bc00a0224f08a2aec91dc3d8892a86a2113",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Not_So_Premium_Tea.glb",
+      "bytes": 729764,
+      "sha256": "c332a376e2f3422adbbf4a6ec991ac1c56aad316885180877c9dbc01583e7c16",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_On_The_Fritz_Bulb.glb",
+      "bytes": 1179576,
+      "sha256": "23f1a425b8b5a4cd884633ca192f1cd3e61b0590b08ad582a160436ca3251451",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Open_Trash_Bin.glb",
+      "bytes": 464268,
+      "sha256": "dd53783886b875154950247d43d067d06987fda397707f94fbc2c057852b5de5",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Overtime_Energy_Shot.glb",
+      "bytes": 700172,
+      "sha256": "84608efb86d672cbbbba7f040cc26d1cfc1c269a3323390c659ed482e1334995",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Owe_Os_Cereal.glb",
+      "bytes": 728104,
+      "sha256": "13e3574c2c7c079f34a4f58f9853930fe1145c1e6765b4e8669e9e25d94e8cf4",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Owe_TC_Pain_Relief.glb",
+      "bytes": 758980,
+      "sha256": "40a3d6841d1f8aed05458160334c8fe67fa65afc7bd874d6249137afef7e08ac",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Past_Due_Macaroni.glb",
+      "bytes": 727840,
+      "sha256": "520552ce5467a806e72051cba815ea10f593d4fbdd563463cfe451cf6d93743e",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Patch_Job_Bandages.glb",
+      "bytes": 725008,
+      "sha256": "11070c24d2fd96098ca292dd897211388e7aeeac6c9c85e432d418fc13f4265b",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Payper_Paper_Towels.glb",
+      "bytes": 1209384,
+      "sha256": "d8347d871db019759ff39e2d8f0b16fb762f87521d0ff934cb53299d41cb369c",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Pennybrush_Toothbrush.glb",
+      "bytes": 1157368,
+      "sha256": "5b6fcdc1f9c6d802b25378d010d8b494f28f2c02373bff22ac1ab11a0c102ef2",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Perk_Pending_Coffee.glb",
+      "bytes": 3237072,
+      "sha256": "ac42a7170c138f9e85f7dc40cfe3f26b981104cb36126693e6a395161971976b",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Receipt_Printer.glb",
+      "bytes": 1601768,
+      "sha256": "999395b5318d078a48c3667fa591a366ea6c7c07a2f5cc3dc0692a3a9f98639c",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Red_Bill_Energy.glb",
+      "bytes": 5809780,
+      "sha256": "142e04ae00f8c896290393735aa60d8eb863ee2dc018c1f3d98776e54df51958",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Rice_Again_Rice.glb",
+      "bytes": 680560,
+      "sha256": "574febbe1074b26e999c5dfe9bc7700b2dd1f742907adbf8a54a7a77520cb26f",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Rinse_Repeat_Conditioner.glb",
+      "bytes": 731744,
+      "sha256": "1776852e9dc7b8bf9fea48ee7dedb0bc5a4a2641a88d7fe9a965907594d1a5c3",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Rinse_Repeat_Shampoo.glb",
+      "bytes": 731728,
+      "sha256": "fcf2102727b4295751d691f9ec3ef87139d4738a99cda7c04af71188f9ee04d7",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Security_Dome_Camera.glb",
+      "bytes": 3522424,
+      "sha256": "f0b84c8e37988c72b37e56960e670dfef408cce9f79660ef09f276373e8543f8",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Shopping_Basket.glb",
+      "bytes": 838972,
+      "sha256": "7d9bbd851910505bc84fc1fc7bb129d3b2a5a11c626d0258fc6b4a7f64acddd4",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Soft_Debt_Lotion.glb",
+      "bytes": 733024,
+      "sha256": "3af799489c3077809e2380bda5bef17f50f14671a997589f3f5796954ca36347",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Spare_Change_Detergent.glb",
+      "bytes": 683160,
+      "sha256": "ac701b9c9cd2723a34d9d4c3c0aee15fca64f1b34f1751ce356e9c4e736d5c46",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Sticky_Situation_Tape.glb",
+      "bytes": 773292,
+      "sha256": "1eb1e531b78decbc51013bd55eff1ad5a2cd5a6676e0eb792f10e3b03909ea7d",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Stock_Carton.glb",
+      "bytes": 1361648,
+      "sha256": "6c09328bfedddd7931b2ca0a20fae96a567630c1a2cbf9bec2d3088594f0eabc",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DRI_Two_Tier_Pants_Rack.glb",
+      "bytes": 3536020,
+      "sha256": "4fe947b216b81fd7133749cdf32ebec2a633f152f07b91aaa9cdbf259ed3a6a8",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Air_Fryer.glb",
+      "bytes": 164876,
+      "sha256": "8a1a404a1bfa40088d7c982520f85e2124c16b0360df4a08eff66dd03988e3fb",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Air_Fryer_Box.glb",
+      "bytes": 73324,
+      "sha256": "02cf2c6d20a00906f7c9d2ab966390efaa3f919881a1704ebdd2bab74204370c",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Backpack.glb",
+      "bytes": 581592,
+      "sha256": "d87b919a5834a8d50beb52458cec3991bb3ab8114d6c88409d5637ac572eb3a8",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Basketball.glb",
+      "bytes": 275136,
+      "sha256": "5b70c434f87d09817c82c739048f1ac390c95e7187eebe7728bfe6316b7fea47",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Bath_Towel_Stack.glb",
+      "bytes": 121388,
+      "sha256": "1126a2c7ab0604358f208254f0ddfd005fb789064ea377bb11993b66ae74c471",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Blender.glb",
+      "bytes": 150824,
+      "sha256": "b6e2444c748e6daa63e5da5e8c941d878afa3966f57a0ee420617001ddb214dd",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Bluetooth_Speaker.glb",
+      "bytes": 117056,
+      "sha256": "dbf660bfc3379d132d59e22169748476cbd74b18c84e1ae59f1c4768f640909f",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Bread_Loaf.glb",
+      "bytes": 588628,
+      "sha256": "bf280875beb14870c275482eb5736583ead1fe1f32d03ed2dcfc4c5aba4563b2",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Building_Bricks_Box.glb",
+      "bytes": 77028,
+      "sha256": "a96af50619125f777d926da9b4f2be03faccfb7473a0391b221625e26cc83dea",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Building_Bricks_Tub.glb",
+      "bytes": 423276,
+      "sha256": "b5b81ca9ad421dce7bedc51a127c4472a507a047bbd731ea368010abc07a8e24",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Chocolate_Cereal.glb",
+      "bytes": 78512,
+      "sha256": "94b68d327ec02c4ea401f49034087b809944433ceb3854b736cb4a3d0e6e4935",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Coffee_Maker.glb",
+      "bytes": 480980,
+      "sha256": "172e62ecdac98393c7d34863d609254840ba654ba6af0ca366f6d3239ea6910b",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Cookie_Box.glb",
+      "bytes": 80172,
+      "sha256": "69e1179addec403b9f11dd5fc692401a84f04e73fe9d1027ea495f018c595037",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Cooking_Oil.glb",
+      "bytes": 359744,
+      "sha256": "e1fdb8062eb608449bfc7161ebead025e6d5ff1ec8e312b55350c8a7eda4f27a",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Corn_Snacks.glb",
+      "bytes": 80012,
+      "sha256": "80830a60d3a84f976cc6d7c72b9153d3304bda69a911b9c1d9b66699daf63da1",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Detergent_Jug.glb",
+      "bytes": 371660,
+      "sha256": "6c6b06164a06cf1f19a1952fc6c40bb27a6cb5ef50aa6def673a136e494d6b53",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Egg_Carton.glb",
+      "bytes": 748868,
+      "sha256": "930651a13e34ea773cd9acab0d81567882e6ff6068ede683f359629642e0b94f",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Folded_Tees.glb",
+      "bytes": 302960,
+      "sha256": "68b4bd6786f2c843a2e910e68e765cd3abc7413e6954d973ef3f06ce680c2b93",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Football.glb",
+      "bytes": 87800,
+      "sha256": "a46930aa24e9efa71bda4bbe89951bd126ea590b4bdb9ebc98352854d8cade38",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Frying_Pan.glb",
+      "bytes": 125524,
+      "sha256": "9c38fd4c7c79504c8d4d3c3ee0b1e4b16f6e20b30f713be07f8cf3b3471bf984",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Headset.glb",
+      "bytes": 207524,
+      "sha256": "4a8800307225800f1d864bc625701acabb5f05932189162e8427942fb73baca3",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Headset_Box.glb",
+      "bytes": 76632,
+      "sha256": "acaa2c7feadae4d68568243bb037dc132e58636b30f0daceaeae3316e861f4ac",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Ketchup.glb",
+      "bytes": 358768,
+      "sha256": "cf67d0e9631cae0224fe53e8716806389c4ba232079927e002a7841c5d8ad6cf",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Laptop.glb",
+      "bytes": 1263020,
+      "sha256": "947305923cacd4c7e8f924bbf2bed6a73f40f0ac898f88d5c95ee05385133a75",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Laptop_Box.glb",
+      "bytes": 74596,
+      "sha256": "60265289bfcecd293b8ea33659ea6be9f9e97eb2a81e7319393ebdd8ab3e842d",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Microwave.glb",
+      "bytes": 264472,
+      "sha256": "c983aa8f813955fc70e3ff0d744637083ded2e9c21bfa8fcc5058c7afcc7f5ff",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Microwave_Box.glb",
+      "bytes": 77544,
+      "sha256": "ab67c91ecaca8c6ad8b5f7cfe8a631e8a832ce8b951bcccd907c4b2244ec8ddc",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Peanut_Butter.glb",
+      "bytes": 356544,
+      "sha256": "b5a7f8fdd0f584070b0c6766fdb24ee0f169ebea7007572e5e0ce80784008ac2",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Pedestal_Fan.glb",
+      "bytes": 488876,
+      "sha256": "2cd2d7e910cfa10b94f0d48eb6368c9282a18fc005b20d19c7b5ba1c941aa311",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Phone_Box.glb",
+      "bytes": 80076,
+      "sha256": "d3c8ee0e18dc7c9102b00bb4206144ea0fd7ef9144ab137614972ac9087f64a3",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Plush_Bear.glb",
+      "bytes": 587676,
+      "sha256": "f7f25160d538b9fe2bcd61f9e970118ffcbf3d088054af38bac23138bfb2f03b",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_RC_Car.glb",
+      "bytes": 130188,
+      "sha256": "0f8d621ca7ece8b0936532454625804f335191faac5ccc747807d6cc08e42be8",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_RC_Car_Box.glb",
+      "bytes": 76196,
+      "sha256": "8b376d28aac44d58184b18a1ce6c7c763d7e7d13786d5894646f4caee157197f",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Sneaker_Pair.glb",
+      "bytes": 301380,
+      "sha256": "b1618cf02752d1d4d8baaa127b5e6e6695d78bc83016628e0dfd2d8f1f1bc014",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Soundbar.glb",
+      "bytes": 115684,
+      "sha256": "e990bf1a0d83ae360918b75cf89d2aa1fafa01df42fce5f3c846eb0c28ed0a7b",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Stick_Vacuum.glb",
+      "bytes": 121400,
+      "sha256": "46b2c37d3b9788a177ab901980b2f64e8e49efc116c0177a0623c104dadc8807",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Stock_Pot.glb",
+      "bytes": 212852,
+      "sha256": "bc9b7fca1b69e6de8789dd581746be9ce40da896e06bb02836c7edb40d95ff2c",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Toaster.glb",
+      "bytes": 109520,
+      "sha256": "0d5c3250dd7507ee12178269bb5d7e40326ea4bb37e186ae2589321f655f48a1",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Vacuum_Box.glb",
+      "bytes": 80520,
+      "sha256": "239c578a49a1e1c0a0d27727b92d835e7cda41c9de49757a9765611a772481b6",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSSX_Water_Six_Pack.glb",
+      "bytes": 458484,
+      "sha256": "098be5d6a948e0496b2160f59223ab5c318aad9f418ee7340cff3b21f5805b7e",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSS_Apple_Crate.glb",
+      "bytes": 2058984,
+      "sha256": "34265e9ba77ab5669e0ba9916f946e976838b73f46628a7723bfafe6b31e88c7",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSS_Banana_Bunch.glb",
+      "bytes": 60148,
+      "sha256": "cbdeea091e7129f48ed17201d1d1ab4d6bbcb8f25ca5403c839aba2e320e3de9",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSS_Blue_Trim_Cooler.glb",
+      "bytes": 11294612,
+      "sha256": "da6f8b479ba18c37ed3a418b03b1a203c205eedaf97ce756cf83bfc8836494fc",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSS_Blue_Trim_Gondola.glb",
+      "bytes": 2978864,
+      "sha256": "d00778e3f6437431349420ba67a30b13a226d4da8ddf71ebc41096a86e652ec2"
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSS_Ceiling_LED_Bay.glb",
+      "bytes": 6620888,
+      "sha256": "db2a859e406c156fd6a16bd962279568a0cbbc67a76b2a77b754dec487063dad",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSS_Checkout_Conveyor.glb",
+      "bytes": 8626092,
+      "sha256": "008277f87bcf10a2ed59e7790b746234b8cd408c064cb1795f9ff33fd8968e1d"
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSS_Checkout_Sign.glb",
+      "bytes": 6993520,
+      "sha256": "8fb8ff9a58326303beec81905e4dc996862ee0d3167c5a5ac432105e354954aa",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSS_DebtBox_Box.glb",
+      "bytes": 8908784,
+      "sha256": "69650a0c9145a426287babc8d43c3ed6049304400151f873a4cb754dddc3321f",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSS_DebtBox_Console.glb",
+      "bytes": 8638940,
+      "sha256": "eca5789cd30045842c43284f5af5777838a8bde61ffc79e5068110f3d35c1439",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSS_DebtGiorno_Pizza.glb",
+      "bytes": 6994772,
+      "sha256": "e819db38c5c53fd5b194e2e9bc605e23531c6d7746ed9826a5bb322b37946aea",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSS_Electronics_Cabinet.glb",
+      "bytes": 9090568,
+      "sha256": "32af5187885fadda88f9770b66a25f0c75c1f22ebc89098dec4e38d2ecaced0d"
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSS_Electronics_Counter.glb",
+      "bytes": 2379796,
+      "sha256": "3f01a3b284dcde126ec89055e44def05405590095c0863911b8d7d201e927e07"
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSS_Electronics_Sign.glb",
+      "bytes": 6994000,
+      "sha256": "41112f2f2b22b03252482b049180aedacce4618f580db131a36871fe35832e5b",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSS_Exit_Security_Gate.glb",
+      "bytes": 59272,
+      "sha256": "5b37b86d2b281645898a2b1a49a439c45599a09636c39234dcab0b147a38e971",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSS_Furniture_Platform.glb",
+      "bytes": 6600592,
+      "sha256": "c13dc7d0150de91192de0fcfc819043ce6f69aacb9f356fdc07d72e503971569",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSS_Grate_Value_Cereal.glb",
+      "bytes": 6994784,
+      "sha256": "840ba177f89416e07b66579065ef5b97a8ca4b7bcf87e6fb3327edfb776d1450",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSS_Grate_Value_Milk.glb",
+      "bytes": 6995016,
+      "sha256": "7e38dc6c64aec806595d2989f1a20b8f1dad1a0d1558cf75297e57f18450d79c",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSS_Grocery_Sign.glb",
+      "bytes": 6993988,
+      "sha256": "574f60fdb5b266b96d198f1764e9b54c7ab7bd44b4de47e5ed8d12974c3559a2",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSS_Home_Essentials_Sign.glb",
+      "bytes": 6994012,
+      "sha256": "76d67cffef9166671744b5879602105612c852ecacc563d0ff239d3d0655ee94",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSS_Home_Living_Sign.glb",
+      "bytes": 6994000,
+      "sha256": "31bd36445f4b641be63604ed6137d44524626eeedcd9fbe8e5737eadee294f0c"
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSS_Impulse_Controller.glb",
+      "bytes": 1969008,
+      "sha256": "74ae5dde11419b3824e4af8e13c4eac42056a2e896857ade346e01662776827f",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSS_Low_Price_Sign.glb",
+      "bytes": 6993356,
+      "sha256": "4bb65e3b07794dff6e56d470c58754e553e236946007de6c5f59b83b750055ef",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSS_Orange_Crate.glb",
+      "bytes": 2022692,
+      "sha256": "4b2c9ae6f01372d1adf2839e2fad2337d64c2ddaca67d0aa0bde3484c20921c4",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSS_PayStation5_Box.glb",
+      "bytes": 6994768,
+      "sha256": "1ab9ff775e9b3dbc46471d10d38e147da1b07fcd76d2472c1b3a9ec9598f88fd",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSS_PayStation5_Console.glb",
+      "bytes": 8557824,
+      "sha256": "1d7c2e8503d6e23a7cafa215f608e6a36682873fc3a98bfae80fd142d8b37fed",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSS_Produce_Island.glb",
+      "bytes": 3616796,
+      "sha256": "b50d2b8239ef3727dcae7c8401ae78853027e521eb1048da3e44347f517675d3",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSS_Scamsung_TV55.glb",
+      "bytes": 8949196,
+      "sha256": "e6e819349e09a2bfaea7acfd67546ccf61477fe7d66c41a618c5d7feea155362",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSS_Scamsung_TV55_Box.glb",
+      "bytes": 7761892,
+      "sha256": "0eed5c4e2ca4e619a82b141760dc8ed9177f59d8440266307a22dfaf9bef0efe",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSS_Scamsung_TV65.glb",
+      "bytes": 8949868,
+      "sha256": "0da1df20847a195e5fc689b30b00c932c36c81ae2bada1cefcc805a14b685ab0",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSS_Scamsung_TV65_Box.glb",
+      "bytes": 7761884,
+      "sha256": "77d9c43a8ff5d0af8ccbd120228216d61533cce5d293f0f07c10e73a176f670d",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSS_Self_Checkout.glb",
+      "bytes": 9012712,
+      "sha256": "bc7db1ff2d508e6d9e8f0d90024751a5716bd38b35c9245c0d6cbbbb0c169e4b"
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSS_Shopping_Cart.glb",
+      "bytes": 8650540,
+      "sha256": "48d90605e7178cf0b3a534ec81da79d032eccba2fcffb23b3d66912a337d99a3",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Embedded_GLB/Individual_Assets/DSS_Wal_Debt_Sign.glb",
+      "bytes": 6993576,
+      "sha256": "f18ab131a1e5b451bd59a4936246119c011304ee9045551af4268ac711f21798",
+      "previous_byte_verification_retained": true
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Documentation/Accessory_Refinement.json",
+      "bytes": 358,
+      "sha256": "2cc42061de71ad26040b32b8005bbddcccc06ffa47d710a12c32c0a03db18da3"
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Documentation/ART_REVIEW_Appliances.json",
+      "bytes": 656,
+      "sha256": "bb1b34c5cebdf9a923f8484db007be6a9dfdf331f7edd76b88462ed8e3ac9bff"
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Documentation/ART_REVIEW_Electronics.json",
+      "bytes": 534,
+      "sha256": "b606b415a1d332cc5a88671654180d533d9ac4ae880fe295718aef82b5b14359"
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Documentation/GLB_Contact_Recovery.json",
+      "bytes": 549,
+      "sha256": "9bdb12d1a21d870461962d20f2646aa5744c9bc7b01339325ce9119fdfcf0da5"
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Documentation/LOCAL_EXPORT_RELOCATION.json",
+      "bytes": 413,
+      "sha256": "119775c3f4e53a118d88967db9f51d61c6397aa8fbd840808e602151f74ee028"
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Documentation/Merchandise_Polish_2_2.json",
+      "bytes": 1187,
+      "sha256": "bd209e196d0d7eab513b51ef53874ff23cb2099552eb4b76c83322822d0c534b"
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Documentation/Placement_Contact_Transforms.json",
+      "bytes": 47565,
+      "sha256": "d1108813bd2ac8c49e5e0a6532b865c448bb04fad42577c9dab3635f5572ab0e"
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Documentation/Unity_Binding_Cache.json",
+      "bytes": 2043786,
+      "sha256": "91083c1cc48debdcee18e64892006133375b7e62677bf3c6baf3d43b4b2d74a0"
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Documentation/Legacy_Carton_Polish_2_3.json",
+      "bytes": 174,
+      "sha256": "a7bcd76addf226306a34ada08d4cdeb5784b0471235cd1a450a813463993ff82"
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Documentation/Merchandise_Polish_2_3.json",
+      "bytes": 1351,
+      "sha256": "247f38fef82fa4f1c5e98a961e3dcb03eb9ee0fa8593c19d111eb67e946ef7a3"
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Documentation/SOFT_GOODS_ART_REVIEW_2_3.json",
+      "bytes": 513,
+      "sha256": "eb0dc41ae0a609de399a68674ddb3584962e98d378dcc3ff4a424e99c164aee7"
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Documentation/CRAFT_ART_REVIEW_2_4.json",
+      "bytes": 315,
+      "sha256": "30eb717bf63d2b449993cfd6cc6a8a47cedd6c340151aca930b1a6f2639fbcd7"
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Documentation/Merchandise_Polish_2_4.json",
+      "bytes": 1371,
+      "sha256": "271f9789d4ffae05a48eebe17b0db8041e076ca964a88735dd3beb7143c71ffc"
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Documentation/FIXTURE_ART_REVIEW_2_5.json",
+      "bytes": 327,
+      "sha256": "5e354d0e0790f920a37b2468b6a66f40d78e5994da207f3dfc1a306985fc726d"
+    },
+    {
+      "path": "Assets/DetroitSuperstore2026/Documentation/Fixture_Polish_2_5.json",
+      "bytes": 1643,
+      "sha256": "a2d5b30035c86a4414af5911df78271b691ce82911bdb817f536fbb6eddd661a"
+    }
+  ],
+  "previous_archive_mtime": 1792010080.0
+}

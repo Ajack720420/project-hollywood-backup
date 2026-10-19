@@ -1,0 +1,67 @@
+{
+  "revision": "2.16",
+  "new_asset_ids": 0,
+  "existing_types": 2,
+  "changes": [
+    {
+      "id": "DRI_Security_Dome_Camera",
+      "previous_lod_triangles": [
+        1420,
+        836,
+        460
+      ],
+      "lod_triangles": [
+        7548,
+        3392,
+        1088
+      ]
+    },
+    {
+      "id": "DRI_Fire_Extinguisher",
+      "previous_lod_triangles": [
+        6312,
+        4088,
+        484
+      ],
+      "lod_triangles": [
+        9924,
+        6400,
+        1112
+      ]
+    }
+  ],
+  "library_assets": 150,
+  "lod_meshes": 450,
+  "original_palette_and_branding_retained": true,
+  "unity_import_tested": false,
+  "updated_existing_instances": {
+    "DRI_Security_Dome_Camera": 6
+  },
+  "ceiling_mounts": [
+    {
+      "node": "DRI_Security_Dome_Camera_Placed_0001",
+      "mount_height": 8.50510025024414
+    },
+    {
+      "node": "DRI_Security_Dome_Camera_Placed_0002",
+      "mount_height": 8.50510025024414
+    },
+    {
+      "node": "DRI_Security_Dome_Camera_Placed_0003",
+      "mount_height": 8.50510025024414
+    },
+    {
+      "node": "DRI_Security_Dome_Camera_Placed_0004",
+      "mount_height": 8.360102653503418
+    },
+    {
+      "node": "DRI_Security_Dome_Camera_Placed_0005",
+      "mount_height": 7.002600193023682
+    },
+    {
+      "node": "DRI_Security_Dome_Camera_Placed_0006",
+      "mount_height": 6.985099792480469
+    }
+  ],
+  "assembled_triangle_instances": 20040788
+}

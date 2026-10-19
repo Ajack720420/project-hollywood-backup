@@ -1,0 +1,533 @@
+{
+  "name": "Wal-Debt Supercenter",
+  "library_assets": 150,
+  "new_assets": 71,
+  "reused_retail_assets": 71,
+  "reused_household_assets": 8,
+  "lod_meshes": 450,
+  "placed_meshes": 5058,
+  "assembled_triangle_instances": 21539883,
+  "world_dimensions_metres": [
+    120,
+    96,
+    8.6
+  ],
+  "reviewed_images": [
+    "Preview/Wal_Debt_Overview.jpg",
+    "Preview/Wal_Debt_Appliances.jpg",
+    "Preview/Wal_Debt_Toys.jpg",
+    "Preview/Wal_Debt_Electronics.jpg",
+    "Preview/Wal_Debt_Grocery.jpg",
+    "Preview/Wal_Debt_Apparel.jpg"
+  ],
+  "unity_import_tested": false,
+  "mission_logic_included": false,
+  "suspended_sign_supports_added": true,
+  "layout_revision": "2.24 - kitchenware craftsmanship",
+  "floor_area_square_metres": 11520,
+  "area_multiplier": 6.666666666666667,
+  "expansion": {
+    "floor_area_square_metres": 11520,
+    "previous_floor_area_square_metres": 1728,
+    "area_multiplier": 6.666666666666667,
+    "grocery_runs": 10,
+    "grocery_shelf_bays": 480,
+    "home_essentials_shelf_bays": 203,
+    "stocked_shelf_bays": 805,
+    "merchandise_in_shared_bays": 39235,
+    "shared_stock_mesh_templates": 82,
+    "refrigerated_cases": 70,
+    "produce_islands": 10,
+    "apparel_rails": 46,
+    "furniture_display_pods": 16,
+    "television_displays": 20,
+    "locked_electronics_cabinets": 8,
+    "staffed_checkout_lanes": 14,
+    "self_checkouts": 12,
+    "shopping_carts": 36,
+    "preview_light_positions": [
+      [
+        -54,
+        -42,
+        6.9
+      ],
+      [
+        -54,
+        -30,
+        6.9
+      ],
+      [
+        -54,
+        -18,
+        6.9
+      ],
+      [
+        -54,
+        -6,
+        6.9
+      ],
+      [
+        -54,
+        6,
+        6.9
+      ],
+      [
+        -54,
+        18,
+        6.9
+      ],
+      [
+        -54,
+        30,
+        6.9
+      ],
+      [
+        -54,
+        42,
+        6.9
+      ],
+      [
+        -42,
+        -42,
+        6.9
+      ],
+      [
+        -42,
+        -30,
+        6.9
+      ],
+      [
+        -42,
+        -18,
+        6.9
+      ],
+      [
+        -42,
+        -6,
+        6.9
+      ],
+      [
+        -42,
+        6,
+        6.9
+      ],
+      [
+        -42,
+        18,
+        6.9
+      ],
+      [
+        -42,
+        30,
+        6.9
+      ],
+      [
+        -42,
+        42,
+        6.9
+      ],
+      [
+        -30,
+        -42,
+        6.9
+      ],
+      [
+        -30,
+        -30,
+        6.9
+      ],
+      [
+        -30,
+        -18,
+        6.9
+      ],
+      [
+        -30,
+        -6,
+        6.9
+      ],
+      [
+        -30,
+        6,
+        6.9
+      ],
+      [
+        -30,
+        18,
+        6.9
+      ],
+      [
+        -30,
+        30,
+        6.9
+      ],
+      [
+        -30,
+        42,
+        6.9
+      ],
+      [
+        -18,
+        -42,
+        6.9
+      ],
+      [
+        -18,
+        -30,
+        6.9
+      ],
+      [
+        -18,
+        -18,
+        6.9
+      ],
+      [
+        -18,
+        -6,
+        6.9
+      ],
+      [
+        -18,
+        6,
+        6.9
+      ],
+      [
+        -18,
+        18,
+        6.9
+      ],
+      [
+        -18,
+        30,
+        6.9
+      ],
+      [
+        -18,
+        42,
+        6.9
+      ],
+      [
+        -6,
+        -42,
+        6.9
+      ],
+      [
+        -6,
+        -30,
+        6.9
+      ],
+      [
+        -6,
+        -18,
+        6.9
+      ],
+      [
+        -6,
+        -6,
+        6.9
+      ],
+      [
+        -6,
+        6,
+        6.9
+      ],
+      [
+        -6,
+        18,
+        6.9
+      ],
+      [
+        -6,
+        30,
+        6.9
+      ],
+      [
+        -6,
+        42,
+        6.9
+      ],
+      [
+        6,
+        -42,
+        6.9
+      ],
+      [
+        6,
+        -30,
+        6.9
+      ],
+      [
+        6,
+        -18,
+        6.9
+      ],
+      [
+        6,
+        -6,
+        6.9
+      ],
+      [
+        6,
+        6,
+        6.9
+      ],
+      [
+        6,
+        18,
+        6.9
+      ],
+      [
+        6,
+        30,
+        6.9
+      ],
+      [
+        6,
+        42,
+        6.9
+      ],
+      [
+        18,
+        -42,
+        6.9
+      ],
+      [
+        18,
+        -30,
+        6.9
+      ],
+      [
+        18,
+        -18,
+        6.9
+      ],
+      [
+        18,
+        -6,
+        6.9
+      ],
+      [
+        18,
+        6,
+        6.9
+      ],
+      [
+        18,
+        18,
+        6.9
+      ],
+      [
+        18,
+        30,
+        6.9
+      ],
+      [
+        18,
+        42,
+        6.9
+      ],
+      [
+        30,
+        -42,
+        6.9
+      ],
+      [
+        30,
+        -30,
+        6.9
+      ],
+      [
+        30,
+        -18,
+        6.9
+      ],
+      [
+        30,
+        -6,
+        6.9
+      ],
+      [
+        30,
+        6,
+        6.9
+      ],
+      [
+        30,
+        18,
+        6.9
+      ],
+      [
+        30,
+        30,
+        6.9
+      ],
+      [
+        30,
+        42,
+        6.9
+      ],
+      [
+        42,
+        -42,
+        6.9
+      ],
+      [
+        42,
+        -30,
+        6.9
+      ],
+      [
+        42,
+        -18,
+        6.9
+      ],
+      [
+        42,
+        -6,
+        6.9
+      ],
+      [
+        42,
+        6,
+        6.9
+      ],
+      [
+        42,
+        18,
+        6.9
+      ],
+      [
+        42,
+        30,
+        6.9
+      ],
+      [
+        42,
+        42,
+        6.9
+      ],
+      [
+        54,
+        -42,
+        6.9
+      ],
+      [
+        54,
+        -30,
+        6.9
+      ],
+      [
+        54,
+        -18,
+        6.9
+      ],
+      [
+        54,
+        -6,
+        6.9
+      ],
+      [
+        54,
+        6,
+        6.9
+      ],
+      [
+        54,
+        18,
+        6.9
+      ],
+      [
+        54,
+        30,
+        6.9
+      ],
+      [
+        54,
+        42,
+        6.9
+      ]
+    ],
+    "additional_unique_products": 40,
+    "new_product_placements_and_batch_members": 7963,
+    "additional_display_tables": 43
+  },
+  "stock_expansion_new_assets": 40,
+  "wall_mounted_tvs_without_stands": 10,
+  "current_revision_reviewed_images": [
+    "Preview/Kitchenware_Detail_Closeup.jpg",
+    "Preview/Kitchenware_Reverse_Closeup.jpg",
+    "Preview/Wal_Debt_Kitchenware.jpg"
+  ],
+  "department_environment": {
+    "revision": "2.20",
+    "environment_meshes": 40,
+    "floor_zones": [
+      {
+        "department": "Apparel",
+        "bounds_xy": [
+          -10,
+          20,
+          -27,
+          0.75
+        ],
+        "finish": "Warm oak-look vinyl planks",
+        "surface_z": 0.0024
+      },
+      {
+        "department": "Home",
+        "bounds_xy": [
+          25,
+          59,
+          -22,
+          7.8
+        ],
+        "finish": "Warm porcelain-look tile",
+        "surface_z": 0.0024
+      },
+      {
+        "department": "Electronics",
+        "bounds_xy": [
+          23.5,
+          59.75,
+          27,
+          47.75
+        ],
+        "finish": "Charcoal resilient tiles",
+        "surface_z": 0.0024
+      },
+      {
+        "department": "Fresh",
+        "bounds_xy": [
+          -59.75,
+          -14,
+          -27,
+          -18
+        ],
+        "finish": "Light flecked resilient tiles",
+        "surface_z": 0.0024
+      },
+      {
+        "department": "Checkout",
+        "bounds_xy": [
+          -59.75,
+          36.5,
+          -47.75,
+          -31.5
+        ],
+        "finish": "Light grey commercial tiles",
+        "surface_z": 0.0024
+      }
+    ],
+    "clothing_offer_cards": 17,
+    "apparel_backdrops": 3,
+    "existing_merchandise_types": 150,
+    "original_product_colors_and_textures_retained": true,
+    "clear_connecting_aisles_retained": true,
+    "references": [
+      "https://corporate.walmart.com/news/2020/09/30/reimagining-store-design-to-help-customers-better-navigate-the-omni-shopping-experience",
+      "https://corporate.walmart.com/news/2022/01/27/designing-interactive-stores-that-wow"
+    ],
+    "unity_import_tested": false
+  },
+  "retained_department_detail_image": "Preview/Wal_Debt_ApparelDeals.jpg"
+}

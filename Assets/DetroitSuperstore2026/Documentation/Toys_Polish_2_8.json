@@ -1,0 +1,99 @@
+{
+  "revision": "2.8",
+  "scope": "Refine four existing toy and sports products plus remove coincident fan hoop geometry",
+  "new_asset_ids": 0,
+  "refined_existing_asset_ids": [
+    "DSSX_RC_Car",
+    "DSSX_Building_Bricks_Tub",
+    "DSSX_Basketball",
+    "DSSX_Football"
+  ],
+  "additional_geometry_repair": "DSSX_Pedestal_Fan: removed the duplicate shared outer cage hoop",
+  "library_assets": 150,
+  "lod_meshes": 450,
+  "items": [
+    {
+      "id": "DSSX_Pedestal_Fan",
+      "previous_lod_triangles": [
+        9796,
+        4652,
+        2860
+      ],
+      "lod_triangles": [
+        9208,
+        4356,
+        2660
+      ]
+    },
+    {
+      "id": "DSSX_RC_Car",
+      "previous_lod_triangles": [
+        1352,
+        840,
+        488
+      ],
+      "lod_triangles": [
+        10384,
+        5424,
+        1948
+      ]
+    },
+    {
+      "id": "DSSX_Building_Bricks_Tub",
+      "previous_lod_triangles": [
+        1698,
+        930,
+        418
+      ],
+      "lod_triangles": [
+        2736,
+        1496,
+        640
+      ]
+    },
+    {
+      "id": "DSSX_Basketball",
+      "previous_lod_triangles": [
+        4136,
+        2624,
+        1888
+      ],
+      "lod_triangles": [
+        4844,
+        2396,
+        1200
+      ]
+    },
+    {
+      "id": "DSSX_Football",
+      "previous_lod_triangles": [
+        856,
+        464,
+        288
+      ],
+      "lod_triangles": [
+        4232,
+        1984,
+        696
+      ]
+    }
+  ],
+  "changes": [
+    "Shaped RC body with tyre clearance and correctly fitted cabin glazing",
+    "Open rim profiles with visible spokes and recessed dark wheel centres",
+    "Tapered brick tub, conforming label and fitted lid latches",
+    "Hollow brick undersides and shaped studs",
+    "Recessed basketball channels and shaped football panel/lace geometry"
+  ],
+  "surface_family": "Existing Flint AIGenRubber001 normal and roughness maps; original orange/brown palette with deeper tones",
+  "surface_reference": "https://www.wilson.com/en-us/products/evolution-game-basketball-wz10012",
+  "original_brand_art_retained": true,
+  "source_closeup_personally_reviewed": true,
+  "unity_import_tested": false,
+  "final_scene_meshes": 5018,
+  "instanced_render_triangles": 17566224,
+  "personally_reviewed_images": [
+    "Preview/Toys_Sports_Detail_Closeup.jpg",
+    "Preview/Wal_Debt_Toys.jpg"
+  ]
+}

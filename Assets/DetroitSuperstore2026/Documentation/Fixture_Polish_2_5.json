@@ -1,0 +1,97 @@
+{
+  "revision": "2.5",
+  "new_asset_ids": 0,
+  "existing_fixture_types": 6,
+  "changes": [
+    {
+      "id": "DSS_Blue_Trim_Gondola",
+      "previous_lod_triangles": [
+        9412,
+        2068,
+        324
+      ],
+      "lod_triangles": [
+        5996,
+        3708,
+        564
+      ]
+    },
+    {
+      "id": "DRI_Display_Table",
+      "previous_lod_triangles": [
+        944,
+        432,
+        144
+      ],
+      "lod_triangles": [
+        3312,
+        880,
+        192
+      ]
+    },
+    {
+      "id": "DSS_Electronics_Cabinet",
+      "previous_lod_triangles": [
+        1370,
+        730,
+        666
+      ],
+      "lod_triangles": [
+        3310,
+        1566,
+        366
+      ]
+    },
+    {
+      "id": "DSS_Electronics_Counter",
+      "previous_lod_triangles": [
+        486,
+        294,
+        166
+      ],
+      "lod_triangles": [
+        1190,
+        486,
+        74
+      ]
+    },
+    {
+      "id": "DSS_Checkout_Conveyor",
+      "previous_lod_triangles": [
+        1064,
+        616,
+        392
+      ],
+      "lod_triangles": [
+        1940,
+        852,
+        192
+      ]
+    },
+    {
+      "id": "DSS_Self_Checkout",
+      "previous_lod_triangles": [
+        842,
+        522,
+        330
+      ],
+      "lod_triangles": [
+        1898,
+        954,
+        246
+      ]
+    }
+  ],
+  "library_assets": 150,
+  "lod_meshes": 450,
+  "retained_colours_and_prints": true,
+  "unity_import_tested": false,
+  "final_scene_meshes": 5018,
+  "instanced_render_triangles": 17073998,
+  "fixture_closeup_personally_reviewed": true,
+  "personally_reviewed_images": [
+    "Preview/Fixture_Detail_Closeup.jpg",
+    "Preview/Wal_Debt_Electronics.jpg",
+    "Preview/Wal_Debt_Checkouts.jpg"
+  ]
+}

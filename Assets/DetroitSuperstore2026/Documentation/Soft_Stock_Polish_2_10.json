@@ -1,0 +1,70 @@
+{
+  "revision": "2.10",
+  "new_asset_ids": 0,
+  "existing_types": 3,
+  "changes": [
+    {
+      "id": "DSSX_Plush_Bear",
+      "previous_lod_triangles": [
+        10476,
+        5052,
+        2040
+      ],
+      "lod_triangles": [
+        17736,
+        8060,
+        2768
+      ]
+    },
+    {
+      "id": "DSSX_Sneaker_Pair",
+      "previous_lod_triangles": [
+        4320,
+        2280,
+        1192
+      ],
+      "lod_triangles": [
+        14836,
+        7608,
+        1412
+      ]
+    },
+    {
+      "id": "DSSX_Bath_Towel_Stack",
+      "previous_lod_triangles": [
+        2176,
+        1440,
+        368
+      ],
+      "lod_triangles": [
+        13120,
+        5152,
+        992
+      ]
+    }
+  ],
+  "library_assets": 150,
+  "lod_meshes": 450,
+  "original_palette_and_texture_images_retained": true,
+  "unity_import_tested": false,
+  "refinements": [
+    "Smooth stuffed bear and limb profiles, fitted cloth ribbon and foot pads",
+    "Nested towel folds with open edges, curved returns, shallow cloth bends and fitted hems",
+    "Anatomical sneaker soles and toes, padded open collars, fitted tongues, eyelets, crossing laces and contained underside tread",
+    "Original palette and texture images retained with fabric finish adjustments"
+  ],
+  "reviewed_source_images": [
+    "Preview/Soft_Goods_Closeup.jpg"
+  ],
+  "assembled_triangle_instances": 17821148,
+  "placed_meshes": 5018,
+  "updated_existing_display_instances": {
+    "DSSX_Bath_Towel_Stack": 9,
+    "DSSX_Sneaker_Pair": 6,
+    "DSSX_Plush_Bear": 3
+  },
+  "reviewed_images": [
+    "Preview/Soft_Goods_Closeup.jpg",
+    "Preview/Wal_Debt_Apparel.jpg"
+  ]
+}

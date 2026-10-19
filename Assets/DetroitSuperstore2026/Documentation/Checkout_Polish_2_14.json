@@ -1,0 +1,100 @@
+{
+  "revision": "2.14",
+  "new_asset_ids": 0,
+  "existing_types": 5,
+  "changes": [
+    {
+      "id": "DRI_Cash_Register",
+      "previous_lod_triangles": [
+        6496,
+        1552,
+        112
+      ],
+      "lod_triangles": [
+        22568,
+        7092,
+        96
+      ]
+    },
+    {
+      "id": "DRI_Card_Terminal",
+      "previous_lod_triangles": [
+        9720,
+        6088,
+        1056
+      ],
+      "lod_triangles": [
+        10604,
+        6628,
+        1140
+      ]
+    },
+    {
+      "id": "DRI_Barcode_Scanner",
+      "previous_lod_triangles": [
+        1224,
+        712,
+        296
+      ],
+      "lod_triangles": [
+        1864,
+        1104,
+        364
+      ]
+    },
+    {
+      "id": "DRI_Receipt_Printer",
+      "previous_lod_triangles": [
+        5988,
+        3940,
+        268
+      ],
+      "lod_triangles": [
+        5888,
+        3872,
+        276
+      ]
+    },
+    {
+      "id": "DSS_Checkout_Conveyor",
+      "previous_lod_triangles": [
+        1940,
+        852,
+        192
+      ],
+      "lod_triangles": [
+        1952,
+        864,
+        204
+      ]
+    }
+  ],
+  "library_assets": 150,
+  "lod_meshes": 450,
+  "original_equipment_palette_retained": true,
+  "receipt_branding_updated_to": "WAL-DEBT",
+  "unity_import_tested": false,
+  "updated_existing_instances": {
+    "DRI_Cash_Register": 16,
+    "DRI_Card_Terminal": 16,
+    "DSS_Checkout_Conveyor": 14,
+    "DRI_Receipt_Printer": 14
+  },
+  "placement_fit_corrections": {
+    "electronics_counter_item": 10,
+    "checkout_register": 14,
+    "payment_terminal": 14,
+    "receipt_printer": 14,
+    "checkout_impulse": 14,
+    "lane_pole_mounts": 14,
+    "fitted_lane_numbers": 14
+  },
+  "adjusted_receipt_printer_placements": 14,
+  "assembled_triangle_instances": 19992500,
+  "current_revision_reviewed_images": [
+    "Preview/Checkout_Detail_Closeup.jpg",
+    "Preview/Payment_Detail_Closeup.jpg",
+    "Preview/Checkout_Back_Closeup.jpg",
+    "Preview/Wal_Debt_Registers.jpg"
+  ]
+}

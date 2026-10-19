@@ -1,0 +1,1067 @@
+{
+  "status": "Portable Unity material and LOD prefab builder authored; prefab generation and Flint editor execution pending",
+  "assetProfile": "custom",
+  "propAssets": [
+    {
+      "kind": "pop",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Fauxgo_Red.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Fauxgo_Grape.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Fauxgo_Red_PET_20oz.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Fauxgo_Grape_PET_20oz.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Fauxgo_Red_PET_24oz.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Fauxgo_Grape_PET_24oz.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Fauxgo_Red_PET_2L.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Fauxgo_Grape_PET_2L.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "snacks",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Barely_Made_Original.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Barely_Made_BBQ.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Lil_Debt_Honey_Bun.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Debtitos_Cheese_Triangles.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Bumyuns_Onion_Rings.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Jack_Leans_Jerky.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "counter_stock",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Wackwoods_Honey.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Royally_Broke_Honey.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Elf_Debt_Vape_Carton.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Coffee_Cup.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Raw_Deal_Rolling_Papers.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Debtrojan_Three_Pack.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Charge_Interest_USB_C_Blister.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Debtacell_AA_Four_Pack.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Debt_Flame_Lighter.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "gondola",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Double_Gondola.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "cooler",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Two_Door_Cooler.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "checkout",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Checkout_Counter.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "pos",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Cash_Register.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "bottle_shelf",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Liquor_Wall_Shelves.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "clothing_rail",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Clothing_Rail.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "hanger",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Metal_Hanger.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Curved_Wire_Hanger.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "liquor_stock",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Henny_Debt.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Jacked_Rent.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Crown_Debt.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Smirnope.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Patronized.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Coronahh.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Heine_Cant.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Microlobe.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "hung_apparel",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Mike_Hanging_Tee.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Adidebts_Hanging_Tee.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Cartart_Hanging_Tee.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Broke_Face_Hanging_Tee.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Mike_Hoodie.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Broke_Face_Hoodie.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "folded_apparel",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Mike_Folded_Tee.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Adidebts_Folded_Tee.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Cartart_Folded_Tee.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Broke_Face_Folded_Tee.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "denim",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Jeans_Dark.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Jeans_Faded.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "footwear",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Mike_Road_Sneaker.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "coffee_equipment",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Coffee_Brewer.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Pump_Airpot.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Nested_Cup_Stack.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "food_equipment",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Soda_Fountain.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Roller_Grill.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Napkin_Dispenser.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "counter_display",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Counter_Candy_Rack.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Lottery_Dispenser.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "checkout_equipment",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Card_Terminal.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Barcode_Scanner.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Receipt_Printer.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Thermal_Receipt_Roll.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "shopping_basket",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Shopping_Basket.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "clothing_rack",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Four_Way_Rack.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Circular_Rack.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "wall_display",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Slatwall_Panel.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Peg_Hook.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "fitting_room",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Fitting_Room_Shell.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Fitting_Curtain.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "clothing_accessory",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Full_Length_Mirror.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Retail_Mannequin.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "clothing_display",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Display_Table.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "lighting",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Ceiling_Strip_Light.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "security",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Security_Dome_Camera.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "stockroom",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Stock_Carton.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "utility",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Fire_Extinguisher.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Open_Trash_Bin.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "signage",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Poster_Fauxgo.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Poster_Barely_Made.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Poster_Gaslighting_Coffee.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Poster_Lucky_Debt.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Poster_Wackwoods.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Poster_Rent_Money.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Poster_Liquor_Credit.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Poster_Gaslighting_Mart.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "energy_drink",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Monster_Debt_Energy.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Red_Bill_Energy.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "water",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Debtsani_Water_500mL.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "candy",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Snickered_Bar.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Twixed_Bar.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_M_and_Debt_Pouch.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Reessessed_Cups.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "automotive_stock",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Valvoloan_Motor_Oil.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "vape_device",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Elf_Debt_Mint_Device.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Elf_Debt_Berry_Device.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "food_stock",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Glazed_Honey_Bun_Loose.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Lil_Debt_Clear_Wrapped_Honey_Bun.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Roller_Hot_Dog.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Hot_Dog_In_Split_Bun.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Paper_Food_Boat.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "condiments",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Regret_Relish_Ketchup.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Regret_Relish_Mustard.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "floor_module",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Floor_Tile_2m.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Floor_Terrazzo_2m.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Floor_Concrete_2m.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "wall_module",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Painted_Wall_2m.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Shop_Doorway_Wall_2m.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Staff_Doorway_Wall_2m.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Storefront_Window_Wall_2m.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Wall_Inside_Corner.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "door_leaf",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Shop_Glass_Door_Leaf.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Staff_Steel_Door_Leaf.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "door_frame",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Shop_Door_Frame.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Staff_Door_Frame.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "ceiling_module",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Acoustic_Ceiling_1p2m.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        },
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Ceiling_Return_Grille.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "wall_trim",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Cove_Baseboard_2m.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    },
+    {
+      "kind": "wall_utility",
+      "prefabs": [
+        {
+          "path": "Assets/DetroitRetailInteriors2026/Prefabs/DRI_Duplex_Wall_Outlet.prefab",
+          "weight": 1,
+          "fitMode": "keep_original",
+          "colliderMode": "keep_prefab",
+          "scaleMultiplier": 1
+        }
+      ]
+    }
+  ],
+  "unity_editor_bridge_executed": false
+}

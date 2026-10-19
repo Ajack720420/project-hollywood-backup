@@ -1,0 +1,55 @@
+{
+  "revision": "2.12",
+  "new_asset_ids": 0,
+  "existing_types": 2,
+  "changes": [
+    {
+      "id": "DSS_Blue_Trim_Cooler",
+      "previous_lod_triangles": [
+        4796,
+        1196,
+        396
+      ],
+      "lod_triangles": [
+        8504,
+        5248,
+        1816
+      ]
+    },
+    {
+      "id": "DSS_Exit_Security_Gate",
+      "previous_lod_triangles": [
+        952,
+        632,
+        312
+      ],
+      "lod_triangles": [
+        2912,
+        1888,
+        400
+      ]
+    }
+  ],
+  "library_assets": 150,
+  "lod_meshes": 450,
+  "original_palette_and_branding_retained": true,
+  "unity_import_tested": false,
+  "updated_existing_instances": {
+    "DSS_Blue_Trim_Cooler": 70,
+    "DSS_Exit_Security_Gate": 2
+  },
+  "spaced_existing_pizza_cartons": 448,
+  "stocking_planes_metres": [
+    0.18,
+    0.57,
+    0.95,
+    1.34,
+    1.72
+  ],
+  "assembled_triangle_instances": 19860004,
+  "current_revision_reviewed_images": [
+    "Preview/Cooler_Detail_Closeup.jpg",
+    "Preview/Security_Detail_Closeup.jpg",
+    "Preview/Wal_Debt_ColdCases.jpg"
+  ]
+}

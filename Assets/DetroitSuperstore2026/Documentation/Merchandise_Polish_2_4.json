@@ -1,0 +1,37 @@
+{
+  "revision": "2.4",
+  "scope": "Refine existing merchandise only",
+  "new_asset_ids": 0,
+  "library_assets": 150,
+  "lod_meshes": 450,
+  "refined_existing_asset_ids": [
+    "DSSX_Folded_Tees",
+    "DSSX_Backpack",
+    "DSSX_Microwave",
+    "DSSX_Air_Fryer",
+    "DSSX_Coffee_Maker",
+    "DSSX_Blender",
+    "DSSX_Stock_Pot",
+    "DSSX_Frying_Pan"
+  ],
+  "changes": [
+    "Thinner folded cotton layers with recessed neck openings",
+    "Surface-following backpack seams and woven webbing finish",
+    "Glazed microwave door, fitted handle mounts and illuminated display",
+    "Curved air-fryer grip and basket separation",
+    "Coffee carafe seated on its tray instead of floating 45 mm",
+    "Hollow blender jar with fitted lid and shaped handle",
+    "Rolled cookware rims, seated pot lid and shaped handles"
+  ],
+  "previous_scene_meshes": 5018,
+  "unity_import_tested": false,
+  "source_closeup_personally_reviewed": true,
+  "final_scene_meshes": 5018,
+  "instanced_render_triangles": 15842686,
+  "geometry_review": "Personally reviewed the current source closeup and the newly rendered appliance and apparel store views. Other gallery views are retained from the previous revision.",
+  "reviewed_images": [
+    "Preview/Craft_Detail_Closeup.jpg",
+    "Preview/Wal_Debt_Appliances.jpg",
+    "Preview/Wal_Debt_Apparel.jpg"
+  ]
+}

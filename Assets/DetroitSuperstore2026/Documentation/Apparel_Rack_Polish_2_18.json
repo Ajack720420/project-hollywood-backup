@@ -1,0 +1,47 @@
+{
+  "revision": "2.18",
+  "new_asset_ids": 0,
+  "existing_types": 2,
+  "changes": [
+    {
+      "id": "DRI_Clothing_Rail",
+      "previous_lod_triangles": [
+        984,
+        312,
+        152
+      ],
+      "lod_triangles": [
+        4616,
+        2816,
+        640
+      ]
+    },
+    {
+      "id": "DRI_Two_Tier_Pants_Rack",
+      "previous_lod_triangles": [
+        1580,
+        876,
+        460
+      ],
+      "lod_triangles": [
+        6484,
+        3844,
+        788
+      ]
+    }
+  ],
+  "library_assets": 150,
+  "lod_meshes": 450,
+  "original_palette_and_branding_retained": true,
+  "unity_import_tested": false,
+  "updated_existing_instances": {
+    "DRI_Clothing_Rail": 42,
+    "DRI_Two_Tier_Pants_Rack": 4
+  },
+  "fitted_existing_garments": {
+    "DRI_Mike_Hanging_Tee": 189,
+    "DRI_Cartart_Hanging_Tee": 189,
+    "DRI_Clip_Jeans_Dark": 28
+  },
+  "assembled_triangle_instances": 20439604
+}

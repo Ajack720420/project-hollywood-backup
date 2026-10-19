@@ -1,0 +1,91 @@
+{
+  "revision": "2.6",
+  "scope": "Refine existing electronics and small appliances",
+  "new_asset_ids": 0,
+  "refined_existing_asset_ids": [
+    "DSSX_Toaster",
+    "DSSX_Stick_Vacuum",
+    "DSSX_Pedestal_Fan",
+    "DSSX_Laptop",
+    "DSSX_Headset",
+    "DSSX_Bluetooth_Speaker",
+    "DSSX_Soundbar"
+  ],
+  "library_assets": 150,
+  "lod_meshes": 450,
+  "items": [
+    {
+      "id": "DSSX_Toaster",
+      "lod_triangles": [
+        1374,
+        834,
+        402
+      ]
+    },
+    {
+      "id": "DSSX_Stick_Vacuum",
+      "lod_triangles": [
+        2384,
+        1248,
+        452
+      ]
+    },
+    {
+      "id": "DSSX_Pedestal_Fan",
+      "lod_triangles": [
+        9796,
+        4652,
+        2860
+      ]
+    },
+    {
+      "id": "DSSX_Laptop",
+      "lod_triangles": [
+        9622,
+        4310,
+        298
+      ]
+    },
+    {
+      "id": "DSSX_Headset",
+      "lod_triangles": [
+        4116,
+        1836,
+        740
+      ]
+    },
+    {
+      "id": "DSSX_Bluetooth_Speaker",
+      "lod_triangles": [
+        2440,
+        1288,
+        384
+      ]
+    },
+    {
+      "id": "DSSX_Soundbar",
+      "lod_triangles": [
+        2440,
+        1288,
+        384
+      ]
+    }
+  ],
+  "changes": [
+    "Recessed toaster slots with fitted metal walls and interior floors",
+    "Round vacuum tube, fitted head pivot and curved grip",
+    "Pitched fan blades and domed wire guards",
+    "Tilted laptop screen, separated hinges, shaped key rows and recessed ports",
+    "Hollow ear cushions and flattened padded headband",
+    "Fitted speaker grille surrounds, controls and port details"
+  ],
+  "retained_materials_colours_and_branding": true,
+  "unity_import_tested": false,
+  "final_scene_meshes": 5018,
+  "instanced_render_triangles": 17000648,
+  "personally_reviewed_images": [
+    "Preview/Electronics_Detail_Closeup.jpg",
+    "Preview/Appliance_Detail_Closeup.jpg"
+  ],
+  "review_scope": "The two current source-library detail renders were personally reviewed. Existing full-store gallery views are retained from earlier revisions."
+}

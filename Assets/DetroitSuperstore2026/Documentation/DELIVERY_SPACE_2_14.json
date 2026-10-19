@@ -1,0 +1,59 @@
+{
+  "copies": [
+    {
+      "file": "Sources/Wal_Debt_Reusable_Library.blend",
+      "local_bytes": 64601063,
+      "usb_bytes": 62773009,
+      "growth_bytes": 1828054
+    },
+    {
+      "file": "Examples/Wal_Debt_Supercenter.blend",
+      "local_bytes": 105183470,
+      "usb_bytes": 104139149,
+      "growth_bytes": 1044321
+    },
+    {
+      "file": "Examples/Wal_Debt_Supercenter.glb",
+      "local_bytes": 258100368,
+      "usb_bytes": 257603752,
+      "growth_bytes": 496616
+    },
+    {
+      "file": "Examples/Wal_Debt_Supercenter.fbx",
+      "local_bytes": 266675404,
+      "usb_bytes": 265159948,
+      "growth_bytes": 1515456
+    },
+    {
+      "file": "Exports/GLB/DRI_Cash_Register.glb",
+      "local_bytes": 1496908,
+      "usb_bytes": 11386464,
+      "growth_bytes": -9889556
+    },
+    {
+      "file": "Exports/GLB/DRI_Card_Terminal.glb",
+      "local_bytes": 1158400,
+      "usb_bytes": 1065372,
+      "growth_bytes": 93028
+    },
+    {
+      "file": "Exports/GLB/DRI_Barcode_Scanner.glb",
+      "local_bytes": 546028,
+      "usb_bytes": 484680,
+      "growth_bytes": 61348
+    },
+    {
+      "file": "Exports/GLB/DRI_Receipt_Printer.glb",
+      "local_bytes": 1623244,
+      "usb_bytes": 1601768,
+      "growth_bytes": 21476
+    }
+  ],
+  "total_loose_growth_bytes": -4829257,
+  "local_free_bytes": 203538432,
+  "usb_free_bytes": 30195712,
+  "temporary_unity_payload_on_local_disk": true,
+  "note": "Snapshot before portable packaging.",
+  "packaging_local_free_bytes": 289755136,
+  "packaging_usb_free_bytes": 30195712
+}

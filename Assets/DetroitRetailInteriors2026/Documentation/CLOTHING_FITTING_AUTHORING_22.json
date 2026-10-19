@@ -1,0 +1,40 @@
+{
+  "revision": 22,
+  "shop": "clothing",
+  "placed_meshes": 550,
+  "scene_fitting_roles": {
+    "fitting_mirror": 2,
+    "fitting_room_light": 2,
+    "fitting_room_trim": 2,
+    "fitting_room_signage": 1,
+    "footwear_shelf": 6
+  },
+  "files": {
+    ".blend": {
+      "path": "Examples/Detroit_Rent_Money_Outfitters_Interior_11.blend",
+      "sha256": "c5f4e0e8f90089364c0ad5c5fc2bb00b0883992086bae3adf4435c8ca5eed593",
+      "bytes": 38770101
+    },
+    ".fbx": {
+      "path": "Examples/Detroit_Rent_Money_Outfitters_Interior_11.fbx",
+      "sha256": "13ed221b259fc722600f78e4d5c55376f641500516599bbf526e94cec82a9e06",
+      "bytes": 64085996
+    },
+    ".glb": {
+      "path": "Examples/Detroit_Rent_Money_Outfitters_Interior_11.glb",
+      "sha256": "d360bdd05d770fdc9a9ef7810718a2e9fa3c06db432bca7c0361f80910293e63",
+      "bytes": 56545024
+    }
+  },
+  "reviewed_photos": [
+    "Preview/Detroit_Rent_Money_Outfitters_Overview_Actual_22.jpg",
+    "Preview/Detroit_Rent_Money_Outfitters_Eye_Actual_22.jpg",
+    "Preview/Detroit_Rent_Money_Outfitters_Fitting_Entry_Actual_22.jpg",
+    "Preview/Detroit_Rent_Money_Outfitters_Fitting_Inside_Actual_22.jpg"
+  ],
+  "review_scope": "whole-room overview, player-height aisle, entry and inside of first fitting booth",
+  "glb_embedded_images": 26,
+  "preview_area_lights_exported": false,
+  "unity_import_tested": false,
+  "notes": "Existing source benches/hooks retained. Two mirrors and fixtures, two hook mounting rails/base trims/thresholds, compact supported fitting header and six footwear price rails. Reusable prop catalogue remains 199/597 LODs."
+}

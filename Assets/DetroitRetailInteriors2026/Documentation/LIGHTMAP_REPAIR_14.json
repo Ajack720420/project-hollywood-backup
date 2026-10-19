@@ -1,0 +1,775 @@
+{
+  "source_batches": [
+    {
+      "native": "Sources/Detroit_Retail_Counter_Stock_07.blend",
+      "before_sha256": "92f8da3ee6321bde18349798984ca414d020e61b8a818914b8c988efc5364b7e",
+      "after_sha256": "58528fba5a169454bd4d3cb8fdb17e7d4c1e7205643fe41c0b59e463ebc963d8",
+      "meshes": [
+        {
+          "node": "DRI_Monster_Debt_Energy_LOD0",
+          "id": "DRI_Monster_Debt_Energy",
+          "before_selected_overlap_loops": 0,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Monster_Debt_Energy_LOD1",
+          "id": "DRI_Monster_Debt_Energy",
+          "before_selected_overlap_loops": 0,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Red_Bill_Energy_LOD0",
+          "id": "DRI_Red_Bill_Energy",
+          "before_selected_overlap_loops": 0,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Red_Bill_Energy_LOD1",
+          "id": "DRI_Red_Bill_Energy",
+          "before_selected_overlap_loops": 0,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Snickered_Bar_LOD0",
+          "id": "DRI_Snickered_Bar",
+          "before_selected_overlap_loops": 0,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Twixed_Bar_LOD0",
+          "id": "DRI_Twixed_Bar",
+          "before_selected_overlap_loops": 0,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_M_and_Debt_Pouch_LOD0",
+          "id": "DRI_M_and_Debt_Pouch",
+          "before_selected_overlap_loops": 0,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Reessessed_Cups_LOD0",
+          "id": "DRI_Reessessed_Cups",
+          "before_selected_overlap_loops": 0,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Debtitos_Cheese_Triangles_LOD0",
+          "id": "DRI_Debtitos_Cheese_Triangles",
+          "before_selected_overlap_loops": 0,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Bumyuns_Onion_Rings_LOD0",
+          "id": "DRI_Bumyuns_Onion_Rings",
+          "before_selected_overlap_loops": 0,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Jack_Leans_Jerky_LOD0",
+          "id": "DRI_Jack_Leans_Jerky",
+          "before_selected_overlap_loops": 0,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Valvoloan_Motor_Oil_LOD1",
+          "id": "DRI_Valvoloan_Motor_Oil",
+          "before_selected_overlap_loops": 0,
+          "after_selected_overlap_loops": 0
+        }
+      ],
+      "visual_mesh_fingerprints_preserved": {
+        "DRI_Monster_Debt_Energy_LOD0": "cb6f3b044e2ac59b0dea56f6764cdc78adb147b248376b2233a9faf7642f1311",
+        "DRI_Monster_Debt_Energy_LOD1": "1d74ae3713aec00f880f14397e91297a0a3cfe4fd90b1e795bb0e4ffd46ad057",
+        "DRI_Monster_Debt_Energy_LOD2": "4b5ca2d619d4c24fffc4a2bab3943f948e2c9dd113fcf3faa7063f555532c923",
+        "DRI_Red_Bill_Energy_LOD0": "90db5ee81feb169e81a98196937bea5c9178621aa070c98f4db4cf2a657f9a55",
+        "DRI_Red_Bill_Energy_LOD1": "de2a755da06d9c42978961be4d1d87a36410ae407dec90ad6255fd2a79ac7b7c",
+        "DRI_Red_Bill_Energy_LOD2": "ac9eb650f1a8f7014eb05509ac8bf5893f030f708162272b224a40b356655300",
+        "DRI_Debtsani_Water_500mL_LOD0": "a1769116c8cd1facdda0757d3997cea89963930348fb7af9a31e81a679e29904",
+        "DRI_Debtsani_Water_500mL_LOD1": "7eabff559de5e9339fd9ff6f289c345672d4e8be008b9796674dbd37b94d7229",
+        "DRI_Debtsani_Water_500mL_LOD2": "f407235c1d4c50f2636af7fb8b9e297d1acba8e02a7f5fa8d3a9b3a8f68c7a46",
+        "DRI_Snickered_Bar_LOD0": "36e1c6069891c48ab6c64c557047feef27165f681d69175ff173e34ee764a916",
+        "DRI_Snickered_Bar_LOD1": "9a7cd1db4b2824884e18b3bfe543e05499df9f38444489753b60298384f75dbe",
+        "DRI_Snickered_Bar_LOD2": "d7d5effa619112449762c3b74d4376f3e6e579612898346773819aecf020738b",
+        "DRI_Twixed_Bar_LOD0": "a54b93c37631415137806585b178e72ed081daf8875d88d5e112f16547742679",
+        "DRI_Twixed_Bar_LOD1": "89128d33cebdf551059ec3663db0a4e79a23580fded08810ec68f27edc4d720d",
+        "DRI_Twixed_Bar_LOD2": "0356508aaeb4a9fc14ac566471136c0ccba0ec2e95c3275fe653a527c7ae7ed0",
+        "DRI_M_and_Debt_Pouch_LOD0": "3159aaa92bbd9e8a77c761ff386e9ba2a8b7d4c0186d0c86d4c950db60dcb9c0",
+        "DRI_M_and_Debt_Pouch_LOD1": "2b106cca51dd72fddeb5a8d5f44cc06b1b6882997387d768cff5baf50467c5e2",
+        "DRI_M_and_Debt_Pouch_LOD2": "d890b11f81bb3e8cee061ad29f6bfd0f4e1df626bbab8ad0d9fb65dde7fb9a37",
+        "DRI_Reessessed_Cups_LOD0": "d340e2828e05d84e37e4e1bcb5a6a8e374d3a819c870877e7158d27471c4ffbe",
+        "DRI_Reessessed_Cups_LOD1": "ca4ee01afd4ecebde389521a5a57805b8ca44ad67921be7477a3ddf3c10196c3",
+        "DRI_Reessessed_Cups_LOD2": "24ecaf25b4936b048426fb506fbac28d5da2841da16a2bc4d466192420e98e1d",
+        "DRI_Debtitos_Cheese_Triangles_LOD0": "2a114f9cd526b98addaa19b4fb5ee54c1a5fb6758a424a9cd35b738f321aba2f",
+        "DRI_Debtitos_Cheese_Triangles_LOD1": "6e5439073b7e173f6d46c051a8b2cb39c759e5d932a502656f42ef9164a4a410",
+        "DRI_Debtitos_Cheese_Triangles_LOD2": "34d9e822449f6c8cd31be58351c692aa417500294fc11848e4c1a424ec67b393",
+        "DRI_Bumyuns_Onion_Rings_LOD0": "38c640630022b29191259a040db1c99723f3fbd1d7602d6d28ebef201d0a72c7",
+        "DRI_Bumyuns_Onion_Rings_LOD1": "50f63582f30c77c5f7b0de85f506e5652ebacc94b3d6577ec28419a62f3c2817",
+        "DRI_Bumyuns_Onion_Rings_LOD2": "edf3d8595bd443c69548831e5b7da159fb1ac80a992f27c5cc40eb32687a0ff3",
+        "DRI_Jack_Leans_Jerky_LOD0": "a2dafaddf17bfdedd28bb7e3128e84973f3864f62f896db68f67427b4ccf044a",
+        "DRI_Jack_Leans_Jerky_LOD1": "ee880704a8beef06d1ad626c1e86c7712d12968eb465d7f0506d2e39c8a826cf",
+        "DRI_Jack_Leans_Jerky_LOD2": "aa06db90eb582b4cd2e8531e0c0ec4ba4ca67a7ba866c7c4a64450fca2b7dd70",
+        "DRI_Raw_Deal_Rolling_Papers_LOD0": "b142b1442a9c2e7176874260a9e1a56534a27e047e72f0620690ecb93dd193a5",
+        "DRI_Raw_Deal_Rolling_Papers_LOD1": "fda5df1ecc9077ba6a967ecb000dfc159d85d802c55d556db0210aa21f699ce5",
+        "DRI_Raw_Deal_Rolling_Papers_LOD2": "3c04c4326236c978d7480c116c1caf8f0681421c7f175eba18896579ca116e18",
+        "DRI_Valvoloan_Motor_Oil_LOD0": "f7f999cb325a3d2088dd3fd188867c853a37ccd2d43e4c7041c6646774b4f460",
+        "DRI_Valvoloan_Motor_Oil_LOD1": "0c5b6c37b3ba625d720502ebac524607c39b5fd56a2836b926dfa3ab14618c09",
+        "DRI_Valvoloan_Motor_Oil_LOD2": "ec1c64b69d75f0eec5aad8fb10c4f6d5549d45504a5a35fed3763c04d865274a",
+        "DRI_Elf_Debt_Mint_Device_LOD0": "4d4aa1033a816052e31ca9ba31f1a2d01a8a96d6903d8b5fdf547d3e2b8a8691",
+        "DRI_Elf_Debt_Mint_Device_LOD1": "91029d183725b856aa9548d6973e923ff70665d4bb8d5a83faf2901e20704c81",
+        "DRI_Elf_Debt_Mint_Device_LOD2": "5db9467c51babbcc20abc4bf6c82646999fe5101dc5fe0dade86422cccfe9b15",
+        "DRI_Elf_Debt_Berry_Device_LOD0": "4a686fc325d8ff3d104a5c2b2065018f7881e4e7441a8a6228556d2d9b1004e7",
+        "DRI_Elf_Debt_Berry_Device_LOD1": "8ecf6cdb5e2d2fa7d913328d756aecb96b8192097680cbb05ee65d28f1fe37bb",
+        "DRI_Elf_Debt_Berry_Device_LOD2": "51395b82d3c5075413bfcdb51d656d359098b8c0fe4928a42f61bff6430ee9ac"
+      },
+      "original_image_payloads_preserved": {
+        "Detroit_Beverage_Wrap_Atlas_08.png": "00857fc4e15e7a95752e4983bf2aa9c538427aaadebf46e25ec99d6ee161b492",
+        "Detroit_Parody_Product_Atlas_01.png": "08e50c8307fc2f29b74c3e2126b544f38c1a75498dfd48c3259f6dd16d605ef5",
+        "Detroit_Retail_Counter_Drink_Atlas_07.png": "6c9341128268d6ed291e89f70853a185ac33d954f3b8b8b0a4346f4de1872883",
+        "Detroit_Retail_Shelf_Label_Atlas_06.png": "f6bf85871beac980102e130607f1b2a68e1a05308992423c323efcfc0fd6c946",
+        "Metal055B_2K-JPG_NormalGL.jpg": "9a85b99dce7414aa31e2497197360747390cd3a5f581789d58341502a247c463",
+        "Plastic016A_1K-JPG_NormalGL.jpg": "6ba881d8210f369c6d92a6d8e5d040755dc0a971863967334a5e83001765fbb6"
+      },
+      "backup": "H:\\Detroit_Retail_120\\Polish_History_14\\Detroit_Retail_Counter_Stock_07.blend"
+    },
+    {
+      "native": "Sources/Detroit_Retail_Fitout_05.blend",
+      "before_sha256": "69747736728c190c4215a20953a89d105aba3ba67ef701727d7cb6eda8a74aad",
+      "after_sha256": "2e7b27b097607e56d5e486add082e836d41b3c9febede96a159c16b6bc777517",
+      "meshes": [
+        {
+          "node": "DRI_Coffee_Brewer_LOD0",
+          "id": "DRI_Coffee_Brewer",
+          "before_selected_overlap_loops": 241,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Coffee_Brewer_LOD1",
+          "id": "DRI_Coffee_Brewer",
+          "before_selected_overlap_loops": 106,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Coffee_Cup_LOD0",
+          "id": "DRI_Coffee_Cup",
+          "before_selected_overlap_loops": 136,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Coffee_Cup_LOD1",
+          "id": "DRI_Coffee_Cup",
+          "before_selected_overlap_loops": 11,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Soda_Fountain_LOD0",
+          "id": "DRI_Soda_Fountain",
+          "before_selected_overlap_loops": 18,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Soda_Fountain_LOD1",
+          "id": "DRI_Soda_Fountain",
+          "before_selected_overlap_loops": 18,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Shopping_Basket_LOD0",
+          "id": "DRI_Shopping_Basket",
+          "before_selected_overlap_loops": 72,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Shopping_Basket_LOD1",
+          "id": "DRI_Shopping_Basket",
+          "before_selected_overlap_loops": 48,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Shopping_Basket_LOD2",
+          "id": "DRI_Shopping_Basket",
+          "before_selected_overlap_loops": 48,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Four_Way_Rack_LOD0",
+          "id": "DRI_Four_Way_Rack",
+          "before_selected_overlap_loops": 152,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Four_Way_Rack_LOD1",
+          "id": "DRI_Four_Way_Rack",
+          "before_selected_overlap_loops": 64,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Circular_Rack_LOD0",
+          "id": "DRI_Circular_Rack",
+          "before_selected_overlap_loops": 32,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Circular_Rack_LOD1",
+          "id": "DRI_Circular_Rack",
+          "before_selected_overlap_loops": 16,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Circular_Rack_LOD2",
+          "id": "DRI_Circular_Rack",
+          "before_selected_overlap_loops": 16,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Fitting_Curtain_LOD0",
+          "id": "DRI_Fitting_Curtain",
+          "before_selected_overlap_loops": 320,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Fitting_Curtain_LOD1",
+          "id": "DRI_Fitting_Curtain",
+          "before_selected_overlap_loops": 112,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Fitting_Curtain_LOD2",
+          "id": "DRI_Fitting_Curtain",
+          "before_selected_overlap_loops": 96,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Retail_Mannequin_LOD0",
+          "id": "DRI_Retail_Mannequin",
+          "before_selected_overlap_loops": 9,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Retail_Mannequin_LOD1",
+          "id": "DRI_Retail_Mannequin",
+          "before_selected_overlap_loops": 1474,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Fire_Extinguisher_LOD0",
+          "id": "DRI_Fire_Extinguisher",
+          "before_selected_overlap_loops": 27,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Fire_Extinguisher_LOD1",
+          "id": "DRI_Fire_Extinguisher",
+          "before_selected_overlap_loops": 19,
+          "after_selected_overlap_loops": 0
+        }
+      ],
+      "visual_mesh_fingerprints_preserved": {
+        "DRI_Coffee_Brewer_LOD0": "7424be22407c7c96e4c2b4141da5bdb900350869281d4b71d41878bce748b93b",
+        "DRI_Coffee_Brewer_LOD1": "08b901fa15826bc73c323462d98bd99e1269ce0e2307ffb7bde3a3f081e14ee1",
+        "DRI_Coffee_Brewer_LOD2": "bc97494651d08873d7cb3cfd5e0322611b376d4e9f168874fd5f27b6c6cfa568",
+        "DRI_Pump_Airpot_LOD0": "a5470b6fba450279b5d94ca2cc2a98601cb7c466c181df79768181a358bbb585",
+        "DRI_Pump_Airpot_LOD1": "836910db7ffc7bdbe7b1ca29ad2ff38cefe72436cd04333d21dc0fd7011818f4",
+        "DRI_Pump_Airpot_LOD2": "63670c6ea7c8a513a16da9f177363cc1f411ff936a3bb65d23223680ad99a2e2",
+        "DRI_Coffee_Cup_LOD0": "c918cb0540b538ad011e1e20be77865b63b0b630c6492632317803533b7217f1",
+        "DRI_Coffee_Cup_LOD1": "543e2e0ad39e024893a616ff0d2e4360f025f5cf1aec5fac0b89469dfdb62fc3",
+        "DRI_Coffee_Cup_LOD2": "82e37864c6aad82acf1e59bd130755ef2819418e6b583ee3031989f28f1f3b7c",
+        "DRI_Nested_Cup_Stack_LOD0": "ab9678eed3098073ad13a8b63ce742de298d806740250e627e5f2ce9d82a3acc",
+        "DRI_Nested_Cup_Stack_LOD1": "8c0e5856b777765278211ff25bab33bdcf0a0daddb0d753162ab826dcc79e156",
+        "DRI_Nested_Cup_Stack_LOD2": "13d95f0933828f600f69c1a21fb0a715e10d6dab8c77df79fd1e3f30804b7940",
+        "DRI_Soda_Fountain_LOD0": "63f8bdd357c9eb13e0d0d255d3f6bd88cf72859aa297c6c94b374026c4ed31ad",
+        "DRI_Soda_Fountain_LOD1": "cdf0e12972e835f7818d04160f63f6cb4ece7596695c263e90e23f6a32919406",
+        "DRI_Soda_Fountain_LOD2": "41e9fa878a60d577f8b721b54ed73aae1039a368e361c55304f11d4b14be2975",
+        "DRI_Roller_Grill_LOD0": "a0bf836f297d9b818c9e60c22597815c77c18e1091b1dbe2e863bc6e762617d6",
+        "DRI_Roller_Grill_LOD1": "010857316954d265af04157a29244be1048306f3fe551d9322a31eb7624d3072",
+        "DRI_Roller_Grill_LOD2": "74547660c280b912fe6f67826446950540aea52739067f7f3c440121a28062f5",
+        "DRI_Counter_Candy_Rack_LOD0": "b5f2e31a8750b18a8ed05fdb6cdd99a669ebda7e6a1a8b0a69796ca314bb9e4c",
+        "DRI_Counter_Candy_Rack_LOD1": "e62ef3da38be2163679139610f659f2096ab964f70816dac08d20798d911cda5",
+        "DRI_Counter_Candy_Rack_LOD2": "06e4e011452d5f224534ade34f514d0b8fd60f875055dd4b256a84250ef6ccfd",
+        "DRI_Lottery_Dispenser_LOD0": "3ce84b94f18b5f3e5153908f51b04e1c7165ad43ad28f6d8991e96ff9d77733d",
+        "DRI_Lottery_Dispenser_LOD1": "6081bb727816ff5a37ab402267b881b0b3998c4e71d42816ec5bc031bca420de",
+        "DRI_Lottery_Dispenser_LOD2": "57f45717e471717396aaa4991029411b76632aecdedd378174a7c902ef8ff18f",
+        "DRI_Barcode_Scanner_LOD0": "71b1c5ec1f491b5ef27175aa7c86b8fef21dff7b6d1cc4805ea5a406c9dafbe0",
+        "DRI_Barcode_Scanner_LOD1": "c3776bddb26a49eada021353145ee5ff0ebee4d5c9c2cbebc405df36ca214bf1",
+        "DRI_Barcode_Scanner_LOD2": "2cffb9c93dac1e85079023de88e3cf735221e0e27ca04b78b45a1c84b0db1af3",
+        "DRI_Receipt_Printer_LOD0": "4fde0598f9b9907cf048f6a04477b58f8b5fd5f5be30d7d2170eed8c9f6f2831",
+        "DRI_Receipt_Printer_LOD1": "c8c8e36714c238f5fb18f9fe62c81b226c7a5fb43f100dd55722a181fa7b10f0",
+        "DRI_Receipt_Printer_LOD2": "a64ba831c4820f5e83de7c85bb010606e44f9d0d60eabbde0ed449cb1650c916",
+        "DRI_Shopping_Basket_LOD0": "e6628ad7b2dc5f340bcb5a5400e1156656e0a9ebd69e6f3206040ed06a17f569",
+        "DRI_Shopping_Basket_LOD1": "c29acd40665913505e2b967f523643a39d707de0009accd5d428488f6ac2b0e7",
+        "DRI_Shopping_Basket_LOD2": "a208097a7a383ddc680b7633707a361039256d33c72d1692ce6948164382b900",
+        "DRI_Four_Way_Rack_LOD0": "aca6e23104360dbc123652e033c5850f5a4be154fca9ed01cba774ca7b9ba2c5",
+        "DRI_Four_Way_Rack_LOD1": "311225961ef50b464f6dc7d25ae2c331228610eaf91e48e12e942b9e7c4c1998",
+        "DRI_Four_Way_Rack_LOD2": "1aba0f03f7ae510871a732d60cd047038d82e1d60050c901d5dc4d9ed1fe09ab",
+        "DRI_Circular_Rack_LOD0": "f7d46dfaa4ca9a1a6d0e29e6474644876cabb1220df68ee93fb58e31a53b41dc",
+        "DRI_Circular_Rack_LOD1": "a40bebae357f86397c1dafa2352da32fd2c20afcb625abcee632e6adb9810fed",
+        "DRI_Circular_Rack_LOD2": "6d8b0c01f48d318e9f48e94d2fe6f308127ebbdcba9489619fa5da385f7f23a6",
+        "DRI_Slatwall_Panel_LOD0": "3bdf2fa0640548dce427af0a235afd1c17924c84514162e8068033946c3fe6af",
+        "DRI_Slatwall_Panel_LOD1": "4d845044edc6f319bc9160041f7d131cbabb820758b8a7e8ea164baa3a9a0e27",
+        "DRI_Slatwall_Panel_LOD2": "c08eadffa2aca83f6b76bda70ae3a8b8bd2413ead7456359dbc8513513893150",
+        "DRI_Peg_Hook_LOD0": "ad0533de30b41a1072a1f3e54190a75831a96da8e284fcc6ef60905fd9682c44",
+        "DRI_Peg_Hook_LOD1": "8790f52121c0ff5a38690cc7ad7b231e9477f33c5e5f44261ac0b15bcbccbfc7",
+        "DRI_Peg_Hook_LOD2": "b0c58d722128d921b476fb56691483bf53af41f296c3cd9f0a56884bc2cfc089",
+        "DRI_Fitting_Room_Shell_LOD0": "a17b17626bed7228ac0bc34a329df1c2f75a46e1f6022d0f1c36ffb1fdc98704",
+        "DRI_Fitting_Room_Shell_LOD1": "1cc729ef5c7c51dcc89322d285e8e8171ba2e29bc0dac22a29b26441a5a880a3",
+        "DRI_Fitting_Room_Shell_LOD2": "482d57c722f68678a0ad65403ecfdf054562d713331eaee4a55e95754c31879f",
+        "DRI_Fitting_Curtain_LOD0": "e207e41f4350adc0a48649a0317d42f211c81406f934d4dacb7efa46f248bb92",
+        "DRI_Fitting_Curtain_LOD1": "f20260e73cd4bc34ecc4eb729bba5ee95bdcbcb64683718db93d4bb8893ab0db",
+        "DRI_Fitting_Curtain_LOD2": "acd2d75478b662e4fce2c58a1c6633d451e25cdcf2e720a7ab97df4caf90fc00",
+        "DRI_Full_Length_Mirror_LOD0": "6a2f2dd97b73ab696c6f864c73f842fe5bd420c32ccf0a2fcf383bbc7e0dc48d",
+        "DRI_Full_Length_Mirror_LOD1": "e821a9f2262c61b708eb0312a42582ecacdd57436ff2442034c88ed9c0cbe015",
+        "DRI_Full_Length_Mirror_LOD2": "930cb76d06e918b8c1cb217be1f018586d36348759fd2aee137f946c2facff68",
+        "DRI_Display_Table_LOD0": "10021fc52d81ff2bc780335a9dc64d6f7bb0351bb745ecc86fc985a5981f0bb3",
+        "DRI_Display_Table_LOD1": "9c59ff4b7562e68172ab3690119147d2b5c5cbf572a4960455ce67497283ce02",
+        "DRI_Display_Table_LOD2": "a1ed0cab7e4e6e2d2cf5745ee3566b238f829dc7f509e8d58045da593f98f9b1",
+        "DRI_Ceiling_Strip_Light_LOD0": "2be9f9aeea6fccbc1d990e5741688e3f8c6a75dc0eb53efff678f1fe7b4b5f45",
+        "DRI_Ceiling_Strip_Light_LOD1": "8f801c2fc71862b1d0d4efa49a7d2e08b81fadb1c620ef6ef4b79ed773ebc111",
+        "DRI_Ceiling_Strip_Light_LOD2": "91a55cd30e56bba6208c3eadb9f37885995a4df63fb9b68e6a42501a6142fb76",
+        "DRI_Security_Dome_Camera_LOD0": "285327af1ce1bd0e4ccb39026fdc53a4bb37b0136aef4646bfeb00cdedfce4e8",
+        "DRI_Security_Dome_Camera_LOD1": "d531dded888060a5aaecd2bd8cf6ed075f0198b7a949fc8b4b3bd02d9033d68c",
+        "DRI_Security_Dome_Camera_LOD2": "f4a201a91acc8d56689a5b11c0422e186c0ffe88c2007e6d264b66cf677fcf65",
+        "DRI_Stock_Carton_LOD0": "c285defc786886006f1dfa2a036d436b7e7e58616aecc65390faaad5a94ba0e4",
+        "DRI_Stock_Carton_LOD1": "218582198b8fbc21e31ae58f8b7ca9ae0f2b8d30e3e33fe36be25850badc70de",
+        "DRI_Stock_Carton_LOD2": "906d6859140a649f2171816d72bc1a6e6b61ee258086ee47d6dbf8dec4f28cc7",
+        "DRI_Fire_Extinguisher_LOD0": "a8b955a94040f6be4c19655a8145d845e3170b5c2b1d6f7966e0e1b931cfe897",
+        "DRI_Fire_Extinguisher_LOD1": "790a0f5830632234143446ae70a09bb50dad7a1edc857de907350dfb32b24611",
+        "DRI_Fire_Extinguisher_LOD2": "e75b7813903520059189a44d63dbba49729a80cd8576625688991e5273958e79",
+        "DRI_Open_Trash_Bin_LOD0": "4c374a974ca168d929c36f10042c0bd2e32b556cde3d020cb89eab6a4f33bb8a",
+        "DRI_Open_Trash_Bin_LOD1": "1106046d7254d0b212e75df844fd8a6c311d940689648af437c0bb3824dfbbaa",
+        "DRI_Open_Trash_Bin_LOD2": "45afed06c4ae961b886ac46140fde6be06698d97104af13ffe348bf487dc137b",
+        "DRI_Poster_Fauxgo_LOD0": "38f4b0f80b3c752e7632f7b16fbf99da2bf960cce50728d0bb83c3f2c57d158e",
+        "DRI_Poster_Fauxgo_LOD1": "57d6d00546d3ea98d13a74f9ed6a0324b5d335876b4c04889d550aef7729e86b",
+        "DRI_Poster_Fauxgo_LOD2": "4144ed524a89b4e0d480351d85638f6ff601b57adef214a595aef92c7c26cb1b",
+        "DRI_Poster_Barely_Made_LOD0": "243110a09f3c3f03a845751237a0fea168b01c1b07010eef2855ead11b9eb5d2",
+        "DRI_Poster_Barely_Made_LOD1": "c6bad5b42b61a58553b10377960f811a8d818eb3772f814d87e12b36983b7ebf",
+        "DRI_Poster_Barely_Made_LOD2": "d291b1bbd9c4cb43764f189080387bb693fb6ae56402a80452420e4fd480e7ca",
+        "DRI_Poster_Gaslighting_Coffee_LOD0": "b4dbc78455127577d830ff60913e9d18f666bbbbe1cd1d332248f40444195860",
+        "DRI_Poster_Gaslighting_Coffee_LOD1": "ac887ec3f22abfd61e7002243e52c9e58e10571e115ca1379165c684f3c6b6ee",
+        "DRI_Poster_Gaslighting_Coffee_LOD2": "1d3489a80d7eb966a43a4a1181d9a7215be5b1a8111498f6f8afe303770b8213",
+        "DRI_Poster_Lucky_Debt_LOD0": "289c5aac6000dddb08adc01f121b6a66c5574dc5b0241b947a624df6d34a76d0",
+        "DRI_Poster_Lucky_Debt_LOD1": "53b3b1785657910b9b7a4392ae945351fabdb0c05f11d9244d7c6547845d4848",
+        "DRI_Poster_Lucky_Debt_LOD2": "975c03916874f71113c23674926f2fe6aa381bb81b6a57fb095fd423a8891546",
+        "DRI_Poster_Wackwoods_LOD0": "792bd5f087707eb773dd1e47d0ff9fb0ea9852b7a9fe774828a97e8cb7cd48d6",
+        "DRI_Poster_Wackwoods_LOD1": "8247e3d06cfab7ad8c8c8dc1fefbc45474dd447c6689e135e95f5e3ff5801bbd",
+        "DRI_Poster_Wackwoods_LOD2": "272f7ef4c9f6ff8a1c8d202498baeb47a5395174b78fa47af55771ee9ede50ed",
+        "DRI_Poster_Rent_Money_LOD0": "613e47caa1f7b793081cb973847ae58ed4cd429a76b5a051d78ff690ffc7c99a",
+        "DRI_Poster_Rent_Money_LOD1": "5ef1546be43b2a0256d67565148713551e011d0853fa09154c64e776a62798a5",
+        "DRI_Poster_Rent_Money_LOD2": "586fc7f148a187ce27c89e35e4202c6484cde17cdab4a5dbabb9c87d4007e82e",
+        "DRI_Poster_Liquor_Credit_LOD0": "30547b03091559b7cc029d0027a2096b52ec1b4d635a5aab873e282db8449b68",
+        "DRI_Poster_Liquor_Credit_LOD1": "8ea2a7949838288d6e35c08c68ddea124d914656bce06be780eaad315b0e00fe",
+        "DRI_Poster_Liquor_Credit_LOD2": "a36dc5d009b39e9964ab646fbd8351c49336e79d3dd38fd15ee11ecfdaea1bc7",
+        "DRI_Poster_Gaslighting_Mart_LOD0": "a990cad62ec4619bf5832d57c4f1ce5b1cd82f099f946f9cb0a924b9b37bd78d",
+        "DRI_Poster_Gaslighting_Mart_LOD1": "651bc58ed0660344e50dd3de8baef993210d3aafbe7f8d33f0286cc638bab87e",
+        "DRI_Poster_Gaslighting_Mart_LOD2": "e95867f0e48489e4921a233d1595d3a81adcedaea212ee2c29b3e9453d37208c",
+        "DRI_Card_Terminal_LOD0": "efb01946a3a5a38993d21ed5552b92cba982635c86b89a59be72712edabdc97d",
+        "DRI_Card_Terminal_LOD1": "f2a7bc4227fb68c4f95e729f0e43e14909126c80e63567e71442b6bef8ecd70d",
+        "DRI_Card_Terminal_LOD2": "dc73b1aae02b49d104a6ff83885a7f4c88ec564fb7e4a2c6e52b9394a9cfc1f0",
+        "DRI_Retail_Mannequin_LOD0": "987de83b64f0fc59460d359a2d11cf4f41a6c99845113b3650e3e0d4817eace8",
+        "DRI_Retail_Mannequin_LOD1": "d288322b22edd66c731026444c139631209800dac336406e52db2ae2d8c671b6",
+        "DRI_Retail_Mannequin_LOD2": "cfa982306e545974f46465580a493501c022e29dff1cffe05f6e1dd816421620"
+      },
+      "original_image_payloads_preserved": {
+        "Detroit_Parody_Clothing_Print_Atlas_02.png": "588f38c4fc78a01dafb290a3b3ed12134a88e8a11411a4bfc42677fc6c41233e",
+        "Detroit_Retail_Promo_Atlas_03.png": "1ee3f41409fa01d7d0d95e58c0f7d7254bed8ed282f8eec5deb8d931c6e8b1e9",
+        "Fabric076_1K-JPG_NormalGL.jpg": "48bbc78b3e9b692dabe173beed236fecf5f232e9355f47e1eed0a2937eca7a48",
+        "Fabric076_1K-JPG_Roughness.jpg": "8037ad248bb479958e60f0ec1fef9327599b55aa839caaf89c20ebc017ea2fce",
+        "Metal055B_2K-JPG_NormalGL.jpg": "9a85b99dce7414aa31e2497197360747390cd3a5f581789d58341502a247c463",
+        "Paper003_1K-JPG_NormalGL.jpg": "e792435f01bed1f0551baa4ea35ad3bd3e69d7dd8540cb93030739c7f24d54c8",
+        "Paper003_1K-JPG_Roughness.jpg": "7ca2dbbcf06bea1fafe19d632f7bd5e97f068beb020a4028f2726c35ae6b3cd9",
+        "Plastic016A_1K-JPG_NormalGL.jpg": "6ba881d8210f369c6d92a6d8e5d040755dc0a971863967334a5e83001765fbb6",
+        "Wood095_1K-JPG_Color.jpg": "d33072e12e0d5b4002b691689b599ee1eb8ea5fb70eb45b4c96cc4074102197b",
+        "Wood095_1K-JPG_NormalGL.jpg": "fe72137359eda7dd5d69c12e70e694133984269e4153df7b30875b7ccc7014ac",
+        "Wood095_1K-JPG_Roughness.jpg": "db64c73221bad05058b0c0ac20d98d80dfcb4038a73acadf97960eefe1f202b7"
+      },
+      "backup": "H:\\Detroit_Retail_120\\Polish_History_14\\Detroit_Retail_Fitout_05.blend"
+    },
+    {
+      "native": "Sources/Detroit_Retail_Food_Accessories_09.blend",
+      "before_sha256": "38df51a2d52a87a9c8ad67752863398c4a48df680fce9cbf96c52cc554a4c5ef",
+      "after_sha256": "ae3573ee4a7e6fdbfa33eefcf95649cdccbd309b84416410ccad295b8a97b3f0",
+      "meshes": [
+        {
+          "node": "DRI_Glazed_Honey_Bun_Loose_LOD0",
+          "id": "DRI_Glazed_Honey_Bun_Loose",
+          "before_selected_overlap_loops": 36,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Glazed_Honey_Bun_Loose_LOD1",
+          "id": "DRI_Glazed_Honey_Bun_Loose",
+          "before_selected_overlap_loops": 9,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Glazed_Honey_Bun_Loose_LOD2",
+          "id": "DRI_Glazed_Honey_Bun_Loose",
+          "before_selected_overlap_loops": 12,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Lil_Debt_Clear_Wrapped_Honey_Bun_LOD0",
+          "id": "DRI_Lil_Debt_Clear_Wrapped_Honey_Bun",
+          "before_selected_overlap_loops": 45,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Lil_Debt_Clear_Wrapped_Honey_Bun_LOD2",
+          "id": "DRI_Lil_Debt_Clear_Wrapped_Honey_Bun",
+          "before_selected_overlap_loops": 12,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Paper_Food_Boat_LOD0",
+          "id": "DRI_Paper_Food_Boat",
+          "before_selected_overlap_loops": 26,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Paper_Food_Boat_LOD1",
+          "id": "DRI_Paper_Food_Boat",
+          "before_selected_overlap_loops": 26,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Paper_Food_Boat_LOD2",
+          "id": "DRI_Paper_Food_Boat",
+          "before_selected_overlap_loops": 26,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Regret_Relish_Ketchup_LOD0",
+          "id": "DRI_Regret_Relish_Ketchup",
+          "before_selected_overlap_loops": 34,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Regret_Relish_Mustard_LOD0",
+          "id": "DRI_Regret_Relish_Mustard",
+          "before_selected_overlap_loops": 52,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Debt_Flame_Lighter_LOD0",
+          "id": "DRI_Debt_Flame_Lighter",
+          "before_selected_overlap_loops": 9,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Debt_Flame_Lighter_LOD1",
+          "id": "DRI_Debt_Flame_Lighter",
+          "before_selected_overlap_loops": 15,
+          "after_selected_overlap_loops": 0
+        }
+      ],
+      "visual_mesh_fingerprints_preserved": {
+        "DRI_Glazed_Honey_Bun_Loose_LOD0": "38096586ab9a1562cde1672d34d2abd31afa8ab162742b1ac050b2feffba38a3",
+        "DRI_Glazed_Honey_Bun_Loose_LOD1": "f64838020fa836fb30f1fb231631ff976163705f34949d4f3549f86147e737b3",
+        "DRI_Glazed_Honey_Bun_Loose_LOD2": "6535381a88f31e26cb27d7a19a8f57281cc55816777a2aeafa9971c3051cb7c6",
+        "DRI_Lil_Debt_Clear_Wrapped_Honey_Bun_LOD0": "472c032be000ed471dbd60430d4669c59b8bb48c0964fcb095b79d9ca893f8f5",
+        "DRI_Lil_Debt_Clear_Wrapped_Honey_Bun_LOD1": "346d0b7fb806c1ae1f15694bd21ee2cd8244946231ba0c9dd1989a704339d889",
+        "DRI_Lil_Debt_Clear_Wrapped_Honey_Bun_LOD2": "debf5959e0ead1420ec5cb580d5fc30ecb205fc03e6a6bf8e9d1e48192bae05e",
+        "DRI_Roller_Hot_Dog_LOD0": "8adc79171313afa0316638488b3c81e0a6be195f2e4bc23293e6519e4ed431a8",
+        "DRI_Roller_Hot_Dog_LOD1": "591ba8aeb3c08adae41d414355df3f272132f7c9f988a2e3b7f6efbb6ee4b4c7",
+        "DRI_Roller_Hot_Dog_LOD2": "81cf44768ee8e3e2c087a7dc9221e27461392e3da7f9db8ebcf11f3064f4476f",
+        "DRI_Hot_Dog_In_Split_Bun_LOD0": "50c804fea94a47d189a7df1df266ed2bb5d1470d5aaaec6d61203e10c5c39027",
+        "DRI_Hot_Dog_In_Split_Bun_LOD1": "d74e89e38f3eb74947e0e744d40cf475ea4f9889bbd5ed1908a4923384c8f803",
+        "DRI_Hot_Dog_In_Split_Bun_LOD2": "7251efaa4737b5903b3b430aa63986bc51dcf8597d15e8ad57983d020e3cc278",
+        "DRI_Paper_Food_Boat_LOD0": "7492190aa282e7025fe4177d2aafdc8aab397a0664d1bfa6de80107e139f7663",
+        "DRI_Paper_Food_Boat_LOD1": "7492190aa282e7025fe4177d2aafdc8aab397a0664d1bfa6de80107e139f7663",
+        "DRI_Paper_Food_Boat_LOD2": "7492190aa282e7025fe4177d2aafdc8aab397a0664d1bfa6de80107e139f7663",
+        "DRI_Regret_Relish_Ketchup_LOD0": "02589892ffd9e946b2e4e798c5f95c347be9effb1a16f27c3596f2810abbe22c",
+        "DRI_Regret_Relish_Ketchup_LOD1": "6ce2ad03f187bb602248ee8a8b0b54ed2f31f2ec13c721f47595444b6fcd7b4c",
+        "DRI_Regret_Relish_Ketchup_LOD2": "8072af0102c6fdb6a6a3ecc504b336c0fcec97448182a63067d47ed9e3821b3c",
+        "DRI_Regret_Relish_Mustard_LOD0": "47a685a88609668271752fca8ca3c2789dfde9519cc80bf14d33a8dae36d1b7d",
+        "DRI_Regret_Relish_Mustard_LOD1": "70ebabf04ff7cdf0ae290bb96f5580022f9626e1c04d088ed8e2ab173ea06f0a",
+        "DRI_Regret_Relish_Mustard_LOD2": "09ad261a5f94819dc69551fb07211e335801be68a044193a05fc6172edd33a59",
+        "DRI_Debtrojan_Three_Pack_LOD0": "9bb630e32010535da49438ba1b8f6923c5e89f9fb072fc54fda269cf7f0fa60b",
+        "DRI_Debtrojan_Three_Pack_LOD1": "96f8c27f549f2960b0ac92267116b9a9c4fec36ce40c5d942e0855a86c84be71",
+        "DRI_Debtrojan_Three_Pack_LOD2": "193efc28459c93ea99400bff54dcc246ede14081243ebcd8c84d3d9f5852433a",
+        "DRI_Charge_Interest_USB_C_Blister_LOD0": "81d6e5f9e57ffe963915664791a1be63491506b9a19f2a1e75f4e5e8daa37794",
+        "DRI_Charge_Interest_USB_C_Blister_LOD1": "60ffd9df0aa7932056765f250ade234dccf531436e28600819a8454f0b1ca108",
+        "DRI_Charge_Interest_USB_C_Blister_LOD2": "a01deaeb8a26d4d52ea90eed38140f71a13fdaf04f1703c2ae5c4792bf0b6dec",
+        "DRI_Debtacell_AA_Four_Pack_LOD0": "fa42ce3e20bd5d090939d0e3e2521ca5abc4c34a09a04060c0d9f19b33feddca",
+        "DRI_Debtacell_AA_Four_Pack_LOD1": "67221de7e6a4837fc0bed26f34062b111ebeb8e8d8fa839db5c4572018641ef1",
+        "DRI_Debtacell_AA_Four_Pack_LOD2": "cc61a77ddbe510441987939cc8c2ab1d64531d6e3c525957da3139c2779e916f",
+        "DRI_Debt_Flame_Lighter_LOD0": "089e1de8fe332745147084fec781e5c6114638e56dd1a6de225e0095eb08398b",
+        "DRI_Debt_Flame_Lighter_LOD1": "6c19ea5c514c430384616ace95ad27654065767cc345d613b2420a066afb283f",
+        "DRI_Debt_Flame_Lighter_LOD2": "b38e537a9a03f4ae8b4c9ac00be4b44cebac0602594e58f15e46e998f2bbbb02",
+        "DRI_Thermal_Receipt_Roll_LOD0": "60e98b2bd12f2e0f29bbb746154b2db07f188974bf8a482ad10743e91b108905",
+        "DRI_Thermal_Receipt_Roll_LOD1": "2d31bc8c0aca8652ded01ce2bb8de0a9ba3deb2e51c2fe8ed89bc892fc7f7cfd",
+        "DRI_Thermal_Receipt_Roll_LOD2": "6452962918111be3cb56b728bd05e71981feb46ef035dec11546e7c528179870",
+        "DRI_Napkin_Dispenser_LOD0": "1a074d7b528f41900d21617626d94b9ec1aa368693e2bddd521db57ae9579017",
+        "DRI_Napkin_Dispenser_LOD1": "eacc63390cd3b4111a31c8b6ee68f5b28465922d15021ae26f6a31fe4f264a87",
+        "DRI_Napkin_Dispenser_LOD2": "89f5fb60ef660de714bec1dd3a85aef0bced14cf88292c9eac6866c2d29a2e1b"
+      },
+      "original_image_payloads_preserved": {
+        "Baked_Bread_Albedo_09.png": "105bed299aea51a22c0f6755622f550342eae044585ada76247c19e9479e0300",
+        "Cooked_Frankfurter_Albedo_09.png": "0ff046aec62de9162839d6c71db7f9baf68a548c69df1c50a30417b713b19d1e",
+        "Detroit_Parody_Product_Atlas_01.png": "08e50c8307fc2f29b74c3e2126b544f38c1a75498dfd48c3259f6dd16d605ef5",
+        "Detroit_Retail_Shelf_Label_Atlas_06.png": "f6bf85871beac980102e130607f1b2a68e1a05308992423c323efcfc0fd6c946",
+        "Metal055B_2K-JPG_NormalGL.jpg": "9a85b99dce7414aa31e2497197360747390cd3a5f581789d58341502a247c463",
+        "Paper003_1K-JPG_NormalGL.jpg": "e792435f01bed1f0551baa4ea35ad3bd3e69d7dd8540cb93030739c7f24d54c8",
+        "Plastic016A_1K-JPG_NormalGL.jpg": "6ba881d8210f369c6d92a6d8e5d040755dc0a971863967334a5e83001765fbb6"
+      },
+      "backup": "H:\\Detroit_Retail_120\\Polish_History_14\\Detroit_Retail_Food_Accessories_09.blend"
+    },
+    {
+      "native": "Sources/Detroit_Retail_Stock_Apparel_02.blend",
+      "before_sha256": "48ced38d8abd0b1d2004f106872e98215c94ddd07190fadcc8ec6a60238bfd21",
+      "after_sha256": "7219bce7ac768625f59c8db1f3d1cd9a1136ab4041c5d93627c2169fe87e40d6",
+      "meshes": [
+        {
+          "node": "DRI_Mike_Hanging_Tee_LOD0",
+          "id": "DRI_Mike_Hanging_Tee",
+          "before_selected_overlap_loops": 268,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Mike_Hanging_Tee_LOD1",
+          "id": "DRI_Mike_Hanging_Tee",
+          "before_selected_overlap_loops": 188,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Mike_Hanging_Tee_LOD2",
+          "id": "DRI_Mike_Hanging_Tee",
+          "before_selected_overlap_loops": 160,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Adidebts_Hanging_Tee_LOD0",
+          "id": "DRI_Adidebts_Hanging_Tee",
+          "before_selected_overlap_loops": 268,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Adidebts_Hanging_Tee_LOD1",
+          "id": "DRI_Adidebts_Hanging_Tee",
+          "before_selected_overlap_loops": 188,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Adidebts_Hanging_Tee_LOD2",
+          "id": "DRI_Adidebts_Hanging_Tee",
+          "before_selected_overlap_loops": 160,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Cartart_Hanging_Tee_LOD0",
+          "id": "DRI_Cartart_Hanging_Tee",
+          "before_selected_overlap_loops": 268,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Cartart_Hanging_Tee_LOD1",
+          "id": "DRI_Cartart_Hanging_Tee",
+          "before_selected_overlap_loops": 188,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Cartart_Hanging_Tee_LOD2",
+          "id": "DRI_Cartart_Hanging_Tee",
+          "before_selected_overlap_loops": 160,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Broke_Face_Hanging_Tee_LOD0",
+          "id": "DRI_Broke_Face_Hanging_Tee",
+          "before_selected_overlap_loops": 268,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Broke_Face_Hanging_Tee_LOD1",
+          "id": "DRI_Broke_Face_Hanging_Tee",
+          "before_selected_overlap_loops": 188,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Broke_Face_Hanging_Tee_LOD2",
+          "id": "DRI_Broke_Face_Hanging_Tee",
+          "before_selected_overlap_loops": 160,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Mike_Hoodie_LOD0",
+          "id": "DRI_Mike_Hoodie",
+          "before_selected_overlap_loops": 319,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Mike_Hoodie_LOD1",
+          "id": "DRI_Mike_Hoodie",
+          "before_selected_overlap_loops": 217,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Mike_Hoodie_LOD2",
+          "id": "DRI_Mike_Hoodie",
+          "before_selected_overlap_loops": 163,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Broke_Face_Hoodie_LOD0",
+          "id": "DRI_Broke_Face_Hoodie",
+          "before_selected_overlap_loops": 319,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Broke_Face_Hoodie_LOD1",
+          "id": "DRI_Broke_Face_Hoodie",
+          "before_selected_overlap_loops": 217,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Broke_Face_Hoodie_LOD2",
+          "id": "DRI_Broke_Face_Hoodie",
+          "before_selected_overlap_loops": 163,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Jeans_Dark_LOD0",
+          "id": "DRI_Jeans_Dark",
+          "before_selected_overlap_loops": 100,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Jeans_Dark_LOD1",
+          "id": "DRI_Jeans_Dark",
+          "before_selected_overlap_loops": 104,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Jeans_Faded_LOD0",
+          "id": "DRI_Jeans_Faded",
+          "before_selected_overlap_loops": 100,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Jeans_Faded_LOD1",
+          "id": "DRI_Jeans_Faded",
+          "before_selected_overlap_loops": 104,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Mike_Road_Sneaker_LOD0",
+          "id": "DRI_Mike_Road_Sneaker",
+          "before_selected_overlap_loops": 288,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Mike_Road_Sneaker_LOD1",
+          "id": "DRI_Mike_Road_Sneaker",
+          "before_selected_overlap_loops": 104,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Curved_Wire_Hanger_LOD0",
+          "id": "DRI_Curved_Wire_Hanger",
+          "before_selected_overlap_loops": 136,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Curved_Wire_Hanger_LOD1",
+          "id": "DRI_Curved_Wire_Hanger",
+          "before_selected_overlap_loops": 16,
+          "after_selected_overlap_loops": 0
+        },
+        {
+          "node": "DRI_Curved_Wire_Hanger_LOD2",
+          "id": "DRI_Curved_Wire_Hanger",
+          "before_selected_overlap_loops": 32,
+          "after_selected_overlap_loops": 0
+        }
+      ],
+      "visual_mesh_fingerprints_preserved": {
+        "DRI_Henny_Debt_LOD0": "140496f3e87fa5c2e5e6aa6cbc99f6414ecc96e18397131eb74e08b37a8e667c",
+        "DRI_Henny_Debt_LOD1": "6b81a071a1bc3f039f0b15c0259fe541d09c17be5d7c31fee177c8a5b4817c7f",
+        "DRI_Henny_Debt_LOD2": "c688d6029b7ad10d47018fdccbae66cf0db5537ac75eadae27c6bb8b3442c97a",
+        "DRI_Jacked_Rent_LOD0": "b2f8ca5b1b752600e1b4dad11ac91de4b488ab6172c15dbffa5e7731f2f4c02b",
+        "DRI_Jacked_Rent_LOD1": "b068bb5e81325330f9cb7fe3c03249614d6f48b9446c145d1c79a10eac019130",
+        "DRI_Jacked_Rent_LOD2": "7e3f4c8d855e53f919be5927a79ffb235509eb25b23b2bcf6759e259f9dbcbda",
+        "DRI_Crown_Debt_LOD0": "309f187392aa924e2dec45d9048f7b1be560c504df6cfd53b01790709a2af4ac",
+        "DRI_Crown_Debt_LOD1": "dcab4184811ad3d09723b98112f5d9553b8d7ab1a07bdd81726e82659fb7cdf0",
+        "DRI_Crown_Debt_LOD2": "69ae0d8ece20389bea7657d07e9fa2faebfc78365d9d5a1158266a296495a61e",
+        "DRI_Smirnope_LOD0": "e41e4ee39b09f62abe99ece5957d5442ec0c3ddd5b92413188f27ca021bf5b8f",
+        "DRI_Smirnope_LOD1": "e6d60f592ff5688814045e82f28793b268d0a6c788b60c795cc62a5e69ceafcf",
+        "DRI_Smirnope_LOD2": "7090992d40b02cc73e5be147186008b52e1bfc97ab0629aaec0f9f2019d8ab7c",
+        "DRI_Patronized_LOD0": "d1e8a2a18396e2d4aa779a8f001228bc4ada4245896add11d035aadd490010bb",
+        "DRI_Patronized_LOD1": "cdce832e9e7508cf15425f6e9ec07f9db6d5eec01833b49b4fcc0c327b390654",
+        "DRI_Patronized_LOD2": "87a63acd51fcdde2cec25c3448df7f9a33aee18c97e9e00996434b7e8c66ae54",
+        "DRI_Coronahh_LOD0": "efd4ef8a2b0f841769d37d776a24dddc21f739b4228169fd26d54b3f3a1292ba",
+        "DRI_Coronahh_LOD1": "4ecd8299b502322beff85cb4682ecccd73367eae18470f77cb9a0e6a91a711bc",
+        "DRI_Coronahh_LOD2": "d1be61b2b911ce3384231d22f97dc7c40d08b3d1068a04ee709805b2567c4372",
+        "DRI_Heine_Cant_LOD0": "ee36035ff42f756adf02ba982b13ca0d2a40acfe41c94bb9d212fd4ac11b53d4",
+        "DRI_Heine_Cant_LOD1": "f4b9b78480a0ea17fa6bb2020da6d86608b2edb411d24bcd338ddf1bde40e3ca",
+        "DRI_Heine_Cant_LOD2": "9ede47b4b5fb00a1350abc1964728059a93f443ff981b41494cabca21fe4c32a",
+        "DRI_Microlobe_LOD0": "6d6a3e5a99c9f809ef121d6660a8b1ab3d180244d4a7f7ac143e7e5c34d52976",
+        "DRI_Microlobe_LOD1": "350165fbce23c0f3c858ede4164000d70d88dd49346687e0316688f7985144f2",
+        "DRI_Microlobe_LOD2": "1d90905b33ce6e56c9458985eb2572c62a470fb873cf149c0a4ab5fc13a69694",
+        "DRI_Jeans_Dark_LOD0": "e21c04ab1b780c06c67f98695dad9c8e3cecf08bc74253c13e865928e8332a0b",
+        "DRI_Jeans_Dark_LOD1": "4a68497461f81412ea4d06d9829745ca4d958bdd87c87bbf86fd089b32f5d75a",
+        "DRI_Jeans_Dark_LOD2": "a522ceb93d0c1bb61e04afed8548a529ba1b0727be0a0321643b2d82aa65e53f",
+        "DRI_Jeans_Faded_LOD0": "ffe2b7b1db06e9ddf91909ded6db3d684305fcdcbbd271571c6ad07fe31ef333",
+        "DRI_Jeans_Faded_LOD1": "b8c48f070cac9d2e839a2a18cdeb652bca64e315f6527fa47dcbcce76edf2f2c",
+        "DRI_Jeans_Faded_LOD2": "3292c311106e9a0329ebf1f5cb1e39d8dc8716ac045b8e1e2d946887a19e53f3",
+        "DRI_Mike_Road_Sneaker_LOD0": "a6db056918eeccdc1bda7ae63ac15cf0629d09be0ba68a15e4c030e557db8b6a",
+        "DRI_Mike_Road_Sneaker_LOD1": "c12de685ca44ca12316b7655edf62acece1c19e11bb5f380190f0c3c2f6a1744",
+        "DRI_Mike_Road_Sneaker_LOD2": "421fa17f04c9c1eed994289596ff41ab3fcfa85a20362b207fe7bdf73990fa84",
+        "DRI_Curved_Wire_Hanger_LOD0": "bce64c5a328ef6bd531da848d9622e85f82ceaab50796b45f731b449391d7ebf",
+        "DRI_Curved_Wire_Hanger_LOD1": "fb0bfc7cc8f690e451aace2c43bd563e81f0b6f2903fc018ea568ec5e6738a03",
+        "DRI_Curved_Wire_Hanger_LOD2": "7450d3f962c5a17ce3f173e413e7ae297aa0cd0b77d6351444609db9b872c12c",
+        "DRI_Mike_Hanging_Tee_LOD0": "68dc02ca98cd621be9ebd9c4f2efe99f99e93f78fcda78864f47b53dca722500",
+        "DRI_Mike_Hanging_Tee_LOD1": "1c3454e4054d29a0f9cd298b84119ff5470ea3630064874f0f4c566fa543d247",
+        "DRI_Mike_Hanging_Tee_LOD2": "b6fb4030a0341250e67646f6dc4378822c01aa9b7231660d9ee6119172a898c9",
+        "DRI_Mike_Folded_Tee_LOD0": "586b125eb96bc3845192c7afe8458d70ebe071633375aed9f403fce0c7bb75ad",
+        "DRI_Mike_Folded_Tee_LOD1": "c426d055f34e94ee5e6a76febde0f1bfba56646bee61cb2bc875769005c64840",
+        "DRI_Mike_Folded_Tee_LOD2": "30d3a1e2cc33f6923d1c013e65a6f21eed27b821b7c5e192732af3d67d398953",
+        "DRI_Adidebts_Hanging_Tee_LOD0": "a621801b7a8a3787df81c1c8dab2279f303e2e4d1fc672f901cdf55e8d9a1978",
+        "DRI_Adidebts_Hanging_Tee_LOD1": "2965ce8f6be18ab7337017861162c35a2d72e9d66b8efb3ec135cd797c41624d",
+        "DRI_Adidebts_Hanging_Tee_LOD2": "e583fdfaf7735694ac9c16f3044316ca5889d0ff9f3ec3c3c4017cc16a0907d7",
+        "DRI_Adidebts_Folded_Tee_LOD0": "89d6eb4f33c493d01e5b963b7294d592dd99c589f54fe7b899658912980a11f9",
+        "DRI_Adidebts_Folded_Tee_LOD1": "2bba911900590d3654a478dc5c498745bd57781a7fb8ae93571dc36173254a44",
+        "DRI_Adidebts_Folded_Tee_LOD2": "1ecfd07e02ec517adbaf986d942913d198a93d6f6579be50a29111abd194ea05",
+        "DRI_Cartart_Hanging_Tee_LOD0": "88a770b2b972cba65710cf74620babcb50cf75004d651131c4b5120ea8a902f6",
+        "DRI_Cartart_Hanging_Tee_LOD1": "363f9f0d4ba757ce3f9d708c04e6826bcb71fdecb000cdaf0e987aa3533b55b1",
+        "DRI_Cartart_Hanging_Tee_LOD2": "e1e1ff71abb56f8448deba4616ad5dab4e3f79ae4f517a519a2674ce8b98bb8c",
+        "DRI_Cartart_Folded_Tee_LOD0": "d6e508aef8aba815bb4dc527909261aa5844d599e317998c70ee2bf819fae2db",
+        "DRI_Cartart_Folded_Tee_LOD1": "d79ca9c90d0bd368eeee77ab27bd5271b15273e6e3adc48c874abdf8ed459ddc",
+        "DRI_Cartart_Folded_Tee_LOD2": "666530e9f64363afcd0aabcc199358fe259f681833fb67d33a6dbe9b375a2c87",
+        "DRI_Broke_Face_Hanging_Tee_LOD0": "342ba646f2b0f4a310795e39ee298b75af76a23bd29bf0670bb934bde8ca1d6c",
+        "DRI_Broke_Face_Hanging_Tee_LOD1": "808fc3a03b9ae6b70be321d9370a58bfaafb468b6fd7ab409abf307dc09e21ca",
+        "DRI_Broke_Face_Hanging_Tee_LOD2": "4399cb6ae9f88ea209fc342459d3bad87a0e02b3afec6460431cf69107d59189",
+        "DRI_Broke_Face_Folded_Tee_LOD0": "984510bb557a80c45da630b9ad5bad30e7d15c71d1a67f1577727b790ed198b5",
+        "DRI_Broke_Face_Folded_Tee_LOD1": "227b1f4d46c6bb5b9a991990b407b9fab48332ccd9a067f3c8c627387993b9e3",
+        "DRI_Broke_Face_Folded_Tee_LOD2": "2fbc2e114061ce0e6adcf90ab21a0123097cf84fd81808596a92454f8cb8c5ec",
+        "DRI_Mike_Hoodie_LOD0": "459373f7771e77d5558115dffd1362207011a07b7fbbb51f2a19d21453f1122a",
+        "DRI_Mike_Hoodie_LOD1": "f731a79c1021111f38f119a11c160754a413b71e5993765146a65f178c0436e7",
+        "DRI_Mike_Hoodie_LOD2": "5c14dc31d5a42bca7f568ff9759f54649711b0cac1aedbfa5f4c63c0add7741d",
+        "DRI_Broke_Face_Hoodie_LOD0": "22ea2bb873000f954890fb98d7f8a0bd17c22cf3f5980be584ca5e46e1752834",
+        "DRI_Broke_Face_Hoodie_LOD1": "8af0702e9883e8cc887eb5241989c695f56df7121aa0484ac16a6e9f0890acfb",
+        "DRI_Broke_Face_Hoodie_LOD2": "902721118a0111969e8ec523119ac940bb139b699a7bbef42cc499ab98dbf7fd"
+      },
+      "original_image_payloads_preserved": {
+        "AIGenRubber001_1K-JPG_AmbientOcclusion.jpg": "ea7fa7304f03430e8247f48b8eedd6824fe2a30064c9a9ba9302403e60630000",
+        "AIGenRubber001_1K-JPG_Color.jpg": "60a8830f8543fe40d4e4a1caa330f2f91926861bf5a7e7f9db94e7fc90edfb57",
+        "AIGenRubber001_1K-JPG_NormalGL.jpg": "d7daeb308c784dfadd58eeeb39b40a22d4e932cb0bfa8280edda5d2231360100",
+        "AIGenRubber001_1K-JPG_Roughness.jpg": "8592e20b754f2984b061a0dc2c3f3b6c8f63ff4c0cd4c79b8f0c3b17a2abcbc6",
+        "Detroit_Parody_Clothing_Print_Atlas_02.png": "588f38c4fc78a01dafb290a3b3ed12134a88e8a11411a4bfc42677fc6c41233e",
+        "Detroit_Parody_Liquor_Atlas_02.png": "a351f8c00f715cd36d209027186581ebee53fabc59f4247026a63fb65c7ae11d",
+        "Fabric076_1K-JPG_NormalGL.jpg": "48bbc78b3e9b692dabe173beed236fecf5f232e9355f47e1eed0a2937eca7a48",
+        "Fabric076_1K-JPG_Roughness.jpg": "8037ad248bb479958e60f0ec1fef9327599b55aa839caaf89c20ebc017ea2fce",
+        "Metal055B_2K-JPG_NormalGL.jpg": "9a85b99dce7414aa31e2497197360747390cd3a5f581789d58341502a247c463",
+        "Metal055B_2K-JPG_Roughness.jpg": "14bb595f21f031918da47bd1e752a3f09809be62dfdde254f69673559d6c1ce1"
+      },
+      "backup": "H:\\Detroit_Retail_120\\Polish_History_14\\Detroit_Retail_Stock_Apparel_02.blend"
+    }
+  ],
+  "repaired_meshes": 72,
+  "completed_source_batches": 4,
+  "expected_source_batches": 4,
+  "repair_complete": true,
+  "geometry_and_surface_uvs_unchanged": true,
+  "original_image_payloads_unchanged": true,
+  "unity_import_tested": false,
+  "full_pack_complete": false
+}

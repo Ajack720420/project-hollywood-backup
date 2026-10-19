@@ -1,0 +1,90 @@
+{
+  "revision": "2.7",
+  "scope": "Refine existing grocery products",
+  "new_asset_ids": 0,
+  "refined_existing_asset_ids": [
+    "DSSX_Detergent_Jug",
+    "DSSX_Cooking_Oil",
+    "DSSX_Ketchup",
+    "DSSX_Peanut_Butter",
+    "DSSX_Bread_Loaf",
+    "DSSX_Egg_Carton",
+    "DSSX_Water_Six_Pack"
+  ],
+  "library_assets": 150,
+  "lod_meshes": 450,
+  "items": [
+    {
+      "id": "DSSX_Detergent_Jug",
+      "lod_triangles": [
+        1608,
+        712,
+        308
+      ]
+    },
+    {
+      "id": "DSSX_Cooking_Oil",
+      "lod_triangles": [
+        1076,
+        548,
+        208
+      ]
+    },
+    {
+      "id": "DSSX_Ketchup",
+      "lod_triangles": [
+        1456,
+        736,
+        208
+      ]
+    },
+    {
+      "id": "DSSX_Peanut_Butter",
+      "lod_triangles": [
+        1076,
+        548,
+        184
+      ]
+    },
+    {
+      "id": "DSSX_Bread_Loaf",
+      "lod_triangles": [
+        2646,
+        1438,
+        1070
+      ]
+    },
+    {
+      "id": "DSSX_Egg_Carton",
+      "lod_triangles": [
+        8078,
+        4718,
+        1554
+      ]
+    },
+    {
+      "id": "DSSX_Water_Six_Pack",
+      "lod_triangles": [
+        9050,
+        2866,
+        1026
+      ]
+    }
+  ],
+  "final_scene_meshes": 5018,
+  "instanced_render_triangles": 17534732,
+  "changes": [
+    "Curved container labels preserving existing artwork",
+    "Shaped jug shoulders, smooth handle and fitted cap rims",
+    "Arched bread slices with crust and crumb surfaces, thin wrapper and blue closure",
+    "Moulded carton wells and separators, shaped eggs and hinged lid",
+    "Profiled water bottles and a thin open multipack sleeve"
+  ],
+  "retained_colours_and_brand_art": true,
+  "personally_reviewed_images": [
+    "Preview/Grocery_Detail_Closeup.jpg"
+  ],
+  "review_scope": "Current source-library closeup reviewed; full-store gallery views retained from earlier revisions",
+  "unity_import_tested": false,
+  "material_import_fix": "Preserve authored lower alpha when approximating transmission in the Unity material builder; Unity execution remains untested."
+}
