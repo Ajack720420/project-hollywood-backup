@@ -1,0 +1,43 @@
+name: Headless rules tests
+
+# Compiles Project Hollywood's pure gameplay/networking rule files against small UnityEngine/Netcode stand-ins and
+# runs their NUnit tests on plain .NET. No Unity license or editor needed; see Tools/HeadlessTests/README.md.
+on:
+  push:
+    paths:
+      - "Assets/_Project/Scripts/**"
+      - "Tools/HeadlessTests/**"
+      - ".github/workflows/headless-tests.yml"
+  pull_request:
+    paths:
+      - "Assets/_Project/Scripts/**"
+      - "Tools/HeadlessTests/**"
+      - ".github/workflows/headless-tests.yml"
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # The repository holds large art assets; only scripts and the harness are needed here.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            Assets/_Project/Scripts
+            Tools/HeadlessTests
+          lfs: false
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Run headless tests
+        run: dotnet test Tools/HeadlessTests/HeadlessTests.csproj --configuration Release --logger "trx;LogFileName=results.trx" --logger "console;verbosity=normal"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: headless-test-results
+          path: Tools/HeadlessTests/TestResults/*.trx

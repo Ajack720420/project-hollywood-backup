@@ -28,7 +28,7 @@ namespace ProjectHollywood.Networking
             raw = raw.Trim(); int bytes = 0;
             for (int i = 0; i < raw.Length && result.Length < 24; i++)
             {
-                char c = raw[i]; if (char.IsControl(c) || c == '<' || c == '>') continue;
+                char c = raw[i]; if (char.IsControl(c) || c == '<' || c == '>' || Invisible(c)) continue;
                 if (char.IsHighSurrogate(c) && i + 1 < raw.Length && char.IsLowSurrogate(raw[i + 1]))
                 {
                     if (bytes + 4 > 48 || result.Length + 2 > 24) break;
@@ -39,7 +39,18 @@ namespace ProjectHollywood.Networking
                 if (bytes + cost > 48) break;
                 result.Append(c); bytes += cost;
             }
-            return result.Length == 0 ? "Player" : result.ToString();
+            // Dropping tags or invisible characters can expose spaces ("< >", "<b> Bob"), so trim again.
+            string clean = result.ToString().Trim();
+            return clean.Length == 0 ? "Player" : clean;
+        }
+        // Zero-width and bidi-override characters (Unicode Cf) and line/paragraph separators draw nothing, so they
+        // would allow blank names or a "Bob" that looks exactly like another player's "Bob" in the roster and kick list.
+        private static bool Invisible(char c)
+        {
+            var category = char.GetUnicodeCategory(c);
+            return category == System.Globalization.UnicodeCategory.Format ||
+                   category == System.Globalization.UnicodeCategory.LineSeparator ||
+                   category == System.Globalization.UnicodeCategory.ParagraphSeparator;
         }
         public static bool Hex(string value, int count)
         {

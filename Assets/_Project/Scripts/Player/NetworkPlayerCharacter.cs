@@ -263,6 +263,7 @@ namespace ProjectHollywood.Player
                 _currentHidingSpot.ForceReleaseServer();
                 _currentHidingSpot = null;
             }
+            if (IsServer) MatchStateNetwork.Instance?.ReleaseDepartingCarrierServer(this);
 
             if (IsServer && !IsBot.Value && !IsRecoveryProxy.Value)
             {
@@ -282,10 +283,13 @@ namespace ProjectHollywood.Player
         {
             if (MatchStateNetwork.Instance != null && MatchStateNetwork.Instance.Phase.Value != MatchPhase.WaitingForPlayers) return;
             if (preferredRole != PlayerRole.Hunter && preferredRole != PlayerRole.Survivor) preferredRole = PlayerRole.None;
-            PlayerNameNet.Value = JoinTicket.CleanName(playerName.ToString());
+            // The roster feeds the scoreboard and the host's kick buttons, so it gets the cleaned name too, never the
+            // raw client text (which could carry rich-text tags or invisible characters).
+            string cleanName = JoinTicket.CleanName(playerName.ToString());
+            PlayerNameNet.Value = cleanName;
             if (MatchStateNetwork.Instance != null)
             {
-                MatchStateNetwork.Instance.UpdatePlayerPreferenceServer(OwnerClientId, playerName.ToString(), preferredRole);
+                MatchStateNetwork.Instance.UpdatePlayerPreferenceServer(OwnerClientId, cleanName, preferredRole);
             }
         }
 
