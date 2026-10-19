@@ -1,0 +1,128 @@
+using System.Collections.Generic;
+using ProjectHollywood.Player;
+using ProjectHollywood.UI;
+using Unity.Netcode;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace ProjectHollywood.Networking
+{
+    /// <summary>
+    /// Runs Vivox voice (NetVivoxVoiceService, ported from Tales of a YN) for the current match: picks the match's
+    /// channels from MatchStateNetwork.VoiceChannelId, feeds in the local player's state for proximity routing,
+    /// and draws a small voice line plus "speaking" tags over players you can actually hear. Client-side only;
+    /// voice never touches gameplay state.
+    /// </summary>
+    public sealed class VoiceChatDirector : MonoBehaviour, IVoiceSessionHost
+    {
+        public static VoiceChatDirector Instance { get; private set; }
+        public NetVivoxVoiceService Voice { get; private set; }
+
+        private string _channelSeed, _displayName;
+        private bool _wasActive;
+        private Text _status;
+        private readonly List<Text> _tags = new List<Text>();
+        private string _toast; private float _toastUntil;
+
+        public static void Attach(GameObject host)
+        {
+            // Not in batch/CI runs (tests would sign anonymous accounts into the cloud project) or headless servers.
+            if (Application.isBatchMode || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
+            if (!host.GetComponent<VoiceChatDirector>()) host.AddComponent<VoiceChatDirector>();
+        }
+
+        private void Awake()
+        {
+            Instance = this;
+            Voice = new NetVivoxVoiceService(this);
+            var canvasGo = new GameObject("Voice chat HUD", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+            canvasGo.transform.SetParent(transform, false);
+            var canvas = canvasGo.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 4;
+            var scaler = canvasGo.GetComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1280, 720); scaler.matchWidthOrHeight = .5f;
+            _status = UiFactory.CreateText(canvasGo.transform, "Voice status", "", 12, TextAnchor.LowerRight, new Color(.8f, .95f, .85f),
+                new Vector2(.6f, .155f), new Vector2(.985f, .2f), Vector2.zero, Vector2.zero);
+            for (int i = 0; i < 5; i++)
+            {
+                var tag = UiFactory.CreateText(canvasGo.transform, "Speaking tag", "", 13, TextAnchor.MiddleCenter, new Color(.45f, 1f, .5f),
+                    new Vector2(.5f, .5f), new Vector2(.5f, .5f), new Vector2(-90, -12), new Vector2(90, 12));
+                tag.gameObject.SetActive(false); _tags.Add(tag);
+            }
+            foreach (var graphic in canvasGo.GetComponentsInChildren<Graphic>()) graphic.raycastTarget = false;
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+            Voice?.LeaveSession();
+        }
+
+        public bool SessionActive
+        {
+            get
+            {
+                var network = NetworkManager.Singleton; var match = MatchStateNetwork.Instance;
+                return network != null && (network.IsClient || network.IsServer) && match != null && match.IsSpawned && !match.VoiceChannelId.Value.IsEmpty;
+            }
+        }
+
+        public void Toast(string message) { _toast = message; _toastUntil = Time.unscaledTime + 4f; }
+
+        private void Update()
+        {
+            bool active = SessionActive;
+            if (active)
+            {
+                var match = MatchStateNetwork.Instance; var local = NetworkPlayerCharacter.LocalPlayer;
+                string seed = "ph-" + match.VoiceChannelId.Value;
+                string name = JoinTicket.CleanName(local != null ? local.PlayerNameNet.Value.ToString() : SessionController.Instance?.localPlayerName);
+                if (seed != _channelSeed || name != _displayName) { _channelSeed = seed; _displayName = name; Voice.SetSessionChannel(seed, name); }
+                bool playing = match.Phase.Value == MatchPhase.Playing;
+                bool alive = local != null && local.IsAlive.Value;
+                bool spectator = local == null || local.Role.Value == PlayerRole.Spectator;
+                Voice.SetRouting(VoiceRoutingRules.UseProximity(playing, alive, spectator), VoiceRoutingRules.MuteGroupOutput(playing, alive, spectator), local != null ? local.gameObject : null);
+            }
+            else if (_wasActive)
+            {
+                Voice.LeaveSession(); _channelSeed = _displayName = null;
+            }
+            _wasActive = active;
+            Voice.UpdateRuntime();
+            Present(active);
+        }
+
+        private void Present(bool active)
+        {
+            bool show = active && GameplayHudUI.IsGameplayHudVisible && !PlayerMenuUI.IsOpen;
+            // In proximity mode the line never names speakers: who is talking far away is not yours to know.
+            string mic = Voice.IsMicMuted ? (Voice.PushToTalk ? "Hold N to talk" : "Mic muted") : "Mic live";
+            string line = !show ? "" : Time.unscaledTime < _toastUntil ? _toast : !Voice.DesiredEnabled ? ""
+                : Voice.RoutingProximity ? mic + "  ·  PROXIMITY VOICE" : Voice.DescribeHudText();
+            _status.text = line;
+
+            int used = 0; var camera = Camera.main; var local = NetworkPlayerCharacter.LocalPlayer;
+            if (show && camera != null && Voice.IsConnected && Voice.SpeakingDisplayNames.Count > 0)
+                foreach (var player in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
+                {
+                    if (used >= _tags.Count) break;
+                    if (player == local || !player.IsAlive.Value || player.IsHidden.Value || !IsSpeaking(player)) continue;
+                    if (local != null && !VoiceRoutingRules.CanHear(Voice.RoutingProximity, Vector3.Distance(local.transform.position, player.transform.position))) continue;
+                    Vector3 screen = camera.WorldToScreenPoint(player.transform.position + Vector3.up * 2.15f);
+                    if (screen.z <= 0) continue;
+                    var tag = _tags[used++]; tag.gameObject.SetActive(true);
+                    tag.text = "((( " + player.PlayerNameNet.Value + " )))";
+                    var canvasRect = (RectTransform)tag.canvas.transform;
+                    RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screen, null, out var point);
+                    ((RectTransform)tag.transform).anchoredPosition = point;
+                }
+            for (int i = used; i < _tags.Count; i++) if (_tags[i].gameObject.activeSelf) _tags[i].gameObject.SetActive(false);
+        }
+
+        private bool IsSpeaking(NetworkPlayerCharacter player)
+        {
+            string name = player.PlayerNameNet.Value.ToString();
+            foreach (var speaker in Voice.SpeakingDisplayNames) if (NetMuteRoster.NameMatches(speaker, name)) return true;
+            return false;
+        }
+    }
+}

@@ -1,0 +1,173 @@
+using ProjectHollywood.Gameplay;
+using ProjectHollywood.Networking;
+using ProjectHollywood.Player;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace ProjectHollywood.UI
+{
+    public partial class GameplayHudUI
+    {
+        private RectTransform _conditionPanel, _promptKeyPanel;
+        private Text _conditionText, _promptKeyText;
+        private CanvasGroup _hudHintFade;
+        private Vector2 _compactCanvasSize;
+        private float _hudEnteredAt;
+        private bool _compactWasPlaying;
+        private static readonly Color HudInk = new Color(.025f, .032f, .039f, .72f);
+        private static readonly Color HudPaper = new Color(.94f, .93f, .88f);
+
+        // Sizes are canvas units, so wide monitors gain view space instead of larger HUD cards.
+        private static void Place(RectTransform rect, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size)
+        {
+            rect.anchorMin = rect.anchorMax = anchor; rect.pivot = pivot;
+            rect.sizeDelta = size; rect.anchoredPosition = position;
+        }
+        private static void FitLabel(Text text, int size, TextAnchor alignment = TextAnchor.MiddleLeft)
+        {
+            text.fontSize = size; text.alignment = alignment;
+            text.horizontalOverflow = HorizontalWrapMode.Wrap; text.verticalOverflow = VerticalWrapMode.Truncate;
+        }
+        private void BuildCompactRolePresentation()
+        {
+            _identityPanel.GetComponent<Image>().color = HudInk;
+            _statusPanel.GetComponent<Image>().color = HudInk;
+            FitLabel(_identityTitle, 15); FitLabel(_identityObjective, 10);
+            FitLabel(_roundLabel, 9, TextAnchor.MiddleCenter); FitLabel(_timerLabel, 23, TextAnchor.MiddleCenter);
+            FitLabel(_statusPrimary, 12); FitLabel(_statusSecondary, 11);
+            _identityTitle.color = _statusPrimary.color = _timerLabel.color = HudPaper;
+            _hudTogglePanel.GetComponent<Image>().color = Color.clear;
+            _hudHintFade = _hudTogglePanel.gameObject.AddComponent<CanvasGroup>();
+            FitLabel(_hudToggleLabel, 9);
+            _conditionPanel = Panel(_roleHudRoot, "ConditionBadge", Vector2.zero, Vector2.one, HudInk);
+            _conditionText = Label(_conditionPanel, "ConditionText", "", 11, FontStyle.Bold, HudPaper, Vector2.zero, Vector2.one);
+            _conditionPanel.gameObject.SetActive(false);
+            foreach (var cell in _hunterAbilities) CompactAbility(cell);
+            foreach (var cell in _survivorAbilities) CompactAbility(cell);
+
+            _promptPanel.GetComponent<Image>().color = new Color(.025f, .032f, .039f, .88f);
+            _promptKeyPanel = Panel(_promptPanel, "InteractionKeyBadge", Vector2.zero, Vector2.one, HudPaper);
+            _promptKeyText = Label(_promptKeyPanel, "InteractionKey", "F", 13, FontStyle.Bold, new Color(.08f, .09f, .1f), Vector2.zero, Vector2.one);
+            _promptKeyText.alignment = TextAnchor.MiddleCenter;
+            FitLabel(_interactionPromptText, 14); _interactionPromptText.color = HudPaper;
+            _interactionPromptText.fontStyle = FontStyle.Normal;
+            LayoutCompactHud();
+        }
+        private static void CompactAbility(RoleAbilityCell cell)
+        {
+            FitLabel(cell.Input, 9, TextAnchor.MiddleCenter);
+            FitLabel(cell.Title, 11, TextAnchor.MiddleCenter);
+            FitLabel(cell.Status, 9, TextAnchor.MiddleCenter);
+            cell.Input.rectTransform.anchorMin = new Vector2(.02f, .73f); cell.Input.rectTransform.anchorMax = new Vector2(.98f, 1f);
+            cell.Title.rectTransform.anchorMin = new Vector2(.02f, .39f); cell.Title.rectTransform.anchorMax = new Vector2(.98f, .76f);
+            cell.Status.rectTransform.anchorMin = new Vector2(.02f, .08f); cell.Status.rectTransform.anchorMax = new Vector2(.98f, .40f);
+            cell.Background.rectTransform.offsetMin = new Vector2(2, 0); cell.Background.rectTransform.offsetMax = new Vector2(-2, 0);
+        }
+        private void BuildCompactObjectivePresentation()
+        {
+            _objectiveStrip.GetComponent<Image>().color = HudInk;
+            FitLabel(_objectiveText, 11, TextAnchor.MiddleLeft);
+            _objectiveText.rectTransform.offsetMin = new Vector2(10, 3); _objectiveText.rectTransform.offsetMax = new Vector2(-10, -2);
+            _objectiveFill.transform.parent.GetComponent<RectTransform>().anchorMin = new Vector2(.045f, .10f);
+            _objectiveFill.transform.parent.GetComponent<RectTransform>().anchorMax = new Vector2(.955f, .15f);
+            _objectiveText.rectTransform.anchorMin = new Vector2(0, .22f); _objectiveText.rectTransform.anchorMax = Vector2.one;
+            _compactCanvasSize = Vector2.zero; LayoutCompactHud();
+        }
+        private void LayoutCompactHud()
+        {
+            if (_roleHudRoot == null) return;
+            var size = _roleHudRoot.rect.size;
+            if (size.x < 1 || size == _compactCanvasSize) return;
+            _compactCanvasSize = size;
+            float margin = Mathf.Clamp(size.x * .02f, 18, 30);
+            float statusWidth = size.x < 1000 ? 212 : 242;
+            float trayWidth = Mathf.Min(700, size.x - statusWidth - margin * 3);
+            Place(_identityPanel, Vector2.up, Vector2.up, new Vector2(margin, -20), new Vector2(248, 46));
+            Place((RectTransform)_roundLabel.transform.parent, new Vector2(.5f, 1), new Vector2(.5f, 1), new Vector2(0, -18), new Vector2(176, 50));
+            Place(_statusPanel, Vector2.zero, Vector2.zero, new Vector2(margin, 20), new Vector2(statusWidth, 64));
+            Place(_abilityTray, Vector2.right, Vector2.right, new Vector2(-margin, 20), new Vector2(trayWidth, 58));
+            Place(_hudTogglePanel, Vector2.up, Vector2.up, new Vector2(margin, -72), new Vector2(280, 18));
+            Place(_conditionPanel, Vector2.zero, Vector2.zero, new Vector2(margin, 91), new Vector2(statusWidth, 23));
+            if (_objectiveStrip != null)
+                Place(_objectiveStrip, Vector2.one, Vector2.one, new Vector2(-margin, -20), new Vector2(Mathf.Min(330, size.x * .28f), 52));
+        }
+        private void UpdateCompactRolePresentation(NetworkPlayerCharacter local, bool playing)
+        {
+            LayoutCompactHud();
+            if (playing && !_compactWasPlaying) _hudEnteredAt = Time.unscaledTime;
+            _compactWasPlaying = playing;
+            _hudHintFade.alpha = IsGameplayHudVisible ? Mathf.Clamp01(9 - (Time.unscaledTime - _hudEnteredAt)) : .85f;
+            _hudToggleLabel.text = GameControls.UsingController ? "PAUSE MENU · CONTROLS & HUD"
+                : IsGameplayHudVisible ? "F1 HELP   ·   F2 ROSTER   ·   F3 HIDE HUD" : "F3 SHOW HUD";
+            if (local == null || !playing) { _conditionPanel.gameObject.SetActive(false); return; }
+            if (!local.IsAlive.Value || (local.Role.Value != PlayerRole.Hunter && local.Role.Value != PlayerRole.Survivor))
+            {
+                _conditionPanel.gameObject.SetActive(false);
+                _statusPrimary.text = local.HasEscaped.Value ? "ESCAPED · SPECTATING" : "ELIMINATED · SPECTATING";
+                _statusSecondary.text = $"[{GameControls.SpectateLabel}] Cycle living players";
+                return;
+            }
+            bool hunter = local.Role.Value == PlayerRole.Hunter;
+            Color accent = hunter ? new Color(.96f, .43f, .28f) : new Color(.40f, .79f, .84f);
+            var cells = hunter ? _hunterAbilities : _survivorAbilities;
+            foreach (var cell in cells)
+            {
+                bool locked = cell.Status.text.Contains("UNLOCK");
+                cell.Input.text = cell.Input.text.Replace("D-PAD UP", "↑").Replace("D-PAD DOWN", "↓").Replace("D-PAD L", "←").Replace("D-PAD R", "→");
+                cell.Background.color = new Color(.025f, .032f, .039f, locked ? .48f : .72f);
+                cell.Title.color = locked ? new Color(.64f, .66f, .65f) : HudPaper;
+                cell.Input.color = locked ? new Color(.63f, .59f, .53f) : accent;
+                cell.Selection.color = Color.clear;
+                if (locked) cell.Status.text = cell.Status.text.Replace("UNLOCK AT ", "LOCK · ").Replace(" ELIMINATIONS", " ELIMS");
+            }
+            cells[0].Selection.color = accent; cells[0].Background.color = new Color(.06f, .075f, .08f, .9f);
+            if (hunter)
+            {
+                cells[0].Title.text = local.ActiveHunterEquipment.Value switch { HunterEquipment.OilGun => "FIRE OIL", HunterEquipment.Throwable => "THROW OIL", _ => "AXE" };
+                if (!local.ActionBusy && local.ActiveHunterEquipment.Value == HunterEquipment.Throwable)
+                    cells[0].Status.text = local.BabyOilCount.Value > 0 ? $"{local.BabyOilCount.Value} LEFT · READY" : "NO BOTTLES";
+                else if (!local.ActionBusy && local.ActiveHunterEquipment.Value == HunterEquipment.OilGun)
+                    cells[0].Status.text = local.OilGunPressure.Value <= 0 ? "RECHARGING" : local.OilFireCooldown.Value > 0 ? $"{local.OilFireCooldown.Value:0.0}s" : "READY";
+                _hunterAbilities[1].Title.text = "QUICK OIL";
+                _identityObjective.text = MatchStateNetwork.Instance.ReceiptMode.Value ? "Track guests · stop uploads" : "Track every survivor";
+            }
+            else
+            {
+                cells[0].Title.text = local.EquippedSurvivorWeapon.Value switch { SurvivorWeapon.FreezeRay => "FREEZE RAY", SurvivorWeapon.TimeGun => "TIME GUN", _ => "BAT" };
+                _survivorAbilities[4].Title.text = local.HeldGadget.Value switch { Gadget.PaparazziCamera => "CAMERA", Gadget.Subpoena => "SUBPOENA", Gadget.AirHorn => "AIR HORN", _ => "GADGET" };
+                _identityObjective.text = MatchStateNetwork.Instance.ReceiptMode.Value ? "Stay quiet · search for receipts" : "Hide · heal · outlast the hunter";
+            }
+            if (cells[0].Status.text.StartsWith("NO ") || cells[0].Status.text.Contains("EMPTY")) cells[0].Status.color = new Color(.95f, .62f, .47f);
+            _timerLabel.color = MatchStateNetwork.Instance.PhaseTimer.Value <= 30 ? new Color(1, .52f, .36f) : HudPaper;
+            string condition = local.FrozenRemaining.Value > 0 ? $"FROZEN  {local.FrozenRemaining.Value:0.0}s" :
+                local.IsStunned.Value ? $"STUNNED  {local.StunRemaining.Value:0.0}s" :
+                local.IsOilSlowed.Value ? $"OIL SLOWED  {local.OilSlowRemaining.Value:0.0}s" :
+                local.TimeSlowRemaining.Value > 0 ? $"TIME SLOWED  {local.TimeSlowRemaining.Value:0.0}s" :
+                local.IsHidden.Value ? "HIDDEN" : local.IsCloaked.Value ? $"CLOAKED  {local.CloakRemaining.Value:0.0}s" : "";
+            _conditionPanel.gameObject.SetActive(condition.Length > 0); _conditionText.text = condition;
+            _conditionText.color = local.IsHidden.Value || local.IsCloaked.Value ? new Color(.65f, .87f, .79f) : new Color(1, .68f, .43f);
+        }
+        private void UpdateCompactInteractionPrompt(NetworkPlayerCharacter local)
+        {
+            string prompt = local.CurrentInteractionPrompt ?? "";
+            bool visible = !PlayerMenuUI.IsOpen && IsGameplayHudVisible && MatchStateNetwork.Instance != null && MatchStateNetwork.Instance.Phase.Value == MatchPhase.Playing && prompt.Length > 0;
+            _promptPanel.gameObject.SetActive(visible);
+            if (!visible) return;
+            string key = "";
+            if (prompt.StartsWith("["))
+            {
+                int end = prompt.IndexOf(']');
+                if (end > 0) { key = prompt.Substring(1, end - 1); prompt = prompt.Substring(end + 1).TrimStart(); }
+            }
+            _interactionPromptText.text = prompt; _promptKeyText.text = key; _promptKeyPanel.gameObject.SetActive(key.Length > 0);
+            float keyWidth = key.Length > 0 ? Mathf.Clamp(_promptKeyText.preferredWidth + 16, 28, 76) : 0;
+            float maxWidth = Mathf.Max(180, Mathf.Min(540, _compactCanvasSize.x - 40));
+            float width = Mathf.Clamp(_interactionPromptText.preferredWidth + keyWidth + 36, 150, maxWidth);
+            Place(_promptPanel, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 111), new Vector2(width, 40));
+            Place(_promptKeyPanel, new Vector2(0, .5f), new Vector2(0, .5f), new Vector2(7, 0), new Vector2(keyWidth, 26));
+            _interactionPromptText.rectTransform.anchorMin = Vector2.zero; _interactionPromptText.rectTransform.anchorMax = Vector2.one;
+            _interactionPromptText.rectTransform.offsetMin = new Vector2(keyWidth + (keyWidth > 0 ? 19 : 12), 3);
+            _interactionPromptText.rectTransform.offsetMax = new Vector2(-12, -3);
+        }
+    }
+}

@@ -1,0 +1,316 @@
+using ProjectHollywood.Config;
+using ProjectHollywood.Gameplay;
+using ProjectHollywood.Networking;
+using ProjectHollywood.Player;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace ProjectHollywood.UI
+{
+    public partial class GameplayHudUI
+    {
+        private const string HudPreferenceKey = "ProjectHollywood.GameplayHudVisible";
+        private static bool? _hudVisibilityCache;
+
+        private RectTransform _roleHudRoot;
+        private RectTransform _identityPanel;
+        private RectTransform _statusPanel;
+        private RectTransform _abilityTray;
+        private RectTransform _hunterTray;
+        private RectTransform _survivorTray;
+        private RectTransform _hudTogglePanel;
+        private Text _identityTitle;
+        private Text _identityObjective;
+        private Text _roundLabel;
+        private Text _timerLabel;
+        private Text _statusPrimary;
+        private Text _statusSecondary;
+        private Text _hudToggleLabel;
+        private Image _statusFill;
+        private Image _identityAccent;
+        private RoleAbilityCell[] _hunterAbilities;
+        private RoleAbilityCell[] _survivorAbilities;
+
+        private sealed class RoleAbilityCell
+        {
+            public Text Input;
+            public Text Status;
+            public Text Title;
+            public Image Background;
+            public Image Selection;
+        }
+
+        public static bool IsGameplayHudVisible
+        {
+            get
+            {
+                if (!_hudVisibilityCache.HasValue)
+                    _hudVisibilityCache = PlayerPrefs.GetInt(HudPreferenceKey, 1) != 0;
+                return _hudVisibilityCache.Value;
+            }
+        }
+
+        public static void SetGameplayHudVisible(bool visible)
+        {
+            _hudVisibilityCache = visible;
+            PlayerPrefs.SetInt(HudPreferenceKey, visible ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+
+        public static void ToggleGameplayHud() => SetGameplayHudVisible(!IsGameplayHudVisible);
+
+        private void BuildRoleHud(Transform parent)
+        {
+            var rootObject = new GameObject("RoleGameplayHud", typeof(RectTransform));
+            rootObject.transform.SetParent(parent, false);
+            _roleHudRoot = rootObject.GetComponent<RectTransform>();
+            _roleHudRoot.anchorMin = Vector2.zero;
+            _roleHudRoot.anchorMax = Vector2.one;
+            _roleHudRoot.offsetMin = Vector2.zero;
+            _roleHudRoot.offsetMax = Vector2.zero;
+
+            _identityPanel = Panel(_roleHudRoot, "RoleIdentity",
+                new Vector2(.025f, .905f), new Vector2(.305f, .978f), new Color(.035f, .045f, .055f, .82f));
+            _identityAccent = Panel(_identityPanel, "RoleAccent",
+                new Vector2(0f, 0f), new Vector2(.018f, 1f), new Color(.95f, .39f, .22f, 1f)).GetComponent<Image>();
+            _identityTitle = Label(_identityPanel, "RoleTitle", "THE HUNTER",
+                19, FontStyle.Bold, Color.white, new Vector2(.055f, .38f), new Vector2(.96f, .94f));
+            _identityObjective = Label(_identityPanel, "RoleObjective", "ELIMINATE THE SURVIVORS",
+                11, FontStyle.Normal, new Color(.88f, .86f, .82f), new Vector2(.06f, .08f), new Vector2(.96f, .40f));
+
+            var matchPanel = Panel(_roleHudRoot, "RoundAndTimer",
+                new Vector2(.422f, .91f), new Vector2(.578f, .985f), new Color(.035f, .045f, .055f, .84f));
+            _roundLabel = Label(matchPanel, "RoundLabel", "ROUND 1 · MANSION",
+                10, FontStyle.Bold, new Color(.85f, .82f, .75f), new Vector2(.04f, .59f), new Vector2(.96f, .98f));
+            _timerLabel = Label(matchPanel, "RoundTimer", "03:00",
+                25, FontStyle.Bold, Color.white, new Vector2(.04f, .02f), new Vector2(.96f, .69f));
+
+            _statusPanel = Panel(_roleHudRoot, "RoleStatus",
+                new Vector2(.025f, .025f), new Vector2(.315f, .14f), new Color(.035f, .045f, .055f, .84f));
+            _statusPrimary = Label(_statusPanel, "StatusPrimary", "SURVIVORS 4 · ELIMS 0",
+                15, FontStyle.Bold, Color.white, new Vector2(.045f, .62f), new Vector2(.96f, .96f));
+            var statusBar = Panel(_statusPanel, "StatusBar",
+                new Vector2(.045f, .43f), new Vector2(.96f, .53f), new Color(.14f, .17f, .18f, 1f));
+            var fill = Panel(statusBar, "StatusFill", Vector2.zero, new Vector2(1f, 1f), new Color(.95f, .39f, .22f, 1f));
+            _statusFill = fill.GetComponent<Image>();
+            _statusSecondary = Label(_statusPanel, "StatusSecondary", "OIL 0 · PRESSURE 6/6",
+                11, FontStyle.Normal, new Color(.89f, .88f, .83f), new Vector2(.045f, .04f), new Vector2(.96f, .40f));
+            _statusSecondary.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _statusSecondary.resizeTextForBestFit = true; _statusSecondary.resizeTextMinSize = 7; _statusSecondary.resizeTextMaxSize = 11;
+
+            _abilityTray = Panel(_roleHudRoot, "AbilityTray",
+                new Vector2(.33f, .025f), new Vector2(.975f, .14f), Color.clear);
+            _abilityTray.GetComponent<Image>().raycastTarget = false;
+            _hunterTray = Panel(_abilityTray, "HunterAbilityTray", Vector2.zero, Vector2.one, Color.clear);
+            _hunterTray.GetComponent<Image>().raycastTarget = false;
+            _survivorTray = Panel(_abilityTray, "SurvivorAbilityTray", Vector2.zero, Vector2.one, Color.clear);
+            _survivorTray.GetComponent<Image>().raycastTarget = false;
+
+            _hunterAbilities = new RoleAbilityCell[7];
+            string[] hunterNames = { "ATTACK", "OIL GUN", "WIDE SPRAY", "OIL RUSH", "SWITCH", "CLOAK", "TAKE THAT!" };
+            for (int i = 0; i < _hunterAbilities.Length; i++)
+                _hunterAbilities[i] = AbilityCell(_hunterTray, i, _hunterAbilities.Length, hunterNames[i], new Color(.95f, .39f, .22f));
+
+            _survivorAbilities = new RoleAbilityCell[5];
+            string[] survivorNames = { "BAT", "FREEZE", "TIME", "MEDKIT", "GADGET" };
+            for (int i = 0; i < _survivorAbilities.Length; i++)
+                _survivorAbilities[i] = AbilityCell(_survivorTray, i, _survivorAbilities.Length, survivorNames[i], new Color(.25f, .79f, .9f));
+
+            _hudTogglePanel = Panel(parent, "HudToggleHint",
+                new Vector2(.805f, .935f), new Vector2(.975f, .975f), new Color(.035f, .045f, .055f, .60f));
+            _hudToggleLabel = Label(_hudTogglePanel, "HudToggleLabel", "F3 · HIDE HUD",
+                11, FontStyle.Bold, new Color(.88f, .86f, .82f), Vector2.zero, Vector2.one);
+            _roleHudRoot.gameObject.SetActive(false);
+            _hudTogglePanel.gameObject.SetActive(false);
+            BuildCompactRolePresentation();
+        }
+
+        private static RectTransform Panel(Transform parent, string name, Vector2 min, Vector2 max, Color color)
+        {
+            var panel = UiFactory.CreatePanel(parent, name, min, max, Vector2.zero, Vector2.zero, color);
+            var image = panel.GetComponent<Image>();
+            image.raycastTarget = false;
+            return panel;
+        }
+
+        private static Text Label(Transform parent, string name, string value, int size, FontStyle style,
+            Color color, Vector2 min, Vector2 max)
+        {
+            var label = UiFactory.CreateText(parent, name, value, size, TextAnchor.MiddleLeft,
+                color, min, max, new Vector2(4f, 1f), new Vector2(-4f, -1f));
+            label.fontStyle = style;
+            label.raycastTarget = false;
+            return label;
+        }
+
+        private static RoleAbilityCell AbilityCell(Transform parent, int index, int count, string name, Color accent)
+        {
+            float left = (float)index / count;
+            float right = (float)(index + 1) / count;
+            var panel = Panel(parent, "Ability_" + name.Replace(" ", ""),
+                new Vector2(left, 0f), new Vector2(right, 1f), new Color(.035f, .045f, .055f, .83f));
+            var input = Label(panel, "Input", "KEY", 10, FontStyle.Bold, accent,
+                new Vector2(.06f, .69f), new Vector2(.94f, .98f));
+            input.alignment = TextAnchor.MiddleCenter;
+            var title = Label(panel, "Name", name, 12, FontStyle.Bold, Color.white,
+                new Vector2(.04f, .36f), new Vector2(.96f, .71f));
+            title.alignment = TextAnchor.MiddleCenter;
+            var status = Label(panel, "Status", "READY", 10, FontStyle.Normal, new Color(.87f, .87f, .84f),
+                new Vector2(.04f, .04f), new Vector2(.96f, .39f));
+            status.alignment = TextAnchor.MiddleCenter;
+            var selection = Panel(panel, "EquippedAccent", Vector2.zero, new Vector2(1f, .035f), Color.clear).GetComponent<Image>();
+            return new RoleAbilityCell { Input = input, Status = status, Title = title, Background = panel.GetComponent<Image>(), Selection = selection };
+        }
+
+        private void UpdateRoleHud(MatchStateNetwork match, NetworkPlayerCharacter local)
+        {
+            if (_roleHudRoot == null) return;
+            bool playing = match != null && match.IsSpawned && match.Phase.Value == MatchPhase.Playing;
+            bool hasPlayer = local != null && local.IsSpawned;
+            bool visible = playing && hasPlayer && IsGameplayHudVisible && !PlayerMenuUI.IsOpen;
+
+            if (_topBar != null) _topBar.gameObject.SetActive(!playing || !hasPlayer);
+            if (_roleBar != null) _roleBar.gameObject.SetActive(!playing || !hasPlayer);
+            if (_vitalsPanel != null) _vitalsPanel.gameObject.SetActive(!playing || !hasPlayer);
+            if (_promptPanel != null) _promptPanel.gameObject.SetActive(!playing || !hasPlayer || visible);
+            if (_rosterPanel != null && !IsGameplayHudVisible) _rosterPanel.gameObject.SetActive(false);
+            _roleHudRoot.gameObject.SetActive(visible);
+            _hudTogglePanel.gameObject.SetActive(playing && hasPlayer && !PlayerMenuUI.IsOpen);
+
+            if (!playing || !hasPlayer) { UpdateCompactRolePresentation(local, false); return; }
+
+            bool hunter = local.Role.Value == PlayerRole.Hunter;
+            bool survivor = local.Role.Value == PlayerRole.Survivor;
+            bool alive = local.IsAlive.Value && (hunter || survivor);
+            Color accent = hunter ? new Color(.98f, .40f, .23f) : new Color(.28f, .82f, .92f);
+            _identityAccent.color = accent;
+            _statusFill.color = accent;
+            _hudToggleLabel.text = GameControls.UsingController
+                ? IsGameplayHudVisible ? "PAUSE MENU · HUD ON" : "PAUSE MENU · HUD OFF"
+                : IsGameplayHudVisible ? "F3 · HIDE HUD" : "F3 · SHOW HUD";
+            _hudToggleLabel.color = accent;
+
+            if (!alive)
+            {
+                _identityTitle.text = local.HasEscaped.Value ? "YOU ESCAPED!" : "SPECTATING";
+                _identityObjective.text = $"[{GameControls.SpectateLabel}] CYCLE CAMERA";
+                _statusPrimary.text = local.HasEscaped.Value ? "OUT OF THE PARTY · MATCH IN PROGRESS" : "ELIMINATED · MATCH IN PROGRESS";
+                _statusSecondary.text = "Use the camera cycle control to watch the remaining players.";
+                _statusFill.rectTransform.anchorMax = new Vector2(0f, 1f);
+                _hunterTray.gameObject.SetActive(false);
+                _survivorTray.gameObject.SetActive(false);
+            }
+            else if (hunter)
+            {
+                UpdateHunterRoleHud(match, local);
+                _hunterTray.gameObject.SetActive(true);
+                _survivorTray.gameObject.SetActive(false);
+            }
+            else
+            {
+                UpdateSurvivorRoleHud(match, local);
+                _hunterTray.gameObject.SetActive(false);
+                _survivorTray.gameObject.SetActive(true);
+            }
+
+            if (hunter || survivor)
+            {
+                string round = match.CurrentRound.Value switch
+                {
+                    RoundStage.Round1 => "ROUND 1 / 3",
+                    RoundStage.Round2 => "ROUND 2 / 3",
+                    RoundStage.Round3 => "FINAL ROUND",
+                    _ => "MATCH"
+                };
+                float remaining = Mathf.Max(0f, match.PhaseTimer.Value);
+                _roundLabel.text = $"{round} · {MapLabel}";
+                _timerLabel.text = $"{Mathf.FloorToInt(remaining / 60f):00}:{Mathf.FloorToInt(remaining % 60f):00}";
+            }
+            UpdateCompactRolePresentation(local, playing);
+        }
+
+        private void UpdateHunterRoleHud(MatchStateNetwork match, NetworkPlayerCharacter player)
+        {
+            _identityTitle.text = "THE HUNTER";
+            _identityObjective.text = match.ReceiptMode.Value
+                ? (match.RaidGateOpen ? "CAN'T STOP, WON'T STOP: GUARD THE GATE" : "STOP THE LEAKS · NOBODY LEAVES")
+                : "ELIMINATE THE SURVIVORS";
+            int survivors = 0;
+            foreach (var entry in match.Players)
+                if (entry.role == PlayerRole.Survivor && entry.isAlive) survivors++;
+
+            int pressure = player.OilGunPressure.Value;
+            int capacity = Mathf.Max(1, player.OilGunCapacity);
+            int kills = player.OilEliminations.Value;
+            _statusPrimary.text = $"SURVIVORS {survivors}  ·  ELIMS {kills}";
+            _statusSecondary.text = $"PRESSURE {pressure}/{capacity}  ·  OIL {player.BabyOilCount.Value}";
+            _statusFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01((float)pressure / capacity), 1f);
+
+            string attackKey = GameControls.UsingController ? GameControls.RT : "LMB / V";
+            string gunKey = GameControls.UsingController ? GameControls.LT : "G / MMB";
+            string sprayKey = GameControls.UsingController ? "D-PAD L" : "R";
+            string rushKey = GameControls.UsingController ? "D-PAD R" : "T";
+            string switchKey = GameControls.UsingController
+                ? $"{GameControls.LT} + {YNArsenalControls.NorthLabel(GameControls.PlayStation)}"
+                : "X";
+            string cloakKey = GameControls.UsingController ? "D-PAD UP" : "I";
+
+            SetAbility(_hunterAbilities[0], attackKey, player.ActionBusy ? "BUSY" : "READY");
+            SetAbility(_hunterAbilities[1], gunKey, pressure <= 0 ? "RECHARGING" : player.OilFireCooldown.Value > 0 ? $"{player.OilFireCooldown.Value:0.0}s" : $"{pressure}/{capacity} READY");
+            SetAbility(_hunterAbilities[2], sprayKey, !OilArsenalRules.SprayUnlocked(kills) ? "UNLOCK AT 2 ELIMS" : player.OilSprayCooldown.Value > 0 ? $"{player.OilSprayCooldown.Value:0.0}s" : pressure < 3 ? "NEED 3 PRESSURE" : "READY");
+            SetAbility(_hunterAbilities[3], rushKey, !OilArsenalRules.RushUnlocked(kills) ? "UNLOCK AT 3 ELIMS" : player.OilRushCooldown.Value > 0 ? $"{player.OilRushCooldown.Value:0.0}s" : pressure < 2 ? "NEED 2 PRESSURE" : "READY");
+            string switchStatus = !YNArsenalRules.SwitchUnlocked(kills) ? "UNLOCK AT 1 ELIM" : player.SwitchActive.Value ? $"ACTIVE · {player.SwitchCharge.Value * 100:0}%" : player.SwitchRecoveryRemaining.Value > 0 ? $"{player.SwitchRecoveryRemaining.Value:0.0}s" : $"{player.SwitchCharge.Value * 100:0}% READY";
+            SetAbility(_hunterAbilities[4], switchKey, switchStatus);
+            SetAbility(_hunterAbilities[5], cloakKey, player.IsCloaked.Value ? $"ACTIVE · {player.CloakRemaining.Value:0.0}s" : "READY");
+            SetAbility(_hunterAbilities[6], GameControls.UsingController ? "D-PAD DOWN" : "Z",
+                player.ShoutCooldown.Value > 0f ? $"{player.ShoutCooldown.Value:0.0}s" : "READY");
+        }
+
+        private void UpdateSurvivorRoleHud(MatchStateNetwork match, NetworkPlayerCharacter player)
+        {
+            _identityTitle.text = "THE SURVIVOR";
+            _identityObjective.text = !match.ReceiptMode.Value ? "OUTLAST THE HUNTER"
+                : match.Raid.Value != RaidStage.None ? "THE FEDS ARE HERE · GET TO THE GATE"
+                : player.CarriedReceipt.Value >= 0 ? "BURNER'S RINGING · LEAK IT AT A TIP LINE"
+                : "FIND THE RECEIPTS · LEAK THEM TO THE FEDS";
+            int maxHealth = GameConfig.Instance != null ? GameConfig.Instance.survivorMaxHealth : 100;
+            int health = Mathf.Clamp(player.Health.Value, 0, maxHealth);
+            _statusPrimary.text = $"HEALTH {health}/{maxHealth}  ·  MEDKITS {player.MedkitCount.Value}";
+            string melee = player.HoldingSpatula ? "SPATULA" : "BAT";
+            // Shop items only appear while held; the line shrinks to fit (best fit) when several are.
+            string items = (player.HelmetCharges.Value > 0 ? "  ·  HELMET" : "") +
+                (player.GreaseCharges.Value > 0 ? $"  ·  GREASE {player.GreaseCharges.Value}" : "") +
+                (player.SugarRushRemaining.Value > 0 ? $"  ·  RUSH {player.SugarRushRemaining.Value:0}s" : "");
+            _statusSecondary.text = $"{melee} {player.MeleeDurability}/{player.MeleeMaxDurability}  ·  FREEZE {player.FreezeCharges.Value}  ·  TIME {player.TimeCharges.Value}{items}";
+            _statusFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01((float)health / Mathf.Max(1, maxHealth)), 1f);
+
+            string attackKey = GameControls.UsingController ? GameControls.RT : "LMB / V";
+            string freezeKey = GameControls.UsingController ? GameControls.LT : "G";
+            string timeKey = GameControls.UsingController
+                ? $"{YNArsenalControls.NorthLabel(GameControls.PlayStation)} → {GameControls.RT}"
+                : "Y";
+            string healKey = GameControls.UsingController ? "D-PAD DOWN" : "H";
+            string primaryStatus = player.EquippedSurvivorWeapon.Value switch
+            {
+                SurvivorWeapon.FreezeRay => player.FreezeCharges.Value <= 0 ? "NO CHARGES" : player.FreezeFireCooldown.Value > 0 ? $"{player.FreezeFireCooldown.Value:0.0}s" : $"{player.FreezeCharges.Value} LEFT · READY",
+                SurvivorWeapon.TimeGun => player.TimeCharges.Value <= 0 ? "NO CHARGES" : player.TimeFireCooldown.Value > 0 ? $"{player.TimeFireCooldown.Value:0.0}s" : $"{player.TimeCharges.Value} LEFT · READY",
+                _ => !player.HasMeleeWeapon ? "BAT EMPTY" : $"{(player.HoldingSpatula ? "SPATULA " : "")}{player.MeleeDurability}/{player.MeleeMaxDurability} · READY"
+            };
+            SetAbility(_survivorAbilities[0], attackKey, player.ActionBusy ? "BUSY" : primaryStatus);
+            SetAbility(_survivorAbilities[1], freezeKey, player.FreezeCharges.Value <= 0 ? "NO CHARGES" : player.FreezeFireCooldown.Value > 0 ? $"{player.FreezeFireCooldown.Value:0.0}s" : $"{player.FreezeCharges.Value} LEFT · READY");
+            SetAbility(_survivorAbilities[2], timeKey, player.TimeCharges.Value <= 0 ? "NO CHARGES" : player.TimeFireCooldown.Value > 0 ? $"{player.TimeFireCooldown.Value:0.0}s" : $"{player.TimeCharges.Value} LEFT · READY");
+            var gadget = player.HeldGadget.Value;
+            SetAbility(_survivorAbilities[4], GameControls.UsingController ? GameControls.RB : "Z",
+                gadget == Gadget.None ? "FIND ONE" : player.GadgetCharges.Value <= 0 ? "NO CHARGES" : $"{player.GadgetCharges.Value} LEFT · READY");
+            SetAbility(_survivorAbilities[3], healKey, player.MedkitCount.Value <= 0 ? "NO MEDKITS" : health >= maxHealth ? "FULL HEALTH" : "READY");
+        }
+
+        private static void SetAbility(RoleAbilityCell cell, string input, string status)
+        {
+            cell.Input.text = input;
+            cell.Status.text = status;
+            cell.Status.color = status.Contains("READY") || status == "READY" ? new Color(.73f, .91f, .78f) :
+                status.Contains("UNLOCK") || status.Contains("NO ") || status.Contains("EMPTY") ? new Color(.9f, .64f, .54f) : new Color(.87f, .87f, .84f);
+        }
+    }
+}

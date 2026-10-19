@@ -1,0 +1,725 @@
+using System.Collections.Generic;
+using Unity.Collections;
+using Unity.Netcode;
+using UnityEngine;
+using ProjectHollywood.Audio;
+using ProjectHollywood.Config;
+using ProjectHollywood.Gameplay;
+using ProjectHollywood.Interaction;
+using ProjectHollywood.Player;
+
+namespace ProjectHollywood.Networking
+{
+    /// <summary>
+    /// Host-authoritative match state and round coordinator ported from Bp_GameMode and Bp_GameState.
+    /// Manages WaitingForPlayers -> Countdown (10s) -> Playing (Round 1 180s -> Round 2 180s -> Round 3 180s) -> Results,
+    /// role assignment (1 Hunter, up to 4 Survivors, late joiners as Spectator), AI bot filling, and clean Rematch reset.
+    /// </summary>
+    public partial class MatchStateNetwork : NetworkBehaviour
+    {
+        public static MatchStateNetwork Instance { get; private set; }
+
+        [Header("Scene Spawn Points")]
+        public Transform[] hunterSpawnPoints;
+        public Transform[] survivorSpawnPoints;
+
+        public NetworkVariable<MatchPhase> Phase = new NetworkVariable<MatchPhase>(
+            MatchPhase.WaitingForPlayers,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server);
+
+        public NetworkVariable<RoundStage> CurrentRound = new NetworkVariable<RoundStage>(
+            RoundStage.None,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server);
+
+        public NetworkVariable<float> PhaseTimer = new NetworkVariable<float>(
+            25f,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server);
+
+        public NetworkVariable<MatchWinReason> WinReason = new NetworkVariable<MatchWinReason>(
+            MatchWinReason.None,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server);
+
+        public NetworkVariable<ulong> HunterClientId = new NetworkVariable<ulong>(
+            ulong.MaxValue,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server);
+
+        public NetworkList<PlayerSessionData> Players;
+
+        private readonly List<NetworkPlayerCharacter> _spawnedBots = new List<NetworkPlayerCharacter>();
+        private ulong _nextBotFakeClientId = 9000;
+        private int _lastWholeSecond = -1;
+
+        private void Awake()
+        {
+            Instance = this;
+            Players = new NetworkList<PlayerSessionData>();
+            InitReceipts();
+        }
+
+        // Random per hosted match: every peer derives the same Vivox channel names from it (VoiceChatDirector).
+        public NetworkVariable<FixedString64Bytes> VoiceChannelId = new NetworkVariable<FixedString64Bytes>(default,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+
+        public override void OnNetworkSpawn()
+        {
+            base.OnNetworkSpawn();
+            Instance = this;
+            if (IsServer && VoiceChannelId.Value.IsEmpty) VoiceChannelId.Value = System.Guid.NewGuid().ToString("N");
+
+            Phase.OnValueChanged += OnPhaseChanged;
+            CurrentRound.OnValueChanged += OnRoundChanged;
+            Players.OnListChanged += OnRosterChanged;
+            EnsureReceiptPresenter();
+
+            if (IsServer)
+            {
+                var cfg = GameConfig.Instance;
+                Phase.Value = MatchPhase.WaitingForPlayers;
+                CurrentRound.Value = RoundStage.None;
+                PhaseTimer.Value = cfg != null ? cfg.aiSpawnWaitSeconds : 25f;
+                WinReason.Value = MatchWinReason.None;
+
+                if (NetworkManager.Singleton != null)
+                {
+                    NetworkManager.Singleton.OnClientDisconnectCallback += OnServerClientDisconnect;
+                }
+
+                // Register any already-spawned player characters
+                var existing = FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None);
+                for (int i = 0; i < existing.Length; i++)
+                {
+                    RegisterSpawnedCharacterServer(existing[i]);
+                }
+                Players.SetDirty(true);
+                IssueMissingLobbyProofsServer(); // guests that connected while this scene was loading
+            }
+
+            if (SessionController.Instance != null)
+            {
+                SessionController.Instance.WriteTelemetry($"MATCH_STATE_SPAWNED isServer={IsServer} phase={Phase.Value}");
+            }
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            Phase.OnValueChanged -= OnPhaseChanged;
+            CurrentRound.OnValueChanged -= OnRoundChanged;
+            Players.OnListChanged -= OnRosterChanged;
+
+            if (IsServer && NetworkManager.Singleton != null)
+            {
+                NetworkManager.Singleton.OnClientDisconnectCallback -= OnServerClientDisconnect;
+            }
+
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+            base.OnNetworkDespawn();
+        }
+
+        private void OnPhaseChanged(MatchPhase previousValue, MatchPhase newValue)
+        {
+            if (IsServer) SessionController.Instance?.PublishLobbyPhase(SessionController.AllowsFreshPlayers(newValue));
+            if (AudioManager.Instance != null)
+            {
+                if (newValue == MatchPhase.Playing || newValue == MatchPhase.Results)
+                {
+                    AudioManager.Instance.Play2D(SoundCue.RoundHorn);
+                }
+                else if (newValue == MatchPhase.Countdown)
+                {
+                    AudioManager.Instance.Play2D(SoundCue.CountdownBeep);
+                }
+            }
+
+            if (SessionController.Instance != null)
+            {
+                SessionController.Instance.WriteTelemetry($"PHASE_CHANGED from={previousValue} to={newValue} round={CurrentRound.Value} win={WinReason.Value}");
+            }
+        }
+
+        private void OnRoundChanged(RoundStage previousValue, RoundStage newValue)
+        {
+            if (newValue != RoundStage.None && AudioManager.Instance != null)
+            {
+                AudioManager.Instance.Play2D(SoundCue.RoundHorn);
+            }
+
+            if (SessionController.Instance != null)
+            {
+                SessionController.Instance.WriteTelemetry($"ROUND_CHANGED from={previousValue} to={newValue}");
+            }
+        }
+
+        private void Update()
+        {
+            if (!IsSpawned || !IsServer) return;
+
+            float dt = Time.deltaTime;
+            var cfg = GameConfig.Instance;
+
+            switch (Phase.Value)
+            {
+                case MatchPhase.WaitingForPlayers:
+                    if (HunterBotController.BotMatchRequested)
+                    {
+                        // Uses the same production brains and ordinary match rules as interactive play.
+                        int cap = cfg != null ? cfg.maxPlayers : 5;
+                        for (int i = Players.Count; i < cap; i++) if (SpawnBotSurvivorServer() == null) break;
+                    }
+                    int minPlayers = cfg != null ? cfg.minPlayersToStart : 2;
+                    if (Players.Count >= minPlayers && AllHumansReady)
+                    {
+                        StartCountdownNowServer();
+                        return;
+                    }
+
+                    // Bp_GameState: Ai Timer (25s) spawns AI Survivor Bot if waiting alone
+                    PhaseTimer.Value = Mathf.Max(0f, PhaseTimer.Value - dt);
+                    if (PhaseTimer.Value <= 0f && Players.Count >= 1 && AllHumansReady)
+                    {
+                        SpawnBotSurvivorServer();
+                        StartCountdownNowServer();
+                    }
+                    break;
+
+                case MatchPhase.Countdown:
+                    PhaseTimer.Value = Mathf.Max(0f, PhaseTimer.Value - dt);
+                    int wholeSec = Mathf.CeilToInt(PhaseTimer.Value);
+                    if (wholeSec != _lastWholeSecond && wholeSec > 0 && wholeSec <= 5)
+                    {
+                        _lastWholeSecond = wholeSec;
+                        PlayCountdownBeepClientRpc();
+                    }
+
+                    if (PhaseTimer.Value <= 0f)
+                    {
+                        BeginPlayingMatchServer();
+                    }
+                    break;
+
+                case MatchPhase.Playing:
+                    TickReceiptsServer(dt);
+                    if (Phase.Value != MatchPhase.Playing) break;
+                    PhaseTimer.Value = Mathf.Max(0f, PhaseTimer.Value - dt);
+                    if (PhaseTimer.Value <= 0f)
+                    {
+                        AdvanceRoundOrFinishServer();
+                    }
+                    break;
+
+                case MatchPhase.Results:
+                    PhaseTimer.Value = Mathf.Max(0f, PhaseTimer.Value - dt);
+                    break;
+            }
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void PlayCountdownBeepClientRpc()
+        {
+            if (AudioManager.Instance != null)
+            {
+                AudioManager.Instance.Play2D(SoundCue.CountdownBeep, 0.7f);
+            }
+        }
+
+        public void RegisterSpawnedCharacterServer(NetworkPlayerCharacter character)
+        {
+            if (!IsServer || character == null || character.IsRecoveryProxy.Value) return;
+            if (TryRestorePlayerServer(character)) return;
+
+            ulong id = character.SessionClientId;
+            for (int i = 0; i < Players.Count; i++)
+            {
+                if (Players[i].clientId == id) return;
+            }
+
+            PlayerRole initialRole = (Phase.Value == MatchPhase.Playing && !character.IsBot.Value)
+                ? PlayerRole.Spectator
+                : PlayerRole.Survivor;
+
+            string pName = character.PlayerNameNet.Value.ToString();
+            PlayerRole pref = PlayerRole.None;
+            JoinTicket ticket = null;
+            if (!character.IsBot.Value && SessionController.Instance != null && SessionController.Instance.TryGetAdmission(character.OwnerClientId, out ticket))
+            { pName = ticket.name; pref = (PlayerRole)ticket.role; }
+
+            if (!character.IsBot.Value &&
+                NetworkManager.Singleton != null &&
+                NetworkManager.Singleton.ConnectedClients.TryGetValue(character.OwnerClientId, out _))
+            {
+                if (string.IsNullOrWhiteSpace(pName) || pName == "Player")
+                {
+                    pName = character.OwnerClientId == NetworkManager.ServerClientId
+                        ? "HostPlayer"
+                        : $"Client_{character.OwnerClientId}";
+                }
+            }
+
+            Vector3 spawnPos = GetSpawnPositionForRole(initialRole, Players.Count, out float spawnYaw);
+            character.ResetForMatchServer(initialRole, spawnPos, spawnYaw);
+
+            Players.Add(new PlayerSessionData
+            {
+                clientId = id,
+                playerName = pName,
+                role = initialRole,
+                preferredRole = pref,
+                health = character.Health.Value,
+                isAlive = character.IsAlive.Value,
+                isHidden = character.IsHidden.Value,
+                isBot = character.IsBot.Value,
+                isConnected = true,
+                isReady = character.IsBot.Value || (ticket != null && ticket.autoReady),
+                medkitCount = character.MedkitCount.Value,
+                babyOilCount = character.BabyOilCount.Value,
+                batDurability = character.BatDurability.Value
+            });
+
+            if (Phase.Value == MatchPhase.Countdown && !AllHumansReady) CancelCountdownServer();
+
+            if (SessionController.Instance != null)
+            {
+                SessionController.Instance.WriteTelemetry($"PLAYER_REGISTERED id={id} name={pName} initialRole={initialRole} totalPlayers={Players.Count}");
+            }
+        }
+
+        public void UpdatePlayerPreferenceServer(ulong clientId, string playerName, PlayerRole preferredRole)
+        {
+            if (!IsServer) return;
+            for (int i = 0; i < Players.Count; i++)
+            {
+                if (Players[i].clientId == clientId)
+                {
+                    var data = Players[i];
+                    if (!string.IsNullOrWhiteSpace(playerName))
+                    {
+                        data.playerName = playerName;
+                    }
+                    data.preferredRole = preferredRole;
+                    Players[i] = data;
+                    break;
+                }
+            }
+        }
+
+        public void SyncPlayerStatsServer(NetworkPlayerCharacter character)
+        {
+            if (!IsServer || character == null) return;
+            ulong id = character.SessionClientId;
+            for (int i = 0; i < Players.Count; i++)
+            {
+                if (Players[i].clientId == id)
+                {
+                    var d = Players[i];
+                    d.role = character.Role.Value;
+                    d.health = character.Health.Value;
+                    d.isAlive = character.IsAlive.Value;
+                    d.isHidden = character.IsHidden.Value;
+                    d.medkitCount = character.MedkitCount.Value;
+                    d.babyOilCount = character.BabyOilCount.Value;
+                    d.batDurability = character.BatDurability.Value;
+                    Players[i] = d;
+                    break;
+                }
+            }
+        }
+
+        private void OnServerClientDisconnect(ulong clientId)
+        {
+            if (!IsServer) return;
+            bool reserved = SessionController.Instance != null && SessionController.Instance.HasRecoveryReservation(clientId);
+            for (int i = Players.Count - 1; i >= 0; i--)
+            {
+                if (Players[i].clientId != clientId) continue;
+                if (reserved)
+                {
+                    var data = Players[i]; data.isConnected = false; data.isReady = false;
+                    data.reconnectDeadline = NetworkManager.ServerTime.Time + SessionController.Instance.RecoverySeconds(clientId);
+                    Players[i] = data;
+                }
+                else Players.RemoveAt(i);
+            }
+            if (Phase.Value == MatchPhase.Countdown && (!AllHumansReady || Players.Count < 2)) CancelCountdownServer();
+            if (Phase.Value == MatchPhase.Playing) EvaluateMatchContinuationServer();
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Server)]
+        public void RequestStartCountdownServerRpc()
+        {
+            StartCountdownNowServer();
+        }
+
+        public void StartCountdownNowServer()
+        {
+            if (!IsServer) return;
+            if (Phase.Value == MatchPhase.Playing) return;
+
+            if (!AllHumansReady) { SessionController.Instance?.LogStatus("Every player must be ready before starting."); return; }
+
+            // If only 1 player is in the room, spawn 1 AI Survivor Bot so the match has both a Hunter and a Survivor
+            if (Players.Count < 2)
+            {
+                SpawnBotSurvivorServer();
+            }
+
+            var cfg = GameConfig.Instance;
+            WinReason.Value = MatchWinReason.None;
+            CurrentRound.Value = RoundStage.None;
+            // In automated smoke run, use a fast 2.5s countdown so smoke verification completes quickly
+            float cd = (SessionController.Instance != null && SessionController.Instance.IsAutomatedSmokeRun)
+                ? 2.0f
+                : (cfg != null ? cfg.countdownSeconds : 10f);
+            PhaseTimer.Value = cd;
+            _lastWholeSecond = -1;
+            Phase.Value = MatchPhase.Countdown;
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Server)]
+        public void RequestSpawnBotServerRpc()
+        {
+            SpawnBotSurvivorServer();
+        }
+
+        public NetworkPlayerCharacter SpawnBotSurvivorServer()
+        {
+            if (!IsServer || NetworkManager.Singleton == null) return null;
+            int maxCap = GameConfig.Instance != null ? GameConfig.Instance.maxPlayers : 5;
+            int pending = SessionController.Instance != null ? SessionController.Instance.ReservedConnectionCount : 0;
+            int botCount = 0;
+            foreach (var player in Players) if (player.isBot) botCount++;
+            if (NetworkManager.Singleton.ConnectedClientsIds.Count + botCount + pending + (SessionController.Instance?.RecoveryReservations ?? 0) >= maxCap) return null;
+
+            GameObject playerPrefab = NetworkManager.Singleton.NetworkConfig.PlayerPrefab;
+            if (playerPrefab == null) return null;
+
+            Vector3 spawnPos = GetSpawnPositionForRole(PlayerRole.Survivor, Players.Count, out float spawnYaw);
+            GameObject botGo = Instantiate(playerPrefab, spawnPos, Quaternion.Euler(0f, spawnYaw, 0f));
+            botGo.name = $"SurvivorBot_{_nextBotFakeClientId++}";
+
+            var botChar = botGo.GetComponent<NetworkPlayerCharacter>();
+            if (botChar != null)
+            {
+                botChar.ConfigureBotBeforeSpawn($"Bot_Guest_{_spawnedBots.Count + 1}");
+            }
+
+            if (botGo.GetComponent<SurvivorBotController>() == null)
+            {
+                botGo.AddComponent<SurvivorBotController>();
+            }
+
+            var netObj = botGo.GetComponent<NetworkObject>();
+            if (netObj != null)
+            {
+                netObj.Spawn(true);
+            }
+
+            if (botChar != null)
+            {
+                _spawnedBots.Add(botChar);
+                RegisterSpawnedCharacterServer(botChar);
+            }
+
+            return botChar;
+        }
+
+        public void BeginPlayingMatchServer()
+        {
+            if (!IsServer || !AllHumansReady) return;
+
+            SessionController.Instance?.EndRecoveryReservations();
+            ResetWorldInteractablesServer();
+            AssignRolesAndSpawnPlayersServer();
+            BeginReceiptsServer();
+
+            var cfg = GameConfig.Instance;
+            CurrentRound.Value = RoundStage.Round1;
+            PhaseTimer.Value = cfg != null ? cfg.round1DurationSeconds : 180f;
+            WinReason.Value = MatchWinReason.None;
+            Phase.Value = MatchPhase.Playing;
+        }
+
+        private void AssignRolesAndSpawnPlayersServer()
+        {
+            var characters = FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None);
+            if (characters.Length == 0) return;
+
+            // Choose exactly 1 Hunter:
+            // Priority 1: A human player who selected PreferredRole == Hunter
+            // Priority 2: A human player who did NOT explicitly select Survivor
+            // Priority 3: First human player (or index 0)
+            NetworkPlayerCharacter chosenHunter = null;
+
+            for (int i = 0; i < characters.Length; i++)
+            {
+                var c = characters[i];
+                if (!c.IsBot.Value && GetPreferredRole(c.OwnerClientId) == PlayerRole.Hunter)
+                {
+                    chosenHunter = c;
+                    break;
+                }
+            }
+
+            if (chosenHunter == null)
+            {
+                for (int i = 0; i < characters.Length; i++)
+                {
+                    var c = characters[i];
+                    if (!c.IsBot.Value && GetPreferredRole(c.OwnerClientId) != PlayerRole.Survivor)
+                    {
+                        chosenHunter = c;
+                        break;
+                    }
+                }
+            }
+
+            if (chosenHunter == null)
+            {
+                for (int i = 0; i < characters.Length; i++)
+                {
+                    if (!characters[i].IsBot.Value)
+                    {
+                        chosenHunter = characters[i];
+                        break;
+                    }
+                }
+            }
+
+            if (chosenHunter == null)
+            {
+                chosenHunter = characters[0];
+            }
+
+            HunterClientId.Value = chosenHunter.OwnerClientId;
+
+            int survivorIndex = 0;
+            for (int i = 0; i < characters.Length; i++)
+            {
+                var c = characters[i];
+                PlayerRole role = (c == chosenHunter) ? PlayerRole.Hunter : PlayerRole.Survivor;
+                int spawnIdx = (role == PlayerRole.Hunter) ? 0 : survivorIndex++;
+                Vector3 pos = GetSpawnPositionForRole(role, spawnIdx, out float yaw);
+                c.ResetForMatchServer(role, pos, yaw);
+                SyncPlayerStatsServer(c);
+
+                if (SessionController.Instance != null)
+                {
+                    SessionController.Instance.WriteTelemetry($"ROLE_ASSIGNED owner={c.OwnerClientId} name={c.PlayerNameNet.Value} role={role} isBot={c.IsBot.Value}");
+                }
+            }
+        }
+
+        private PlayerRole GetPreferredRole(ulong clientId)
+        {
+            for (int i = 0; i < Players.Count; i++)
+            {
+                if (Players[i].clientId == clientId)
+                {
+                    return Players[i].preferredRole;
+                }
+            }
+            return PlayerRole.None;
+        }
+
+        public Vector3 GetSpawnPositionForRole(PlayerRole role, int index, out float yaw)
+        {
+            yaw = 0f;
+            if (role == PlayerRole.Hunter && hunterSpawnPoints != null && hunterSpawnPoints.Length > 0)
+            {
+                Transform t = hunterSpawnPoints[Mathf.Abs(index) % hunterSpawnPoints.Length];
+                if (t != null)
+                {
+                    yaw = t.eulerAngles.y;
+                    return t.position;
+                }
+            }
+
+            if (survivorSpawnPoints != null && survivorSpawnPoints.Length > 0)
+            {
+                Transform t = survivorSpawnPoints[Mathf.Abs(index) % survivorSpawnPoints.Length];
+                if (t != null)
+                {
+                    yaw = t.eulerAngles.y;
+                    return t.position;
+                }
+            }
+
+            // Fallback circle
+            float angle = index * 72f * Mathf.Deg2Rad;
+            float radius = role == PlayerRole.Hunter ? 0f : 5.5f;
+            return new Vector3(Mathf.Cos(angle) * radius, 1.05f, Mathf.Sin(angle) * radius);
+        }
+
+        public void OnSurvivorEliminatedServer(NetworkPlayerCharacter eliminatedSurvivor, ulong attackerId)
+        {
+            if (!IsServer) return;
+            SyncPlayerStatsServer(eliminatedSurvivor);
+
+            if (SessionController.Instance != null)
+            {
+                SessionController.Instance.WriteTelemetry($"SURVIVOR_ELIMINATED victim={eliminatedSurvivor.PlayerNameNet.Value} attacker={attackerId}");
+            }
+            AnnounceEliminationServer(eliminatedSurvivor);
+
+            EvaluateMatchContinuationServer();
+        }
+
+        private void EvaluateMatchContinuationServer()
+        {
+            if (!IsServer || Phase.Value != MatchPhase.Playing) return;
+
+            int livingSurvivors = 0;
+            bool livingHunter = false;
+            foreach (var player in Players)
+            {
+                if (!player.isAlive) continue;
+                if (player.role == PlayerRole.Survivor) livingSurvivors++;
+                else if (player.role == PlayerRole.Hunter) livingHunter = true;
+            }
+
+            if (livingSurvivors <= 0)
+            {
+                // Anyone who made it through the raided gate means the receipts did their job.
+                EndMatchWithResultsServer(ReceiptMode.Value && EscapedCount.Value > 0
+                    ? MatchWinReason.SurvivorsEscaped
+                    : MatchWinReason.HunterEliminatedAll);
+            }
+            else if (!livingHunter)
+            {
+                EndMatchWithResultsServer(MatchWinReason.SurvivorsOutlastedTimer);
+            }
+        }
+
+        private void AdvanceRoundOrFinishServer()
+        {
+            if (!IsServer || Phase.Value != MatchPhase.Playing) return;
+            var cfg = GameConfig.Instance;
+
+            if (CurrentRound.Value == RoundStage.Round1)
+            {
+                CurrentRound.Value = RoundStage.Round2;
+                PhaseTimer.Value = cfg != null ? cfg.round2DurationSeconds : 180f;
+                RefreshPickupsBetweenRoundsServer();
+            }
+            else if (CurrentRound.Value == RoundStage.Round2)
+            {
+                CurrentRound.Value = RoundStage.Round3;
+                PhaseTimer.Value = cfg != null ? cfg.round3DurationSeconds : 180f;
+                RefreshPickupsBetweenRoundsServer();
+            }
+            else
+            {
+                // Round 3 timer expired with at least 1 Survivor still alive. With the gate
+                // locked, nobody outlasts Diddy's party: guests have to leak their way out.
+                if (ReceiptMode.Value)
+                    EndMatchWithResultsServer(EscapedCount.Value > 0 ? MatchWinReason.SurvivorsEscaped : MatchWinReason.PartyNeverEnds);
+                else
+                    EndMatchWithResultsServer(MatchWinReason.SurvivorsOutlastedTimer);
+            }
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Server)]
+        public void RequestAdvanceRoundOrEndServerRpc()
+        {
+            if (Phase.Value == MatchPhase.WaitingForPlayers)
+            {
+                StartCountdownNowServer();
+            }
+            else if (Phase.Value == MatchPhase.Countdown)
+            {
+                BeginPlayingMatchServer();
+            }
+            else if (Phase.Value == MatchPhase.Playing)
+            {
+                AdvanceRoundOrFinishServer();
+            }
+            else if (Phase.Value == MatchPhase.Results)
+            {
+                TriggerRematchServer();
+            }
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Server)]
+        public void RequestRematchServerRpc()
+        {
+            TriggerRematchServer();
+        }
+
+        public void TriggerRematchServer()
+        {
+            if (!IsServer || Phase.Value != MatchPhase.Results) return;
+            SessionController.Instance?.EndRecoveryReservations();
+            ResetWorldInteractablesServer();
+            foreach (var character in FindObjectsByType<NetworkPlayerCharacter>())
+            {
+                if (!character.IsSpawned) continue;
+                Vector3 spawn = GetSpawnPositionForRole(character.Role.Value, 0, out float yaw);
+                character.ResetForMatchServer(character.Role.Value, spawn, yaw);
+                SyncPlayerStatsServer(character);
+            }
+            StartCountdownNowServer();
+        }
+
+        public void EndMatchWithResultsServer(MatchWinReason reason)
+        {
+            if (!IsServer) return;
+            var cfg = GameConfig.Instance;
+            WinReason.Value = reason;
+            BuildHighlightsServer();
+            SendMatchResultsServer(reason);
+            PhaseTimer.Value = cfg != null ? cfg.resultsDisplaySeconds : 12f;
+            Phase.Value = MatchPhase.Results;
+        }
+
+        private void ResetWorldInteractablesServer()
+        {
+            ClearTransientEffectsClientRpc();
+            ClearReceiptsServer();
+            var doors = FindObjectsByType<DoorInteractable>(FindObjectsSortMode.None);
+            for (int i = 0; i < doors.Length; i++)
+            {
+                if (doors[i] != null && doors[i].IsSpawned)
+                {
+                    doors[i].IsOpen.Value = false;
+                }
+            }
+
+            var hidingSpots = FindObjectsByType<HidingSpotInteractable>(FindObjectsSortMode.None);
+            for (int i = 0; i < hidingSpots.Length; i++)
+            {
+                if (hidingSpots[i] != null && hidingSpots[i].IsSpawned)
+                {
+                    hidingSpots[i].ForceReleaseServer();
+                }
+            }
+
+            RefreshPickupsBetweenRoundsServer();
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void ClearTransientEffectsClientRpc()
+        {
+            BabyOilProjectile.ClearAllForMatch();
+        }
+
+        private void RefreshPickupsBetweenRoundsServer()
+        {
+            var pickups = FindObjectsByType<WorldItemPickup>(FindObjectsSortMode.None);
+            for (int i = 0; i < pickups.Length; i++)
+            {
+                if (pickups[i] != null && pickups[i].IsSpawned)
+                {
+                    pickups[i].ResetPickupServer();
+                }
+            }
+            foreach (var station in FindObjectsByType<HunterStationInteractable>(FindObjectsSortMode.None))
+                if (station != null && station.IsSpawned) station.ResetStationServer();
+        }
+    }
+}

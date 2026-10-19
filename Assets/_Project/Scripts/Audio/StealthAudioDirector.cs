@@ -1,0 +1,236 @@
+using System.Collections.Generic;
+using ProjectHollywood.Gameplay;
+using ProjectHollywood.Networking;
+using ProjectHollywood.Player;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace ProjectHollywood.Audio
+{
+    /// <summary>
+    /// Client presentation from existing replicated positions/states. No RPCs or network writes.
+    /// Footsteps use world direction; the survivor's heartbeat is private, non-directional audio.
+    /// </summary>
+    [DefaultExecutionOrder(150)]
+    public sealed class StealthAudioDirector : MonoBehaviour
+    {
+        private sealed class ActorTrack
+        {
+            public readonly StealthStepCadence cadence = new StealthStepCadence();
+            public int variation;
+            public uint epoch;
+        }
+
+        private static StealthAudioDirector _instance;
+        private readonly Dictionary<NetworkPlayerCharacter, ActorTrack> _actors = new Dictionary<NetworkPlayerCharacter, ActorTrack>(10);
+        private readonly List<NetworkPlayerCharacter> _stale = new List<NetworkPlayerCharacter>(10);
+        private readonly RaycastHit[] _groundHits = new RaycastHit[16];
+        private readonly RaycastHit[] _occlusionHits = new RaycastHit[32];
+        private double _nextThreatSample, _nextHeartbeat;
+        private float _targetThreat, _threat;
+        private bool _wasPlaying, _wasMuted;
+
+        public static StealthAudioDirector Instance => _instance;
+        public int RegisteredActorCount => _actors.Count;
+        public float HeartbeatThreat => _threat;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() { _instance = null; }
+
+        public static void Register(NetworkPlayerCharacter actor)
+        {
+            if (actor == null || !actor.IsSpawned) return;
+            var network = NetworkManager.Singleton;
+            // A dedicated server never creates presentation objects or voices.
+            if (network == null || (network.IsServer && !network.IsClient)) return;
+            if (_instance == null)
+            {
+                var go = new GameObject("LocalStealthAudio");
+                DontDestroyOnLoad(go); _instance = go.AddComponent<StealthAudioDirector>();
+            }
+            if (_instance._actors.ContainsKey(actor)) return;
+            if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+                AudioManager.Instance?.WarmStealthAudio();
+            var track = new ActorTrack { variation = unchecked((int)actor.NetworkObjectId), epoch = actor.MovementEpoch.Value };
+            track.cadence.Reset(actor.SyncedPosition.Value, Time.unscaledTimeAsDouble);
+            _instance._actors.Add(actor, track);
+        }
+
+        public static void Unregister(NetworkPlayerCharacter actor)
+        {
+            if (_instance == null || ReferenceEquals(actor, null)) return;
+            _instance._actors.Remove(actor);
+            if (actor == NetworkPlayerCharacter.LocalPlayer) _instance.StopPresentation();
+        }
+
+        private void OnDestroy()
+        {
+            if (_instance == this) { StopPresentation(); _instance = null; }
+        }
+
+        private void StopPresentation()
+        {
+            _targetThreat = _threat = 0f; _nextHeartbeat = _nextThreatSample = 0;
+            AudioManager.Instance?.StopStealthAudio(); _wasPlaying = false;
+        }
+
+        private void LateUpdate()
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            long before = System.GC.GetAllocatedBytesForCurrentThread();
+#endif
+            TickAudio();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            LastManagedTickBytes = System.GC.GetAllocatedBytesForCurrentThread() - before;
+            PeakManagedTickBytes = System.Math.Max(PeakManagedTickBytes, LastManagedTickBytes);
+            SampledTicks++;
+#endif
+        }
+
+        private void TickAudio()
+        {
+            var viewer = NetworkPlayerCharacter.LocalPlayer;
+            var match = MatchStateNetwork.Instance;
+            var network = NetworkManager.Singleton;
+            bool playing = network != null && network.IsClient && network.IsConnectedClient &&
+                viewer != null && viewer.IsSpawned && match != null && match.IsSpawned && match.Phase.Value == MatchPhase.Playing;
+            if (!playing)
+            {
+                if (_wasPlaying) StopPresentation();
+                return;
+            }
+            _wasPlaying = true;
+            var audio = AudioManager.Instance;
+            bool muted = audio == null || audio.masterVolume <= 0f;
+            if (muted && !_wasMuted) audio?.StopStealthAudio();
+            _wasMuted = muted;
+            var camera = Camera.main;
+            bool canOutput = !muted && !AudioListener.pause && camera != null &&
+                SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null &&
+                camera.TryGetComponent<AudioListener>(out var listener) && listener.isActiveAndEnabled;
+            Vector3 body = viewer.IsAlive.Value && viewer.Role.Value != PlayerRole.Spectator ? viewer.transform.position
+                : camera != null ? camera.transform.position : viewer.transform.position;
+            if (!GameplayPhysics.IsFinite(body) || !GameplayPhysics.IsFinite(viewer.SyncedPosition.Value))
+            { StopPresentation(); return; }
+            // Match relative sound direction to the avatar while retaining camera-facing stereo.
+            Vector3 listenerOffset = camera != null ? camera.transform.position - body : Vector3.zero;
+            double now = Time.unscaledTimeAsDouble;
+            _stale.Clear();
+            foreach (var pair in _actors)
+            {
+                var actor = pair.Key; var track = pair.Value;
+                if (actor == null || !actor.IsSpawned) { _stale.Add(actor); continue; }
+                Vector3 feet = actor.SyncedPosition.Value;
+                if (!GameplayPhysics.IsFinite(feet)) { track.cadence.Reset(Vector3.zero, now); continue; }
+                if (track.epoch != actor.MovementEpoch.Value)
+                { track.epoch = actor.MovementEpoch.Value; track.cadence.Reset(feet, now); continue; }
+                var profile = StealthAudioRules.StepProfile(actor.Role.Value, actor.IsCrouching.Value, actor.IsSprinting.Value, actor.IsCloaked.Value);
+                bool active = actor.IsAlive.Value && !actor.IsHidden.Value && !actor.IsRecoveryProxy.Value && !actor.IsStunned.Value &&
+                    (actor.Role.Value == PlayerRole.Hunter || actor.Role.Value == PlayerRole.Survivor);
+                bool inRange = (feet - body).sqrMagnitude <= profile.Range * profile.Range;
+                bool grounded = active && inRange && Grounded(actor, feet);
+                if (!track.cadence.Sample(feet, now, active, grounded, profile.Stride)) continue;
+                bool clear = actor == viewer || ClearSoundPath(body + Vector3.up * 1.2f,
+                    feet + Vector3.up * .8f, viewer.transform, actor.transform);
+                float gain = profile.Gain * (clear ? 1f : .28f) * (actor == viewer ? .4f : 1f);
+                Vector3 point = feet + Vector3.up * .05f + listenerOffset;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                FootstepDecisions++; LastStepCrouched = actor.IsCrouching.Value; LastStepOccluded = !clear;
+                LastStepRange = profile.Range; LastStepGain = gain; LastStepActor = actor.NetworkObjectId;
+                LastStepWorldPosition = feet; LastStepVoicePosition = point;
+                if (actor != viewer) RemoteFootstepDecisions++;
+#endif
+                if (canOutput && audio.PlayStealthFootstep(point, profile.Range, gain, track.variation++))
+                {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                    FootstepsPlayed++;
+#endif
+                }
+            }
+            for (int i = 0; i < _stale.Count; i++) _actors.Remove(_stale[i]);
+
+            if (!viewer.IsAlive.Value || viewer.Role.Value != PlayerRole.Survivor || viewer.IsRecoveryProxy.Value)
+            { _threat = _targetThreat = 0; audio?.StopStealthHeartbeat(); return; }
+            if (now >= _nextThreatSample)
+            {
+                _nextThreatSample = now + .1; _targetThreat = 0f;
+                foreach (var pair in _actors)
+                {
+                    var hunter = pair.Key;
+                    if (hunter == null || !hunter.IsSpawned || !hunter.IsAlive.Value || hunter.Role.Value != PlayerRole.Hunter ||
+                        hunter.IsCloaked.Value || hunter.IsHidden.Value || hunter.IsRecoveryProxy.Value) continue;
+                    Vector3 delta = hunter.SyncedPosition.Value - viewer.SyncedPosition.Value;
+                    if (delta.sqrMagnitude >= StealthAudioRules.HeartbeatRadius * StealthAudioRules.HeartbeatRadius) continue;
+                    if (!GameplayPhysics.IsFinite(hunter.SyncedPosition.Value)) continue;
+                    bool clear = ClearSoundPath(body + Vector3.up * 1.2f,
+                        hunter.SyncedPosition.Value + Vector3.up * 1.2f, viewer.transform, hunter.transform);
+                    float threat = StealthAudioRules.HeartbeatThreat(delta.magnitude, clear) * (hunter.IsStunned.Value ? .3f : 1f);
+                    _targetThreat = Mathf.Max(_targetThreat, threat);
+                }
+            }
+            _threat = Mathf.MoveTowards(_threat, _targetThreat, Time.unscaledDeltaTime * 1.5f);
+            if (_threat <= .03f) { audio?.StopStealthHeartbeat(); _nextHeartbeat = now; return; }
+            if (now < _nextHeartbeat) return;
+            _nextHeartbeat = now + StealthAudioRules.HeartbeatInterval(_threat);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            HeartbeatDecisions++;
+#endif
+            if (canOutput && audio.PlayStealthHeartbeat(_threat))
+            {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                HeartbeatsPlayed++;
+#endif
+            }
+        }
+
+        private bool Grounded(NetworkPlayerCharacter actor, Vector3 feet)
+        {
+            int hits = Physics.RaycastNonAlloc(feet + Vector3.up * .25f, Vector3.down, _groundHits, .55f, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < hits; i++)
+            {
+                var hit = _groundHits[i];
+                if (hit.normal.y < .45f || hit.transform.IsChildOf(actor.transform) ||
+                    hit.collider.GetComponentInParent<NetworkPlayerCharacter>() != null) continue;
+                return true;
+            }
+            return false;
+        }
+
+        private bool ClearSoundPath(Vector3 from, Vector3 to, Transform actor, Transform target)
+        {
+            Vector3 delta = to - from;
+            float distance = delta.magnitude;
+            if (distance < .01f) return true;
+            int hits = Physics.RaycastNonAlloc(from, delta / distance, _occlusionHits, distance, ~0, QueryTriggerInteraction.Ignore);
+            // Dense geometry remains muffled when the fixed query buffer fills.
+            if (hits == _occlusionHits.Length) return false;
+            for (int i = 0; i < hits; i++)
+            {
+                var hit = _occlusionHits[i];
+                if (hit.transform.IsChildOf(actor) || hit.transform.IsChildOf(target) ||
+                    hit.collider.GetComponentInParent<NetworkPlayerCharacter>() != null) continue;
+                return false;
+            }
+            return true;
+        }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        public int FootstepDecisions { get; private set; }
+        public int RemoteFootstepDecisions { get; private set; }
+        public int FootstepsPlayed { get; private set; }
+        public int HeartbeatDecisions { get; private set; }
+        public int HeartbeatsPlayed { get; private set; }
+        public bool LastStepCrouched { get; private set; }
+        public bool LastStepOccluded { get; private set; }
+        public float LastStepRange { get; private set; }
+        public float LastStepGain { get; private set; }
+        public ulong LastStepActor { get; private set; }
+        public Vector3 LastStepWorldPosition { get; private set; }
+        public Vector3 LastStepVoicePosition { get; private set; }
+        public long LastManagedTickBytes { get; private set; }
+        public long PeakManagedTickBytes { get; private set; }
+        public int SampledTicks { get; private set; }
+        public void ResetReviewAllocationPeak() { LastManagedTickBytes = PeakManagedTickBytes = 0; SampledTicks = 0; }
+#endif
+    }
+}

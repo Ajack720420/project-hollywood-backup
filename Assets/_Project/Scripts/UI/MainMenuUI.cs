@@ -1,0 +1,162 @@
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using ProjectHollywood.Audio;
+using ProjectHollywood.Config;
+using ProjectHollywood.Networking;
+
+namespace ProjectHollywood.UI
+{
+    /// <summary>
+    /// Main Menu controller ported from W_MainMenu, W_CreateGame, W_Matches, and W_Options.
+    /// Provides Local Direct IP/Port Host & Join, MPS Relay Join-Code Host & Join,
+    /// Role Preference selection (Any / P. Diddy Hunter / Survivor), and Scene selection (Mansion / NetworkTest).
+    /// </summary>
+    public partial class MainMenuUI : MonoBehaviour
+    {
+        private InputField _playerNameInput;
+        private InputField _ipAddressInput;
+        private InputField _portInput;
+        private InputField _relayJoinCodeInput;
+        private Text _rolePrefLabel;
+        private Text _sceneSelectLabel;
+        private Text _statusLabel;
+
+        private PlayerRole _selectedRolePref = PlayerRole.None;
+        private string _selectedScene = "Mansion";
+
+        private void Start()
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+
+            EnsureBootstrapExists();
+            BuildMenuUi();
+
+            if (SessionController.Instance != null)
+            {
+                SessionController.Instance.OnStatusChanged += UpdateStatusText;
+                UpdateStatusText(SessionController.Instance.LastStatusMessage);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (SessionController.Instance != null)
+            {
+                SessionController.Instance.OnStatusChanged -= UpdateStatusText;
+            }
+        }
+
+        private static void EnsureBootstrapExists()
+        {
+            if (SessionController.Instance == null && SceneManager.GetActiveScene().name == "MainMenu")
+            {
+                // If MainMenu was opened directly in the Editor without Bootstrap, load Bootstrap first
+                if (Unity.Netcode.NetworkManager.Singleton == null)
+                {
+                    SceneManager.LoadScene("Bootstrap");
+                }
+            }
+        }
+
+        private void CycleRolePreference()
+        {
+            if (AudioManager.Instance != null) AudioManager.Instance.Play2D(SoundCue.UiClick);
+
+            if (_selectedRolePref == PlayerRole.None) _selectedRolePref = PlayerRole.Hunter;
+            else if (_selectedRolePref == PlayerRole.Hunter) _selectedRolePref = PlayerRole.Survivor;
+            else _selectedRolePref = PlayerRole.None;
+
+            string label = _selectedRolePref switch
+            {
+                PlayerRole.Hunter => "Preferred Role: Hunter (P. Diddy)",
+                PlayerRole.Survivor => "Preferred Role: Survivor (Guest)",
+                _ => "Preferred Role: Any"
+            };
+            if (_rolePrefLabel != null) _rolePrefLabel.text = label;
+        }
+
+        private void ToggleSelectedScene()
+        {
+            if (AudioManager.Instance != null) AudioManager.Instance.Play2D(SoundCue.UiClick);
+            _selectedScene = _selectedScene == "Mansion" ? "DetroitNeighborhood"
+                : _selectedScene == "DetroitNeighborhood" ? "NetworkTest" : "Mansion";
+            if (_sceneSelectLabel != null)
+            {
+                _sceneSelectLabel.text = "Arena: " + (_selectedScene == "DetroitNeighborhood" ? "Detroit Neighborhood" : _selectedScene);
+            }
+        }
+
+        private void ApplyProfileToSessionController()
+        {
+            if (SessionController.Instance == null) return;
+            if (_playerNameInput != null && !string.IsNullOrWhiteSpace(_playerNameInput.text))
+            {
+                SessionController.Instance.localPlayerName = _playerNameInput.text.Trim();
+            }
+            SessionController.Instance.preferredRole = _selectedRolePref;
+            SessionController.Instance.selectedGameplayScene = _selectedScene;
+            if (_ipAddressInput != null) PlayerPrefs.SetString("LastHostAddress",_ipAddressInput.text.Trim());
+            if (_portInput != null) PlayerPrefs.SetString("LastHostPort",_portInput.text.Trim());
+            if (_relayJoinCodeInput != null) PlayerPrefs.SetString("LastJoinCode",_relayJoinCodeInput.text.Trim());
+            PlayerPrefs.Save();
+        }
+
+        private ushort ReadPort()
+        {
+            if (_portInput != null && ushort.TryParse(_portInput.text, out ushort p) && p > 0)
+            {
+                return p;
+            }
+            return GameConfig.Instance != null ? GameConfig.Instance.defaultPort : (ushort)7777;
+        }
+
+        private async void OnClickHostLocal()
+        {
+            if (AudioManager.Instance != null) AudioManager.Instance.Play2D(SoundCue.UiClick);
+            if (SessionController.Instance == null) return;
+
+            ApplyProfileToSessionController();
+            string ip = _ipAddressInput != null ? _ipAddressInput.text : "127.0.0.1";
+            await SessionController.Instance.StartLocalHostAsync(ip, ReadPort(), _selectedScene);
+        }
+
+        private async void OnClickJoinLocal()
+        {
+            if (AudioManager.Instance != null) AudioManager.Instance.Play2D(SoundCue.UiClick);
+            if (SessionController.Instance == null) return;
+
+            ApplyProfileToSessionController();
+            string ip = _ipAddressInput != null ? _ipAddressInput.text : "127.0.0.1";
+            await SessionController.Instance.JoinLocalAsync(ip, ReadPort());
+        }
+
+        private async void OnClickHostRelay()
+        {
+            if (AudioManager.Instance != null) AudioManager.Instance.Play2D(SoundCue.UiClick);
+            if (SessionController.Instance == null) return;
+
+            ApplyProfileToSessionController();
+            await SessionController.Instance.StartRelayHostAsync(_selectedScene);
+        }
+
+        private async void OnClickJoinRelay()
+        {
+            if (AudioManager.Instance != null) AudioManager.Instance.Play2D(SoundCue.UiClick);
+            if (SessionController.Instance == null) return;
+
+            ApplyProfileToSessionController();
+            string code = _relayJoinCodeInput != null ? _relayJoinCodeInput.text : string.Empty;
+            await SessionController.Instance.JoinRelayByCodeAsync(code);
+        }
+
+        private void UpdateStatusText(string message)
+        {
+            if (_statusLabel != null)
+            {
+                _statusLabel.text = $"Status: {message}";
+            }
+        }
+    }
+}

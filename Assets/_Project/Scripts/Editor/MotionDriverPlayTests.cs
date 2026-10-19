@@ -1,0 +1,142 @@
+#if UNITY_EDITOR
+using System.Collections;
+using NUnit.Framework;
+using ProjectHollywood.Config;
+using ProjectHollywood.Networking;
+using ProjectHollywood.Player;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace ProjectHollywood.Editor.Tests
+{
+    public sealed partial class ControllerMenuPlayTests
+    {
+        // Drives real replicated gameplay state and checks which baked clip the presentation layer selects.
+        [UnityTest]
+        public IEnumerator MotionDriverFollowsReplicatedGameplayState()
+        {
+            SceneManager.sceneLoaded += PrepareSceneIdsForEditor;
+            SessionController.Instance.preferredRole = PlayerRole.Hunter;
+            var host = SessionController.Instance.StartLocalHostAsync("127.0.0.1", 7886, "NetworkTest");
+            yield return Until(() => host.IsCompleted, "Host startup timed out");
+            Assert.IsTrue(host.Result.success, host.Result.errorMessage);
+            yield return Until(() => NetworkPlayerCharacter.LocalPlayer && MatchStateNetwork.Instance && MatchStateNetwork.Instance.IsSpawned, "Lobby did not load");
+            var hunter = NetworkPlayerCharacter.LocalPlayer; var match = MatchStateNetwork.Instance;
+            hunter.SetLobbyReadyRpc(true);
+            var survivor = match.SpawnBotSurvivorServer();
+            Assert.IsNotNull(survivor);
+            survivor.GetComponent<SurvivorTactics>().enabled = false;
+            match.RequestAdvanceRoundOrEndServerRpc(); yield return null;
+            match.RequestAdvanceRoundOrEndServerRpc(); yield return null;
+            yield return Until(() => match.Phase.Value == MatchPhase.Playing, "Match did not start");
+            hunter.IsBot.Value = true; hunter.GetComponent<HunterBotController>().enabled = false;
+
+            var survivorMotion = survivor.GetComponent<SkeletalActionPresentation>().Motion;
+            var hunterMotion = hunter.GetComponent<SkeletalActionPresentation>().Motion;
+            Assert.IsNotNull(survivorMotion, "Survivor motion driver should be created from the shipped pack");
+            Assert.IsNotNull(hunterMotion, "Hunter motion driver should be created from the shipped pack");
+            Physics.SyncTransforms();
+
+            yield return Until(() => survivorMotion.CurrentKey == "idle", "Standing survivor should idle, got " + survivorMotion.CurrentKey);
+            Assert.AreEqual("legacy", Settle(hunterMotion, out _), "Standing hunter keeps the original recovered idle");
+
+            survivor.IsCrouching.Value = true;
+            yield return Until(() => survivorMotion.CurrentKey == "idle_crouch", "Crouching survivor should use the crouch idle, got " + survivorMotion.CurrentKey);
+            survivor.IsCrouching.Value = false;
+            survivor.Health.Value = 40;
+            yield return Until(() => survivorMotion.CurrentKey == "idle_injured", "Wounded survivor should slump, got " + survivorMotion.CurrentKey);
+            survivor.Health.Value = GameConfig.Instance.survivorMaxHealth;
+
+            survivor.ApplyStunServer(1.2f);
+            yield return Until(() => survivorMotion.CurrentKey == "idle_stun", "Stunned survivor should stagger, got " + survivorMotion.CurrentKey);
+            Assert.IsTrue(survivorMotion.HandlesStun);
+            yield return Until(() => !survivor.IsStunned.Value, "Stun did not expire");
+
+            // Directional locomotion from observed movement relative to facing.
+            yield return MoveSurvivor(survivor, Vector3.forward, 6f, 0.6f);
+            Assert.AreEqual("sprint_f", survivorMotion.CurrentKey, "6 m/s forward");
+            yield return MoveSurvivor(survivor, Vector3.right, 6f, 0.6f);
+            Assert.AreEqual("run_r", survivorMotion.CurrentKey, "strafing right");
+            yield return MoveSurvivor(survivor, Vector3.left, 6f, 0.6f);
+            Assert.AreEqual("run_l", survivorMotion.CurrentKey, "strafing left");
+            yield return MoveSurvivor(survivor, Vector3.back, 6f, 0.6f);
+            Assert.AreEqual("run_b", survivorMotion.CurrentKey, "backpedalling");
+            yield return MoveSurvivor(survivor, Vector3.forward, 2f, 0.6f);
+            Assert.AreEqual("walk_f", survivorMotion.CurrentKey, "2 m/s forward");
+            yield return MoveSurvivor(hunter, Vector3.forward, 2.2f, 0.6f);
+            Assert.AreEqual("legacy", hunterMotion.CurrentKey, "Hunter walking forward keeps the original killer walk");
+            yield return MoveSurvivor(hunter, Vector3.left, 2.2f, 0.6f);
+            Assert.AreEqual("run_l", hunterMotion.CurrentKey, "Hunter strafing has no original clip, so the baked set takes over");
+
+            // A confirmed hit must not break anything and the pose must differ from the untouched pose while it plays.
+            survivor.ApplyDamageServer(10, hunter.OwnerClientId);
+            yield return new WaitForSeconds(0.15f);
+            Assert.IsTrue(survivorMotion.HandlesHit);
+
+            // Hand interactions travel through the replicated Interaction state and play on the upper body.
+            var door = Object.FindObjectsByType<ProjectHollywood.Interaction.DoorInteractable>(FindObjectsSortMode.None)[0];
+            hunter.TeleportServer(door.transform.position + door.transform.forward * 1.5f, door.transform.eulerAngles.y);
+            Physics.SyncTransforms(); yield return Frames(10);
+            uint before = hunter.Interaction.Value.sequence;
+            if (door.IsOpen.Value) door.InteractServer(hunter); else door.RequestOpenServer(hunter);
+            Assert.AreEqual(ProjectHollywood.Gameplay.InteractionKind.Door, hunter.Interaction.Value.kind, "Opening a door should be announced to every peer");
+            Assert.AreEqual(before + 1, hunter.Interaction.Value.sequence);
+            yield return Until(() => hunterMotion.InteractionKey == "interact_door", "Door interaction should animate the hand reach, got " + hunterMotion.InteractionKey);
+            yield return Until(() => !hunter.InteractionBusy, "Door interaction did not finish");
+            yield return Frames(5);
+            Assert.AreEqual("none", hunterMotion.InteractionKey);
+
+            survivor.MedkitCount.Value = 1; survivor.BatDurability.Value = 0;
+            Assert.IsTrue(survivor.TryCollectItemServer(ProjectHollywood.Gameplay.PickupItemType.BaseballBat));
+            Assert.AreEqual(ProjectHollywood.Gameplay.InteractionKind.Pickup, survivor.Interaction.Value.kind);
+            yield return Until(() => survivorMotion.InteractionKey == "interact_pickup", "Pickup should animate, got " + survivorMotion.InteractionKey);
+            yield return Until(() => !survivor.InteractionBusy, "Pickup interaction did not finish");
+
+            survivor.Health.Value = 50;
+            survivor.PerformHealServer();
+            Assert.AreEqual(ProjectHollywood.Gameplay.InteractionKind.Heal, survivor.Interaction.Value.kind);
+            yield return Until(() => survivorMotion.InteractionKey == "interact_heal", "Healing should animate, got " + survivorMotion.InteractionKey);
+            yield return Until(() => !survivor.InteractionBusy, "Heal interaction did not finish");
+
+            hunter.ShoutCooldown.Value = 0;
+            hunter.PerformShoutServer();
+            Assert.AreEqual(ProjectHollywood.Gameplay.InteractionKind.Shout, hunter.Interaction.Value.kind);
+            yield return Until(() => hunterMotion.InteractionKey == "interact_shout", "The hunter's shout should animate, got " + hunterMotion.InteractionKey);
+            yield return Until(() => !hunter.InteractionBusy, "Shout interaction did not finish");
+
+            survivor.UploadProgress.Value = 0.4f;
+            yield return Until(() => survivorMotion.InteractionKey == "interact_phone", "Leaking at the payphone should animate, got " + survivorMotion.InteractionKey);
+            survivor.UploadProgress.Value = 0f;
+            yield return Until(() => survivorMotion.InteractionKey == "none", "Phone animation should stop with the upload, got " + survivorMotion.InteractionKey);
+            survivor.Health.Value = GameConfig.Instance.survivorMaxHealth;
+
+            // Elimination plays one of the death clips for the action window, then the body is hidden.
+            survivor.ApplyDamageServer(1000, hunter.OwnerClientId);
+            yield return Until(() => survivorMotion.CurrentKey.StartsWith("death_"), "Eliminated survivor should play a death clip, got " + survivorMotion.CurrentKey);
+            Assert.IsTrue(survivorMotion.HandlesElimination);
+        }
+
+        private static string Settle(ProjectHollywood.Motion.MotionDriver driver, out float weight) { weight = driver.BaseWeight; return driver.CurrentKey; }
+
+        // Moves an actor like the network would, one step per game frame (the editor test loop ticks far faster than the game),
+        // so observed velocity relative to its facing selects the locomotion clip. The CharacterController is parked meanwhile
+        // because it would otherwise snap the transform back to its cached position.
+        private static IEnumerator MoveSurvivor(NetworkPlayerCharacter actor, Vector3 localDirection, float speed, float seconds)
+        {
+            var controller = actor.GetComponent<CharacterController>(); bool wasEnabled = controller && controller.enabled;
+            if (controller) controller.enabled = false;
+            float elapsed = 0; int frame = Time.frameCount;
+            while (elapsed < seconds)
+            {
+                while (Time.frameCount == frame) yield return null;
+                frame = Time.frameCount;
+                actor.transform.position += actor.transform.rotation * localDirection * speed * Time.deltaTime;
+                elapsed += Time.deltaTime;
+            }
+            while (Time.frameCount == frame) yield return null;   // let one LateUpdate observe the final step
+            if (controller) controller.enabled = wasEnabled;
+        }
+    }
+}
+#endif

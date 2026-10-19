@@ -1,0 +1,79 @@
+#if UNITY_EDITOR
+using NUnit.Framework;
+using ProjectHollywood.Gameplay;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace ProjectHollywood.Editor.Tests
+{
+    public class ReceiptsTests
+    {
+        [TestCase(1, 2)] [TestCase(2, 3)] [TestCase(4, 5)] [TestCase(9, 5)]
+        public void RequiredReceiptsScaleWithGuests(int survivors, int required)
+        {
+            Assert.AreEqual(required, ReceiptRules.Required(survivors));
+            Assert.Greater(ReceiptRules.Spawned(required), required, "Spares keep a shredded receipt from soft-locking the match.");
+            Assert.LessOrEqual(ReceiptRules.Spawned(required), ReceiptRules.MaxReceipts);
+        }
+
+        [Test]
+        public void JokeLinesFormatWithAName()
+        {
+            foreach (var line in ReceiptRules.EliminationLines) StringAssert.Contains("Guest", string.Format(line, "Guest"));
+            foreach (var line in ReceiptRules.EscapeLines) StringAssert.Contains("Guest", string.Format(line, "Guest"));
+            foreach (var line in ReceiptRules.LeakLines) StringAssert.Contains("TAPE", string.Format(line, "Guest", "TAPE"));
+            Assert.AreEqual(ReceiptRules.ItemName(0), ReceiptRules.ItemName(ReceiptRules.ItemNames.Length));
+        }
+
+        [Test]
+        public void TuningKeepsEscapeAndShoutFair()
+        {
+            Assert.Less(ReceiptRules.ShookSeconds, ReceiptRules.ShoutCooldown);
+            Assert.Less(ReceiptRules.UploadRange, ReceiptRules.RingHearingRange);
+            Assert.Greater(ReceiptRules.FrenzySpeedFactor, 1f);
+            var cfg = ScriptableObject.CreateInstance<ProjectHollywood.Config.GameConfig>();
+            Assert.Less(cfg.hunterSprintSpeed * ReceiptRules.FrenzySpeedFactor, cfg.survivorMoveSpeed,
+                "Frenzy closes the gap but must not outrun a healthy guest in a straight line.");
+            Object.DestroyImmediate(cfg);
+        }
+
+        [Test]
+        public void GadgetsEachHaveARoleAndCannotStunLock()
+        {
+            var cfg = ScriptableObject.CreateInstance<ProjectHollywood.Config.GameConfig>();
+            foreach (var gadget in new[] { Gadget.PaparazziCamera, Gadget.Subpoena, Gadget.AirHorn })
+            {
+                Assert.Greater(GadgetRules.Charges(gadget), 0);
+                Assert.Greater(GadgetRules.StunSeconds(gadget), 0f);
+                Assert.Less(GadgetRules.StunSeconds(gadget), cfg.baseballBatStunDuration, "The bat stays the premium stun.");
+                Assert.AreNotEqual("NOTHING", GadgetRules.Name(gadget));
+            }
+            Assert.Less(GadgetRules.HornRadius, GadgetRules.CameraRange);
+            Assert.Less(GadgetRules.CameraRange, GadgetRules.SubpoenaRange);
+            Assert.Greater(GadgetRules.StunImmunitySeconds, GadgetRules.UseCooldown);
+            for (int slot = 0; slot < 6; slot++) Assert.AreNotEqual(Gadget.None, GadgetRules.ForSlot(slot));
+            Object.DestroyImmediate(cfg);
+        }
+
+        [Test]
+        public void NeighborhoodHasTwoLockedGatesAndReceiptSpots()
+        {
+            var scene = EditorSceneManager.OpenScene("Assets/_Project/Scenes/DetroitNeighborhood.unity", OpenSceneMode.Additive);
+            try
+            {
+                var gates = ReceiptWorldPresenter.FindGates();
+                Assert.AreEqual(2, gates.Count, "Expected the east and west road-end gates.");
+                foreach (var gate in gates) Assert.Greater(Mathf.Abs(gate.x), 60f);
+                int spots = 0;
+                for (int i = 1; i <= 8; i++)
+                {
+                    if (GameObject.Find("Interior_" + i) != null) spots++;
+                    if (GameObject.Find("Yard_" + i) != null) spots++;
+                }
+                Assert.GreaterOrEqual(spots, 8);
+            }
+            finally { EditorSceneManager.CloseScene(scene, true); }
+        }
+    }
+}
+#endif

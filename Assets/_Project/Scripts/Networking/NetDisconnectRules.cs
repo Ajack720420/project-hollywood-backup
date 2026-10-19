@@ -1,0 +1,74 @@
+using System;
+
+namespace ProjectHollywood.Networking
+{
+    /// <summary>What a guest does once its own connection to the host has ended.</summary>
+    public enum GuestDisconnectOutcome
+    {
+        /// <summary>LeaveSessionAndReturnToMenu is already closing everything.</summary>
+        LeftOnPurpose,
+        /// <summary>ReconnectRoutine is running and owns the internet session while it retries.</summary>
+        Reconnecting,
+        /// <summary>A dropped guest that may come back: ReconnectRoutine takes over.</summary>
+        StartReconnect,
+        /// <summary>The host removed this guest. Final, and no RECONNECT is offered.</summary>
+        Kicked,
+        /// <summary>The host closed the session. Final, and no RECONNECT is offered.</summary>
+        HostEnded,
+        /// <summary>The host refused the connection for a reason retrying cannot fix (full, started, other build, expired credentials).</summary>
+        Refused,
+        /// <summary>Dropped with nothing to reconnect to (never got in, or no join target).</summary>
+        Ended
+    }
+
+    /// <summary>
+    /// Sorts a guest's disconnect into reconnect or final. MPS keeps lobby membership after NGO drops a client,
+    /// so every final outcome also means the guest leaves the internet session itself.
+    /// </summary>
+    public static class NetDisconnectRules
+    {
+        // Refusals the host sends at approval (SessionController.HandleConnectionApproval and ApproveIdentity).
+        public const string RateLimitedReason = "Too many connection attempts. Wait a moment and try again.";
+        public const string MatchStartedReason = "This match has already started. Join the next lobby.";
+        public const string CredentialsRejectedReason = "Reconnect credentials expired or were rejected.";
+        public const string AlreadyConnectedReason = "That player is already connected. Wait for the previous connection to close.";
+        public static string SessionFullReason(int capacity) => $"Mansion session is full ({capacity}/{capacity} players).";
+
+        // Matched loosely and case-blind: the host may run another build with other wording. NGO's own timeout
+        // and transport reasons ("[ProtocolTimeout] Connection closed due to timed out.") contain none of these.
+        private static readonly string[] FinalRefusalMarkers =
+        {
+            "version", "build", "malformed", "invalid connection request", "credentials", "already started", "is full"
+        };
+
+        public static GuestDisconnectOutcome Classify(string reason, bool intentionalLeave, bool hostEndedSession,
+            bool everConnected, bool hasJoinTarget, bool reconnecting)
+        {
+            if (NetKickRules.IsKickReason(reason)) return GuestDisconnectOutcome.Kicked;
+            if (IsHostEndedReason(reason)) return GuestDisconnectOutcome.HostEnded;
+            if (intentionalLeave) return GuestDisconnectOutcome.LeftOnPurpose;
+            if (hostEndedSession) return GuestDisconnectOutcome.HostEnded;
+            if (IsFinalRefusal(reason)) return GuestDisconnectOutcome.Refused;
+            if (reconnecting) return GuestDisconnectOutcome.Reconnecting;
+            if (!everConnected || !hasJoinTarget) return GuestDisconnectOutcome.Ended;
+            return GuestDisconnectOutcome.StartReconnect;
+        }
+
+        public static bool IsHostEndedReason(string reason)
+            => !string.IsNullOrEmpty(reason) && reason.IndexOf("host ended", StringComparison.OrdinalIgnoreCase) >= 0;
+
+        /// <summary>Refusals at approval that another attempt would only repeat. The rate limiter and "already connected" are not here: both clear on their own.</summary>
+        public static bool IsFinalRefusal(string reason)
+        {
+            if (string.IsNullOrEmpty(reason)) return false;
+            foreach (string marker in FinalRefusalMarkers)
+                if (reason.IndexOf(marker, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            return false;
+        }
+
+        /// <summary>Final outcomes: no reconnect follows, so the guest must give up its internet lobby slot.</summary>
+        public static bool LeavesInternetSession(GuestDisconnectOutcome outcome)
+            => outcome == GuestDisconnectOutcome.Kicked || outcome == GuestDisconnectOutcome.HostEnded
+            || outcome == GuestDisconnectOutcome.Refused || outcome == GuestDisconnectOutcome.Ended;
+    }
+}

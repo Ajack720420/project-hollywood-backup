@@ -1,0 +1,483 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using ProjectHollywood.Audio;
+using ProjectHollywood.Config;
+using ProjectHollywood.Gameplay;
+using ProjectHollywood.Networking;
+using ProjectHollywood.Player;
+using ProjectHollywood.Progression;
+using Unity.Netcode;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+namespace ProjectHollywood.UI
+{
+    /// <summary>Local pause/settings overlay shared by every saved scene; network simulation keeps running.</summary>
+    [DefaultExecutionOrder(-200)]
+    public sealed class PlayerMenuUI : MonoBehaviour
+    {
+        private enum Page { Closed, Pause, Video, Controls, DisplayConfirmation, LeaveConfirmation, Keyboard, Voice, Stats }
+        public static PlayerMenuUI Instance { get; private set; }
+        public static bool IsOpen => Instance != null && Instance._page != Page.Closed;
+        public static bool BlocksGameplay => IsOpen || Time.frameCount <= _blockThroughFrame;
+        public static bool HasInputFocus => Application.isFocused
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            || AllowUnfocusedReviewInput
+#endif
+            ;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        public static bool AllowUnfocusedReviewInput { get; set; }
+#endif
+        private static int _blockThroughFrame = -1;
+        private Page _page;
+        private bool _fromPause, _restoreCursorLock;
+        private Canvas _canvas;
+        private RectTransform _panel;
+        private GameObject _previousSelection;
+        private readonly List<OptionStepper> _rows = new List<OptionStepper>();
+        private readonly List<Vector2Int> _resolutions = new List<Vector2Int>();
+        private int _resolutionIndex, _displayMode;
+        private int _oldWidth, _oldHeight;
+        private FullScreenMode _oldMode;
+        private float _displayDeadline;
+        private bool _displayPending;
+        private Text _countdown;
+        private InputField _textField;
+        private string _textBuffer;
+        private Text _entryLabel;
+        private readonly Color _paper = new Color(.94f, .92f, .87f);
+        private readonly Color _accent = new Color(.91f, .34f, .22f);
+        private PlayerSettingsData Settings => RuntimePlayerSettings.Data;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void Install()
+        {
+            if (Instance != null) return;
+            var go = new GameObject("Player menus and preferences");
+            DontDestroyOnLoad(go);
+            go.AddComponent<PlayerMenuUI>();
+        }
+
+        private void Awake()
+        {
+            Instance = this;
+            _blockThroughFrame = -1;
+            GameControls.ResetDevice();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            AllowUnfocusedReviewInput=false;
+#endif
+            RuntimePlayerSettings.Initialize();
+            SceneManager.sceneLoaded += SceneLoaded;
+        }
+
+        private void OnDestroy()
+        {
+            SceneManager.sceneLoaded -= SceneLoaded;
+            if (Instance != this) return;
+            if (_displayPending) RevertDisplay(false);
+            RuntimePlayerSettings.Shutdown();
+            Instance = null;
+        }
+
+        private void SceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            // Netcode also loads additive scenes; only a return to the front end dismisses a match menu.
+            if (scene.name == "MainMenu" || scene.name == "Bootstrap") Close(false);
+        }
+
+        private void Update()
+        {
+            GameControls.UpdateDevice();
+            if (IsOpen)
+            {
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = !GameControls.UsingController;
+                if (_displayPending)
+                {
+                    float remaining = _displayDeadline - Time.unscaledTime;
+                    if (_countdown != null) _countdown.text = $"Reverting in {Mathf.Max(0, Mathf.CeilToInt(remaining))} seconds";
+                    if (remaining <= 0) { RevertDisplay(); return; }
+                }
+                if (!HasInputFocus) return;
+                if (GameControls.BackPressed || GameControls.Pressed(UnityEngine.InputSystem.Gamepad.current?.startButton)) { Back(); return; }
+                if (_panel != null) UiNavigation.RestoreFocus(_panel);
+            }
+            else if (HasInputFocus && GameControls.PausePressed && NetworkPlayerCharacter.LocalPlayer != null)
+                OpenPause();
+        }
+
+        private void OnApplicationFocus(bool focused)
+        {
+            if (!focused && !HasInputFocus && _page == Page.Closed && NetworkPlayerCharacter.LocalPlayer != null) OpenPause();
+        }
+
+        private void Begin(bool fromPause)
+        {
+            if (_page != Page.Closed) return;
+            _fromPause = fromPause;
+            _restoreCursorLock = Cursor.lockState == CursorLockMode.Locked;
+            _previousSelection = EventSystem.current?.currentSelectedGameObject;
+            NetworkPlayerCharacter.LocalPlayer?.StopLocalInputForMenu();
+            NetworkPlayerCharacter.LocalPlayer?.SetCursorLocked(false);
+        }
+
+        public void OpenPause()
+        {
+            Begin(true);
+            ShowPause();
+        }
+
+        public void OpenSettings()
+        {
+            Begin(NetworkPlayerCharacter.LocalPlayer != null);
+            ReadDisplayOptions();
+            ShowVideo();
+        }
+
+        public void OpenStats()
+        {
+            Begin(NetworkPlayerCharacter.LocalPlayer != null);
+            ShowStats();
+        }
+
+        private void Build(string title, Page page)
+        {
+            _page = page;
+            _rows.Clear();
+            if (_canvas == null)
+            {
+                _canvas = UiFactory.EnsureCanvasAndEventSystem("PlayerMenuCanvas");
+                _canvas.transform.SetParent(transform, false);
+                _canvas.sortingOrder = 100;
+            }
+            _canvas.gameObject.SetActive(true);
+            for (int i = _canvas.transform.childCount - 1; i >= 0; i--)
+            {
+                var child = _canvas.transform.GetChild(i).gameObject;
+                child.SetActive(false);
+                Destroy(child);
+            }
+            UiFactory.CreatePanel(_canvas.transform, "MenuBackdrop", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(.01f, .015f, .02f, .84f));
+            _panel = UiFactory.CreatePanel(_canvas.transform, "PlayerMenuPanel", new Vector2(.13f, .08f), new Vector2(.87f, .92f), Vector2.zero, Vector2.zero, new Color(.045f, .055f, .07f, .99f));
+            Label(title, .045f, .91f, .95f, .99f, 29);
+            UiFactory.CreatePanel(_panel, "Accent", new Vector2(.045f, .895f), new Vector2(.15f, .9f), Vector2.zero, Vector2.zero, _accent);
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = !GameControls.UsingController;
+        }
+
+        private Text Label(string text, float x0, float y0, float x1, float y1, int size = 17)
+            => UiFactory.CreateText(_panel, "Label", text, size, TextAnchor.MiddleLeft, _paper, new Vector2(x0, y0), new Vector2(x1, y1), Vector2.zero, Vector2.zero);
+
+        private Button Button(string name, string text, float x0, float y0, float x1, float y1, UnityEngine.Events.UnityAction action)
+            => UiFactory.CreateButton(_panel, name, text, 17, new Color(.19f, .26f, .31f), _paper,
+                new Vector2(x0, y0), new Vector2(x1, y1), Vector2.zero, Vector2.zero, action);
+
+        private void Finish(string preferred = null) => UiNavigation.Wire(_panel, preferred);
+
+        private void ShowPause()
+        {
+            Build("PAUSED", Page.Pause);
+            Label("The multiplayer match continues while this menu is open.", .045f, .80f, .96f, .88f);
+            Button("ResumeButton", "RESUME GAME", .26f, .68f, .74f, .77f, () => Close());
+            Button("VisualSettingsButton", "VISUAL SETTINGS", .26f, .55f, .49f, .64f, () => { ReadDisplayOptions(); ShowVideo(); });
+            Button("ControlsButton", "CONTROLS & AUDIO", .51f, .55f, .74f, .64f, ShowControls);
+            Button("StatsButton", "STATS & ACHIEVEMENTS", .26f, .42f, .74f, .51f, ShowStats);
+            Button hudButton = null;
+            hudButton = Button("GameplayHudButton", $"GAMEPLAY HUD: {(GameplayHudUI.IsGameplayHudVisible ? "ON" : "OFF")}", .26f, .29f, .74f, .38f, () =>
+            {
+                GameplayHudUI.ToggleGameplayHud();
+                hudButton.GetComponentInChildren<Text>().text = $"GAMEPLAY HUD: {(GameplayHudUI.IsGameplayHudVisible ? "ON" : "OFF")}";
+            });
+            Button("LeaveSessionButton", "LEAVE MATCH", .26f, .16f, .74f, .25f, ShowLeaveConfirmation);
+            Label($"[{GameControls.PauseLabel} / Esc] Resume    ·    [D-pad / ↑↓] Navigate    ·    [{GameControls.South} / Enter] Select", .08f, .055f, .96f, .12f, 15);
+            Finish("ResumeButton");
+        }
+
+        private OptionStepper Row(string name, string label, int column, int index, Func<string> value, Action<int> adjust)
+        {
+            float x0 = column == 0 ? .045f : .52f;
+            float x1 = column == 0 ? .48f : .955f;
+            float y = .72f - index * .105f;
+            var root = UiFactory.CreatePanel(_panel, name, new Vector2(x0, y), new Vector2(x1, y + .085f), Vector2.zero, Vector2.zero, Color.white);
+            var row = root.gameObject.AddComponent<OptionStepper>();
+            row.targetGraphic = root.GetComponent<Image>();
+            var colors = row.colors;
+            colors.normalColor = new Color(.12f, .16f, .20f);
+            colors.highlightedColor = new Color(.38f, .23f, .18f);
+            colors.selectedColor = new Color(.53f, .24f, .17f);
+            colors.pressedColor = _accent;
+            row.colors = colors;
+            UiFactory.CreateText(root, "SettingLabel", label, 16, TextAnchor.MiddleLeft, _paper, new Vector2(.03f, 0), new Vector2(.57f, 1), Vector2.zero, Vector2.zero);
+            row.valueText = UiFactory.CreateText(root, "SettingValue", "", 16, TextAnchor.MiddleRight, _paper, new Vector2(.55f, 0), new Vector2(.97f, 1), Vector2.zero, Vector2.zero);
+            row.readValue = value;
+            row.adjust = direction => { adjust(direction); foreach (var other in _rows) other.Refresh(); };
+            row.Refresh();
+            _rows.Add(row);
+            return row;
+        }
+
+        private void Changed(bool custom = true)
+        {
+            if (custom) Settings.preset = 3;
+            RuntimePlayerSettings.Apply();
+            RuntimePlayerSettings.Save();
+        }
+
+        private void ShowVideo()
+        {
+            Build("VISUAL SETTINGS", Page.Video);
+            Label("↑↓ Select a setting    ·    ←→ Adjust    ·    Graphics save automatically", .045f, .81f, .95f, .88f, 16);
+            string[] presets = { "Performance", "Balanced", "Quality", "Custom" };
+            Row("QualitySetting", "Quality preset", 0, 0, () => presets[Settings.preset], d => { Settings.SetPreset(Cycle(Settings.preset == 3 ? 2 : Settings.preset, d, 3)); Changed(false); });
+            Row("ResolutionSetting", "Resolution", 0, 1, () => $"{_resolutions[_resolutionIndex].x} × {_resolutions[_resolutionIndex].y}", d => _resolutionIndex = Cycle(_resolutionIndex, d, _resolutions.Count));
+            Row("DisplayModeSetting", "Display mode", 0, 2, () => _displayMode == 0 ? "Windowed" : "Borderless", d => _displayMode = 1 - _displayMode);
+            Row("RenderScaleSetting", "Render scale", 0, 3, () => $"{Settings.renderScale * 100:0}%", d => { Settings.renderScale = Mathf.Clamp(Settings.renderScale + d * .05f, .7f, 1); Changed(); });
+            Row("ShadowsSetting", "Shadows", 0, 4, () => new[] { "Low", "Medium", "High" }[Settings.shadows], d => { Settings.shadows = Cycle(Settings.shadows, d, 3); Changed(); });
+            Row("AntiAliasingSetting", "Anti-aliasing", 1, 0, () => new[] { "Off", "2× MSAA", "4× MSAA" }[Settings.antiAliasing], d => { Settings.antiAliasing = Cycle(Settings.antiAliasing, d, 3); Changed(); });
+            Row("TextureSetting", "Textures", 1, 1, () => new[] { "Full", "Half", "Quarter" }[Settings.textureLimit], d => { Settings.textureLimit = Cycle(Settings.textureLimit, d, 3); Changed(); });
+            Row("VSyncSetting", "V-Sync", 1, 2, () => Settings.vSync ? "On" : "Off", d => { Settings.vSync = !Settings.vSync; Changed(false); });
+            int[] caps = { 30, 60, 90, 120, 144, 0 };
+            Row("FrameLimitSetting", "Frame limit", 1, 3, () => Settings.vSync ? "V-Sync active" : Settings.frameLimit == 0 ? "Unlimited" : $"{Settings.frameLimit} FPS", d => { Settings.frameLimit = caps[Cycle(Array.IndexOf(caps, Settings.frameLimit), d, caps.Length)]; Changed(false); });
+            Row("FieldOfViewSetting", "Field of view", 1, 4, () => $"{Settings.fieldOfView:0}°", d => { Settings.fieldOfView = Mathf.Clamp(Settings.fieldOfView + d * 5, 50, 90); Changed(false); });
+            Label("Display changes require confirmation within 15 seconds. V-Sync takes priority over the frame limit.", .045f, .19f, .96f, .27f, 14);
+            Button("ApplyDisplayButton", "APPLY DISPLAY", .045f, .065f, .34f, .16f, PreviewDisplay);
+            Button("OpenControlsButton", "CONTROLS & AUDIO", .365f, .065f, .70f, .16f, ShowControls);
+            Button("SettingsBackButton", "BACK", .725f, .065f, .955f, .16f, Back);
+            Finish("QualitySetting");
+        }
+
+        private void ShowControls()
+        {
+            Build("CONTROLS & AUDIO", Page.Controls);
+            Label("↑↓ Select    ·    ←→ Adjust    ·    Preferences save automatically", .045f, .81f, .95f, .88f, 16);
+            Row("LookSensitivitySetting", "Look sensitivity", 0, 0, () => $"{Settings.lookSensitivity:0}°/s", d => { Settings.lookSensitivity = Mathf.Clamp(Settings.lookSensitivity + d * 15, 60, 300); Changed(false); });
+            Row("DeadzoneSetting", "Stick deadzone", 0, 1, () => $"{Settings.stickDeadzone * 100:0}%", d => { Settings.stickDeadzone = Mathf.Clamp(Settings.stickDeadzone + d * .025f, .05f, .35f); Changed(false); });
+            Row("InvertLookSetting", "Invert stick Y", 0, 2, () => Settings.invertLookY ? "On" : "Off", d => { Settings.invertLookY = !Settings.invertLookY; Changed(false); });
+            Row("VolumeSetting", "Master volume", 0, 3, () => $"{PlayerPrefs.GetFloat("MasterVolume", .65f) * 100:0}%", d =>
+            {
+                float volume = Mathf.Clamp01(PlayerPrefs.GetFloat("MasterVolume", .65f) + d * .05f);
+                PlayerPrefs.SetFloat("MasterVolume", volume); PlayerPrefs.Save();
+                if (AudioManager.Instance != null) AudioManager.Instance.masterVolume = volume;
+            });
+            Row("LowHealthWarningSetting", "Low HP effect", 0, 4, () => PlayerPrefs.GetInt("ProjectHollywood.LowHealthWarning", 1) == 1 ? "On" : "Off", d =>
+            {
+                PlayerPrefs.SetInt("ProjectHollywood.LowHealthWarning", 1 - PlayerPrefs.GetInt("ProjectHollywood.LowHealthWarning", 1)); PlayerPrefs.Save();
+            });
+            Row("CameraShakeSetting", "Camera shake", 0, 5, () => PlayerPrefs.GetInt(CombatFeedbackRules.CameraShakePreference, 1) == 1 ? "On" : "Off", d =>
+            {
+                PlayerPrefs.SetInt(CombatFeedbackRules.CameraShakePreference, 1 - PlayerPrefs.GetInt(CombatFeedbackRules.CameraShakePreference, 1)); PlayerPrefs.Save();
+            });
+            Label($"CONTROLLER\nLS Move · RS Look · LS press Sprint\n[{GameControls.South}] Jump / vault · [{GameControls.East}] Crouch\n[{GameControls.West}] Interact · [{GameControls.RT}] Attack\n[{GameControls.LT}] Oil gun · [{GameControls.RB}] Oil bottle\n[{GameControls.LB}] Reveal · RS press Flashlight\nD-pad ↑ Cloak · ↓ Heal · ← Spray · → Rush\n[{(GameControls.PlayStation ? "Share" : "View")}] Cycle spectator\n[{GameControls.PauseLabel}] Pause · HUD toggle in pause menu", .53f, .38f, .955f, .79f, 16);
+            Label("KEYBOARD & MOUSE\nWASD Move · Mouse / Q,E Look · Shift Sprint\nSpace Jump · C Crouch · F Interact · L Light\nLMB / V Attack · G Oil gun · B Oil bottle\nR Spray · T Rush · H Heal · I Cloak\nEnter Reveal · Tab Spectate · Esc Pause · F3 HUD", .53f, .19f, .955f, .38f, 14);
+            Button("ControlsBackButton", "BACK", .045f, .065f, .26f, .16f, Back);
+            Button("OpenVoiceButton", "VOICE CHAT", .275f, .065f, .505f, .16f, ShowVoice);
+            Button("OpenVideoButton", "VISUAL SETTINGS", .52f, .065f, .955f, .16f, () => { ReadDisplayOptions(); ShowVideo(); });
+            Finish("LookSensitivitySetting");
+        }
+
+        // Vivox voice chat (VoiceChatDirector). Preferences live in PlayerPrefs so they apply before joining a match.
+        private void ShowVoice()
+        {
+            Build("VOICE CHAT", Page.Voice);
+            Label("↑↓ Select    ·    ←→ Change    ·    Right: how loud each player is for you (saved by name)", .045f, .81f, .95f, .88f, 15);
+            var voice = VoiceChatDirector.Instance != null ? VoiceChatDirector.Instance.Voice : null;
+            bool Pref(string key) => PlayerPrefs.GetInt(key, 1) != 0;
+            Row("VoiceEnabledSetting", "Voice chat", 0, 0, () => Pref("ph.voice.enabled") ? "On" : "Off", d =>
+            {
+                bool next = !Pref("ph.voice.enabled");
+                if (voice != null) voice.SetVoiceEnabled(next); else { PlayerPrefs.SetInt("ph.voice.enabled", next ? 1 : 0); PlayerPrefs.Save(); }
+            });
+            Row("PushToTalkSetting", "Push-to-talk (N)", 0, 1, () => Pref("ph.voice.push_to_talk") ? "On" : "Open mic", d =>
+            {
+                if (voice != null) voice.TogglePushToTalk();
+                else { PlayerPrefs.SetInt("ph.voice.push_to_talk", Pref("ph.voice.push_to_talk") ? 0 : 1); PlayerPrefs.Save(); }
+            });
+            Row("VoiceSpeakerSetting", "Hear other players", 0, 2, () => PlayerPrefs.GetInt("ph.voice.output_muted", 0) != 0 ? "Muted" : "On", d =>
+            {
+                if (voice != null) voice.ToggleOutputMuted();
+                else { PlayerPrefs.SetInt("ph.voice.output_muted", PlayerPrefs.GetInt("ph.voice.output_muted", 0) != 0 ? 0 : 1); PlayerPrefs.Save(); }
+            });
+            Label("Lobby and results: everyone hears everyone.\nIn a round: only players within about 30 m hear you.\nOnce you're out, you talk with the other ghosts.\nKeyboard: hold N to talk. Controller: open mic.",
+                .045f, .19f, .48f, .48f, 14);
+            var others = VoiceRosterNames();
+            if (others.Count == 0) Label("Players show up here once they join your match.", .52f, .62f, .955f, .80f, 15);
+            for (int i = 0; i < others.Count && i < 6; i++)
+            {
+                string name = others[i];
+                Row("VoicePlayerSetting" + i, name, 1, i, () => VoicePlayerLevels.Label(NetVoiceLevelList.Get(name)), d =>
+                {
+                    NetVoiceLevelList.Set(name, Cycle(NetVoiceLevelList.Get(name), d, VoicePlayerLevels.Count));
+                    voice?.RefreshLocalMutePreferences();
+                });
+            }
+            Label(voice == null ? "Voice is not running in this session." : "Status: " + voice.LastStatus, .36f, .065f, .955f, .16f, 13);
+            Button("VoiceBackButton", "BACK", .045f, .065f, .34f, .16f, ShowControls);
+            Finish("VoiceEnabledSetting");
+        }
+
+        // Lifetime stats and achievements from PlayerProgress (finished matches only).
+        private void ShowStats()
+        {
+            Build("STATS & ACHIEVEMENTS", Page.Stats);
+            var s = PlayerProgress.Stats;
+            var totals = Label($"MATCHES   {s.matchesPlayed}\nAs a guest   {s.guestMatches}   (won {s.guestWins})\nAs the hunter   {s.hunterMatches}   (won {s.hunterWins})\n\n" +
+                  $"Escapes   {s.escapes}\nStill standing at the end   {s.stillStanding}\nReceipts leaked   {s.receiptsLeaked}\nHunter stuns   {s.hunterStuns}\nGuests signed   {s.guestsSigned}",
+                .045f, .22f, .40f, .86f, 17);
+            totals.alignment = TextAnchor.UpperLeft; totals.lineSpacing = 1.2f;
+            int unlockedCount = 0;
+            var lines = new System.Text.StringBuilder();
+            foreach (var achievement in ProgressionRules.Achievements)
+            {
+                bool unlocked = s.Has(achievement.Id);
+                if (unlocked) unlockedCount++;
+                string progress = !unlocked && achievement.Goal > 1 ? $"  ({achievement.Progress(s)}/{achievement.Goal})" : "";
+                lines.Append(unlocked ? "<color=#8EE59B>+ " : "<color=#8B9096>- ").Append(achievement.Title).Append("</color>   ")
+                     .Append(unlocked ? achievement.Description : $"<color=#8B9096>{achievement.Description}{progress}</color>").Append('\n');
+            }
+            Label($"ACHIEVEMENTS   {unlockedCount} / {ProgressionRules.Achievements.Count}", .44f, .80f, .955f, .86f, 17);
+            var list = Label(lines.ToString().TrimEnd(), .44f, .19f, .955f, .79f, 14);
+            list.alignment = TextAnchor.UpperLeft; list.lineSpacing = 1.3f;
+            Label("Counts finished matches only. Saved on this PC.", .36f, .065f, .955f, .16f, 13);
+            Button("StatsBackButton", "BACK", .045f, .065f, .34f, .16f, Back);
+            Finish("StatsBackButton");
+        }
+
+        // Other people in this match, under the name Vivox shows them by.
+        private static List<string> VoiceRosterNames()
+        {
+            var names = new List<string>();
+            var match = MatchStateNetwork.Instance; var network = NetworkManager.Singleton;
+            if (match == null || !match.IsSpawned || network == null) return names;
+            foreach (var player in match.Players)
+                if (!player.isBot && player.clientId != network.LocalClientId) names.Add(JoinTicket.CleanName(player.playerName.ToString()));
+            return names;
+        }
+
+        private static int Cycle(int current, int direction, int count) => (current + direction + count) % count;
+
+        private void ReadDisplayOptions()
+        {
+            _resolutions.Clear();
+            _resolutions.Add(new Vector2Int(Screen.width, Screen.height));
+            foreach (var resolution in Screen.resolutions)
+                if (resolution.width >= 960 && resolution.height >= 540) _resolutions.Add(new Vector2Int(resolution.width, resolution.height));
+            foreach (var size in new[] { new Vector2Int(1280, 720), new Vector2Int(1600, 900), new Vector2Int(1920, 1080) })
+                if (size.x <= Screen.currentResolution.width && size.y <= Screen.currentResolution.height) _resolutions.Add(size);
+            var sorted = _resolutions.Distinct().OrderBy(s => s.x).ThenBy(s => s.y).ToArray();
+            _resolutions.Clear(); _resolutions.AddRange(sorted);
+            _resolutionIndex = Mathf.Max(0, _resolutions.IndexOf(new Vector2Int(Screen.width, Screen.height)));
+            _displayMode = Screen.fullScreen ? 1 : 0;
+        }
+
+        private void PreviewDisplay()
+        {
+            _oldWidth = Screen.width; _oldHeight = Screen.height; _oldMode = Screen.fullScreenMode;
+            _displayPending = true;
+            _displayDeadline = Time.unscaledTime + 15f;
+            var size = _resolutions[_resolutionIndex];
+            Screen.SetResolution(size.x, size.y, _displayMode == 0 ? FullScreenMode.Windowed : FullScreenMode.FullScreenWindow);
+            Build("KEEP THESE DISPLAY SETTINGS?", Page.DisplayConfirmation);
+            Label($"{size.x} × {size.y}  ·  {(_displayMode == 0 ? "Windowed" : "Borderless fullscreen")}", .10f, .62f, .95f, .76f, 24);
+            _countdown = Label("Reverting in 15 seconds", .10f, .45f, .95f, .60f, 22);
+            Button("KeepDisplayButton", "KEEP CHANGES", .10f, .24f, .48f, .37f, KeepDisplay);
+            Button("RevertDisplayButton", "REVERT", .52f, .24f, .90f, .37f, () => RevertDisplay());
+            Finish("RevertDisplayButton");
+        }
+
+        private void KeepDisplay()
+        {
+            var size = _resolutions[_resolutionIndex];
+            PlayerPrefs.SetInt("ProjectHollywood.Display.Width", size.x);
+            PlayerPrefs.SetInt("ProjectHollywood.Display.Height", size.y);
+            PlayerPrefs.SetInt("ProjectHollywood.Display.Mode", _displayMode == 0 ? 3 : 1);
+            PlayerPrefs.Save();
+            _displayPending = false;
+            ReadDisplayOptions(); ShowVideo();
+        }
+
+        private void RevertDisplay(bool showVideo = true)
+        {
+            if (_displayPending) Screen.SetResolution(_oldWidth, _oldHeight, _oldMode);
+            _displayPending = false;
+            if (showVideo) { ReadDisplayOptions(); ShowVideo(); }
+        }
+
+        private void ShowLeaveConfirmation()
+        {
+            Build("LEAVE THIS MATCH?", Page.LeaveConfirmation);
+            bool host = NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer;
+            Label(host ? "You are the host. Leaving will disconnect everyone in this session." : "You will disconnect and return to the main menu.", .10f, .53f, .90f, .77f, 22);
+            Button("CancelLeaveButton", "KEEP PLAYING", .10f, .27f, .48f, .40f, ShowPause);
+            Button("ConfirmLeaveButton", "LEAVE MATCH", .52f, .27f, .90f, .40f, () => { Close(false); SessionController.Instance?.LeaveSessionAndReturnToMenu(); });
+            Finish("CancelLeaveButton");
+        }
+
+        public void OpenKeyboard(InputField field)
+        {
+            Begin(false);
+            _textField = field; _textBuffer = field.text;
+            Build("ENTER " + (field.placeholder as Text)?.text?.ToUpperInvariant(), Page.Keyboard);
+            _entryLabel = Label(_textBuffer + "│", .05f, .77f, .95f, .87f, 24);
+            string keys = field.contentType == InputField.ContentType.IntegerNumber ? "0123456789" : "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-_";
+            var buttons = new List<Button>();
+            for (int i = 0; i < keys.Length; i++)
+            {
+                char key = keys[i]; int col = i % 10; int row = i / 10;
+                buttons.Add(Button("Key_" + key, key.ToString(), .05f + col * .09f, .64f - row * .11f, .13f + col * .09f, .73f - row * .11f, () => AppendKey(key)));
+            }
+            if (field.contentType != InputField.ContentType.IntegerNumber)
+                buttons.Add(Button("SpaceKey", "SPACE", .05f, .18f, .32f, .27f, () => AppendKey(' ')));
+            buttons.Add(Button("DeleteKey", "DELETE", .35f, .18f, .62f, .27f, () => { if (_textBuffer.Length > 0) _textBuffer = _textBuffer.Substring(0, _textBuffer.Length - 1); _entryLabel.text = _textBuffer + "│"; }));
+            buttons.Add(Button("DoneKey", "DONE", .65f, .18f, .95f, .27f, () =>
+            {
+                if (_textField != null) { _textField.text = _textBuffer; _textField.onEndEdit.Invoke(_textBuffer); }
+                Close();
+            }));
+            buttons.Add(Button("CancelKeyboardButton", "CANCEL", .35f, .045f, .65f, .13f, () => Close()));
+            Finish();
+            for (int i = 0; i < keys.Length; i++)
+            {
+                var nav = buttons[i].navigation;
+                nav.selectOnLeft = buttons[i % 10 == 0 ? Math.Min(i + 9, keys.Length - 1) : i - 1];
+                nav.selectOnRight = buttons[(i % 10 == 9 || i == keys.Length - 1) ? i - i % 10 : i + 1];
+                nav.selectOnUp = i >= 10 ? buttons[i - 10] : buttons[buttons.Count - 1];
+                nav.selectOnDown = i + 10 < keys.Length ? buttons[i + 10] : buttons[keys.Length];
+                buttons[i].navigation = nav;
+            }
+        }
+
+        private void AppendKey(char key)
+        {
+            if (_textField == null || (_textField.characterLimit > 0 && _textBuffer.Length >= _textField.characterLimit)) return;
+            _textBuffer += key; _entryLabel.text = _textBuffer + "│";
+        }
+
+        private void Back()
+        {
+            if (_displayPending) { RevertDisplay(); return; }
+            if (_page == Page.LeaveConfirmation) { ShowPause(); return; }
+            if (_page == Page.Voice) { ShowControls(); return; }
+            if ((_page == Page.Video || _page == Page.Controls || _page == Page.Stats) && _fromPause) { ShowPause(); return; }
+            Close();
+        }
+
+        public void Close(bool restoreInput = true)
+        {
+            if (_displayPending) RevertDisplay(false);
+            if (_page == Page.Closed) return;
+            _page = Page.Closed;
+            _blockThroughFrame = Time.frameCount + 1;
+            if (_canvas != null) _canvas.gameObject.SetActive(false);
+            if (restoreInput)
+            {
+                NetworkPlayerCharacter.LocalPlayer?.StopLocalInputForMenu();
+                NetworkPlayerCharacter.LocalPlayer?.SetCursorLocked(_restoreCursorLock);
+                if (_previousSelection != null && _previousSelection.activeInHierarchy) EventSystem.current?.SetSelectedGameObject(_previousSelection);
+            }
+            else { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
+        }
+    }
+}

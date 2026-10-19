@@ -1,0 +1,85 @@
+using ProjectHollywood.Networking;
+using UnityEngine;
+
+namespace ProjectHollywood.Audio
+{
+    public readonly struct StealthStepProfile
+    {
+        public readonly float Stride, Range, Gain;
+        public StealthStepProfile(float stride, float range, float gain)
+        { Stride = stride; Range = range; Gain = gain; }
+    }
+
+    /// <summary>Local sound balance; never modifies movement, health or network state.</summary>
+    public static class StealthAudioRules
+    {
+        public const float HeartbeatRadius = 22f;
+        public const float MinimumStepInterval = .20f;
+
+        public static StealthStepProfile StepProfile(PlayerRole role, bool crouching, bool sprinting, bool cloaked)
+        {
+            if (crouching) return new StealthStepProfile(.95f, 3.5f, .14f);
+            bool hunter = role == PlayerRole.Hunter;
+            var profile = hunter && sprinting ? new StealthStepProfile(1.8f, 20f, .95f)
+                : hunter ? new StealthStepProfile(1.2f, 12f, .65f)
+                : new StealthStepProfile(1.65f, 14f, .65f);
+            return hunter && cloaked ? new StealthStepProfile(profile.Stride, profile.Range * .65f, profile.Gain * .35f) : profile;
+        }
+
+        public static float HeartbeatThreat(float distance, bool unobstructed)
+        {
+            if (float.IsNaN(distance) || float.IsInfinity(distance) || distance < 0 || distance >= HeartbeatRadius) return 0f;
+            float proximity = 1f - Mathf.InverseLerp(3f, HeartbeatRadius, distance);
+            return Mathf.SmoothStep(0f, 1f, proximity) * (unobstructed ? 1f : .35f);
+        }
+
+        public static float HeartbeatInterval(float threat) => Mathf.Lerp(1.15f, .46f, Mathf.Clamp01(threat));
+    }
+
+    /// <summary>Distance cadence rejects spawn, warp, airborne and frame-hitch sound bursts.</summary>
+    public sealed class StealthStepCadence
+    {
+        private Vector3 _position, _motionAnchor;
+        private double _sampleTime, _lastMotionTime, _lastStep;
+        private float _travel;
+        private bool _initialized;
+
+        public void Reset(Vector3 position, double now)
+        {
+            _position = _motionAnchor = position; _sampleTime = _lastMotionTime = now; _lastStep = now; _travel = 0f;
+            _initialized = IsFinite(position) && !double.IsNaN(now) && !double.IsInfinity(now);
+        }
+
+        public bool Sample(Vector3 position, double now, bool active, bool grounded, float stride)
+        {
+            if (!IsFinite(position) || double.IsNaN(now) || double.IsInfinity(now))
+            { _initialized = false; _travel = 0; return false; }
+            if (!_initialized) { Reset(position, now); return false; }
+            double elapsed = now - _sampleTime;
+            Vector3 frameDelta = position - _position;
+            Vector3 delta = position - _motionAnchor;
+            _position = position; _sampleTime = now;
+            float horizontal = new Vector2(delta.x, delta.z).magnitude;
+            if (!active || !grounded || elapsed <= 0 || elapsed > .30 || frameDelta.magnitude > 1.5f)
+            { Reset(position, now); return false; }
+            // Keep an anchor until net motion leaves a 2cm dead zone. Slow movement
+            // accumulates independently of render rate; bounded stationary jitter does not.
+            if (horizontal < .02f) return false;
+            // Server positions can arrive less often than render frames. Measure travel
+            // against the previous movement sample, while bounding every accepted jump.
+            float maxTravel = Mathf.Min(1.5f, Mathf.Max(.5f, (float)(now - _lastMotionTime) * 10f));
+            _lastMotionTime = now; _motionAnchor = position;
+            if (delta.magnitude > maxTravel) { Reset(position, now); return false; }
+            float stepStride = Mathf.Max(.5f, stride);
+            _travel = Mathf.Min(_travel + horizontal, stepStride * 1.5f);
+            if (_travel < stepStride || now - _lastStep < StealthAudioRules.MinimumStepInterval) return false;
+            _travel -= stepStride; _lastStep = now;
+            return true;
+        }
+
+        private static bool IsFinite(Vector3 value) =>
+            !float.IsNaN(value.x) && !float.IsInfinity(value.x) &&
+            !float.IsNaN(value.y) && !float.IsInfinity(value.y) &&
+            !float.IsNaN(value.z) && !float.IsInfinity(value.z);
+    }
+}

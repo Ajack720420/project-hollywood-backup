@@ -1,0 +1,319 @@
+using ProjectHollywood.Interaction;
+using ProjectHollywood.Networking;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace ProjectHollywood.Player
+{
+    [RequireComponent(typeof(NetworkPlayerCharacter))]
+    public sealed class BotPathFollower : MonoBehaviour
+    {
+        private const float DoorWaitLimit = .95f;
+        // Drive() will not steer toward a point this close, so CornerPassed() must retire any
+        // corner inside it. A gap between the two thresholds stranded the bot permanently.
+        private const float ArrivalRadius = .1f;
+        private const float MaxArrivalRise = 1f;
+        private NetworkPlayerCharacter _actor;
+        private NavMeshPath _path;
+        private CapsuleCollider _clearanceProbe;
+        private Vector3[] _corners;
+        private int _corner;
+        private float _planAfter, _progressAt, _bestRemaining, _recoverUntil;
+        private Vector3 _destination, _recoveryPoint, _lastSafe, _previousSafe;
+        private DoorInteractable _door;
+        private BuiltInClosetDoor _closetDoor;
+        private float _doorDeadline;
+        private float _doorSide, _recoveryStarted = -1;
+        private bool _doorReplanned;
+        private float _doorClearAt;
+        private string _lastBlocker;
+        private Vector3 _blockedPosition, _blockedDirection;
+        public bool Reached => _corners != null && _corner >= _corners.Length;
+        public bool HasRoute => _corners != null;
+        public bool Recovering => Time.time < _recoverUntil;
+        public bool CrossingDoor => _door != null || _closetDoor != null;
+        public int Recoveries { get; private set; }
+        public int DoorsOpened { get; private set; }
+        public int DoorsCrossed { get; private set; }
+        public int ResolvedRecoveries { get; private set; }
+        private void Awake()
+        {
+            _actor = GetComponent<NetworkPlayerCharacter>();
+            _path = new NavMeshPath();
+            _clearanceProbe = BotCollisionSteering.CreateProbe(transform);
+            _lastSafe = _previousSafe = transform.position;
+        }
+        public void Stop() { if (_actor && _actor.IsServer) _actor.SetBotInputServer(Vector2.zero, transform.eulerAngles.y, false); }
+        public void Clear() { _corners = null; _door = null; _closetDoor = null; _recoverUntil = 0; _recoveryStarted = -1; Stop(); }
+
+        public bool SetDestination(Vector3 destination, bool force = false)
+        {
+            if (Recovering) { _destination = destination; return true; }
+            if (!force && _corners != null && Vector3.Distance(destination, _destination) < .9f) return true;
+            if (!force && Time.time < _planAfter) return HasRoute;
+            _planAfter = Time.time + .35f;
+            if (!BotNavigationWorld.Path(transform.position, destination, _path, out var sampled))
+            {
+                _destination = destination; _corners = null; Stop();
+                // An opening leaf may carve navigation under the controller. Physically
+                // back out to connected ground instead of waiting forever off the mesh.
+                if (!NavMesh.SamplePosition(transform.position,out _,.15f,NavMesh.AllAreas)) Recover();
+                return Recovering;
+            }
+            bool startingRoute = _corners == null;
+            if (Vector3.Distance(_destination,sampled)>2) _recoveryStarted=-1;
+            _destination = sampled; _corners = _path.corners; _corner = _corners.Length > 1 ? 1 : 0;
+            CentreRequiredDoorways();
+            _bestRemaining = Remaining();
+            if (startingRoute) _progressAt = Time.time;
+            return true;
+        }
+
+        private float Remaining()
+        {
+            if (_corners == null || _corner >= _corners.Length) return 0;
+            float d = Vector3.Distance(transform.position, _corners[_corner]);
+            for (int i = _corner + 1; i < _corners.Length; i++) d += Vector3.Distance(_corners[i - 1], _corners[i]);
+            return d;
+        }
+
+        private void CentreRequiredDoorways()
+        {
+            var requests=new System.Collections.Generic.List<Vector3>();
+            var used=new System.Collections.Generic.HashSet<DoorInteractable>();
+            var doors=FindObjectsByType<DoorInteractable>();
+            for (int i=1;i<_corners.Length;i++)
+            {
+                var crossings=new System.Collections.Generic.List<(float along,Vector3 entry,Vector3 exit)>();
+                foreach (var door in doors)
+                {
+                    if (!door.IsSpawned || !door.blockingCollider || used.Contains(door)) continue;
+                    Vector3 centre=door.TraversalCenter, normal=door.TraversalNormal;
+                    float a=Vector3.Dot(_corners[i-1]-centre,normal), b=Vector3.Dot(_corners[i]-centre,normal);
+                    if (a*b>=0 || Mathf.Abs(a-b)<.001f) continue;
+                    float along=a/(a-b); var foot=Vector3.Lerp(_corners[i-1],_corners[i],along);
+                    Vector3 lateral=foot-centre; lateral.y=0; lateral-=normal*Vector3.Dot(lateral,normal);
+                    if (lateral.magnitude>.7f || Mathf.Abs(foot.y-door.blockingCollider.bounds.min.y)>.5f) continue;
+                    centre.y=foot.y; normal*=Mathf.Sign(a);
+                    if (!NavMesh.SamplePosition(centre+normal*.95f,out var entry,.5f,NavMesh.AllAreas) ||
+                        !NavMesh.SamplePosition(centre-normal*.95f,out var exit,.5f,NavMesh.AllAreas) ||
+                        Vector3.Dot(entry.position-centre,normal)<.4f || Vector3.Dot(exit.position-centre,normal)>-.4f) continue;
+                    used.Add(door); crossings.Add((along,entry.position,exit.position));
+                }
+                crossings.Sort((a,b)=>a.along.CompareTo(b.along));
+                foreach (var crossing in crossings) {requests.Add(crossing.entry);requests.Add(crossing.exit);}
+            }
+            if (requests.Count==0) return;
+            requests.Add(_destination); var corners=new System.Collections.Generic.List<Vector3>();
+            Vector3 from=transform.position;
+            foreach (var request in requests)
+            {
+                if (!BotNavigationWorld.Path(from,request,_path,out _)) return;
+                var part=_path.corners;
+                for (int i=1;i<part.Length;i++) corners.Add(part[i]);
+                from=request;
+            }
+            if (corners.Count>0) { _corners=corners.ToArray(); _corner=0; }
+        }
+
+        public void Tick(bool sprint)
+        {
+            if (!_actor.CanActServer || _actor.IsHidden.Value || _actor.FrozenRemaining.Value > 0) { Stop(); _progressAt = Time.time; return; }
+            if (_actor.ActionBusy || _actor.IsVaulting) { Stop(); _progressAt = Time.time; return; }
+            if (_recoverUntil > 0 && Time.time >= _recoverUntil)
+            { _recoverUntil = 0; SetDestination(_destination, true); _progressAt = Time.time; }
+            if (Recovering)
+            {
+                Drive(_recoveryPoint, false, false);
+                if (Vector3.Distance(transform.position, _recoveryPoint) < .22f) _recoverUntil = 0;
+                if (!Recovering) { SetDestination(_destination, true); _progressAt = Time.time; }
+                return;
+            }
+            if (_corners == null) { Stop(); return; }
+            while (_corner < _corners.Length && CornerPassed()) _corner++;
+            if (Reached) { _door = null; _closetDoor = null; _recoveryStarted=-1; Stop(); return; }
+            if (_closetDoor)
+            {
+                if (Time.time > _doorDeadline)
+                { if (_recoveryStarted < 0) _recoveryStarted = _doorDeadline - DoorWaitLimit; _closetDoor = null; Recover(); return; }
+                if (!_closetDoor.IsOpen.Value) _closetDoor.RequestOpenServer(_actor);
+                if (!_closetDoor.HasTraversalClearance) { Stop(); _progressAt = Time.time; return; }
+                if (!ReplanOpenDoor()) return;
+                if (Vector3.Distance(transform.position, _closetDoor.transform.position) > 3.1f) _closetDoor = null;
+            }
+            if (_door)
+            {
+                float side = Vector3.Dot(transform.position - _door.TraversalCenter, _door.TraversalNormal);
+                if (side * _doorSide < 0 && Mathf.Abs(side) > .45f)
+                {
+                    DoorsCrossed++;
+                    SessionController.Instance?.WriteTelemetry($"BOT_DOOR_CROSSED actor={_actor.NetworkObjectId} door={_door.NetworkObjectId}");
+                    _door = null;
+                }
+            }
+            if (_door)
+            {
+                if (Time.time > _doorDeadline)
+                { if (_recoveryStarted < 0) _recoveryStarted = _doorDeadline - DoorWaitLimit; _door = null; Recover(); return; }
+                if (!_door.IsOpen.Value) _door.RequestOpenServer(_actor);
+                if (!_door.HasTraversalClearance) { Stop(); _progressAt = Time.time; return; }
+                if (!ReplanOpenDoor()) return;
+                if (Vector3.Distance(transform.position, _door.transform.position) > 3.1f) _door = null;
+            }
+            float remaining = Remaining();
+            if (remaining < _bestRemaining - .12f)
+            {
+                _bestRemaining = remaining; _progressAt = Time.time;
+                if (CrossingDoor) _doorDeadline = Time.time + DoorWaitLimit;
+                if (_recoveryStarted >= 0 && Vector3.Dot(transform.position-_blockedPosition,_blockedDirection)>.4f)
+                {
+                    ResolvedRecoveries++;
+                    SessionController.Instance?.WriteTelemetry($"BOT_ROUTE_RECOVERED actor={_actor.NetworkObjectId} seconds={Time.time - _recoveryStarted:0.000}");
+                    _recoveryStarted = -1;
+                }
+                if (Vector3.Distance(transform.position, _lastSafe) > .7f) { _previousSafe = _lastSafe; _lastSafe = transform.position; }
+            }
+            if (Time.time - _progressAt > .65f) { Recover(); return; }
+            Drive(_corners[_corner], sprint, true);
+        }
+
+        private bool CornerPassed()
+        {
+            var delta = _corners[_corner]-transform.position;
+            float rise = Mathf.Abs(delta.y);
+            delta.y = 0;
+            // Inside the arrival radius the bot cannot get any closer, so retire the corner even if
+            // it sits a curb or ledge above/below us. Only a corner on another floor stays pending.
+            if (delta.sqrMagnitude < ArrivalRadius*ArrivalRadius) return rise <= MaxArrivalRise;
+            if (rise>.35f) return false;
+            if (_corner==_corners.Length-1) return delta.sqrMagnitude<.2f*.2f;
+            if (delta.sqrMagnitude > .18f*.18f || _corner+1>=_corners.Length) return false;
+            return NavMesh.SamplePosition(transform.position,out var start,.2f,NavMesh.AllAreas) &&
+                !NavMesh.Raycast(start.position,_corners[_corner+1],out _,NavMesh.AllAreas);
+        }
+
+        private void Drive(Vector3 point, bool sprint, bool allowDoor)
+        {
+            Vector3 direction = point - transform.position; direction.y = 0;
+            if (direction.sqrMagnitude < ArrivalRadius*ArrivalRadius) { Stop(); return; }
+            float yaw = Quaternion.LookRotation(direction).eulerAngles.y;
+            float turned = Mathf.MoveTowardsAngle(transform.eulerAngles.y, yaw, 300 * Time.deltaTime);
+            float alignment = Mathf.Abs(Mathf.DeltaAngle(turned, yaw));
+            if (!allowDoor) { turned = transform.eulerAngles.y; alignment = 0; }
+            if (alignment > 48) { _actor.SetBotInputServer(Vector2.zero, turned, false); _progressAt = Time.time; return; }
+            float lookAhead = Mathf.Min(direction.magnitude, sprint ? .9f : .65f);
+            var blocker = BotCollisionSteering.Blocker(transform.position,direction,lookAhead,transform,_clearanceProbe);
+            _lastBlocker=blocker ? blocker.name : "controller contact";
+            if (blocker)
+            {
+                var door = blocker.GetComponentInParent<DoorInteractable>();
+                if (!door && allowDoor) door=NearbyRouteDoor(direction);
+                var closetDoor = blocker.GetComponentInParent<BuiltInClosetDoor>();
+                if (allowDoor && closetDoor && closetDoor.CanInteract(_actor))
+                {
+                    if (_closetDoor != closetDoor)
+                    { _closetDoor = closetDoor; _doorDeadline = Time.time + DoorWaitLimit; _doorReplanned = false; _doorClearAt = 0; }
+                    if (!closetDoor.IsOpen.Value && closetDoor.RequestOpenServer(_actor)) DoorsOpened++;
+                }
+                if (allowDoor && door && door.CanInteract(_actor))
+                {
+                    if (_door != door)
+                    {
+                        _door = door; _doorDeadline = Time.time + DoorWaitLimit;
+                        _doorReplanned = false; _doorClearAt = 0;
+                        _doorSide = Vector3.Dot(transform.position - door.TraversalCenter, door.TraversalNormal);
+                    }
+                    if (!door.IsOpen.Value && door.RequestOpenServer(_actor))
+                    {
+                        DoorsOpened++;
+                        SessionController.Instance?.WriteTelemetry($"BOT_DOOR_OPENED actor={_actor.NetworkObjectId} door={door.NetworkObjectId}");
+                    }
+                }
+                _actor.SetBotInputServer(Vector2.zero, turned, false); return;
+            }
+            // Follow the tested route direction even while the body is still turning.
+            // Driving only local-forward cuts corners into poles and doorframes.
+            var local = Quaternion.Inverse(Quaternion.Euler(0,turned,0)) * direction.normalized;
+            float approach = Mathf.Clamp01(direction.magnitude/(7*Mathf.Max(.01f,Time.fixedDeltaTime)));
+            _actor.SetBotInputServer(new Vector2(local.x,local.z) * Mathf.Min(approach,allowDoor && alignment > 20 ? .55f : 1), turned, sprint && alignment < 20);
+        }
+
+        private DoorInteractable NearbyRouteDoor(Vector3 direction)
+        {
+            DoorInteractable best=null; float bestCost=float.PositiveInfinity;
+            foreach (var candidate in FindObjectsByType<DoorInteractable>())
+            {
+                if (!candidate.CanInteract(_actor)) continue;
+                Vector3 offset=candidate.TraversalCenter-transform.position; offset.y=0;
+                float forward=Vector3.Dot(offset,direction.normalized);
+                float lateral=(offset-direction.normalized*forward).magnitude;
+                if (forward<-.25f || forward>2.2f || lateral>.9f) continue;
+                float cost=forward+lateral*2;
+                if (cost<bestCost) {best=candidate;bestCost=cost;}
+            }
+            return best;
+        }
+
+        private bool ReplanOpenDoor()
+        {
+            if (_doorReplanned) return true;
+            if (_doorClearAt <= 0) _doorClearAt = Time.time + .12f;
+            if (Time.time < _doorClearAt) { Stop(); _progressAt = Time.time; return false; }
+            _doorReplanned = true;
+            if (!SetDestination(_destination, true)) return false;
+            if (!HasRoute || Recovering) return false;
+            return true;
+        }
+
+        private void Recover()
+        {
+            if (_recoveryStarted < 0)
+            {
+                _recoveryStarted = _progressAt; _blockedPosition=transform.position;
+                _blockedDirection = _corners != null && _corner<_corners.Length ? _corners[_corner]-transform.position : _destination-transform.position;
+                _blockedDirection.y=0; _blockedDirection.Normalize();
+            }
+            SessionController.Instance?.WriteTelemetry($"BOT_ROUTE_BLOCKED actor={_actor.NetworkObjectId} seconds={Time.time - _recoveryStarted:0.000} collider={_lastBlocker} position={transform.position} destination={_destination}");
+            Recoveries++; Stop(); _door = null; _closetDoor = null; _progressAt = Time.time;
+            // Choose only a complete reachable back-out/side route. Never rotate movement into a wall.
+            var probe = new NavMeshPath();
+            for (int i = 0; i < 9; i++)
+            {
+                float[] angles = {180,135,-135,90,-90,45,-45,0};
+                var candidate = i == 0 ? _previousSafe : transform.position + Quaternion.Euler(0,angles[i-1],0) * transform.forward * 1.1f;
+                if (Vector3.Distance(candidate, transform.position) < .25f) continue;
+                bool onRoute = BotNavigationWorld.Path(transform.position,candidate,probe,out var sampled) && probe.corners.Length<=2;
+                if (!onRoute)
+                {
+                    if (!NavMesh.SamplePosition(candidate,out var egress,.45f,NavMesh.AllAreas) ||
+                        Mathf.Abs(egress.position.y-transform.position.y)>.4f ||
+                        !BotNavigationWorld.Path(egress.position,_destination,probe,out _)) continue;
+                    sampled=egress.position;
+                }
+                float distance=Vector3.Distance(sampled,transform.position);
+                if (distance>2 || !GroundedSegment(sampled) || BotCollisionSteering.Blocker(transform.position,sampled-transform.position,distance,transform,_clearanceProbe)) continue;
+                _recoveryPoint = sampled; _recoverUntil = Time.time + .5f; return;
+            }
+            _corners = null; _planAfter = Time.time + .15f;
+        }
+
+        private bool GroundedSegment(Vector3 endpoint)
+        {
+            int steps=Mathf.CeilToInt(Vector3.Distance(transform.position,endpoint)/.2f);
+            float previousY=transform.position.y;
+            for (int i=1;i<=steps;i++)
+            {
+                Vector3 point=Vector3.Lerp(transform.position,endpoint,(float)i/steps);
+                var hits=Physics.RaycastAll(new Vector3(point.x,previousY+.4f,point.z),Vector3.down,.85f,~0,QueryTriggerInteraction.Ignore);
+                bool found=false;
+                foreach (var hit in hits)
+                {
+                    if (hit.transform.IsChildOf(transform) || hit.normal.y<.66f || Mathf.Abs(hit.point.y-previousY)>.4f) continue;
+                    previousY=hit.point.y; found=true; break;
+                }
+                if (!found) return false;
+            }
+            return true;
+        }
+    }
+}

@@ -1,0 +1,158 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace ProjectHollywood.Audio
+{
+    public enum SoundCue
+    {
+        UiClick = 0,
+        CountdownBeep = 1,
+        RoundHorn = 2,
+        DoorToggle = 3,
+        HideEnterExit = 4,
+        HidingSpotPing = 5,
+        MeleeSwing = 6,
+        MeleeHit = 7,
+        BatStunHit = 8,
+        BabyOilThrow = 9,
+        BabyOilSplash = 10,
+        ItemPickup = 11,
+        HealUse = 12,
+        AbilityActivate = 13,
+        PlayerEliminated = 14,
+        Footstep = 15,
+        Heartbeat = 16,
+        Ringtone = 17,
+        Siren = 18,
+        Shout = 19,
+        Explosion = 20,
+        Leak = 21,
+        Shred = 22,
+        Dial = 23,
+        CameraFlash = 24,
+        AirHorn = 25,
+        DoorClose = 26
+    }
+
+    /// <summary>
+    /// Procedural audio generator and spatial 3D/2D cue player.
+    /// Replaces non-transferable Unreal .uasset sound waves with deterministic runtime AudioClips
+    /// so every gameplay interaction, hiding noise timer, and combat event has immediate audio feedback.
+    /// </summary>
+    public partial class AudioManager : MonoBehaviour
+    {
+        public static AudioManager Instance { get; private set; }
+
+        [Range(0f, 1f)]
+        public float masterVolume = 0.65f;
+
+        private AudioSource _uiSource;
+        private NightAmbienceDirector _nightAmbience;
+        private readonly Dictionary<SoundCue, AudioClip> _clips = new Dictionary<SoundCue, AudioClip>();
+
+        private void Awake()
+        {
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            Instance = this;
+            DontDestroyOnLoad(gameObject);
+            masterVolume = PlayerPrefs.GetFloat("MasterVolume", masterVolume);
+
+            _uiSource = gameObject.AddComponent<AudioSource>();
+            _uiSource.spatialBlend = 0f;
+            _uiSource.playOnAwake = false;
+
+            BuildProceduralClips();
+            TrackGeneratedBaseClips();
+            LoadSampleVariants();
+            _nightAmbience = gameObject.AddComponent<NightAmbienceDirector>();
+        }
+
+        private void BuildProceduralClips()
+        {
+            _clips[SoundCue.UiClick] = CreateToneClip("UiClick", 0.07f, 660f, 880f, false);
+            _clips[SoundCue.CountdownBeep] = CreateToneClip("CountdownBeep", 0.14f, 520f, 520f, false);
+            _clips[SoundCue.RoundHorn] = CreateToneClip("RoundHorn", 0.55f, 220f, 165f, true);
+            _clips[SoundCue.DoorToggle] = CreateToneClip("DoorToggle", 0.28f, 180f, 110f, true);
+            _clips[SoundCue.DoorClose] = CreateToneClip("DoorClose", 0.24f, 150f, 95f, true);
+            _clips[SoundCue.HideEnterExit] = CreateToneClip("HideEnterExit", 0.22f, 260f, 190f, true);
+            _clips[SoundCue.HidingSpotPing] = CreateToneClip("HidingSpotPing", 0.40f, 740f, 510f, false);
+            _clips[SoundCue.MeleeSwing] = CreateToneClip("MeleeSwing", 0.16f, 320f, 120f, true);
+            _clips[SoundCue.MeleeHit] = CreateToneClip("MeleeHit", 0.24f, 150f, 75f, true);
+            _clips[SoundCue.BatStunHit] = CreateToneClip("BatStunHit", 0.38f, 440f, 180f, true);
+            _clips[SoundCue.BabyOilThrow] = CreateToneClip("BabyOilThrow", 0.18f, 380f, 220f, false);
+            _clips[SoundCue.BabyOilSplash] = CreateToneClip("BabyOilSplash", 0.35f, 290f, 140f, true);
+            _clips[SoundCue.ItemPickup] = CreateToneClip("ItemPickup", 0.18f, 540f, 810f, false);
+            _clips[SoundCue.HealUse] = CreateToneClip("HealUse", 0.32f, 440f, 660f, false);
+            _clips[SoundCue.AbilityActivate] = CreateToneClip("AbilityActivate", 0.35f, 330f, 660f, false);
+            _clips[SoundCue.PlayerEliminated] = CreateToneClip("PlayerEliminated", 0.65f, 240f, 90f, true);
+            BuildReceiptClips();
+        }
+
+        private static AudioClip CreateToneClip(string name, float duration, float startFreq, float endFreq, bool addNoise)
+        {
+            const int sampleRate = 22050;
+            int sampleCount = Mathf.Max(64, Mathf.RoundToInt(duration * sampleRate));
+            float[] samples = new float[sampleCount];
+
+            float phase = 0f;
+            System.Random rng = new System.Random(name.GetHashCode());
+
+            for (int i = 0; i < sampleCount; i++)
+            {
+                float t = (float)i / sampleCount;
+                float env = Mathf.Sin(t * Mathf.PI);
+                float freq = Mathf.Lerp(startFreq, endFreq, t);
+                phase += (2f * Mathf.PI * freq) / sampleRate;
+
+                float signal = Mathf.Sin(phase) * 0.65f;
+                if (addNoise)
+                {
+                    float noise = ((float)rng.NextDouble() * 2f - 1f) * 0.35f;
+                    signal = signal * 0.7f + noise;
+                }
+
+                samples[i] = Mathf.Clamp(signal * env * 0.5f, -1f, 1f);
+            }
+
+            AudioClip clip = AudioClip.Create(name, sampleCount, 1, sampleRate, false);
+            clip.SetData(samples, 0);
+            return clip;
+        }
+
+        public void Play2D(SoundCue cue, float volumeScale = 1f)
+        {
+            if (_uiSource == null) return;
+            AudioClip clip = ResolveClip(cue, out _);
+            if (clip == null) return;
+            NoteCue(cue, clip);
+            _nightAmbience?.DuckForCue(cue);
+            _uiSource.PlayOneShot(clip, masterVolume * volumeScale);
+        }
+
+        public void Play3D(SoundCue cue, Vector3 worldPos, float maxDistance = 18f, float volumeScale = 1f)
+        {
+            AudioClip clip = ResolveClip(cue, out float pitch);
+            if (clip == null) return;
+            NoteCue(cue, clip);
+            _nightAmbience?.DuckForCue(cue, worldPos, maxDistance);
+
+            GameObject tempGo = new GameObject($"OneShot_{cue}");
+            tempGo.transform.position = worldPos;
+            AudioSource src = tempGo.AddComponent<AudioSource>();
+            src.clip = clip;
+            src.spatialBlend = 1f;
+            src.rolloffMode = AudioRolloffMode.Linear;
+            src.minDistance = 1.5f;
+            src.maxDistance = maxDistance;
+            src.volume = masterVolume * volumeScale;
+            src.pitch = pitch;
+            src.Play();
+            Destroy(tempGo, clip.length / Mathf.Max(.1f, pitch) + 0.1f);
+        }
+    }
+}

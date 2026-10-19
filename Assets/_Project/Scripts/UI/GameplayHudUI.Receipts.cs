@@ -1,0 +1,366 @@
+using System.Collections.Generic;
+using ProjectHollywood.Gameplay;
+using ProjectHollywood.Networking;
+using ProjectHollywood.Player;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace ProjectHollywood.UI
+{
+    // HUD layer for "Leak the Receipts": objective strip, announcements, feed, shouts and world markers.
+    public partial class GameplayHudUI
+    {
+        private const int MarkerPool = 14;
+        private Canvas _receiptCanvas;
+        private RectTransform _receiptRoot;
+        private RectTransform _objectiveStrip;
+        private Text _objectiveText;
+        private Image _objectiveFill;
+        private Text _bannerText;
+        private Text _feedText;
+        private Text _shoutText;
+        private Text _shookText;
+        private RectTransform _uploadPanel;
+        private Image _uploadFill;
+        private Text _uploadLabel;
+        private readonly List<Text> _markers = new List<Text>();
+        private readonly Queue<(string text, Color color)> _bannerQueue = new Queue<(string, Color)>();
+        private readonly List<(string text, float at)> _feed = new List<(string, float)>();
+        private readonly List<(Vector3 position, float at)> _rings = new List<(Vector3, float)>();
+        private readonly List<(Vector3 position, float at)> _snitches = new List<(Vector3, float)>();
+        private float _bannerUntil, _shoutUntil, _flashUntil, _introUntil;
+        private Vector3 _shoutAt;
+        private Image _flashOverlay;
+        private RectTransform _introCard;
+        private Text _introTitle, _introBody;
+        private MatchPhase _introPhase = MatchPhase.WaitingForPlayers;
+
+        private void BuildReceiptHud(Transform parent)
+        {
+            _receiptCanvas = parent.GetComponentInParent<Canvas>();
+            var rootObject = new GameObject("ReceiptsHud", typeof(RectTransform));
+            rootObject.transform.SetParent(parent, false);
+            _receiptRoot = rootObject.GetComponent<RectTransform>();
+            _receiptRoot.anchorMin = Vector2.zero; _receiptRoot.anchorMax = Vector2.one;
+            _receiptRoot.offsetMin = _receiptRoot.offsetMax = Vector2.zero;
+
+            _flashOverlay = Panel(_receiptRoot, "PaparazziFlash", Vector2.zero, Vector2.one, new Color(1f, 1f, 1f, 0f)).GetComponent<Image>();
+
+            for (int i = 0; i < MarkerPool; i++)
+            {
+                var marker = UiFactory.CreateText(_receiptRoot, "WorldMarker", "", 13, TextAnchor.MiddleCenter, Color.white,
+                    Vector2.zero, Vector2.zero, new Vector2(-90f, -14f), new Vector2(90f, 14f));
+                marker.fontStyle = FontStyle.Bold; marker.raycastTarget = false;
+                marker.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, .85f);
+                marker.gameObject.SetActive(false);
+                _markers.Add(marker);
+            }
+
+            _objectiveStrip = Panel(_receiptRoot, "ReceiptObjective", new Vector2(.34f, .855f), new Vector2(.66f, .9f), new Color(.035f, .045f, .055f, .84f));
+            var bar = Panel(_objectiveStrip, "ObjectiveBar", new Vector2(.02f, .08f), new Vector2(.98f, .2f), new Color(.14f, .17f, .18f, 1f));
+            _objectiveFill = Panel(bar, "ObjectiveFill", Vector2.zero, new Vector2(0f, 1f), new Color(.98f, .8f, .3f, 1f)).GetComponent<Image>();
+            _objectiveText = Label(_objectiveStrip, "ObjectiveText", "", 13, FontStyle.Bold, Color.white, new Vector2(.02f, .22f), new Vector2(.98f, 1f));
+            _objectiveText.alignment = TextAnchor.MiddleCenter;
+
+            _bannerText = UiFactory.CreateText(_receiptRoot, "ReceiptBanner", "", 22, TextAnchor.MiddleCenter, Color.white,
+                new Vector2(.12f, .72f), new Vector2(.88f, .83f), Vector2.zero, Vector2.zero);
+            _bannerText.fontStyle = FontStyle.Bold; _bannerText.raycastTarget = false;
+            _bannerText.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, .9f);
+
+            _feedText = UiFactory.CreateText(_receiptRoot, "ReceiptFeed", "", 12, TextAnchor.UpperRight, Color.white,
+                new Vector2(.58f, .52f), new Vector2(.985f, .84f), Vector2.zero, Vector2.zero);
+            _feedText.raycastTarget = false;
+            _feedText.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, .85f);
+
+            _shoutText = UiFactory.CreateText(_receiptRoot, "ShoutText", "", 64, TextAnchor.MiddleCenter, new Color(1f, .82f, .2f),
+                new Vector2(.1f, .42f), new Vector2(.9f, .66f), Vector2.zero, Vector2.zero);
+            _shoutText.fontStyle = FontStyle.BoldAndItalic; _shoutText.raycastTarget = false;
+            _shoutText.gameObject.AddComponent<Outline>().effectColor = new Color(.25f, 0f, 0f, 1f);
+
+            _shookText = UiFactory.CreateText(_receiptRoot, "ShookText", "SHOOK!", 30, TextAnchor.MiddleCenter, new Color(1f, .35f, .3f),
+                new Vector2(.3f, .3f), new Vector2(.7f, .38f), Vector2.zero, Vector2.zero);
+            _shookText.fontStyle = FontStyle.Bold; _shookText.raycastTarget = false;
+            _shookText.gameObject.AddComponent<Outline>().effectColor = Color.black;
+
+            _uploadPanel = Panel(_receiptRoot, "UploadPanel", new Vector2(.36f, .2f), new Vector2(.64f, .25f), new Color(.035f, .045f, .055f, .88f));
+            var uploadBar = Panel(_uploadPanel, "UploadBar", new Vector2(.03f, .12f), new Vector2(.97f, .38f), new Color(.14f, .17f, .18f, 1f));
+            _uploadFill = Panel(uploadBar, "UploadFill", Vector2.zero, new Vector2(0f, 1f), new Color(.4f, 1f, .5f, 1f)).GetComponent<Image>();
+            _uploadLabel = Label(_uploadPanel, "UploadLabel", "LEAKING TO THE FEDS...", 12, FontStyle.Bold, Color.white, new Vector2(.03f, .42f), new Vector2(.97f, .98f));
+            _uploadLabel.alignment = TextAnchor.MiddleCenter;
+
+            _introCard = Panel(_receiptRoot, "RoleIntroCard", new Vector2(.27f, .36f), new Vector2(.73f, .64f), new Color(.035f, .045f, .055f, .9f));
+            _introTitle = Label(_introCard, "IntroTitle", "", 24, FontStyle.Bold, new Color(1f, .82f, .3f), new Vector2(.04f, .7f), new Vector2(.96f, .96f));
+            _introTitle.alignment = TextAnchor.MiddleCenter;
+            _introBody = Label(_introCard, "IntroBody", "", 13, FontStyle.Normal, Color.white, new Vector2(.06f, .05f), new Vector2(.94f, .7f));
+            _introBody.alignment = TextAnchor.UpperCenter;
+            _introCard.gameObject.SetActive(false);
+            BuildCompactObjectivePresentation();
+
+            MatchStateNetwork.GadgetUsed += OnGadgetUsedHud;
+            MatchStateNetwork.SnitchSpotted += OnSnitchSpotted;
+            MatchStateNetwork.Announced += OnReceiptAnnouncement;
+            MatchStateNetwork.RingHeard += OnRingHeard;
+            MatchStateNetwork.ShoutHeard += OnShoutHeard;
+        }
+
+        private void OnDestroy()
+        {
+            MatchStateNetwork.GadgetUsed -= OnGadgetUsedHud;
+            MatchStateNetwork.SnitchSpotted -= OnSnitchSpotted;
+            MatchStateNetwork.Announced -= OnReceiptAnnouncement;
+            MatchStateNetwork.RingHeard -= OnRingHeard;
+            MatchStateNetwork.ShoutHeard -= OnShoutHeard;
+        }
+
+        private void OnReceiptAnnouncement(AnnouncementKind kind, string text)
+        {
+            Color color = kind switch
+            {
+                AnnouncementKind.Leak => new Color(.45f, 1f, .55f),
+                AnnouncementKind.Elimination => new Color(1f, .45f, .35f),
+                AnnouncementKind.Escape => new Color(.45f, .85f, 1f),
+                AnnouncementKind.Raid => new Color(1f, .3f, .3f),
+                AnnouncementKind.Shred => new Color(.98f, .8f, .3f),
+                AnnouncementKind.Stun => new Color(.85f, .55f, 1f),
+                _ => Color.white
+            };
+            if (kind == AnnouncementKind.Elimination || kind == AnnouncementKind.Leak || kind == AnnouncementKind.Escape ||
+                kind == AnnouncementKind.Shred || kind == AnnouncementKind.Stun)
+            {
+                _feed.Add(($"<color=#{ColorUtility.ToHtmlStringRGB(color)}>{text}</color>", Time.time));
+                if (_feed.Count > 5) _feed.RemoveAt(0);
+            }
+            if (kind != AnnouncementKind.Elimination) _bannerQueue.Enqueue((text, color));
+        }
+
+        private void OnRingHeard(Vector3 position) => _rings.Add((position, Time.time));
+
+        private void OnSnitchSpotted(Vector3 position) => _snitches.Add((position, Time.time));
+
+        private void OnGadgetUsedHud(Gadget gadget, Vector3 from, Vector3 to, bool hit)
+        {
+            var local = NetworkPlayerCharacter.LocalPlayer;
+            if (local == null || gadget != Gadget.PaparazziCamera) return;
+            // Diddy eats the flash; anyone else standing close gets a lighter one.
+            if (hit && local.Role.Value == PlayerRole.Hunter) _flashUntil = Time.time + 1.6f;
+            else if (Vector3.Distance(local.transform.position, from) < 6f) _flashUntil = Mathf.Max(_flashUntil, Time.time + .35f);
+        }
+
+        private void UpdateIntroCard(MatchStateNetwork match, NetworkPlayerCharacter local)
+        {
+            if (match.Phase.Value != _introPhase)
+            {
+                if (match.Phase.Value == MatchPhase.Playing) _introUntil = Time.time + 8f;
+                _introPhase = match.Phase.Value;
+            }
+            bool show = Time.time < _introUntil && local != null && local.IsSpawned && !PlayerMenuUI.IsOpen;
+            _introCard.gameObject.SetActive(show);
+            if (!show) return;
+            bool hunter = local.Role.Value == PlayerRole.Hunter;
+            string shout = GameControls.UsingController ? "D-PAD DOWN" : "Z";
+            string gadgetKey = GameControls.UsingController ? GameControls.RB : "Z";
+            if (match.ReceiptMode.Value)
+            {
+                _introTitle.text = hunter ? "YOU'RE DIDDY. NOBODY LEAVES." : "YOU'RE AT DIDDY'S PARTY. GET OUT.";
+                _introBody.text = hunter
+                    ? string.Join("\n", "Guests are hunting for receipts to leak to the Feds.",
+                        "Listen for ringing burner phones. Shred any receipt you find.",
+                        $"[{shout}] TAKE THAT! makes guests drop everything.",
+                        "If the gates are still locked when time runs out, you win.")
+                    : string.Join("\n", "1. Find receipts in the houses (your burner rings, he can hear it).",
+                        "2. Leak them at an FBI TIP LINE payphone.",
+                        "3. When the Feds blow the gate, RUN for the EXIT.",
+                        $"Grab a camera, subpoena or air horn and stun him with [{gadgetKey}].");
+            }
+            else
+            {
+                _introTitle.text = hunter ? "YOU'RE DIDDY." : "SURVIVE DIDDY.";
+                _introBody.text = hunter
+                    ? string.Join("\n", "Track down every guest.", $"[{shout}] TAKE THAT! shakes up anyone nearby.")
+                    : string.Join("\n", "Hide, heal and outlast all three rounds.",
+                        $"Grab a camera, subpoena or air horn and stun him with [{gadgetKey}].");
+            }
+            float alpha = Mathf.Clamp01(_introUntil - Time.time);
+            _introCard.GetComponent<Image>().canvasRenderer.SetAlpha(alpha);
+            _introTitle.canvasRenderer.SetAlpha(alpha);
+            _introBody.canvasRenderer.SetAlpha(alpha);
+        }
+
+        private void OnShoutHeard(Vector3 position, string line)
+        {
+            var local = NetworkPlayerCharacter.LocalPlayer;
+            if (local != null && Vector3.Distance(local.transform.position, position) > 34f && local.Role.Value != PlayerRole.Hunter) return;
+            _shoutText.text = line;
+            _shoutUntil = Time.time + 1.4f;
+            _shoutAt = position;
+        }
+
+        private void UpdateReceiptHud(MatchStateNetwork match, NetworkPlayerCharacter local)
+        {
+            if (_receiptRoot == null) return;
+            bool playing = match != null && match.IsSpawned && match.Phase.Value == MatchPhase.Playing;
+            bool active = playing && match.ReceiptMode.Value && local != null && local.IsSpawned;
+            bool visible = active && IsGameplayHudVisible && !PlayerMenuUI.IsOpen;
+            _receiptRoot.gameObject.SetActive(playing && !PlayerMenuUI.IsOpen);
+            if (!playing) { _bannerQueue.Clear(); _feed.Clear(); _rings.Clear(); _snitches.Clear(); _introPhase = match != null ? match.Phase.Value : MatchPhase.WaitingForPlayers; return; }
+            UpdateIntroCard(match, local);
+            float flashLeft = _flashUntil - Time.time;
+            _flashOverlay.color = new Color(1f, 1f, .97f, Mathf.Clamp01(flashLeft / 1.1f) * .95f);
+
+            // Announcements always show: they're the story of the match.
+            if (Time.time >= _bannerUntil && _bannerQueue.Count > 0)
+            {
+                var (text, color) = _bannerQueue.Dequeue();
+                _bannerText.text = text; _bannerText.color = color;
+                _bannerUntil = Time.time + (_bannerQueue.Count > 0 ? 2.6f : 4.2f);
+            }
+            float bannerLeft = _bannerUntil - Time.time;
+            _bannerText.gameObject.SetActive(bannerLeft > 0f);
+            if (bannerLeft > 0f) _bannerText.canvasRenderer.SetAlpha(Mathf.Clamp01(bannerLeft * 2f));
+
+            _feed.RemoveAll(entry => Time.time - entry.at > 10f);
+            var feed = new System.Text.StringBuilder();
+            foreach (var entry in _feed) feed.AppendLine(entry.text);
+            _feedText.text = feed.ToString();
+
+            float shoutLeft = _shoutUntil - Time.time;
+            _shoutText.gameObject.SetActive(shoutLeft > 0f);
+            if (shoutLeft > 0f)
+            {
+                float punch = 1f + Mathf.Clamp01((shoutLeft - 1.1f) * 4f) * .5f;
+                _shoutText.rectTransform.localScale = Vector3.one * punch;
+                _shoutText.rectTransform.anchoredPosition = new Vector2(Mathf.Sin(Time.time * 55f) * 6f, Mathf.Cos(Time.time * 47f) * 4f);
+                _shoutText.canvasRenderer.SetAlpha(Mathf.Clamp01(shoutLeft * 2.5f));
+            }
+
+            _rings.RemoveAll(r => Time.time - r.at > ReceiptRules.RingPingSeconds);
+            _snitches.RemoveAll(s => Time.time - s.at > 5f);
+
+            _objectiveStrip.gameObject.SetActive(visible);
+            _shookText.gameObject.SetActive(active && local.ShookRemaining.Value > 0f);
+            if (_shookText.gameObject.activeSelf)
+                _shookText.rectTransform.anchoredPosition = new Vector2(Mathf.Sin(Time.time * 40f) * 8f, 0f);
+            bool uploading = active && local.UploadProgress.Value > 0f;
+            _uploadPanel.gameObject.SetActive(uploading);
+            if (uploading)
+            {
+                _uploadFill.rectTransform.anchorMax = new Vector2(local.UploadProgress.Value, 1f);
+                _uploadLabel.text = $"LEAKING TO THE FEDS... {local.UploadProgress.Value * 100f:0}%";
+            }
+
+            if (local == null || !local.IsSpawned) { HideMarkers(0); return; }
+            if (active) UpdateObjectiveStrip(match, local);
+            UpdateWorldMarkers(match, local, IsGameplayHudVisible && !PlayerMenuUI.IsOpen);
+        }
+
+        private void UpdateObjectiveStrip(MatchStateNetwork match, NetworkPlayerCharacter local)
+        {
+            int leaked = match.ReceiptsLeaked.Value, required = Mathf.Max(1, match.ReceiptsRequired.Value);
+            bool hunter = local.Role.Value == PlayerRole.Hunter;
+            string gateSide = match.RaidGate.Value.x < 0 ? "WEST" : "EAST";
+            float fill = (float)leaked / required;
+            Color fillColor = new Color(.98f, .8f, .3f);
+            string text;
+            if (match.Raid.Value == RaidStage.Incoming)
+            {
+                text = $"RAID IN {Mathf.CeilToInt(match.RaidFuse.Value)}s  ·  {gateSide} GATE";
+                fill = 1f - match.RaidFuse.Value / ReceiptRules.RaidFuseSeconds; fillColor = new Color(1f, .3f, .3f);
+            }
+            else if (match.Raid.Value == RaidStage.GateOpen)
+            {
+                text = hunter ? $"GUARD THE {gateSide} GATE  ·  ESCAPED {match.EscapedCount.Value}"
+                              : $"RUN TO THE {gateSide} GATE  ·  ESCAPED {match.EscapedCount.Value}";
+                fill = 1f; fillColor = Mathf.Repeat(Time.time, .5f) < .25f ? new Color(1f, .25f, .25f) : new Color(.3f, .45f, 1f);
+            }
+            else if (hunter)
+                text = $"STOP THE LEAKS  ·  {leaked}/{required} UPLOADED";
+            else if (local.CarriedReceipt.Value >= 0)
+                text = $"CARRYING {ReceiptRules.ItemName(match.Receipts[local.CarriedReceipt.Value].item)}\nREACH A TIP LINE  ·  {leaked}/{required} UPLOADED";
+            else
+                text = $"SEARCH THE HOUSES  ·  {leaked}/{required} UPLOADED";
+            _objectiveText.text = text;
+            _objectiveFill.color = fillColor;
+            _objectiveFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(fill), 1f);
+        }
+
+        private void UpdateWorldMarkers(MatchStateNetwork match, NetworkPlayerCharacter local, bool visible)
+        {
+            int used = 0;
+            var cam = Camera.main;
+            if (!visible || cam == null || !local.IsAlive.Value) { HideMarkers(0); return; }
+            bool hunter = local.Role.Value == PlayerRole.Hunter;
+            Vector3 me = local.transform.position;
+
+            if (!hunter && local.HeldGadget.Value == Gadget.None)
+                for (int i = 0; i < match.Gadgets.Count; i++)
+                {
+                    var slot = match.Gadgets[i];
+                    if (!slot.available || Vector3.Distance(me, slot.position) > 18f) continue;
+                    used = Marker(used, cam, slot.position + Vector3.up * 1.3f, GadgetRules.Name(slot.gadget), new Color(.4f, .9f, 1f));
+                }
+            if (hunter)
+                foreach (var snitch in _snitches)
+                    used = Marker(used, cam, snitch.position + Vector3.up * 3.2f, "SNITCH!", new Color(1f, .25f, .25f));
+            if (!match.ReceiptMode.Value) { HideMarkers(used); return; }
+
+            if (match.Raid.Value != RaidStage.None)
+                used = Marker(used, cam, match.EscapePoint + Vector3.up * 3f, $"EXIT {Vector3.Distance(me, match.EscapePoint):0}m", new Color(.4f, 1f, .5f));
+            else
+                for (int i = 0; i < 2; i++)
+                {
+                    Vector3 tip = match.TipLine(i);
+                    if (tip == Vector3.zero) continue;
+                    bool urgent = !hunter && local.CarriedReceipt.Value >= 0;
+                    used = Marker(used, cam, tip + Vector3.up * 2.7f, $"TIP LINE {Vector3.Distance(me, tip):0}m",
+                        urgent ? new Color(1f, .9f, .25f) : new Color(.6f, .75f, 1f, .75f));
+                }
+
+            if (!hunter && match.Raid.Value == RaidStage.None && local.CarriedReceipt.Value < 0)
+                for (int i = 0; i < match.Receipts.Count; i++)
+                {
+                    var slot = match.Receipts[i];
+                    // Close-range sparkle only: guests still have to search the houses.
+                    if (slot.state != ReceiptState.Available || Vector3.Distance(me, slot.position) > 13f) continue;
+                    used = Marker(used, cam, slot.position + Vector3.up * 1.2f, "$ RECEIPT", new Color(1f, .82f, .35f));
+                }
+
+            if (hunter)
+                foreach (var ring in _rings)
+                {
+                    if (Vector3.Distance(me, ring.position) > ReceiptRules.RingHearingRange) continue;
+                    used = Marker(used, cam, ring.position + Vector3.up * 2f, "RING RING", new Color(1f, .3f, .3f));
+                }
+            HideMarkers(used);
+        }
+
+        private int Marker(int index, Camera cam, Vector3 world, string label, Color color)
+        {
+            if (index >= _markers.Count) return index;
+            Vector3 screen = cam.WorldToScreenPoint(world);
+            if (screen.z <= .1f) return index;
+            float scale = _receiptCanvas != null ? Mathf.Max(.01f, _receiptCanvas.scaleFactor) : 1f;
+            var marker = _markers[index];
+            marker.gameObject.SetActive(true);
+            marker.text = label; marker.color = color;
+            // Clamp the whole scaled label, including on 4:3 and ultrawide screens.
+            float halfWidth = marker.rectTransform.rect.width * scale * .5f;
+            float horizontalMargin = Mathf.Min(Screen.width * .45f, halfWidth + 16f * scale);
+            screen.x = Mathf.Clamp(screen.x, horizontalMargin, Screen.width - horizontalMargin);
+            screen.y = Mathf.Clamp(screen.y, 126f * scale, Screen.height - 90f * scale);
+            marker.rectTransform.anchoredPosition = new Vector2(screen.x, screen.y) / scale;
+            return index + 1;
+        }
+
+        private void HideMarkers(int from)
+        {
+            for (int i = from; i < _markers.Count; i++)
+                if (_markers[i].gameObject.activeSelf) _markers[i].gameObject.SetActive(false);
+        }
+
+        private static string ReceiptResultsSummary(MatchStateNetwork match)
+        {
+            if (!match.ReceiptMode.Value) return string.Empty;
+            return $"\n\nReceipts leaked: {match.ReceiptsLeaked.Value}/{match.ReceiptsRequired.Value}  ·  Guests escaped: {match.EscapedCount.Value}";
+        }
+    }
+}

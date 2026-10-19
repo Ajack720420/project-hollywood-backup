@@ -1,0 +1,248 @@
+using Unity.Netcode;
+using UnityEngine;
+using ProjectHollywood.Audio;
+using ProjectHollywood.Config;
+using ProjectHollywood.Gameplay;
+using ProjectHollywood.Networking;
+using ProjectHollywood.Player;
+
+namespace ProjectHollywood.Interaction
+{
+    /// <summary>
+    /// Host-authoritative hiding spot ported from Bp_Hidden.
+    /// Fixes the Unreal occupancy bug by tracking OccupantClientId so only the hidden survivor
+    /// (or server cleanup on death/disconnect) can exit and clear occupancy.
+    /// Also emits the 30-second periodic sound cue while occupied.
+    /// </summary>
+    public class HidingSpotInteractable : NetworkBehaviour, IInteractable
+    {
+        public const ulong NoOccupantId = ulong.MaxValue;
+
+        [Header("Hiding Spot Transforms (Bp_Hidden)")]
+        public string spotDisplayName = "Wardrobe";
+        public Transform entryPoint;
+        public Transform hiddenPoint;
+
+        [Tooltip("Optional physical interior volume; null retains ordinary hiding-spot interaction.")]
+        public Collider accessVolume;
+
+        public NetworkVariable<bool> IsOccupied = new NetworkVariable<bool>(
+            false,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server);
+
+        public NetworkVariable<ulong> OccupantClientId = new NetworkVariable<ulong>(
+            NoOccupantId,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server);
+
+        public NetworkVariable<ulong> OccupantObjectId = new NetworkVariable<ulong>(NoOccupantId);
+
+        private float _noiseTimer;
+
+        private void Awake()
+        {
+            if (entryPoint == null)
+            {
+                GameObject ep = new GameObject("EntryPoint");
+                ep.transform.SetParent(transform, false);
+                ep.transform.localPosition = new Vector3(0f, 0f, 1.35f);
+                entryPoint = ep.transform;
+            }
+
+            if (hiddenPoint == null)
+            {
+                GameObject hp = new GameObject("HiddenPoint");
+                hp.transform.SetParent(transform, false);
+                hp.transform.localPosition = new Vector3(0f, 0.1f, 0f);
+                hiddenPoint = hp.transform;
+            }
+        }
+
+        private void Update()
+        {
+            if (!IsServer || !IsSpawned || !IsOccupied.Value) return;
+
+            // Validate occupant still exists and is alive
+            var occupant = FindOccupant();
+            if (occupant == null || !occupant.IsAlive.Value || !occupant.IsHidden.Value)
+            {
+                ForceReleaseServer();
+                return;
+            }
+
+            // Bp_Hidden: 30-second periodic sound cue while hidden
+            float interval = GameConfig.Instance != null ? GameConfig.Instance.hidingNoiseIntervalSeconds : 30f;
+            _noiseTimer += Time.deltaTime;
+            if (_noiseTimer >= interval)
+            {
+                _noiseTimer = 0f;
+                PlayHidingNoiseClientRpc(transform.position);
+            }
+        }
+
+        public string GetPromptText(NetworkPlayerCharacter player)
+        {
+            if (player == null) return string.Empty;
+            if (player.Role.Value != PlayerRole.Survivor)
+            {
+                return IsOccupied.Value ? $"[F] Search {spotDisplayName}" : $"{spotDisplayName} (Empty)";
+            }
+
+            if (IsOccupied.Value)
+            {
+                if (OccupantObjectId.Value == player.NetworkObjectId)
+                {
+                    return $"[F] Exit {spotDisplayName}";
+                }
+                return $"{spotDisplayName} (Occupied)";
+            }
+
+            return $"[F] Hide in {spotDisplayName}";
+        }
+
+        public bool CanInteract(NetworkPlayerCharacter player)
+        {
+            if (player == null || !player.IsAlive.Value || player.IsStunned.Value)
+            {
+                return false;
+            }
+
+            float dist = Vector3.Distance(player.transform.position, transform.position);
+            if (dist > 3.2f) return false;
+
+            if (accessVolume != null)
+            {
+                if (!accessVolume.enabled || !accessVolume.gameObject.activeInHierarchy) return false;
+                Vector3 centre = player.transform.position + Vector3.up * 0.9f;
+                if ((accessVolume.ClosestPoint(centre) - centre).sqrMagnitude > 0.0001f) return false;
+            }
+
+            if (player.Role.Value == PlayerRole.Hunter) return IsOccupied.Value && !player.IsHidden.Value;
+            if (player.Role.Value != PlayerRole.Survivor) return false;
+
+            if (!IsOccupied.Value && !player.IsHidden.Value)
+            {
+                return true;
+            }
+
+            if (IsOccupied.Value && OccupantObjectId.Value == player.NetworkObjectId)
+            {
+                return true;
+            }
+
+            return false;
+        }
+
+        public void InteractServer(NetworkPlayerCharacter player)
+        {
+            if (!IsServer || player == null || !player.CanActServer || !CanInteract(player)) return;
+
+            if (player.Role.Value == PlayerRole.Hunter)
+            {
+                var occupant = FindOccupant();
+                if (occupant != null) ExitOccupantServer(occupant);
+                player.PresentInteractionServer(InteractionKind.Door);
+                return;
+            }
+
+            if (!IsOccupied.Value)
+            {
+                IsOccupied.Value = true;
+                OccupantClientId.Value = player.OwnerClientId;
+                OccupantObjectId.Value = player.NetworkObjectId;
+                _noiseTimer = 0f;
+
+                Vector3 hidePos = hiddenPoint != null ? hiddenPoint.position : transform.position;
+                Quaternion hideRot = entryPoint != null ? Quaternion.LookRotation((entryPoint.position - hidePos).normalized, Vector3.up) : transform.rotation;
+                player.EnterHidingSpotServer(this, hidePos, hideRot);
+                PlayHideTransitionClientRpc(transform.position);
+            }
+            else if (OccupantObjectId.Value == player.NetworkObjectId)
+            {
+                ExitOccupantServer(player);
+            }
+        }
+
+        public void ExitOccupantServer(NetworkPlayerCharacter player)
+        {
+            if (!IsServer || player == null || OccupantObjectId.Value != player.NetworkObjectId) return;
+
+            if (!TryFindSafeExit(player, out Vector3 exitPos)) return;
+            Quaternion exitRot = transform.rotation;
+
+            IsOccupied.Value = false;
+            OccupantClientId.Value = NoOccupantId;
+            OccupantObjectId.Value = NoOccupantId;
+            _noiseTimer = 0f;
+
+            if (player != null)
+            {
+                player.ExitHidingSpotServer(exitPos, exitRot);
+            }
+            PlayHideTransitionClientRpc(transform.position);
+        }
+
+        public void ForceReleaseServer()
+        {
+            if (!IsServer) return;
+            var occupant = FindOccupant();
+            IsOccupied.Value = false;
+            OccupantClientId.Value = NoOccupantId;
+            OccupantObjectId.Value = NoOccupantId;
+            _noiseTimer = 0f;
+
+            if (occupant != null && occupant.IsHidden.Value)
+            {
+                TryFindSafeExit(occupant, out Vector3 exitPos);
+                occupant.ExitHidingSpotServer(exitPos, transform.rotation);
+            }
+        }
+
+        private NetworkPlayerCharacter FindOccupant()
+        {
+            if (NetworkManager.Singleton != null &&
+                NetworkManager.Singleton.SpawnManager.SpawnedObjects.TryGetValue(OccupantObjectId.Value, out var obj))
+                return obj.GetComponent<NetworkPlayerCharacter>();
+            return null;
+        }
+
+        private bool TryFindSafeExit(NetworkPlayerCharacter player, out Vector3 position)
+        {
+            var capsule = player.GetComponent<CharacterController>();
+            position = entryPoint.position;
+            for (int ring = 0; ring <= 2; ring++)
+            {
+                for (int i = 0; i < (ring == 0 ? 1 : 8); i++)
+                {
+                    float angle = i * Mathf.PI / 4;
+                    Vector3 candidate = entryPoint.position + (transform.right * Mathf.Sin(angle) + transform.forward * Mathf.Cos(angle)) * ring * 0.9f;
+                    if (GameplayPhysics.CanOccupy(candidate, capsule.height, capsule.radius, player.transform))
+                    {
+                        position = candidate;
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void PlayHideTransitionClientRpc(Vector3 pos)
+        {
+            if (AudioManager.Instance != null)
+            {
+                AudioManager.Instance.Play3D(SoundCue.HideEnterExit, pos);
+            }
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void PlayHidingNoiseClientRpc(Vector3 pos)
+        {
+            if (AudioManager.Instance != null)
+            {
+                AudioManager.Instance.Play3D(SoundCue.HidingSpotPing, pos, 26f, 1.0f);
+            }
+        }
+    }
+}
