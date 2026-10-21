@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using ProjectHollywood.Config;
 using ProjectHollywood.Gameplay;
 using ProjectHollywood.Interaction;
 using ProjectHollywood.Networking;
@@ -6,125 +8,387 @@ using UnityEngine.AI;
 
 namespace ProjectHollywood.Player
 {
+    /// <summary>
+    /// Server brain for a survivor bot. It knows Diddy only the way a player would: by seeing him, hearing his footsteps
+    /// and shout, or a fellow guest screaming where he is. Chased, it runs routes he cannot cut off (preferring vault panels
+    /// he cannot follow and open ground over dead ends); warned, it hides where he won't hear the door and stays put until
+    /// he has gone; calm, it works the receipts away from where he was last seen and away from the other guests.
+    /// It swings only a bat or spatula, and side-steps a swing it can't outrun.
+    /// </summary>
     [RequireComponent(typeof(NetworkPlayerCharacter), typeof(BotPathFollower))]
     public sealed class SurvivorTactics : MonoBehaviour
     {
-        private NetworkPlayerCharacter _actor, _hunter;
+        // What every guest has screamed about lately: the last place anyone saw Diddy.
+        private static Vector3 _calloutAt;
+        private static float _calloutTime = -100;
+        private const float CalloutRange = 40f;
+
+        private NetworkPlayerCharacter _actor, _hunter, _visible;
         private BotPathFollower _route;
-        private Vector3 _rememberedHunter;
-        private float _seenAt = -100, _decisionAt, _senseAt, _hiddenAt;
+        private Vector3 _threat, _lastHunterSample, _destination;
+        private float _seenAt = -100, _heardAt = -100, _shoutAt = -100, _decisionAt, _senseAt, _hiddenAt, _quietWanted, _lastShoutCooldown, _sampleAt;
         private HidingSpotInteractable _hiding;
         private WorldItemPickup _pickup;
         private VaultObstacle _vault;
-        private float _vaultRetryAfter, _drinkCheckAt;
-        private void Awake() { _actor = GetComponent<NetworkPlayerCharacter>(); _route = GetComponent<BotPathFollower>(); }
+        private float _vaultRetryAfter, _drinkCheckAt, _dodgeAt;
+        private NavMeshPath _path;
+
+        public SurvivorThreat Threat { get; private set; }
+        public SurvivorPlan Plan { get; private set; }
+        public Vector3 KnownHunterPosition => _threat;
+
+        private void Awake() { _actor = GetComponent<NetworkPlayerCharacter>(); _route = GetComponent<BotPathFollower>(); _path = new NavMeshPath(); }
+
+        private float SinceSeen => Time.time - _seenAt;
+        private float SinceKnown => Time.time - Mathf.Max(_seenAt, _heardAt);
+        private bool Known(float seconds) => SinceKnown < seconds;
+        private float ThreatDistance => SurvivorTacticsRules.Flat(transform.position, _threat);
+
         private void Update()
         {
             if (!_actor.IsSpawned || !_actor.IsServer || !_actor.IsBot.Value || _actor.Role.Value != PlayerRole.Survivor) return;
+            if (SoloMatch.Paused) return;
             if (!_actor.CanActServer) { _route.Stop(); return; }
-            if (Time.time >= _senseAt)
-            {
-                _senseAt = Time.time + .25f; _hunter = null;
-                foreach (var candidate in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
-                    if (candidate.IsAlive.Value && candidate.Role.Value == PlayerRole.Hunter && !candidate.IsCloaked.Value &&
-                        Vector3.Distance(transform.position, candidate.transform.position) < 18 &&
-                        GameplayPhysics.HasLineOfSight(transform.position + Vector3.up, candidate.transform.position + Vector3.up, transform, candidate.transform))
-                    { _hunter = candidate; _rememberedHunter = candidate.transform.position; _seenAt = Time.time; break; }
-            }
-            bool threatened = Time.time - _seenAt < 4.5f;
-            if (_actor.IsHidden.Value)
-            {
-                _route.Stop();
-                if (!threatened && Time.time - _hiddenAt > 5) { _actor.PerformInteractServer(); _hiding = null; _decisionAt = 0; }
-                return;
-            }
-            if (!threatened && _actor.Health.Value <= 75 && _actor.MedkitCount.Value > 0) _actor.PerformHealServer();
-            if (_hunter && !_hunter.IsStunned.Value && !_hunter.GadgetStunImmune && _actor.HeldGadget.Value != Gadget.None &&
+            var tuning = SoloMatch.Tuning;
+            if (Time.time >= _senseAt) { _senseAt = Time.time + .2f; Sense(tuning); }
+            Threat = SurvivorTacticsRules.Classify(SinceSeen, Time.time - _heardAt, Known(SurvivorTacticsRules.AlertMemory) ? ThreatDistance : float.PositiveInfinity);
+            bool chased = Threat == SurvivorThreat.Chased;
+
+            if (_actor.IsHidden.Value) { HiddenTick(); return; }
+            if (!chased && _actor.Health.Value <= 75 && _actor.MedkitCount.Value > 0) _actor.PerformHealServer();
+            if (_visible && !_visible.IsStunned.Value && !_visible.GadgetStunImmune && _actor.HeldGadget.Value != Gadget.None &&
                 !_actor.ActionBusy && AimGadget()) return;
             // Chased past a cooler: drink now (energy drinks are never picked up by walking over them).
-            if (threatened && Time.time >= _drinkCheckAt)
+            if (chased && Time.time >= _drinkCheckAt)
             {
                 _drinkCheckAt = Time.time + .5f;
                 foreach (var drink in FindObjectsByType<WorldItemPickup>(FindObjectsSortMode.None))
                     if (drink.itemType == PickupItemType.EnergyDrink && drink.CanInteract(_actor)) { drink.InteractServer(_actor); break; }
             }
-            if (_hunter && !_hunter.IsStunned.Value && Vector3.Distance(transform.position, _hunter.transform.position) < 2.1f && _actor.HasMeleeWeapon)
-            {
-                _actor.EquippedSurvivorWeapon.Value = SurvivorWeapon.Bat;
-                Vector3 delta = _hunter.transform.position - transform.position; delta.y = 0;
-                float yaw = Quaternion.LookRotation(delta.sqrMagnitude > .01f ? delta : transform.forward).eulerAngles.y;
-                _actor.SetBotInputServer(Vector2.zero, Mathf.MoveTowardsAngle(transform.eulerAngles.y, yaw, 360 * Time.deltaTime), false);
-                if (Mathf.Abs(Mathf.DeltaAngle(transform.eulerAngles.y, yaw)) < 25) _actor.PerformPrimaryAttackServer();
-                return;
-            }
+            if (CloseQuarters()) return;
             if (_actor.ActionBusy || _actor.IsVaulting) { _route.Stop(); return; }
+            // Sneak while he is near but hasn't spotted us: crouched steps carry 3.5 m instead of 14 m.
+            _actor.SetCrouchServer(Threat == SurvivorThreat.Alert && SinceSeen > 3f && Known(6f) && ThreatDistance > 6f && ThreatDistance < 15f &&
+                _actor.CarriedReceipt.Value < 0);
+
             var match = MatchStateNetwork.Instance;
             if (match != null)
                 for (int i = 0; i < match.Gadgets.Count; i++)
                     if (match.CanGrabGadget(_actor, i)) { match.GrabGadgetServer(_actor, i); _decisionAt = 0; break; }
-            if (match != null && match.ReceiptMode.Value && ObjectiveTick(match, threatened)) return;
-            if (_vault && _vault.CanInteract(_actor) && _route.Reached)
+            if (match != null && match.ReceiptMode.Value && ObjectiveTick(match)) return;
+            if (_vault && _vault.CanInteract(_actor) && (_route.Reached || Vector3.Distance(transform.position, _destination) < .8f))
             {
                 _vault.InteractServer(_actor);
-                _vault = null; _vaultRetryAfter = Time.time + 3;
-                if (_actor.IsVaulting) { _route.Clear(); return; }
+                _vault = null; _vaultRetryAfter = Time.time + 2;
+                if (_actor.IsVaulting) { _route.Clear(); _decisionAt = Time.time + .4f; return; }
             }
-            if (Time.time >= _decisionAt || !_route.HasRoute || _route.Reached)
-            { _decisionAt = Time.time + (threatened ? 1.0f : 3.5f); Decide(threatened); }
+            if (Time.time >= _decisionAt || !_route.HasRoute || _route.Reached || (chased && RouteCutOff()))
+            {
+                _decisionAt = Time.time + (chased ? .6f : Threat == SurvivorThreat.Alert ? 1.5f : 3.5f) * tuning.guestDecisionScale;
+                if (chased) DecideEscape(); else Decide();
+            }
             if (_hiding && _hiding.CanInteract(_actor) && !_hiding.IsOccupied.Value &&
-                (!_hunter || Vector3.Distance(_hunter.transform.position, transform.position) > 7))
-            { _hiding.InteractServer(_actor); if (_actor.IsHidden.Value) _hiddenAt = Time.time; }
-            if (!threatened && _pickup && _pickup.IsAvailable.Value && _pickup.CanInteract(_actor)) _pickup.InteractServer(_actor);
+                SurvivorTacticsRules.SafeToHide(ThreatDistance, Known(8f), _visible != null, _actor.CarriedReceipt.Value >= 0))
+            {
+                _hiding.InteractServer(_actor);
+                if (_actor.IsHidden.Value) { _hiddenAt = Time.time; _quietWanted = Random.Range(6f, 12f); Plan = SurvivorPlan.Hidden; return; }
+            }
+            if (!chased && _pickup && _pickup.IsAvailable.Value && _pickup.CanInteract(_actor)) _pickup.InteractServer(_actor);
             _route.Tick(false);
         }
-        private void Decide(bool threatened)
+
+        // ------------------------------------------------------------------ senses
+
+        private void Sense(BotTuning tuning)
         {
-            var path = new NavMeshPath(); float best = float.NegativeInfinity;
-            Vector3 destination = transform.position; _hiding = null; _pickup = null; _vault = null;
-            float phase = (_actor.NetworkObjectId % 8) * 37;
-            for (int i = 0; i < 16; i++)
+            _visible = null;
+            if (!_hunter || !_hunter.IsSpawned || _hunter.Role.Value != PlayerRole.Hunter)
             {
-                float angle = (phase + i * 22.5f) * Mathf.Deg2Rad;
-                Vector3 candidate = transform.position + new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * (i % 2 == 0 ? 5 : 9);
-                // A generated escape point can be on lower outdoor ground. Project it
-                // before path validation; carrying the indoor floor height traps bots inside.
-                if (!NavMesh.SamplePosition(candidate,out var ground,2,NavMesh.AllAreas) ||
-                    ground.position.y > transform.position.y + .4f ||
-                    !BotNavigationWorld.Path(transform.position, ground.position, path, out var sampled)) continue;
-                float length = BotNavigationWorld.Length(path);
-                if (length < 2 || length > 22) continue;
-                float score = threatened ? Vector3.Distance(sampled, _rememberedHunter) * 2 - length * .35f : Random.value * 8 - length * .1f;
-                if (threatened && !GameplayPhysics.HasLineOfSight(_rememberedHunter + Vector3.up, sampled + Vector3.up, _hunter ? _hunter.transform : null, null)) score += 10;
-                if (threatened && path.corners.Length > 1 && Vector3.Distance(path.corners[1], _rememberedHunter) < 2.7f) score -= 30;
-                if (score > best) { best = score; destination = sampled; }
+                _hunter = null;
+                foreach (var candidate in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
+                    if (candidate.IsSpawned && candidate.Role.Value == PlayerRole.Hunter) { _hunter = candidate; _lastHunterSample = candidate.transform.position; break; }
             }
-            if (threatened && !_hunter)
+            if (_hunter && _hunter.IsAlive.Value)
+            {
+                Vector3 position = _hunter.transform.position;
+                float distance = Vector3.Distance(transform.position, position);
+                float moved = SurvivorTacticsRules.Flat(position, _lastHunterSample) / Mathf.Max(.05f, Time.time - _sampleAt);
+                _lastHunterSample = position; _sampleAt = Time.time;
+                bool sight = GameplayPhysics.HasLineOfSight(transform.position + Vector3.up, position + Vector3.up, transform, _hunter.transform);
+                float hearing = tuning.guestAwareness / 18f;
+                bool harmless = _hunter.IsStunned.Value && distance > 3f;
+                if (harmless) { /* a stunned Diddy who isn't on top of us is a window, not a threat */ }
+                else if (!_hunter.IsCloaked.Value && sight && distance < tuning.guestAwareness && !_actor.IsHidden.Value)
+                {
+                    _visible = _hunter; _threat = position; _seenAt = Time.time;
+                    _calloutAt = position; _calloutTime = Time.time;
+                }
+                else if (sight && distance < 4f)
+                { _threat = position; _seenAt = Time.time; }   // a cloak hides him, not someone brushing past
+                else if (moved > 1f && distance < SurvivorTacticsRules.HunterAudibleRange(_hunter.IsSprinting.Value, _hunter.IsCloaked.Value, sight, hearing))
+                { _threat = HunterSearchMemory.PerceivedPosition(position, transform.position, Random.value, Random.value); _heardAt = Time.time; }
+                // His catchphrase carries across the block; it also tells us it is cooling down.
+                float cooldown = _hunter.ShoutCooldown.Value;
+                if (cooldown > _lastShoutCooldown + 1f && distance < 35f) { _shoutAt = Time.time; _threat = position; _heardAt = Time.time; }
+                _lastShoutCooldown = cooldown;
+            }
+            // Someone else screamed: take their sighting if it is newer than what we know and near enough to matter.
+            if (_calloutTime > Mathf.Max(_seenAt, _heardAt) + .1f && Time.time - _calloutTime < 6f &&
+                Vector3.Distance(transform.position, _calloutAt) < CalloutRange)
+            { _threat = _calloutAt; _heardAt = _calloutTime; }
+        }
+
+        private bool ShoutMaybeReady => Time.time - _shoutAt > ReceiptRules.ShoutCooldown - 1f;
+
+        // ------------------------------------------------------------------ close quarters
+
+        // A bat or spatula stuns him long enough to get away; without one, side-step a swing instead of standing in it.
+        private bool CloseQuarters()
+        {
+            if (!_visible || _visible.IsStunned.Value) return false;
+            Vector3 delta = _visible.transform.position - transform.position; delta.y = 0;
+            float distance = delta.magnitude;
+            if (distance > 2.4f || Mathf.Abs(_visible.transform.position.y - transform.position.y) > 1f) return false;
+            if (_actor.HasMeleeWeapon && !_actor.ActionBusy)
+            {
+                Plan = SurvivorPlan.Fight;
+                _actor.SetCrouchServer(false);
+                _actor.EquippedSurvivorWeapon.Value = SurvivorWeapon.Bat;
+                float yaw = Quaternion.LookRotation(delta.sqrMagnitude > .01f ? delta : transform.forward).eulerAngles.y;
+                _actor.SetBotInputServer(Vector2.zero, Mathf.MoveTowardsAngle(transform.eulerAngles.y, yaw, 540 * Time.deltaTime), false);
+                if (Mathf.Abs(Mathf.DeltaAngle(transform.eulerAngles.y, yaw)) < 25) _actor.PerformPrimaryAttackServer();
+                return true;
+            }
+            // He is mid-swing within reach and faster than a turn: dodge across his swing, away from walls.
+            if (_visible.ActionBusy && distance < 2.3f && Time.time >= _dodgeAt)
+            {
+                _dodgeAt = Time.time + .5f;
+                float side = Vector3.Dot(transform.right, delta) > 0 ? -1f : 1f;
+                var first = side < 0 ? DodgeDirection.Left : DodgeDirection.Right;
+                var second = side < 0 ? DodgeDirection.Right : DodgeDirection.Left;
+                if (_actor.PerformDodgeServer(first) || _actor.PerformDodgeServer(second)) { _decisionAt = 0; return true; }
+            }
+            return false;
+        }
+
+        // ------------------------------------------------------------------ hiding
+
+        private void HiddenTick()
+        {
+            _route.Stop(); Plan = SurvivorPlan.Hidden;
+            float quiet = Mathf.Min(SinceKnown, Time.time - _hiddenAt);
+            if (SurvivorTacticsRules.ShouldLeaveHiding(Time.time - _hiddenAt, quiet, _quietWanted, ThreatDistance, Known(10f)))
+            { _actor.PerformInteractServer(); _hiding = null; _decisionAt = 0; }
+        }
+
+        // ------------------------------------------------------------------ escape
+
+        // The route we are on now runs into him: re-plan at once instead of at the next tick.
+        private bool RouteCutOff()
+        {
+            if (!_route.HasRoute || SinceSeen > 1f) return false;
+            return SurvivorTacticsRules.InterceptMargin(new[] { transform.position, _destination }, _threat, SurvivorSpeed, HunterSpeed, 8f) < SurvivorTacticsRules.ReachMargin;
+        }
+
+        private float SurvivorSpeed
+        {
+            get
+            {
+                var cfg = GameConfig.Instance;
+                float speed = cfg != null ? cfg.survivorMoveSpeed : 6f;
+                if (_actor.IsOilSlowed.Value) speed = cfg != null ? cfg.survivorOilSlowSpeed : 2f;
+                if (_actor.ShookRemaining.Value > 0f) speed *= ReceiptRules.ShookSpeedFactor;
+                if (_actor.CarriedReceipt.Value >= 0) speed *= ReceiptRules.CarrySpeedFactor;
+                return speed;
+            }
+        }
+        private static float HunterSpeed => GameConfig.Instance != null ? GameConfig.Instance.hunterSprintSpeed : 5.25f;
+
+        private struct Choice { public float score; public Vector3 destination; public HidingSpotInteractable hiding; public VaultObstacle vault; public WorldItemPickup pickup; public SurvivorPlan plan; }
+
+        private void Consider(ref Choice best, float score, Vector3 destination, SurvivorPlan plan, HidingSpotInteractable hiding = null, VaultObstacle vault = null, WorldItemPickup pickup = null)
+        {
+            if (score > best.score) best = new Choice { score = score, destination = destination, hiding = hiding, vault = vault, pickup = pickup, plan = plan };
+        }
+
+        private void DecideEscape()
+        {
+            var best = new Choice { score = float.NegativeInfinity };
+            Vector3 here = transform.position, away = here - _threat; away.y = 0;
+            away = away.sqrMagnitude > .01f ? away.normalized : transform.forward;
+            float speed = SurvivorSpeed, hunterSpeed = HunterSpeed;
+            var others = OtherGuests();
+
+            // Run somewhere: open ground he can't see, along a route he can't cut off.
+            float phase = (_actor.NetworkObjectId % 8) * 37;
+            foreach (float range in new[] { 12f, 22f })
+                for (int i = 0; i < 12; i++)
+                {
+                    float angle = (phase + i * 30f) * Mathf.Deg2Rad;
+                    var direction = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle));
+                    if (Vector3.Dot(direction, away) < -.35f) continue;
+                    if (!NavMesh.SamplePosition(here + direction * range, out var ground, 3, NavMesh.AllAreas) ||
+                        ground.position.y > here.y + .4f || !BotNavigationWorld.Path(here, ground.position, _path, out var sampled)) continue;
+                    var corners = BotNavigationWorld.Corners(_path);
+                    float length = BotNavigationWorld.Length(_path);
+                    if (length < 4) continue;
+                    Consider(ref best, EscapeScore(corners, sampled, length, speed, hunterSpeed, others), sampled, SurvivorPlan.Flee);
+                }
+
+            // A vault panel: he has to go round by the gate.
+            if (Time.time >= _vaultRetryAfter)
+                foreach (var vault in FindObjectsByType<VaultObstacle>(FindObjectsSortMode.None))
+                {
+                    Vector3 offset = vault.transform.position - here; offset.y = 0;
+                    if (offset.magnitude > 14f) continue;
+                    // Approach square to the panel from our side: its thin axis is the way over.
+                    var bounds = vault.TryGetComponent<Collider>(out var block) ? block.bounds : new Bounds(vault.transform.position, Vector3.one);
+                    Vector3 across = bounds.size.x < bounds.size.z ? Vector3.right : Vector3.forward;
+                    if (Vector3.Dot(across, offset) < 0) across = -across;
+                    Vector3 approach = vault.transform.position - across * 1.15f; approach.y = here.y;
+                    Vector3 landing = vault.transform.position + across * (vault.vaultDistance * .65f); landing.y = here.y;
+                    if (!NavMesh.SamplePosition(approach, out var standing, .6f, NavMesh.AllAreas) ||
+                        !BotNavigationWorld.Path(here, standing.position, _path, out var sampled) ||
+                        !NavMesh.SamplePosition(landing, out var ground, .6f, NavMesh.AllAreas) || Mathf.Abs(ground.position.y - landing.y) > .35f ||
+                        !GameplayPhysics.CanOccupy(ground.position, 1.8f, .34f, transform)) continue;
+                    var corners = BotNavigationWorld.Corners(_path);
+                    float length = BotNavigationWorld.Length(_path);
+                    float margin = SurvivorTacticsRules.InterceptMargin(corners, _threat, speed, hunterSpeed);
+                    if (margin < SurvivorTacticsRules.ReachMargin || SurvivorTacticsRules.Flat(ground.position, _threat) < SurvivorTacticsRules.Flat(here, _threat)) continue;
+                    // Over the panel, he needs the long way round: count that as distance he must cover.
+                    float score = 18f + Mathf.Min(margin, 10f) * 1.5f - length * .4f;
+                    Consider(ref best, score, sampled, SurvivorPlan.Vault, vault: vault);
+                }
+
+            // Out of his sight and far enough that he won't hear the door: hide.
+            if (SinceSeen > 1.2f && _actor.CarriedReceipt.Value < 0)
                 foreach (var spot in FindObjectsByType<HidingSpotInteractable>(FindObjectsSortMode.None))
                 {
-                    var approach = spot.accessVolume && spot.hiddenPoint ? spot.hiddenPoint : spot.entryPoint;
-                    if (spot.IsOccupied.Value || !approach || !BotNavigationWorld.Path(transform.position, approach.position, path, out var sampled)) continue;
-                    float length = BotNavigationWorld.Length(path);
-                    if (length > 7 || GameplayPhysics.HasLineOfSight(_rememberedHunter + Vector3.up, sampled + Vector3.up, null, spot.transform)) continue;
-                    float score = Vector3.Distance(sampled, _rememberedHunter) * 2 + 14 - length;
-                    if (score > best) { best = score; destination = sampled; _hiding = spot; }
+                    if (!HidingCandidate(spot, out var sampled, out var corners, out float length, 16f)) continue;
+                    float margin = SurvivorTacticsRules.InterceptMargin(corners, _threat, speed, hunterSpeed);
+                    if (margin < 6f) continue;
+                    float score = 14f + Mathf.Min(SurvivorTacticsRules.Flat(sampled, _threat), 30f) * .6f - length * .6f;
+                    Consider(ref best, score, sampled, SurvivorPlan.Hide, spot);
                 }
-            if (threatened && Time.time >= _vaultRetryAfter)
-                foreach (var vault in FindObjectsByType<VaultObstacle>())
+            Commit(best);
+        }
+
+        private float EscapeScore(Vector3[] corners, Vector3 end, float length, float speed, float hunterSpeed, List<Vector3> others)
+        {
+            float margin = SurvivorTacticsRules.InterceptMargin(corners, _threat, speed, hunterSpeed);
+            float score = Mathf.Clamp(margin - SurvivorTacticsRules.ReachMargin, -12f, 8f) * 2.5f;
+            // Within shout range in his sight, he can slow us to a walk.
+            if (ShoutMaybeReady && margin < SurvivorTacticsRules.ShoutDanger) score -= 6f;
+            score += Mathf.Min(SurvivorTacticsRules.Flat(end, _threat), 32f) * .6f - length * .2f;
+            if (!GameplayPhysics.HasLineOfSight(_threat + Vector3.up * 1.4f, end + Vector3.up, _hunter ? _hunter.transform : null, transform)) score += 7f;
+            // Corners and closed rooms end chases badly: count the ways out of the end point.
+            int open = 0;
+            for (int i = 0; i < 8; i++)
+            {
+                float a = i * 45f * Mathf.Deg2Rad;
+                if (!NavMesh.Raycast(end, end + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 4.5f, out _, NavMesh.AllAreas)) open++;
+            }
+            score += open <= 2 ? -10f : open * 1.2f;
+            foreach (var other in others) if (SurvivorTacticsRules.Flat(other, end) < 6f) score -= 4f;   // don't lead him to a friend
+            if (_route.HasRoute && Vector3.Distance(end, _destination) < 4f) score += 5f;                  // commit; dithering gets you caught
+            return score;
+        }
+
+        private bool HidingCandidate(HidingSpotInteractable spot, out Vector3 sampled, out Vector3[] corners, out float length, float maxLength)
+        {
+            sampled = default; corners = null; length = 0;
+            var approach = spot.accessVolume && spot.hiddenPoint ? spot.hiddenPoint : spot.entryPoint;
+            if (spot.IsOccupied.Value || !approach || Vector3.Distance(transform.position, approach.position) > maxLength) return false;
+            bool known = Known(20f);
+            float threatDistance = SurvivorTacticsRules.Flat(approach.position, _threat);
+            bool watched = known && SinceSeen < 4f && threatDistance < 25f &&
+                GameplayPhysics.HasLineOfSight(_threat + Vector3.up * 1.4f, approach.position + Vector3.up, _hunter ? _hunter.transform : null, spot.transform);
+            if (!SurvivorTacticsRules.SafeToHide(threatDistance, known, watched, _actor.CarriedReceipt.Value >= 0)) return false;
+            if (!BotNavigationWorld.Path(transform.position, approach.position, _path, out sampled)) return false;
+            length = BotNavigationWorld.Length(_path);
+            if (length > maxLength) return false;
+            corners = BotNavigationWorld.Corners(_path);
+            return true;
+        }
+
+        private void Commit(Choice best)
+        {
+            _hiding = best.hiding; _vault = best.vault; _pickup = best.pickup;
+            if (best.score > float.NegativeInfinity)
+            {
+                Plan = best.plan; _destination = best.destination;
+                _route.SetDestination(best.destination, true);
+                if (best.plan == SurvivorPlan.Flee || best.plan == SurvivorPlan.Vault) _actor.SetCrouchServer(false);
+            }
+            else _route.Clear();
+        }
+
+        private List<Vector3> OtherGuests()
+        {
+            var list = new List<Vector3>();
+            foreach (var other in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
+                if (other != _actor && other.IsSpawned && other.IsAlive.Value && other.Role.Value == PlayerRole.Survivor && !other.IsHidden.Value)
+                    list.Add(other.transform.position);
+            return list;
+        }
+
+        // ------------------------------------------------------------------ calm and alert
+
+        // Avoid where he was last placed: the radius shrinks as the sighting goes stale.
+        private float Danger(Vector3[] corners)
+        {
+            if (!Known(30f)) return 0;
+            float radius = Mathf.Lerp(16f, 6f, SinceKnown / 30f), worst = 0;
+            if (corners == null) return 0;
+            for (int i = 0; i < corners.Length; i++)
+            {
+                Vector3 a = i == 0 ? transform.position : corners[i - 1], b = corners[i];
+                float leg = SurvivorTacticsRules.Flat(a, b);
+                for (float along = 0; along <= leg; along += 1.5f)
                 {
-                    Vector3 direction = vault.transform.position - transform.position; direction.y = 0;
-                    if (direction.sqrMagnitude < .1f || direction.magnitude > 5) continue;
-                    direction.Normalize();
-                    Vector3 approach = vault.transform.position - direction * 1.15f; approach.y = transform.position.y;
-                    Vector3 landing = vault.transform.position + direction * (vault.vaultDistance * .65f); landing.y = transform.position.y;
-                    if (!BotNavigationWorld.Path(transform.position, approach, path, out var sampled) ||
-                        !NavMesh.SamplePosition(landing, out var ground, .45f, NavMesh.AllAreas) || Mathf.Abs(ground.position.y - landing.y) > .35f ||
-                        !GameplayPhysics.CanOccupy(landing, 1.8f, .34f, transform) ||
-                        Vector3.Distance(landing, _rememberedHunter) < Vector3.Distance(transform.position, _rememberedHunter) + 1) continue;
-                    float score = Vector3.Distance(landing, _rememberedHunter) * 2 + 2 - BotNavigationWorld.Length(path) * .35f;
-                    if (!GameplayPhysics.HasLineOfSight(_rememberedHunter + Vector3.up, landing + Vector3.up, null, null)) score += 10;
-                    if (score > best) { best = score; destination = sampled; _vault = vault; _hiding = null; }
+                    float gap = SurvivorTacticsRules.Flat(Vector3.Lerp(a, b, leg > 0 ? along / leg : 0), _threat);
+                    worst = Mathf.Max(worst, radius - gap);
                 }
-            if (!threatened)
+            }
+            return worst;
+        }
+
+        private void Decide()
+        {
+            var best = new Choice { score = float.NegativeInfinity };
+            bool alert = Threat == SurvivorThreat.Alert;
+            var others = OtherGuests();
+            var match = MatchStateNetwork.Instance;
+            bool raid = match != null && match.Raid.Value != RaidStage.None;
+
+            // Somewhere to be: spread out from the others, away from him, near somewhere to hide.
+            float phase = (_actor.NetworkObjectId % 8) * 37 + Random.value * 30;
+            for (int i = 0; i < 10; i++)
+            {
+                float angle = (phase + i * 36f) * Mathf.Deg2Rad;
+                Vector3 candidate = transform.position + new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * (i % 2 == 0 ? 10 : 18);
+                if (!NavMesh.SamplePosition(candidate, out var ground, 2.5f, NavMesh.AllAreas) || ground.position.y > transform.position.y + .4f ||
+                    !BotNavigationWorld.Path(transform.position, ground.position, _path, out var sampled)) continue;
+                float length = BotNavigationWorld.Length(_path);
+                if (length < 3 || length > 30) continue;
+                float score = Random.value * 4 - length * .1f - Danger(BotNavigationWorld.Corners(_path)) * 2f;
+                if (Known(30f)) score += Mathf.Min(SurvivorTacticsRules.Flat(sampled, _threat), 30f) * (alert ? .5f : .15f);
+                foreach (var other in others) score -= Mathf.Max(0, 10f - SurvivorTacticsRules.Flat(other, sampled)) * .5f;
+                Consider(ref best, score, sampled, SurvivorPlan.Wander);
+            }
+
+            // Warned he's coming: get into a spot before he's close enough to hear it.
+            if (alert && _actor.CarriedReceipt.Value < 0 && SinceKnown < 6f && ThreatDistance < 24f)
+                foreach (var spot in FindObjectsByType<HidingSpotInteractable>(FindObjectsSortMode.None))
+                {
+                    if (!HidingCandidate(spot, out var sampled, out var corners, out float length, 18f)) continue;
+                    // Get there well before he could: he walks his searches but runs to a sound.
+                    if (SurvivorTacticsRules.InterceptMargin(corners, _threat, SurvivorSpeed, HunterSpeed) < 8f) continue;
+                    float score = 22f - length * .5f - Danger(corners);
+                    Consider(ref best, score, sampled, SurvivorPlan.Hide, spot);
+                }
+
+            if (!alert)
                 foreach (var pickup in FindObjectsByType<WorldItemPickup>(FindObjectsSortMode.None))
                 {
                     if (pickup.itemType == PickupItemType.BabyOil || pickup.itemType == PickupItemType.EnergyDrink ||
@@ -132,42 +396,41 @@ namespace ProjectHollywood.Player
                         (pickup.itemType == PickupItemType.Medkit && _actor.MedkitCount.Value >= 3) ||
                         (pickup.itemType == PickupItemType.CookingOil && _actor.GreaseCharges.Value >= UniqueItemRules.MaxGrease) ||
                         (pickup.itemType == PickupItemType.Helmet && _actor.HelmetCharges.Value >= UniqueItemRules.MaxHelmet)) continue;
-                    if (!pickup.IsAvailable.Value || !BotNavigationWorld.InteractionPath(transform.position, pickup.transform, path, out var sampled)) continue;
-                    float length = BotNavigationWorld.Length(path);
+                    if (!pickup.IsAvailable.Value || !BotNavigationWorld.InteractionPath(transform.position, pickup.transform, _path, out var sampled)) continue;
+                    float length = BotNavigationWorld.Length(_path);
                     if (length > 20) continue;
-                    float score = 18 - length;
-                    if (score > best) { best = score; destination = sampled; _pickup = pickup; }
+                    // A bat is the one thing that turns a catch into an escape.
+                    float worth = pickup.itemType == PickupItemType.BaseballBat || pickup.itemType == PickupItemType.Spatula ? 26 : 18;
+                    float score = worth - length - Danger(BotNavigationWorld.Corners(_path)) * 3f;
+                    Consider(ref best, score, sampled, SurvivorPlan.Pickup, pickup: pickup);
                 }
-            var match = MatchStateNetwork.Instance;
+
             // A gadget is worth a short detour: it's the only way to buy an escape from close range.
-            if (match != null && !threatened && _actor.HeldGadget.Value == Gadget.None)
+            if (match != null && !alert && _actor.HeldGadget.Value == Gadget.None)
                 for (int i = 0; i < match.Gadgets.Count; i++)
                 {
-                    if (!match.Gadgets[i].available || !BotNavigationWorld.Path(transform.position, match.Gadgets[i].position, path, out var sampled)) continue;
-                    float length = BotNavigationWorld.Length(path);
+                    if (!match.Gadgets[i].available || !BotNavigationWorld.Path(transform.position, match.Gadgets[i].position, _path, out var sampled)) continue;
+                    float length = BotNavigationWorld.Length(_path);
                     if (length > 24) continue;
-                    float score = 24 - length * .6f;
-                    if (score > best) { best = score; destination = sampled; _hiding = null; _pickup = null; _vault = null; }
+                    Consider(ref best, 24 - length * .6f - Danger(BotNavigationWorld.Corners(_path)) * 3f, sampled, SurvivorPlan.Pickup);
                 }
-            // Leak the receipts: grab one, get it to a tip line, then sprint for the raided gate.
-            bool raid = match != null && match.Raid.Value != RaidStage.None;
-            if (match != null && (!threatened || raid || (_actor.CarriedReceipt.Value >= 0 && !_hunter)) &&
-                match.TryGetSurvivorGoal(_actor, out var goal, out _, out _) &&
-                BotNavigationWorld.Path(transform.position, goal, path, out var objectiveTarget))
+
+            // Leak the receipts: grab one, get it to a tip line, then run for the raided gate. Keep clear of where he is.
+            if (match != null && match.TryGetSurvivorGoal(_actor, out var goal, out _, out _) &&
+                BotNavigationWorld.Path(transform.position, goal, _path, out var objectiveTarget))
             {
-                float length = BotNavigationWorld.Length(path);
-                float score = (raid ? 60 : 26) - length * .25f;
-                if (threatened && path.corners.Length > 1 && Vector3.Distance(path.corners[1], _rememberedHunter) < 3f) score -= 40;
-                if (score > best) { best = score; destination = objectiveTarget; _hiding = null; _pickup = null; _vault = null; }
+                float length = BotNavigationWorld.Length(_path);
+                float danger = Danger(BotNavigationWorld.Corners(_path));
+                float score = (raid ? 60 : alert ? 16 : 30) - length * .2f - danger * (raid ? 1.5f : 4f);
+                Consider(ref best, score, objectiveTarget, SurvivorPlan.Objective);
             }
-            if (best > float.NegativeInfinity) _route.SetDestination(destination, true);
-            else _route.Clear();
+            Commit(best);
         }
 
         // Face Diddy and fire the held gadget when its specific condition is met.
         private bool AimGadget()
         {
-            Vector3 delta = _hunter.transform.position - transform.position; delta.y = 0;
+            Vector3 delta = _visible.transform.position - transform.position; delta.y = 0;
             float distance = delta.magnitude;
             if (distance < .1f) return false;
             var gadget = _actor.HeldGadget.Value;
@@ -175,11 +438,11 @@ namespace ProjectHollywood.Player
             {
                 Gadget.AirHorn => distance < GadgetRules.HornRadius - .6f,
                 Gadget.PaparazziCamera => distance < GadgetRules.CameraRange - 1.5f &&
-                    Vector3.Dot(_hunter.transform.forward, -delta / distance) > GadgetRules.CameraFacingDot + .15f,
+                    Vector3.Dot(_visible.transform.forward, -delta / distance) > GadgetRules.CameraFacingDot + .15f,
                 Gadget.Subpoena => distance > 3f && distance < GadgetRules.SubpoenaRange - 3f,
                 _ => false
             };
-            if (!usable || !GameplayPhysics.HasLineOfSight(transform.position + Vector3.up * 1.3f, _hunter.transform.position + Vector3.up * 1.4f, transform, _hunter.transform))
+            if (!usable || !GameplayPhysics.HasLineOfSight(transform.position + Vector3.up * 1.3f, _visible.transform.position + Vector3.up * 1.4f, transform, _visible.transform))
                 return false;
             float yaw = Quaternion.LookRotation(delta).eulerAngles.y;
             _actor.SetBotInputServer(Vector2.zero, Mathf.MoveTowardsAngle(transform.eulerAngles.y, yaw, 540 * Time.deltaTime), false);
@@ -187,20 +450,21 @@ namespace ProjectHollywood.Player
             return true;
         }
 
-        private bool ObjectiveTick(MatchStateNetwork match, bool threatened)
+        private bool ObjectiveTick(MatchStateNetwork match)
         {
-            bool hunterClose = _hunter && Vector3.Distance(_hunter.transform.position, transform.position) < 7f;
+            // He is close enough to shout the upload away, or about to arrive.
+            bool hunterClose = Known(4f) && ThreatDistance < (SinceSeen < 4f ? 12f : 9f);
             if (match.IsUploading(_actor))
             {
-                // Hold still on the phone unless Diddy is right on top of us.
-                if (!hunterClose) { _route.Stop(); return true; }
+                // Hold still on the phone unless Diddy is on his way over.
+                if (!hunterClose) { _route.Stop(); Plan = SurvivorPlan.Objective; return true; }
                 match.CancelUploadServer(_actor);
                 _decisionAt = 0;
                 return false;
             }
             if (!hunterClose)
                 for (int tip = 0; tip < 2; tip++)
-                    if (match.CanUseTipLine(_actor, tip)) { match.BeginUploadServer(_actor, tip); _route.Stop(); return true; }
+                    if (match.CanUseTipLine(_actor, tip)) { match.BeginUploadServer(_actor, tip); _route.Stop(); Plan = SurvivorPlan.Objective; return true; }
             for (int i = 0; i < match.Receipts.Count; i++)
                 if (match.CanGrabReceipt(_actor, i)) { match.InteractReceiptServer(_actor, i); _decisionAt = 0; break; }
             return false;

@@ -45,6 +45,10 @@ namespace ProjectHollywood.Motion
         // Death presentation.
         private uint _deathSequence; private string _deathKey = "death_back";
 
+        // Animation mechanics (MechanicsRules): a blend time forced by the current mechanic transition, and the
+        // upper-body hold layers (carry, cart push) with their own weights and clocks.
+        private float _blendOverride, _carryWeight, _pushWeight, _carryTime, _pushTime;
+
         private static readonly RaycastHit[] Hits = new RaycastHit[8];
         private static readonly string[] HitKeys = { "hit_a", "hit_b", "hit_c", "hit_d" };
         public bool Ready => _hunter != null || _survivor != null;
@@ -53,6 +57,10 @@ namespace ProjectHollywood.Motion
         public float BaseWeight => _baseWeight;
         // Which hand interaction layer is currently drawn ("none" when idle). For tests and diagnostics.
         public string InteractionKey { get; private set; } = "none";
+        // Which mechanic upper-body layer is drawn (carry, push, drink, reaction...), "none" when idle. For tests.
+        public string MechanicsLayerKey { get; private set; } = "none";
+        // How far the pelvis was moved onto the authored seat this frame (metres). For tests and diagnostics.
+        public float SeatAlignment { get; private set; }
         public float AirTime => _airTime;
         public float Speed => _speed;
 
@@ -109,10 +117,17 @@ namespace ProjectHollywood.Motion
             {
                 SampleBase(rig, out var pelvis);
                 rig.binding.Apply(rig.poseA, pelvis, _baseWeight);
+                AlignPelvisToSeat(rig);
             }
 
             InteractionKey = "none";
-            if (_actor.IsAlive.Value && !_vaultWasActive) { ApplyInteractionLayer(rig, dt); ApplyActionLayer(rig); ApplyHitLayer(rig); }
+            MechanicsLayerKey = "none";
+            if (_actor.IsAlive.Value && !_vaultWasActive)
+            {
+                ApplyMechanicsLayers(rig, dt);
+                ApplyInteractionLayer(rig, dt);
+                if (!_actor.IsKnockedDown && !_actor.IsDodging) { ApplyActionLayer(rig); ApplyHitLayer(rig); }
+            }
         }
 
         private void ResetChannels() { _cur = _prev = null; _blend = 1; _baseWeight = 0; _initialised = false; _hasLast = false; _airTime = 0; _landTimer = 99; }
@@ -172,7 +187,7 @@ namespace ProjectHollywood.Motion
         // ---------------------------------------------------------------- base selection
         private string SelectBase(Rig rig, float dt, out bool legacy, out float drivenTime, out bool driven)
         {
-            legacy = false; drivenTime = 0; driven = false; _playSpeed = 1;
+            legacy = false; drivenTime = 0; driven = false; _playSpeed = 1; _blendOverride = 0;
             bool hunter = rig == _hunter;
 
             if (_actor.EliminationVisible && rig.pack.Get("death_back") != null)
@@ -198,6 +213,8 @@ namespace ProjectHollywood.Motion
                 driven = true; drivenTime = _slideTime;
                 return "oil_slide";
             }
+            string mechanic = SelectMechanicsBase(rig, out bool mechanicDriven, out float mechanicTime);
+            if (mechanic != null) { driven = mechanicDriven; drivenTime = mechanicTime; return mechanic; }
             if (_wasAirborne)
             {
                 var jump = rig.pack.Get("jump");
@@ -276,7 +293,7 @@ namespace ProjectHollywood.Motion
                 _prev = _cur; _prevTime = _curTime; _blend = _prev == null ? 1 : 0;
                 _cur = clip; _curTime = phase * clip.duration;
             }
-            float blendTime = driven ? 0.08f : 0.18f;
+            float blendTime = _blendOverride > 0 ? _blendOverride : driven ? 0.08f : 0.18f;
             _blend = Mathf.MoveTowards(_blend, 1, dt / blendTime);
             if (driven) _curTime = Mathf.Min(drivenTime, clip.duration);
             else _curTime += dt * _playSpeed;
@@ -373,6 +390,132 @@ namespace ProjectHollywood.Motion
             float weight = Mathf.SmoothStep(0, 1, Mathf.Clamp01(Mathf.Min(t / 0.05f, (clip.duration - t) / 0.30f))) * 0.85f;
             rig.pack.Sample(clip, t, rig.layer, out _);
             rig.binding.Apply(rig.layer, Vector3.zero, weight, rig.binding.upperBody);
+        }
+
+        // ---------------------------------------------------------------- animation mechanics
+        public static string EmoteClipKey(EmoteId id) => MechanicsRules.TryGetEmote(id, out var e) ? e.clip : null;
+
+        // Maps a timed action's elapsed time onto its clip: one-shots are stretched to the replicated duration, loops run
+        // at recorded speed. Every peer derives the same pose from server time, so a late joiner sees the right phase.
+        private static float Fit(MotionClipData clip, float elapsed, float duration) =>
+            clip == null ? 0 : clip.loop ? elapsed : Mathf.Min(clip.duration, elapsed / Mathf.Max(.01f, duration) * clip.duration);
+
+        // Full-body mechanic clips from the replicated BodyAction/Hold. Null falls through to airborne/stun/locomotion.
+        private string SelectMechanicsBase(Rig rig, out bool driven, out float time)
+        {
+            driven = true; time = 0;
+            var state = _actor.BodyAction.Value; bool busy = _actor.BodyActionBusy; float e = _actor.BodyActionElapsed;
+            if (busy && state.kind == BodyActionKind.OilKnockdown)
+            {
+                var phase = MechanicsRules.Knockdown(state.variant, e, out float phaseTime);
+                string fall = state.variant == MechanicsRules.StumbleKnockdown ? "oil_stumble_back" : "oil_slip";
+                // The fall's end pose eases into the get-up's first frame across the "down" window.
+                _blendOverride = MechanicsRules.KnockdownDown(state.variant);
+                if (phase == MechanicsRules.KnockdownPhase.Falling)
+                { time = Fit(rig.pack.Get(fall), phaseTime, MechanicsRules.KnockdownFall(state.variant)); return fall; }
+                time = phase == MechanicsRules.KnockdownPhase.GettingUp ? Fit(rig.pack.Get("oil_get_up"), phaseTime, MechanicsRules.KnockdownGetUp) : 0;
+                return "oil_get_up";
+            }
+            if (busy && state.kind == BodyActionKind.Dodge)
+            {
+                string key = state.variant == (byte)DodgeDirection.Left ? "dodge_left" : state.variant == (byte)DodgeDirection.Right ? "dodge_right" : "dodge_forward";
+                time = Fit(rig.pack.Get(key), e, state.duration);
+                return key;
+            }
+            if (_actor.Hold.Value.kind == HoldKind.Seat)
+            {
+                string key = busy && state.kind == BodyActionKind.SeatEnter ? "seat_enter" : busy && state.kind == BodyActionKind.SeatExit ? "seat_exit"
+                    : busy && state.kind == BodyActionKind.Drink ? "seat_drink" : "seat_idle";
+                if (key == "seat_idle") { driven = false; return key; }
+                _blendOverride = .25f;
+                time = Fit(rig.pack.Get(key), e, state.duration);
+                return key;
+            }
+            if (!busy || _actor.Hold.Value.kind != HoldKind.None) return null;
+            string standing = null; float span = state.duration;
+            switch (state.kind)
+            {
+                // The host ends emotes and shelf searches as soon as the player moves, so they are always full-body here;
+                // reactions and the stagger can happen on the run and drop to the upper body then.
+                case BodyActionKind.Emote: standing = EmoteClipKey((EmoteId)state.variant); break;
+                case BodyActionKind.Search: if (state.variant == (byte)SearchKind.Shelf) standing = "store_search_high"; break;
+                case BodyActionKind.Reaction: if (!_moving) standing = state.variant == (byte)ReactionKind.Fear ? "react_fear" : "react_disappointed"; break;
+                case BodyActionKind.OilStumble: if (!_moving) { standing = "oil_stumble_back"; span = state.duration * (rig.pack.Get("oil_stumble_back")?.duration ?? 1) / MechanicsRules.StumbleClipSeconds; } break;
+            }
+            if (standing == null || rig.pack.Get(standing) == null) return null;
+            _blendOverride = .2f;
+            time = Fit(rig.pack.Get(standing), e, span);
+            return standing;
+        }
+
+        // Moves the posed pelvis onto the seat's authored pelvis target (presentation only): fully while seated or
+        // sipping, phased in as the sit-down lands and out as the stand-up lifts off.
+        private void AlignPelvisToSeat(Rig rig)
+        {
+            SeatAlignment = 0;
+            if (_actor.Hold.Value.kind != HoldKind.Seat || rig.binding.pelvis == null || _cur == null) return;
+            var seat = ProjectHollywood.Interaction.SeatInteractable.ById(_actor.Hold.Value.id);
+            if (seat == null) return;
+            float t = _actor.BodyActionBusy ? _actor.BodyActionElapsed / Mathf.Max(.01f, _actor.BodyAction.Value.duration) : 1;
+            float weight = _cur.key == "seat_enter" ? Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.45f, .85f, t))
+                : _cur.key == "seat_exit" ? 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.1f, .5f, t))
+                : _cur.key == "seat_idle" || _cur.key == "seat_drink" ? 1 : 0;
+            weight *= _baseWeight;
+            if (weight <= 0.001f) return;
+            Vector3 delta = Vector3.ClampMagnitude(seat.PelvisTarget - rig.binding.pelvis.position, .35f) * weight;
+            rig.binding.pelvis.position += delta;
+            SeatAlignment = delta.magnitude;
+        }
+
+        private void ApplyUpper(Rig rig, string key, float time, float weight)
+        {
+            var clip = rig.pack.Get(key);
+            if (clip == null || weight <= 0.001f) return;
+            rig.pack.Sample(clip, time, rig.layer, out _);
+            rig.binding.Apply(rig.layer, Vector3.zero, weight, rig.binding.upperBody);
+            MechanicsLayerKey = key;
+        }
+
+        // Upper-body mechanic layers over locomotion: carrying a carton, pushing the cart (legs keep walking), a
+        // standing sip, patting pockets, and emotes/reactions caught while moving.
+        private void ApplyMechanicsLayers(Rig rig, float dt)
+        {
+            var hold = _actor.Hold.Value.kind; var state = _actor.BodyAction.Value; bool busy = _actor.BodyActionBusy; float e = _actor.BodyActionElapsed;
+
+            _carryWeight = Mathf.MoveTowards(_carryWeight, hold == HoldKind.Carton ? 1 : 0, dt / .2f);
+            if (_carryWeight > 0.001f) { _carryTime += dt; ApplyUpper(rig, "store_carry", _carryTime, Mathf.SmoothStep(0, 1, _carryWeight)); }
+            else _carryTime = 0;
+
+            bool pushing = hold == HoldKind.Cart;
+            _pushWeight = Mathf.MoveTowards(_pushWeight, pushing ? 1 : 0, dt / .25f);
+            if (pushing && busy && state.kind == BodyActionKind.PushEnter)
+                ApplyUpper(rig, "store_push_enter", Fit(rig.pack.Get("store_push_enter"), e, state.duration), Mathf.SmoothStep(0, 1, Mathf.Clamp01(e / .2f)));
+            else if (pushing && busy && state.kind == BodyActionKind.PushExit)
+                ApplyUpper(rig, "store_push_exit", Fit(rig.pack.Get("store_push_exit"), e, state.duration), 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.6f, 1f, e / Mathf.Max(.01f, state.duration))));
+            else if (_pushWeight > 0.001f)
+            {
+                var loop = rig.pack.Get("store_push_loop");
+                float rate = loop != null && loop.nominalSpeed > .05f ? Mathf.Clamp(_speed / loop.nominalSpeed, .25f, 2.5f) : 1;
+                _pushTime += dt * rate;
+                ApplyUpper(rig, "store_push_loop", _pushTime, Mathf.SmoothStep(0, 1, _pushWeight));
+            }
+            else _pushTime = 0;
+
+            if (!busy || hold == HoldKind.Seat) return;
+            float fade = Mathf.SmoothStep(0, 1, Mathf.Clamp01(Mathf.Min(e / .15f, (state.duration - e) / .3f)));
+            switch (state.kind)
+            {
+                case BodyActionKind.Drink:
+                    ApplyUpper(rig, "interact_heal", Fit(rig.pack.Get("interact_heal"), e, state.duration), fade); break;
+                case BodyActionKind.Search when state.variant == (byte)SearchKind.Pockets:
+                    ApplyUpper(rig, "store_search_pockets", Fit(rig.pack.Get("store_search_pockets"), e, state.duration), fade); break;
+                case BodyActionKind.Reaction when _moving:
+                    ApplyUpper(rig, state.variant == (byte)ReactionKind.Fear ? "react_fear" : "react_disappointed",
+                        Fit(rig.pack.Get(state.variant == (byte)ReactionKind.Fear ? "react_fear" : "react_disappointed"), e, state.duration), fade * .85f); break;
+                case BodyActionKind.OilStumble when _moving:
+                    var stumble = rig.pack.Get("oil_stumble_back");
+                    if (stumble != null) ApplyUpper(rig, "oil_stumble_back", Mathf.Min(MechanicsRules.StumbleClipSeconds, e / Mathf.Max(.01f, state.duration) * MechanicsRules.StumbleClipSeconds), fade); break;
+            }
         }
     }
 }

@@ -173,7 +173,6 @@ namespace ProjectHollywood.Player
         private float _localCameraYaw;
         private float _localCameraPitch = 16f;
         private bool _cursorLocked;
-        private int _spectatorTargetIndex;
         public string CurrentInteractionPrompt { get; private set; } = string.Empty;
 
         private void Awake()
@@ -203,7 +202,11 @@ namespace ProjectHollywood.Player
                 LocalPlayer = this;
                 _localCameraYaw = transform.eulerAngles.y;
                 if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+                {
                     ProjectHollywood.UI.CombatFeedbackHud.Attach(this);
+                    ProjectHollywood.UI.ScreenEffectsDirector.Attach(this);
+                    ProjectHollywood.UI.ChasePresentation.Attach(this);
+                }
 
                 string desiredName = SessionController.Instance != null ? SessionController.Instance.localPlayerName : $"Player_{OwnerClientId}";
                 PlayerRole desiredPref = SessionController.Instance != null ? SessionController.Instance.preferredRole : PlayerRole.None;
@@ -249,15 +252,19 @@ namespace ProjectHollywood.Player
             }
             InitializeOilPresentation();
             StealthAudioDirector.Register(this);
+            RegisterChaseActor();
             InitializeYNArsenalPresentation();
             InitializeUniqueItemPresentation();
+            InitializeMechanics();
             EquippedSurvivorWeapon.OnValueChanged += (_, _) => RefreshVisualState();
         }
 
         public override void OnNetworkDespawn()
         {
             ResetOrbitPresentation();
+            ShutdownMechanics();
             StealthAudioDirector.Unregister(this);
+            UnregisterChaseActor();
             if (IsServer && _currentHidingSpot != null)
             {
                 _currentHidingSpot.ForceReleaseServer();
@@ -345,6 +352,7 @@ namespace ProjectHollywood.Player
 
         private void LateUpdate()
         {
+            UpdateFlashlightPresentation();
             if (IsOwner && !IsBot.Value && !IsRecoveryProxy.Value)
             {
                 UpdateLocalThirdPersonCamera();
@@ -390,27 +398,28 @@ namespace ProjectHollywood.Player
             bool lookActive = _cursorLocked || (mouse != null && mouse.rightButton.isPressed);
             if (GameControls.UsingController) Cursor.visible = false;
             var input = GameControls.Read(RuntimePlayerSettings.Data, Time.deltaTime, lookActive);
+            PreprocessMechanicsInput(ref input);
             _localCameraYaw = Mathf.Repeat(_localCameraYaw + input.look.x, 360f);
             _localCameraPitch = Mathf.Clamp(_localCameraPitch - input.look.y, -25f, 60f);
             if (!IsAlive.Value || Role.Value == PlayerRole.Spectator)
             {
                 StopLocalInputForMenu();
-                if (input.spectate) _spectatorTargetIndex++;
+                if (input.spectate) _spectateAdvance = true;
                 return;
             }
 
             if (!(IsServer && Role.Value == PlayerRole.Hunter && HunterBotController.BotMatchRequested))
                 QueueLocalMovement(input.move, _localCameraYaw, input.sprint, input.jump);
-            GatherYNArsenalInput();
+            if (!_mechanicsSwallowsDigits) GatherYNArsenalInput();
             if (input.crouch) ToggleCrouchServerRpc();
             if (input.interact) RequestInteractServerRpc();
 
             // Primary Attack: Left Mouse Button (when not clicking UI) or V key
             bool pointerOverUi = UnityEngine.EventSystems.EventSystem.current != null &&
                                  UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject();
-            bool attackPressed = input.attack ||
-                                 (mouse != null && mouse.leftButton.wasPressedThisFrame && !pointerOverUi);
-            if (mouse != null && mouse.leftButton.wasPressedThisFrame && !pointerOverUi && !_cursorLocked)
+            bool attackPressed = !_mechanicsSwallowsClick && (input.attack ||
+                                 (mouse != null && mouse.leftButton.wasPressedThisFrame && !pointerOverUi));
+            if (mouse != null && mouse.leftButton.wasPressedThisFrame && !pointerOverUi && !_cursorLocked && !_mechanicsSwallowsClick)
             {
                 SetCursorLocked(true);
                 attackPressed = false;
@@ -418,9 +427,9 @@ namespace ProjectHollywood.Player
             if (attackPressed)
             {
                 if (Role.Value == PlayerRole.Hunter && ActiveHunterEquipment.Value == HunterEquipment.OilGun)
-                    RequestOilGunRpc(_localCameraPitch);
+                    RequestOilGunAtRpc(CrosshairAimPoint());
                 else if (Role.Value == PlayerRole.Hunter && ActiveHunterEquipment.Value == HunterEquipment.Throwable)
-                    RequestThrowBabyOilServerRpc(_localCameraPitch);
+                    RequestThrowBabyOilAtServerRpc(CrosshairAimPoint());
                 else if (Role.Value == PlayerRole.Survivor && EquippedSurvivorWeapon.Value != SurvivorWeapon.Bat)
                     RequestSurvivorRayRpc(EquippedSurvivorWeapon.Value == SurvivorWeapon.TimeGun, _localCameraPitch);
                 else RequestPrimaryAttackServerRpc();
@@ -429,18 +438,19 @@ namespace ProjectHollywood.Player
             // Oil gun and match-unlocked moves; B retains the original oil bottle.
             if (input.oilGun)
             {
-                if (Role.Value == PlayerRole.Hunter) RequestOilGunRpc(_localCameraPitch);
+                if (Role.Value == PlayerRole.Hunter) RequestOilGunAtRpc(CrosshairAimPoint());
                 else RequestSurvivorRayRpc(false, _localCameraPitch);
             }
-            if (input.spray) RequestOilSprayRpc(_localCameraPitch);
+            if (input.spray) RequestOilGunAtRpc(CrosshairAimPoint(), true);
             if (input.rush) RequestOilRushRpc();
-            if (input.oilBottle && Role.Value == PlayerRole.Hunter) RequestThrowBabyOilServerRpc(_localCameraPitch);
+            if (input.oilBottle && Role.Value == PlayerRole.Hunter) RequestThrowBabyOilAtServerRpc(CrosshairAimPoint());
             if (input.heal) RequestHealServerRpc();
             if (input.reveal) RequestSeeAbilityServerRpc();
             if (input.cloak) RequestCloakAbilityServerRpc();
             if (input.shout && Role.Value == PlayerRole.Hunter) RequestShoutRpc();
             if (input.gadget && Role.Value == PlayerRole.Survivor) RequestUseGadgetRpc(_localCameraPitch);
             if (input.flashlight) ToggleFlashlightServerRpc();
+            SendMechanicsInput(input);
         }
 
         public void StopLocalInputForMenu()
@@ -451,13 +461,6 @@ namespace ProjectHollywood.Player
             _serverMoveInput = Vector2.zero;
             _serverSprintInput = false;
             _serverJumpRequested = false;
-        }
-
-        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
-        public void ToggleFlashlightServerRpc()
-        {
-            if (!CanActServer || IsHidden.Value) return;
-            IsFlashlightOn.Value = !IsFlashlightOn.Value;
         }
 
         public void SetCursorLocked(bool locked)
@@ -497,11 +500,15 @@ namespace ProjectHollywood.Player
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
-        private void ToggleCrouchServerRpc()
+        private void ToggleCrouchServerRpc() => SetCrouchServer(!IsCrouching.Value);
+
+        /// <summary>Server: crouch or stand (bots call this directly). Standing up needs headroom.</summary>
+        public void SetCrouchServer(bool crouch)
         {
-            if (!CanActServer || IsHidden.Value || Role.Value != PlayerRole.Survivor) return;
-            if (IsCrouching.Value && !GameplayPhysics.CanOccupy(transform.position, 1.8f, _cc.radius, transform)) return;
-            IsCrouching.Value = !IsCrouching.Value;
+            if (!IsServer || IsCrouching.Value == crouch) return;
+            if (!CanActServer || IsHidden.Value || Role.Value != PlayerRole.Survivor || MechanicsMovementLocked) return;
+            if (!crouch && !GameplayPhysics.CanOccupy(transform.position, 1.8f, _cc.radius, transform)) return;
+            IsCrouching.Value = crouch;
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
@@ -513,6 +520,7 @@ namespace ProjectHollywood.Player
         public void PerformInteractServer()
         {
             if (!CanActServer) return;
+            if (TryMechanicsInteractServer()) return;
 
             // If currently inside a hiding spot, pressing F exits that hiding spot
             if (IsHidden.Value && _currentHidingSpot != null)
@@ -528,16 +536,28 @@ namespace ProjectHollywood.Player
             }
         }
 
+        // Shared query buffers: the prompt runs this every frame, so it must not allocate (main thread only).
+        private static Collider[] _interactHits = new Collider[128];
+        private static readonly List<MonoBehaviour> _interactParents = new List<MonoBehaviour>(16);
+
         private IInteractable FindBestInteractable(out float bestDist)
         {
             bestDist = GameConfig.Instance != null ? GameConfig.Instance.interactDistance : 2.6f;
             IInteractable best = null;
 
-            Collider[] hits = Physics.OverlapSphere(transform.position + Vector3.up * 0.9f, bestDist);
-            for (int i = 0; i < hits.Length; i++)
+            Vector3 centre = transform.position + Vector3.up * 0.9f;
+            int count = Physics.OverlapSphereNonAlloc(centre, bestDist, _interactHits);
+            if (count == _interactHits.Length)
             {
-                var interactables = hits[i].GetComponentsInParent<MonoBehaviour>();
-                for (int j = 0; j < interactables.Length; j++)
+                _interactHits = new Collider[_interactHits.Length * 2];
+                count = Physics.OverlapSphereNonAlloc(centre, bestDist, _interactHits);
+            }
+            Collider[] hits = _interactHits;
+            for (int i = 0; i < count; i++)
+            {
+                hits[i].GetComponentsInParent(false, _interactParents);
+                var interactables = _interactParents;
+                for (int j = 0; j < interactables.Count; j++)
                 {
                     if (interactables[j] is IInteractable candidate && candidate.CanInteract(this))
                     {
@@ -569,6 +589,8 @@ namespace ProjectHollywood.Player
                 return;
             }
 
+            if (TryMechanicsPrompt(out string mechanicsPrompt)) { CurrentInteractionPrompt = mechanicsPrompt; return; }
+
             IInteractable best = FindBestInteractable(out _);
             CurrentInteractionPrompt = best != null ? best.GetPromptText(this).Replace("[F]", $"[{GameControls.InteractLabel}]") : string.Empty;
         }
@@ -576,10 +598,12 @@ namespace ProjectHollywood.Player
         private void TickServerTimers(float dt)
         {
             TickCharacterActionServer();
+            TickChaseServer(dt);
             TickYNArsenalServer(dt);
             TickOilArsenalServer(dt);
             TickReceiptServer(dt);
             TickUniqueItemsServer(dt);
+            TickMechanicsServer(dt);
             if (_meleeCooldownTimer > 0f) _meleeCooldownTimer -= dt;
             if (_seeCooldownTimer > 0f) _seeCooldownTimer -= dt;
             if (_cloakCooldownTimer > 0f) _cloakCooldownTimer -= dt;
@@ -631,12 +655,14 @@ namespace ProjectHollywood.Player
             }
             if (!IsAlive.Value || Role.Value == PlayerRole.Spectator || IsHidden.Value)
             {
+                if (!IsAlive.Value && Role.Value == PlayerRole.Survivor && !IsHidden.Value) SettleFallenBodyServer(dt);
                 SyncedPosition.Value = transform.position;
                 SyncedYaw.Value = transform.eulerAngles.y;
                 return;
             }
 
             if (TickOilMovementServer(dt)) return;
+            if (TickMechanicsMovementServer(dt)) return;
 
             if (_vaultTimer > 0f)
             {
@@ -658,6 +684,8 @@ namespace ProjectHollywood.Player
 
             if (IsStunned.Value)
             {
+                // No control while stunned, but gravity still applies: a hunter stunned mid-jump drops instead of hanging in the air.
+                SimulateOnFoot(Vector2.zero, _serverLookYaw, false, false, ref _verticalVelocity, dt, true);
                 IsSprinting.Value = false;
                 SyncedPosition.Value = transform.position;
                 return;
@@ -668,6 +696,25 @@ namespace ProjectHollywood.Player
             _serverJumpRequested = false;
 
             SyncedPosition.Value = transform.position;
+        }
+
+        private readonly RaycastHit[] _bodyGroundHits = new RaycastHit[8];
+
+        // An eliminated survivor's controller is off, so a body killed mid-jump or mid-fall is dropped to the floor here.
+        private void SettleFallenBodyServer(float dt)
+        {
+            int hits = Physics.RaycastNonAlloc(transform.position + Vector3.up * .3f, Vector3.down, _bodyGroundHits, 60f, ~0, QueryTriggerInteraction.Ignore);
+            float gap = float.MaxValue;
+            for (int i = 0; i < hits; i++)
+            {
+                var hit = _bodyGroundHits[i];
+                if (hit.transform.IsChildOf(transform) || hit.normal.y < .45f) continue;
+                gap = Mathf.Min(gap, hit.distance - .3f);
+            }
+            if (gap == float.MaxValue || gap <= .01f) { _verticalVelocity = 0f; return; }
+            float gravity = GameConfig.Instance != null ? GameConfig.Instance.gravity : -22f;
+            _verticalVelocity = Mathf.Min(0f, _verticalVelocity) + gravity * dt;
+            transform.position += Vector3.down * Mathf.Min(gap, -_verticalVelocity * dt);
         }
 
         private bool TryTriggerForwardVaultServer()
@@ -687,6 +734,7 @@ namespace ProjectHollywood.Player
         public void PerformVaultServer(Vector3 destination, Transform obstacle = null)
         {
             if (!CanActServer || IsHidden.Value || IsOilSliding.Value || OilRushRemaining.Value > 0 || _vaultTimer > 0f || !GameplayPhysics.IsFinite(destination)) return;
+            if (Hold.Value.kind != HoldKind.None || MechanicsMovementLocked) return;
             if (!GameplayPhysics.CanOccupy(destination, _cc.height, _cc.radius, transform)) return;
             for (int i = 1; i <= 8; i++)
             {
@@ -703,6 +751,24 @@ namespace ProjectHollywood.Player
             _cc.enabled = false;
         }
 
+        /// <summary>
+        /// What the crosshair is on: the first thing the camera's centre ray meets beyond this character (the camera sits
+        /// behind and over the shoulder), or a point far along it.
+        /// </summary>
+        public Vector3 CrosshairAimPoint(float reach = 45f)
+        {
+            var cam = Camera.main;
+            Vector3 eye = transform.position + Vector3.up * 1.35f;
+            if (!cam) return eye + Quaternion.Euler(_localCameraPitch, _localCameraYaw, 0) * Vector3.forward * reach;
+            var ray = new Ray(cam.transform.position, cam.transform.forward);
+            // Ignore anything between the camera and the character's own shoulder line.
+            float skip = Mathf.Max(0f, Vector3.Dot(eye - ray.origin, ray.direction)) + .4f;
+            float best = reach + skip; Vector3 point = ray.GetPoint(reach + skip);
+            foreach (var hit in Physics.RaycastAll(ray, reach + skip, ~0, QueryTriggerInteraction.Ignore))
+                if (hit.distance > skip && hit.distance < best && !hit.transform.IsChildOf(transform)) { best = hit.distance; point = hit.point; }
+            return point;
+        }
+
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         public void RequestPrimaryAttackServerRpc()
         {
@@ -717,15 +783,47 @@ namespace ProjectHollywood.Player
 
         public void PerformThrowBabyOilServer(float pitchDegrees = 10f)
         {
-            if (!CanActServer || Role.Value != PlayerRole.Hunter || IsHidden.Value || BabyOilCount.Value <= 0 || !GameplayPhysics.IsFinite(pitchDegrees))
-            {
-                return;
-            }
-
-            if (ActionBusy || _vaultTimer > 0 || SwitchActive.Value || SwitchBursting) return;
+            if (!GameplayPhysics.IsFinite(pitchDegrees) || !CanThrowBabyOilServer) return;
             ActiveHunterEquipment.Value = HunterEquipment.Throwable;
             BeginCharacterActionServer(CharacterAction.Throw, CombatTimeline.ThrowDuration,
                 CombatTimeline.ThrowContact, () => ReleaseBabyOilServer(pitchDegrees));
+        }
+
+        private bool CanThrowBabyOilServer => CanActServer && Role.Value == PlayerRole.Hunter && !IsHidden.Value && BabyOilCount.Value > 0 &&
+            !ActionBusy && _vaultTimer <= 0 && !SwitchActive.Value && !SwitchBursting;
+
+        // Owner aim: the bottle is lobbed to land where the crosshair is (CombatAimRules.BottleLaunch), the arc the
+        // OilBottleAimPreview draws.
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        public void RequestThrowBabyOilAtServerRpc(Vector3 aim) => PerformThrowBabyOilAtServer(aim);
+
+        public void PerformThrowBabyOilAtServer(Vector3 aim)
+        {
+            if (!GameplayPhysics.IsFinite(aim) || !CanThrowBabyOilServer) return;
+            ActiveHunterEquipment.Value = HunterEquipment.Throwable;
+            BeginCharacterActionServer(CharacterAction.Throw, CombatTimeline.ThrowDuration,
+                CombatTimeline.ThrowContact, () => ReleaseBabyOilAtServer(aim));
+        }
+
+        /// <summary>Where the bottle should land for this aim: within throwing range and the arc the body can cover.</summary>
+        public Vector3 BottleTarget(Vector3 aim)
+        {
+            Vector3 from = CombatAimRules.BottleLaunchPoint(transform.position, transform.forward);
+            CombatAimRules.AimAngles(transform.eulerAngles.y, from, aim, out float yawOffset, out _);
+            Vector3 flat = aim - from; float height = flat.y; flat.y = 0;
+            float reach = Mathf.Min(flat.magnitude, CombatAimRules.BottleMaxThrow);
+            Vector3 heading = Quaternion.Euler(0, transform.eulerAngles.y + yawOffset, 0) * Vector3.forward;
+            return from + heading * reach + Vector3.up * height;
+        }
+
+        private void ReleaseBabyOilAtServer(Vector3 aim)
+        {
+            if (BabyOilCount.Value <= 0) return;
+            BabyOilCount.Value = Mathf.Max(0, BabyOilCount.Value - 1);
+            float throwSpeed = GameConfig.Instance != null ? GameConfig.Instance.babyOilThrowSpeed : 18f;
+            Vector3 launchPos = CombatAimRules.BottleLaunchPoint(transform.position, transform.forward);
+            CombatAimRules.BottleLaunch(launchPos, BottleTarget(aim), throwSpeed, CombatAimRules.BottleGravity, out var velocity);
+            SpawnBabyOilProjectileClientRpc(launchPos, velocity, ++_nextOilShotId);
         }
 
         private void ReleaseBabyOilServer(float pitchDegrees)
@@ -754,6 +852,8 @@ namespace ProjectHollywood.Player
         public void ReportOilImpactServer(uint shotId, Vector3 point)
         {
             if (!IsServer || !IsSpawned) return;
+            // Before the slow lands: a second direct splash on an already-oiled guest knocks them over.
+            OilFooting.SplashServer(point, GameConfig.Instance.babyOilSplashRadius);
             BabyOilProjectile.ApplySplashSlowServer(point, GameConfig.Instance.babyOilSplashRadius, GameConfig.Instance.babyOilSlowDuration);
             RenderOilImpactClientRpc(shotId, point);
         }
@@ -833,6 +933,7 @@ namespace ProjectHollywood.Player
         {
             if (!IsOwner || IsBot.Value || IsRecoveryProxy.Value) return;
             AddCameraShake(CombatFeedbackRules.ShakeTrauma(kind, amount));
+            AddCombatCameraFeel(kind, worldPosition, amount);
             CombatFeedbackReceived?.Invoke(new CombatFeedback(kind, worldPosition, amount));
         }
 
@@ -866,6 +967,8 @@ namespace ProjectHollywood.Player
             }
             else if (MatchStateNetwork.Instance != null)
             {
+                // A hit knocks the evidence out of their hands, like his shout does.
+                if (CarriedReceipt.Value >= 0) MatchStateNetwork.Instance.DropReceiptServer(this);
                 MatchStateNetwork.Instance.SyncPlayerStatsServer(this);
             }
         }
@@ -1027,6 +1130,7 @@ namespace ProjectHollywood.Player
             ResetYNArsenalServer();
             ResetReceiptStateServer();
             ResetUniqueItemsServer();
+            ResetMechanicsServer();
             TeleportServer(spawnPos, spawnYaw);
         }
 
@@ -1066,31 +1170,64 @@ namespace ProjectHollywood.Player
         {
             Camera cam = Camera.main;
             if (cam == null) return;
-            cam.fieldOfView = RuntimePlayerSettings.Data.fieldOfView + SpeedFovKick();
+            cam.fieldOfView = RuntimePlayerSettings.Data.fieldOfView + SpeedFovKick() + FovPunch(Mathf.Min(Time.unscaledDeltaTime, .05f));
             if (PlayerMenuUI.IsOpen) return;
 
             Transform targetTransform = transform;
             if (!IsAlive.Value || Role.Value == PlayerRole.Spectator)
             {
-                // Spectator mode: follow living players (cycle with Tab)
-                var allPlayers = FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None);
-                List<NetworkPlayerCharacter> living = new List<NetworkPlayerCharacter>();
-                for (int i = 0; i < allPlayers.Length; i++)
-                {
-                    if (allPlayers[i] != null && allPlayers[i].IsAlive.Value && allPlayers[i].Role.Value != PlayerRole.Spectator)
-                    {
-                        living.Add(allPlayers[i]);
-                    }
-                }
-
-                if (living.Count > 0)
-                {
-                    int idx = Mathf.Abs(_spectatorTargetIndex) % living.Count;
-                    targetTransform = living[idx].transform;
-                }
+                // Spectator mode: follow living players (cycle with Tab), starting on the hunter who got you.
+                if (!_spectateSeeded) { _spectateSeeded = true; WatchTheHunter(); }
+                var spectated = SpectatorTarget();
+                if (spectated != null) targetTransform = spectated.transform;
             }
+            else _spectateSeeded = false;
 
             PositionOrbitCamera(cam, targetTransform);
+        }
+
+        private readonly List<NetworkPlayerCharacter> _spectateCandidates = new List<NetworkPlayerCharacter>(8);
+        private ulong _spectatedId;
+        private bool _spectateAdvance, _spectateSeeded;
+
+        // Death cam: the first view after being eliminated is the hunter, so you see who got you and where they go next.
+        private void WatchTheHunter()
+        {
+            foreach (var player in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
+                if (player != this && Spectatable(player) && player.Role.Value == PlayerRole.Hunter)
+                { _spectatedId = player.NetworkObjectId; _spectateAdvance = false; _nextSpectateScan = 0f; return; }
+        }
+        private float _nextSpectateScan;
+
+        private static bool Spectatable(NetworkPlayerCharacter player) =>
+            player != null && player.IsSpawned && player.IsAlive.Value && player.Role.Value != PlayerRole.Spectator;
+
+        // Follows one player by network id, so another player's death or a respawn never swaps the view.
+        // Cycling (and losing the current target) moves to the next living player in id order.
+        public NetworkPlayerCharacter SpectatorTarget()
+        {
+            NetworkPlayerCharacter current = null;
+            for (int i = 0; i < _spectateCandidates.Count; i++)
+                if (_spectateCandidates[i] != null && _spectateCandidates[i].NetworkObjectId == _spectatedId) current = _spectateCandidates[i];
+            if (!Spectatable(current) || _spectateAdvance || Time.unscaledTime >= _nextSpectateScan)
+            {
+                _nextSpectateScan = Time.unscaledTime + .5f;
+                _spectateCandidates.Clear();
+                foreach (var player in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
+                    if (Spectatable(player)) _spectateCandidates.Add(player);
+                _spectateCandidates.Sort((a, b) => a.NetworkObjectId.CompareTo(b.NetworkObjectId));
+                current = null;
+                for (int i = 0; i < _spectateCandidates.Count; i++)
+                    if (_spectateCandidates[i].NetworkObjectId == _spectatedId) current = _spectateCandidates[i];
+            }
+            if (_spectateCandidates.Count == 0) { _spectateAdvance = false; return null; }
+            if (Spectatable(current) && !_spectateAdvance) return current;
+            _spectateAdvance = false;
+            var next = _spectateCandidates[0];
+            for (int i = 0; i < _spectateCandidates.Count; i++)
+                if (_spectateCandidates[i].NetworkObjectId > _spectatedId) { next = _spectateCandidates[i]; break; }
+            _spectatedId = next.NetworkObjectId;
+            return next;
         }
 
         private void EnsureVisualHierarchy()
@@ -1120,13 +1257,9 @@ namespace ProjectHollywood.Player
                     flGo.transform.SetParent(transform, false);
                     flGo.transform.localPosition = new Vector3(0f, 1.35f, 0.35f);
                     _flashlightSpot = flGo.AddComponent<Light>();
-                    _flashlightSpot.type = LightType.Spot;
-                    _flashlightSpot.range = 18f;
-                    _flashlightSpot.spotAngle = 58f;
-                    _flashlightSpot.intensity = 3.2f;
-                    _flashlightSpot.color = new Color(1.0f, 0.96f, 0.86f, 1f);
                     _flashlightSpot.enabled = false;
                 }
+                if (_flashlightSpot != null) ConfigureFlashlight(_flashlightSpot);
             }
 
             if (hunterVisualRoot == null || survivorVisualRoot == null)

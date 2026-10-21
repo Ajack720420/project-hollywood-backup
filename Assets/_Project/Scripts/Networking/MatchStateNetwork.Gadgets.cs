@@ -134,11 +134,12 @@ namespace ProjectHollywood.Networking
         {
             if (!IsServer || guest == null) return;
             Stats(guest).stuns++;
+            NoteDareStunServer(guest, weapon);
             Announce(AnnouncementKind.Stun, string.Format(ReceiptRules.Pick(GadgetRules.StunAnnouncements, _announceSeed++),
                 guest.PlayerNameNet.Value.ToString(), weapon));
         }
 
-        private void CountLeakServer(NetworkPlayerCharacter guest) { if (guest != null) Stats(guest).leaks++; }
+        private void CountLeakServer(NetworkPlayerCharacter guest) { if (guest != null) { Stats(guest).leaks++; NoteDareLeakServer(guest); } }
 
         private void BuildHighlightsServer()
         {
@@ -155,6 +156,7 @@ namespace ProjectHollywood.Networking
             if (stuntman != null) text.Append($"STUNTMAN: {stuntman.name} ({stuntman.stuns} Diddy stun{(stuntman.stuns == 1 ? "" : "s")})   ");
             text.Append($"DIDDY: {signed} guest{(signed == 1 ? "" : "s")} signed");
             if (_shredCount > 0) text.Append($", {_shredCount} receipt{(_shredCount == 1 ? "" : "s")} shredded");
+            text.Append(DareHighlights());
             string value = text.ToString();
             if (value.Length > 240) value = value.Substring(0, 240);
             MatchHighlights.Value = new FixedString512Bytes(value);

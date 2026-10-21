@@ -18,6 +18,12 @@ namespace ProjectHollywood.Editor.Tests
             "jump", "air", "land", "vault", "oil_slide", "hit_a", "hit_b", "hit_c", "hit_d",
             "death_back", "death_fwd", "death_left", "death_right", "bat_swing", "throw", "fire",
             "interact_door", "interact_pickup", "interact_heal", "interact_shout", "interact_phone",
+            // Animation mechanics (MechanicsRules): oil footing, emotes, seats, store props, dodges, reactions, ambient staff.
+            "oil_slip", "oil_stumble_back", "oil_get_up",
+            "emote_silly_dance", "emote_chicken", "emote_point", "emote_clap", "emote_shrug", "emote_taunt", "emote_cheer", "emote_victory",
+            "seat_enter", "seat_idle", "seat_exit", "seat_drink",
+            "store_carry", "store_push_enter", "store_push_loop", "store_push_exit", "store_search_high", "store_search_pockets",
+            "dodge_forward", "dodge_left", "dodge_right", "react_fear", "react_disappointed", "ambient_talk", "ambient_seated_talk", "ambient_phone",
         };
 
         private static MotionPack Load(string rig)

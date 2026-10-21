@@ -31,9 +31,10 @@ namespace ProjectHollywood.Editor
             public string key, source, category;
             public bool loop;
             public string rootMode = "loop";   // loop | inplace | keep
-            public string yMode = "keep";      // keep | flat | rel
+            public string yMode = "keep";      // keep | flat | rel | ground
             public float trimStart, trimEnd;   // seconds in the source clip; trimEnd <= 0 means "to the end"
             public float contact;              // optional override (seconds in the trimmed clip), 0 = auto-detect
+            public bool faceForward;           // turn the whole clip so its mean hip facing is +Z (actors that turn round to sit, etc.)
         }
         [Serializable] public sealed class Manifest { public Entry[] clips; }
 
@@ -222,6 +223,7 @@ namespace ProjectHollywood.Editor
             var srcPelvisAt = new Vector3[samples];
             var srcRotAt = new Quaternion[samples][];
             var srcJoints = new Vector3[samples][];
+            var facingSum = Vector3.zero;
             for (int i = 0; i < samples; i++)
             {
                 float t = start + i * dt;
@@ -231,6 +233,20 @@ namespace ProjectHollywood.Editor
                 for (int b = 0; b < bones.Count; b++) srcRotAt[i][b] = fsInv * bones[b].src.rotation;
                 srcJoints[i] = keyPairs.Select(n => fsInv * (srcIdx[n].position - sPelvis.position)).ToArray();
                 handsCanon[i * 2] = fsInv * srcIdx["hand_r"].position; handsCanon[i * 2 + 1] = fsInv * srcIdx["hand_l"].position;
+                facingSum += Vector3.Cross(fsInv * (srcIdx["thigh_r"].position - srcIdx["thigh_l"].position), Vector3.up);
+            }
+            float facing = Mathf.Atan2(facingSum.x, facingSum.z) * Mathf.Rad2Deg;
+            if (entry.faceForward)
+            {
+                // Rotating the canonical source data about the vertical axis turns the clip without touching its poses.
+                Quaternion turn = Quaternion.Euler(0, -facing, 0);
+                for (int i = 0; i < samples; i++)
+                {
+                    srcPelvisAt[i] = turn * srcPelvisAt[i];
+                    for (int b = 0; b < bones.Count; b++) srcRotAt[i][b] = turn * srcRotAt[i][b];
+                    for (int j = 0; j < srcJoints[i].Length; j++) srcJoints[i][j] = turn * srcJoints[i][j];
+                    handsCanon[i * 2] = turn * handsCanon[i * 2]; handsCanon[i * 2 + 1] = turn * handsCanon[i * 2 + 1];
+                }
             }
 
             // Root-motion handling on the canonical pelvis path.
@@ -280,6 +296,7 @@ namespace ProjectHollywood.Editor
                     }
             }
             if (entry.yMode == "flat") for (int i = 0; i < samples; i++) path[i].y = 0;
+            if (entry.yMode == "ground") LiftAboveFloor(path, srcJoints, keyPairs, k, tPelvisRest.y, tgtIdx["foot_l"].position.y, dt);
 
             // Pass 2: pose the target for each sample and record local rotations.
             var data = new MotionClipData
@@ -363,8 +380,35 @@ namespace ProjectHollywood.Editor
             if (!entry.loop) for (int i = 0; i < frames; i++) if (data.pelvis[i].y < data.pelvis[0].y * 0.6f && Mathf.Abs(data.pelvis[0].y) > 0.01f) { dropAt = i / data.fps; break; }
             float meanErr = jointErr.Sum() / Mathf.Max(1, errCount) / keyPairs.Length;
             float worstJoint = jointErr.Max() / Mathf.Max(1, errCount);
-            log.AppendLine($"[{rigName}] {entry.key,-12} src={clip.length:F2}s span={span:F2}s frames={frames} nominal={data.nominalSpeed:F2}m/s contact={data.contact:F2} travel=({netVector.x / span:F2},{netVector.y / span:F2})m/s seam={seam:F1}deg{closed} dropAt={dropAt:F2}s jointErr mean={meanErr * 100:F1}cm worst={worstJoint * 100:F1}cm");
+            log.AppendLine($"[{rigName}] {entry.key,-12} src={clip.length:F2}s span={span:F2}s frames={frames} nominal={data.nominalSpeed:F2}m/s contact={data.contact:F2} travel=({netVector.x / span:F2},{netVector.y / span:F2})m/s seam={seam:F1}deg{closed} facing={facing:F0}deg{(entry.faceForward ? "(turned)" : "")} dropAt={dropAt:F2}s jointErr mean={meanErr * 100:F1}cm worst={worstJoint * 100:F1}cm");
             return data;
+        }
+
+        // yMode "ground": keep the recorded pelvis height, but lift any frame in which a limb would sink below the floor
+        // (rolls and falls recorded on a mat or a slope). The lift is widened by 0.06 s and blurred over 0.2 s so it never pops.
+        private static void LiftAboveFloor(Vector3[] path, Vector3[][] joints, string[] names, float k, float pelvisRest, float footRest, float dt)
+        {
+            int n = path.Length;
+            var need = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float pelvisHeight = pelvisRest + path[i].y;
+                for (int j = 0; j < names.Length; j++)
+                {
+                    float clearance = names[j].StartsWith("foot") ? footRest * .6f : names[j] == "head" ? .1f : .05f;
+                    need[i] = Mathf.Max(need[i], clearance - (pelvisHeight + joints[i][j].y * k));
+                }
+            }
+            int w = Mathf.Max(1, Mathf.RoundToInt(.06f / Mathf.Max(.001f, dt))), blur = Mathf.Max(1, Mathf.RoundToInt(.1f / Mathf.Max(.001f, dt)));
+            var widened = new float[n];
+            for (int i = 0; i < n; i++)
+                for (int j = Mathf.Max(0, i - w); j <= Mathf.Min(n - 1, i + w); j++) widened[i] = Mathf.Max(widened[i], need[j]);
+            for (int i = 0; i < n; i++)
+            {
+                float sum = 0; int c = 0;
+                for (int j = Mathf.Max(0, i - blur); j <= Mathf.Min(n - 1, i + blur); j++) { sum += widened[j]; c++; }
+                path[i].y += sum / c;
+            }
         }
     }
 }

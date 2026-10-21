@@ -81,7 +81,8 @@ namespace ProjectHollywood.Editor.Tests
         [UnityTest]
         public IEnumerator ControllerCanNavigateTypePlayPauseAndSafelyChangeDisplay()
         {
-            Assert.AreEqual("Nav_QUICK PLAY", EventSystem.current.currentSelectedGameObject.name);
+            Assert.AreEqual("Nav_PLAY SOLO", EventSystem.current.currentSelectedGameObject.name);
+            yield return Tap(GamepadButton.DpadDown);
             yield return Tap(GamepadButton.DpadDown);
             yield return Tap(GamepadButton.DpadDown);
             Assert.AreEqual("Nav_OPTIONS", EventSystem.current.currentSelectedGameObject.name);
@@ -244,9 +245,9 @@ namespace ProjectHollywood.Editor.Tests
             Debug.Log($"[PlayTests] DetroitNeighborhood loaded in {Time.realtimeSinceStartup - start:F1} s");
         }
 
-        private static void CaptureMenu(string name)
+        private static void CaptureMenu(string name, string canvasName = "PlayerMenuCanvas")
         {
-            var canvas = GameObject.Find("PlayerMenuCanvas").GetComponent<Canvas>();
+            var canvas = GameObject.Find(canvasName).GetComponent<Canvas>();
             var cameraObject = new GameObject("Menu QA camera", typeof(Camera));
             var camera = cameraObject.GetComponent<Camera>();
             cameraObject.transform.position = new Vector3(0, 500, -10);

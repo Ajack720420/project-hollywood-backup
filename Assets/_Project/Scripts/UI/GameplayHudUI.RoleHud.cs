@@ -111,8 +111,8 @@ namespace ProjectHollywood.UI
             for (int i = 0; i < _hunterAbilities.Length; i++)
                 _hunterAbilities[i] = AbilityCell(_hunterTray, i, _hunterAbilities.Length, hunterNames[i], new Color(.95f, .39f, .22f));
 
-            _survivorAbilities = new RoleAbilityCell[5];
-            string[] survivorNames = { "BAT", "FREEZE", "TIME", "MEDKIT", "GADGET" };
+            _survivorAbilities = new RoleAbilityCell[6];
+            string[] survivorNames = { "BAT", "FREEZE", "TIME", "MEDKIT", "GADGET", "LIGHT" };
             for (int i = 0; i < _survivorAbilities.Length; i++)
                 _survivorAbilities[i] = AbilityCell(_survivorTray, i, _survivorAbilities.Length, survivorNames[i], new Color(.25f, .79f, .9f));
 
@@ -195,7 +195,9 @@ namespace ProjectHollywood.UI
                 _identityTitle.text = local.HasEscaped.Value ? "YOU ESCAPED!" : "SPECTATING";
                 _identityObjective.text = $"[{GameControls.SpectateLabel}] CYCLE CAMERA";
                 _statusPrimary.text = local.HasEscaped.Value ? "OUT OF THE PARTY · MATCH IN PROGRESS" : "ELIMINATED · MATCH IN PROGRESS";
-                _statusSecondary.text = "Use the camera cycle control to watch the remaining players.";
+                _statusSecondary.text = SoloMatch.FastForward
+                    ? $"FAST-FORWARD x{SoloMatch.FastForwardSpeed:0} · watching the AI guests finish the party."
+                    : "Use the camera cycle control to watch the remaining players.";
                 _statusFill.rectTransform.anchorMax = new Vector2(0f, 1f);
                 _hunterTray.gameObject.SetActive(false);
                 _survivorTray.gameObject.SetActive(false);
@@ -223,7 +225,7 @@ namespace ProjectHollywood.UI
                     _ => "MATCH"
                 };
                 float remaining = Mathf.Max(0f, match.PhaseTimer.Value);
-                _roundLabel.text = $"{round} · {MapLabel}";
+                _roundLabel.text = SoloMatch.Active ? $"{round} · {MapLabel} · {SoloMatch.Difficulty.ToString().ToUpperInvariant()}" : $"{round} · {MapLabel}";
                 _timerLabel.text = $"{Mathf.FloorToInt(remaining / 60f):00}:{Mathf.FloorToInt(remaining % 60f):00}";
             }
             UpdateCompactRolePresentation(local, playing);
@@ -303,6 +305,8 @@ namespace ProjectHollywood.UI
             SetAbility(_survivorAbilities[4], GameControls.UsingController ? GameControls.RB : "Z",
                 gadget == Gadget.None ? "FIND ONE" : player.GadgetCharges.Value <= 0 ? "NO CHARGES" : $"{player.GadgetCharges.Value} LEFT · READY");
             SetAbility(_survivorAbilities[3], healKey, player.MedkitCount.Value <= 0 ? "NO MEDKITS" : health >= maxHealth ? "FULL HEALTH" : "READY");
+            // A lit beam is how the hunter spots you from afar, so the cell says so.
+            SetAbility(_survivorAbilities[5], GameControls.UsingController ? "RS PRESS" : "L", player.IsFlashlightOn.Value ? "ON · VISIBLE" : "OFF");
         }
 
         private static void SetAbility(RoleAbilityCell cell, string input, string status)

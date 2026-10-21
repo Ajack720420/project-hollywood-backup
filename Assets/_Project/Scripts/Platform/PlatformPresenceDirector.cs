@@ -62,7 +62,7 @@ namespace ProjectHollywood.Platform
             "DetroitNeighborhood" => "Detroit Neighborhood",
             "Mansion" or "PrototypeMansion" => "Mansion",
             "NetworkTest" => "Test Arena",
-            _ => "Project Hollywood"
+            _ => "Freak Off: The Game"
         };
     }
 }

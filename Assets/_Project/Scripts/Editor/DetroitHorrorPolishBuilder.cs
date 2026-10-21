@@ -63,7 +63,7 @@ namespace ProjectHollywood.Editor
             var root=new GameObject("Atmosphere details — no collision").transform;root.SetParent(nightRoot,false);
             metal=Lit("Weathered lamp housing",new Color(.045f,.055f,.06f),.4f,.35f);
             lens=Lit("Warm frosted lamp lens",new Color(.8f,.57f,.3f),.25f,0);
-            lens.EnableKeyword("_EMISSION");lens.SetColor("_EmissionColor",new Color(1,.61f,.26f)*2.7f);EditorUtility.SetDirty(lens);
+            lens.EnableKeyword("_EMISSION");lens.globalIlluminationFlags=MaterialGlobalIlluminationFlags.RealtimeEmissive;lens.SetColor("_EmissionColor",new Color(1,.61f,.26f)*2.7f);EditorUtility.SetDirty(lens);
             FinishStreetLamps(root);
             FinishEntrances(root);
             DampStreets(root);

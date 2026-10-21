@@ -66,6 +66,8 @@ namespace ProjectHollywood.Editor.Tests
             yield return StartExpandedMatch(7886);
             var hunter = NetworkPlayerCharacter.LocalPlayer; var survivor = BotSurvivor();
             hunter.IsBot.Value = true; hunter.GetComponent<HunterBotController>().enabled = false;
+            // Starts are random now: park the survivor's body out of every route the hunter walks (it could be in a doorway).
+            survivor.TeleportServer(new Vector3(46, .1f, 2), 90); yield return null;
             var log = new List<string>();
             var hunterStops = new (string, Vector3)[]
             {
@@ -77,13 +79,13 @@ namespace ProjectHollywood.Editor.Tests
                 ("Wal-Debt sales floor (stockroom door)", ExpansionStore.Local(-5f, 13.8f, .05f)),
                 ("Wal-Debt security nook", ExpansionStore.Local(10f, 24f, .05f)),
                 ("Wal-Debt front walk (storefront door)", new Vector3(59.6f, .05f, -30)),
-                ("mansion forecourt", new Vector3(10, .05f, 50)),
+                ("mansion forecourt", new Vector3(10, .05f, 80)),   // estate moved 30 m north (EstateSpacingPass)
                 ("mansion foyer (front door)", MS(-17, -3.6f, 28)),
                 ("mansion upstairs bedroom (stairs)", MS(-44, 1.4f, 12)),
                 ("mansion lower level (stairs)", MS(-42, -10.2f, 28)),
                 ("mansion main hall", MS(-20, -3.6f, 12)),
                 ("mansion arcade (game room door)", MS(-34, -3.6f, -11)),
-                ("mansion east garden", new Vector3(48, .05f, 96)),
+                ("mansion east garden", new Vector3(48, .05f, 126)),
             };
             yield return Tour(hunter, hunterStops, log, "hunter");
             survivor.TeleportServer(new Vector3(46, .1f, 2), 90);
@@ -134,6 +136,11 @@ namespace ProjectHollywood.Editor.Tests
             foreach (var spot in spots)
             {
                 Assert.IsTrue(spot.IsSpawned, $"hiding spot {spot.spotDisplayName} was not spawned");
+                if (spot.accessVolume != null)
+                {
+                    yield return WalkInClosetCycle(spot, survivor, hunter, log);
+                    continue;
+                }
                 survivor.TeleportServer(spot.entryPoint.position + Vector3.up * .05f, spot.transform.eulerAngles.y + 180);
                 hunter.TeleportServer(spot.entryPoint.position + spot.transform.right * 2.4f, 0);
                 yield return null; yield return null;
@@ -155,6 +162,48 @@ namespace ProjectHollywood.Editor.Tests
             }
             Directory.CreateDirectory(ExpansionReport);
             File.WriteAllLines(ExpansionReport + "/play_doors_hiding.txt", log);
+        }
+
+        // Architectural closets (spots with an access volume) are entered physically: open the closet door from the
+        // entry point, step inside to the hidden point, then hide. The hunter searches through the closet door.
+        static IEnumerator WalkInClosetCycle(HidingSpotInteractable spot, NetworkPlayerCharacter survivor, NetworkPlayerCharacter hunter, List<string> log)
+        {
+            var door = spot.GetComponentInChildren<BuiltInClosetDoor>();
+            Assert.IsNotNull(door, $"{spot.spotDisplayName}: closet with an access volume has no closet door");
+            Assert.IsTrue(door.IsSpawned, $"{spot.spotDisplayName}: closet door was not spawned");
+            survivor.TeleportServer(spot.entryPoint.position + Vector3.up * .05f, spot.transform.eulerAngles.y + 180);
+            hunter.TeleportServer(spot.entryPoint.position + spot.transform.right * 2.4f, 0);
+            yield return null; yield return null; Physics.SyncTransforms();
+            Assert.IsFalse(spot.CanInteract(survivor), $"{spot.spotDisplayName}: hiding through the closed closet wall must be rejected");
+            IEnumerator StepInside()
+            {
+                if (!door.IsOpen.Value)
+                {
+                    Assert.IsTrue(door.CanInteract(survivor), $"{spot.spotDisplayName}: survivor cannot open the closet door from the entry point");
+                    door.InteractServer(survivor);
+                }
+                int f = Time.frameCount;
+                yield return new WaitUntil(() => door.HasTraversalClearance || Time.frameCount > f + 240);
+                Assert.IsTrue(door.HasTraversalClearance, $"{spot.spotDisplayName}: closet door did not open");
+                yield return WalkClosetActor(survivor, spot.hiddenPoint.position);
+            }
+            yield return StepInside();
+            Assert.IsTrue(spot.CanInteract(survivor), $"{spot.spotDisplayName}: survivor cannot hide from inside the closet");
+            spot.InteractServer(survivor); yield return null;
+            bool hidden = survivor.IsHidden.Value && spot.IsOccupied.Value;
+            hunter.TeleportServer(spot.entryPoint.position + door.transform.forward * .6f, spot.transform.eulerAngles.y + 180); yield return null; yield return null; Physics.SyncTransforms();
+            bool searchable = door.CanInteract(hunter);
+            door.InteractServer(hunter); yield return null;
+            bool flushed = !survivor.IsHidden.Value && !spot.IsOccupied.Value && GameplayPhysics.CanOccupy(survivor.transform.position, 1.8f, .38f, survivor.transform);
+            hunter.TeleportServer(spot.entryPoint.position + spot.transform.right * 3.5f, 0);
+            survivor.TeleportServer(spot.entryPoint.position + Vector3.up * .05f, 0); yield return null; yield return null; Physics.SyncTransforms();
+            yield return StepInside();
+            spot.InteractServer(survivor); yield return null;
+            bool rehid = survivor.IsHidden.Value;
+            spot.InteractServer(survivor); yield return null;
+            bool exited = !survivor.IsHidden.Value && GameplayPhysics.CanOccupy(survivor.transform.position, 1.8f, .38f, survivor.transform);
+            string line = $"hiding {spot.spotDisplayName} (walk-in): hid {hidden}, hunter can search through the door {searchable}, flushed to clear ground {flushed}, re-hid {rehid}, exited cleanly {exited}";
+            log.Add(line); Assert.IsTrue(hidden && searchable && flushed && rehid && exited, line);
         }
 
         static IEnumerator GameFrames(int n) { int f = Time.frameCount; yield return new WaitUntil(() => Time.frameCount > f + n); }

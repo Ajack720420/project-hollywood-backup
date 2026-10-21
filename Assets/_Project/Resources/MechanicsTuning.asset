@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e8fd2fce1c12abb48aeec8d54e34f776, type: 3}
+  m_Name: MechanicsTuning
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectHollywood.Gameplay.MechanicsTuning
+  emoteMinInterval: 0.6
+  emoteBurst: 4
+  emoteBurstWindow: 8
+  loopingEmoteSeconds: 9
+  staminaMax: 100
+  staminaRegenPerSecond: 22
+  staminaRegenDelay: 0.9
+  survivorsCanDodge: 1
+  huntersCanDodge: 0
+  dodgeStaminaCost: 34
+  dodgeCooldown: 1.1
+  slickExposureToSlip: 0.55
+  knockdownImmunity: 8
+  stumbleSeconds: 0.85
+  sodaHeal: 10
+  sodaPourCooldown: 30
+  sodaCarryLimit: 1
+  standUpHoldSeconds: 0.3
+  carrySpeedFactor: 0.78
+  cartPushSpeed: 3.1
+  cartTurnDegreesPerSecond: 120
+  shelfSearchSeconds: 2.8
+  shelfRestockSeconds: 75
+  cartonRespawnSeconds: 60
+  fearRadius: 7
+  fearCooldown: 20
+  disappointedCooldown: 12

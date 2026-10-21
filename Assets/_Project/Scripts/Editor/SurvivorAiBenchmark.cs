@@ -1,0 +1,308 @@
+#if UNITY_EDITOR
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using ProjectHollywood.Gameplay;
+using ProjectHollywood.Interaction;
+using ProjectHollywood.Networking;
+using ProjectHollywood.Player;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace ProjectHollywood.Editor.Tests
+{
+    public sealed partial class ControllerMenuPlayTests
+    {
+        // A whole solo Detroit match against survivor bots, measured: how long the guests last, how they get hit (hidden,
+        // fighting back, shouted at, in the open), and how far the receipts get. BENCH_HUNTER=ai plays the AI Diddy against
+        // three bots (the player's own guest is taken out at the start); BENCH_HUNTER=pilot plays Diddy as a human would
+        // (BenchHunterPilot) against four. BENCH_LABEL / BENCH_DIFFICULTY / BENCH_SCALE name the output, pick the solo tuning
+        // and speed the clock.
+        [UnityTest, Explicit, Timeout(3600000)]
+        public IEnumerator SurvivorAiBenchmarkMatch()
+        {
+            string label = System.Environment.GetEnvironmentVariable("BENCH_LABEL") ?? "run";
+            bool piloted = System.Environment.GetEnvironmentVariable("BENCH_HUNTER") == "pilot";
+            yield return BenchMatch(label, piloted);
+        }
+
+        // Many matches in ONE editor session (the editor start-up dominates a short match): BENCH_AI and BENCH_PILOT say how
+        // many of each, BENCH_LABEL prefixes the output names (bench_<label>a1.txt, <label>p1...), BENCH_SCALE speeds the clock.
+        private static IEnumerable<NUnit.Framework.TestCaseData> BalanceCases()
+        {
+            int ai = int.TryParse(System.Environment.GetEnvironmentVariable("BENCH_AI"), out var a) ? a : 4;
+            int pilot = int.TryParse(System.Environment.GetEnvironmentVariable("BENCH_PILOT"), out var p) ? p : 3;
+            for (int i = 0; i < ai; i++) yield return new NUnit.Framework.TestCaseData(false, i).Returns(null);
+            for (int i = 0; i < pilot; i++) yield return new NUnit.Framework.TestCaseData(true, i).Returns(null);
+        }
+
+        [UnityTest, Explicit, Timeout(3600000), NUnit.Framework.TestCaseSource(nameof(BalanceCases))]
+        public IEnumerator SurvivorAiBalanceRun(bool piloted, int index)
+        {
+            string tag = System.Environment.GetEnvironmentVariable("BENCH_LABEL") ?? "b";
+            yield return BenchMatch($"{tag}{(piloted ? "p" : "a")}{index + 1}", piloted);
+        }
+
+        private static ushort _benchPort = 18811;
+
+        private IEnumerator BenchMatch(string label, bool piloted)
+        {
+            var difficulty = System.Enum.TryParse<SoloDifficulty>(System.Environment.GetEnvironmentVariable("BENCH_DIFFICULTY"), out var d) ? d : SoloDifficulty.Normal;
+            float scale = float.TryParse(System.Environment.GetEnvironmentVariable("BENCH_SCALE"), out var s) ? s : 8f;
+            float realStarted = Time.realtimeSinceStartup, oldMaxDelta = Time.maximumDeltaTime;
+            SceneManager.sceneLoaded += PrepareSceneIdsForEditor;
+            var start = SessionController.Instance.StartSoloAsync("DetroitNeighborhood", piloted ? SoloRole.Hunter : SoloRole.Survivor, difficulty, 4, _benchPort++);
+            yield return Until(() => start.IsCompleted, "Solo host did not start");
+            Assert.IsTrue(start.Result.success, start.Result.errorMessage);
+            yield return UntilNeighborhoodLoaded();
+            var match = MatchStateNetwork.Instance;
+            yield return Until(() => match.Phase.Value == MatchPhase.Playing, "Solo match did not start on its own", 150);
+            var me = NetworkPlayerCharacter.LocalPlayer;
+            var hunter = Object.FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None).Single(c => c.IsSpawned && c.Role.Value == PlayerRole.Hunter);
+            var brain = hunter.GetComponent<HunterBotController>();
+            BenchHunterPilot pilot = null;
+            if (piloted)
+            {
+                Assert.AreEqual(me, hunter, "the player is Diddy");
+                hunter.SelectHunterEquipmentServer(HunterEquipment.Axe);
+                pilot = new BenchHunterPilot { Me = hunter };
+            }
+            else
+            {
+                Assert.IsTrue(hunter.IsBot.Value, "the AI plays Diddy");
+                me.ApplyDamageServer(1000, hunter.OwnerClientId);
+                yield return Until(() => !me.IsAlive.Value, "the player's own guest did not leave the match");
+            }
+            var guests = Object.FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None)
+                .Where(c => c.IsSpawned && c.IsBot.Value && c.Role.Value == PlayerRole.Survivor).ToList();
+            Assert.GreaterOrEqual(guests.Count, 2, "survivor bots: " + string.Join(", ", Object.FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None).Select(c => $"{c.PlayerNameNet.Value} {c.Role.Value} bot={c.IsBot.Value} alive={c.IsAlive.Value}")));
+            Vector3 hunterLast = hunter.transform.position; float hunterTravel = 0;
+            // Bots steer once per frame, so keep a frame under ~0.1 s of game time: a faster clock then just slows down if the
+            // machine can't keep up, rather than skewing how far a bot moves per decision.
+            Time.maximumDeltaTime = .1f; Time.timeScale = scale;
+            float benchStartedAt = Time.realtimeSinceStartup;
+            pilot?.Listen(true);
+
+            // BENCH_START=street drops Diddy in the middle of the block, to measure the chase rather than the walk from the mansion.
+            if (System.Environment.GetEnvironmentVariable("BENCH_START") == "street")
+            {
+                UnityEngine.AI.NavMesh.SamplePosition(new Vector3(0, .1f, 0), out var street, 6f, UnityEngine.AI.NavMesh.AllAreas);
+                hunter.TeleportServer(street.position + Vector3.up * .05f, 0);
+                yield return null;
+            }
+            var log = new List<string>();
+            log.Add($"start: Diddy {hunter.transform.position:F0}; tip lines {match.TipLine(0):F0} {match.TipLine(1):F0}; required {match.ReceiptsRequired.Value}");
+            foreach (var r in match.Receipts) log.Add($"  receipt {r.state} at {r.position:F0}");
+            foreach (var g in guests) log.Add($"  guest {g.PlayerNameNet.Value} at {g.transform.position:F0}");
+            int leaked = match.ReceiptsLeaked.Value;
+            float traceAt = 0;
+            float began = Time.time;
+            string T() => $"{Time.time - began,6:F1}s";
+            var health = guests.ToDictionary(g => g, g => g.Health.Value);
+            var alive = guests.ToDictionary(g => g, g => true);
+            var near = guests.ToDictionary(g => g, g => 0f);
+            var lastHidden = guests.ToDictionary(g => g, g => -100f);
+            int hits = 0, hitsHidden = 0, hitsFighting = 0, hitsShook = 0, hitsOpen = 0, shouts = 0, hides = 0, pulledOut = 0, chases = 0, escapes = 0;
+            float aliveSeconds = 0, seenSeconds = 0;
+            var wasHidden = guests.ToDictionary(g => g, g => false);
+            bool lastChasing = false; float chaseStart = -1; float lastShout = hunter.ShoutCooldown.Value;
+            NetworkPlayerCharacter chaseTarget = null;
+            float step = .1f, next = Time.time;
+            while (match.Phase.Value == MatchPhase.Playing && Time.time - began < 720f)
+            {
+                yield return null;
+                pilot?.Step();
+                if (!piloted && Mathf.Abs(Time.timeScale - scale) > .01f && Time.timeScale > 0) Time.timeScale = scale;   // not solo's spectator fast-forward
+                if (Time.time < next) continue;
+                float dt = Time.time - next + step; next = Time.time + step;
+                if (hunter.ShoutCooldown.Value > lastShout + 1f) { shouts++; log.Add($"{T()} SHOUT"); }
+                lastShout = hunter.ShoutCooldown.Value;
+                if (!piloted && Time.time >= traceAt)
+                {
+                    traceAt = Time.time + 4f;
+                    string F(object o, string n) => o.GetType().GetField(n, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.GetValue(o)?.ToString();
+                    log.Add($"{T()} DIDDY {brain.State} at {hunter.transform.position:F0} sprinting {hunter.IsSprinting.Value} watch {F(brain, "_watchTip")} post {F(brain, "_watchPost")} next {F(brain, "_nextWatchAt")} patrol {F(brain, "_patrolIndex")} lead {F(brain, "_followingLead")} | guests " +
+                        string.Join(" ", guests.Where(g => g.IsAlive.Value).Select(g => { var t = g.GetComponent<SurvivorTactics>(); return $"{g.transform.position:F0}{(g.IsHidden.Value ? "H" : "")} {t.Threat}/{t.Plan} up {match.IsUploading(g)}"; })));
+                }
+                if (match.ReceiptsLeaked.Value != leaked) { leaked = match.ReceiptsLeaked.Value; log.Add($"{T()} LEAKED total {leaked}"); }
+                hunterTravel += Vector3.Distance(hunter.transform.position, hunterLast); hunterLast = hunter.transform.position;
+                foreach (var g in guests)
+                {
+                    if (!alive[g]) continue;
+                    float distance = Vector3.Distance(g.transform.position, hunter.transform.position);
+                    if (!g.IsAlive.Value)
+                    {
+                        alive[g] = false;
+                        log.Add($"{T()} {(g.HasEscaped.Value ? "ESCAPED" : "ELIMINATED")} {g.PlayerNameNet.Value}");
+                        continue;
+                    }
+                    aliveSeconds += dt;
+                    if (distance < 9f && !g.IsHidden.Value) near[g] += dt;
+                    if (g.IsHidden.Value && !wasHidden[g]) { hides++; lastHidden[g] = Time.time; log.Add($"{T()} HIDE {g.PlayerNameNet.Value} hunter {distance:F1} m"); }
+                    if (!g.IsHidden.Value && wasHidden[g] && distance < 3f) { pulledOut++; log.Add($"{T()} PULLED OUT/LEFT NEAR HUNTER {g.PlayerNameNet.Value}"); }
+                    wasHidden[g] = g.IsHidden.Value;
+                    if (g.Health.Value < health[g])
+                    {
+                        hits++;
+                        string how;
+                        if (Time.time - lastHidden[g] < 2f || g.IsHidden.Value) { hitsHidden++; how = "found hiding"; }
+                        else if (g.ShookRemaining.Value > 0f) { hitsShook++; how = "shook by shout"; }
+                        else if (Vector3.Dot(g.transform.forward, (hunter.transform.position - g.transform.position).normalized) > .7f) { hitsFighting++; how = "facing him (fighting/cornered)"; }
+                        else { hitsOpen++; how = "running"; }
+                        log.Add($"{T()} HIT {g.PlayerNameNet.Value} {health[g]}->{g.Health.Value} {how} carrying {g.CarriedReceipt.Value >= 0}");
+                    }
+                    health[g] = g.Health.Value;
+                }
+                bool chasing = piloted ? pilot.Chasing : brain.State == HunterBrainState.Chase || brain.State == HunterBrainState.Attack;
+                if (chasing) seenSeconds += dt;
+                bool wasChasing = lastChasing;
+                if (chasing && !wasChasing) { chases++; chaseStart = Time.time; }
+                if (!chasing && wasChasing && Time.time - chaseStart > .5f) escapes++;
+                lastChasing = chasing;
+            }
+            Time.timeScale = 1f; Time.maximumDeltaTime = oldMaxDelta;
+            pilot?.Listen(false);
+            float total = Time.time - began;
+            var summary = new List<string>
+            {
+                $"label={label} hunter={(piloted ? "pilot" : "ai")} difficulty={difficulty} scale={scale} guests={guests.Count} effectiveSpeed={(Time.time - began) / Mathf.Max(.01f, Time.realtimeSinceStartup - benchStartedAt):F1}x",
+                $"result={(match.Phase.Value == MatchPhase.Playing ? "still playing (time cap)" : match.Phase.Value.ToString())} round={match.CurrentRound.Value} seconds={total:F0}",
+                $"winner={(match.Phase.Value == MatchPhase.Playing ? "undecided" : match.WinReason.Value == MatchWinReason.HunterEliminatedAll || match.WinReason.Value == MatchWinReason.PartyNeverEnds ? "DIDDY" : "GUESTS")} reason={match.WinReason.Value}",
+                $"eliminated={guests.Count(g => !g.IsAlive.Value && !g.HasEscaped.Value)}/{guests.Count} escaped={match.EscapedCount.Value} receiptsLeaked={match.ReceiptsLeaked.Value} raid={match.Raid.Value}",
+                $"survivorSecondsAlive={aliveSeconds:F0} hunterChaseSeconds={seenSeconds:F0} chases={chases} chasesLost={escapes}",
+                $"hits={hits} hidden={hitsHidden} shook={hitsShook} facing={hitsFighting} running={hitsOpen} shouts={shouts}",
+                $"hunterTravel={hunterTravel:F0}m hides={hides} leftOrPulledNearHunter={pulledOut} secondsWithin9mUnhidden={near.Values.Sum():F0}",
+            };
+            foreach (var line in summary) Debug.Log("[SurvivorBench] " + line);
+            Directory.CreateDirectory("Recordings/SurvivorAi_2026-10-20");
+            File.WriteAllLines($"Recordings/SurvivorAi_2026-10-20/bench_{label}.txt", summary.Concat(new[] { "" }).Concat(log));
+        }
+    }
+
+    // Diddy played the way a person plays him: chase whoever is in sight, shout and swing up close, follow phone rings and
+    // closet noises, check the closets where someone vanished, and otherwise walk the receipts and tip lines.
+    sealed class BenchHunterPilot
+    {
+        public NetworkPlayerCharacter Me;
+        public bool Chasing => Time.time - _seenAt < 1f;
+        const float SightRange = 30f;
+        readonly NavMeshPath _path = new NavMeshPath();
+        readonly List<HidingSpotInteractable> _search = new List<HidingSpotInteractable>();
+        Vector3 _lastSeen, _lead, _patrol, _lastPosition, _steer, _steerFor;
+        float _seenAt = -100, _leadAt = -100, _attackAt, _repathAt, _strafeUntil, _lastProgress, _searchUntil;
+        float _strafeSide = 1f;
+        bool _hasPatrol, _hasSteer, _searched = true;
+
+        public void Listen(bool on)
+        {
+            if (on) { MatchStateNetwork.RingHeard += Heard; HidingSpotInteractable.SoundServer += Rustle; }
+            else { MatchStateNetwork.RingHeard -= Heard; HidingSpotInteractable.SoundServer -= Rustle; }
+        }
+
+        void Heard(Vector3 at) { if (Vector3.Distance(at, Me.transform.position) < ReceiptRules.RingHearingRange) { _lead = at; _leadAt = Time.time; } }
+
+        void Rustle(HidingSpotInteractable spot, float range)
+        {
+            if (!spot || Vector3.Distance(spot.transform.position, Me.transform.position) > range) return;
+            _lead = spot.entryPoint ? spot.entryPoint.position : spot.transform.position; _leadAt = Time.time;
+            if (!_search.Contains(spot)) _search.Insert(0, spot);
+            _searchUntil = Time.time + 12f;
+        }
+
+        public void Step()
+        {
+            if (!Me || !Me.IsSpawned || !Me.IsAlive.Value) return;
+            var match = MatchStateNetwork.Instance;
+            if (match == null || match.Phase.Value != MatchPhase.Playing) { Me.SetReviewPredictionInput(Vector2.zero, Me.transform.eulerAngles.y, false, false); return; }
+            Vector3 eye = Me.transform.position + Vector3.up * 1.5f;
+            NetworkPlayerCharacter target = null; float nearest = float.MaxValue;
+            foreach (var p in NetworkPlayerCharacter.MechanicsActors)
+            {
+                if (p == null || !p.IsSpawned || p.Role.Value != PlayerRole.Survivor || !p.IsAlive.Value || p.IsHidden.Value || p.IsRecoveryProxy.Value) continue;
+                float d = Vector3.Distance(p.transform.position, Me.transform.position);
+                if (d > SightRange || d >= nearest || !GameplayPhysics.HasLineOfSight(eye, p.transform.position + Vector3.up, Me.transform, p.transform)) continue;
+                nearest = d; target = p;
+            }
+            // Raid: a person runs for the announced gate and holds it, chasing only guests near the way out.
+            bool raid = match.ReceiptMode.Value && match.Raid.Value != RaidStage.None;
+            if (raid && target && Vector3.Distance(target.transform.position, match.EscapePoint) > ReceiptRules.RaidChaseRadius) { target = null; nearest = float.MaxValue; }
+            if (target) { _lastSeen = target.transform.position; _seenAt = Time.time; _searched = false; }
+            // Where to go: who we can see, where they vanished, a closet worth opening, the last noise, or the objectives.
+            Vector3 goal; bool sprint = true; HidingSpotInteractable open = null;
+            if (target) goal = target.transform.position;
+            else if (raid) goal = match.EscapePoint;
+            else if (Time.time - _seenAt < 5f) goal = _lastSeen;
+            else
+            {
+                if (!_searched)
+                {
+                    // Where they vanished: a person checks the nearby closets.
+                    _searched = true; _searchUntil = Time.time + 15f;
+                    foreach (var spot in Object.FindObjectsByType<HidingSpotInteractable>(FindObjectsSortMode.None).OrderBy(s => Vector3.Distance(s.transform.position, _lastSeen)).Take(3))
+                        if (Vector3.Distance(spot.transform.position, _lastSeen) < 9f && !_search.Contains(spot)) _search.Add(spot);
+                }
+                if (_search.Count > 0 && Time.time < _searchUntil) { open = _search[0]; goal = open.entryPoint ? open.entryPoint.position : open.transform.position; }
+                else if (Time.time - _leadAt < 10f && Vector3.Distance(Me.transform.position, _lead) > 2f) goal = _lead;
+                else
+                {
+                    _search.Clear();
+                    if (!_hasPatrol || Vector3.Distance(Me.transform.position, _patrol) < 2.5f) PickPatrol(match);
+                    goal = _patrol; sprint = false;
+                }
+            }
+            if (open)
+            {
+                if (open.CanInteract(Me)) { open.InteractServer(Me); _search.RemoveAt(0); }
+                else if (Vector3.Distance(Me.transform.position, goal) < 1.2f) _search.RemoveAt(0);
+            }
+            if (target && nearest < 7f && Me.ShoutReady) Me.PerformShoutServer();
+            Drive(goal, sprint, target ? nearest : float.MaxValue);
+            if (target && nearest <= CombatAimRules.BotSwingDistance && Time.time >= _attackAt) { Me.PerformPrimaryAttackServer(); _attackAt = Time.time + .75f; }
+        }
+
+        void PickPatrol(MatchStateNetwork match)
+        {
+            var points = new List<Vector3> { match.TipLine(0), match.TipLine(1) };
+            foreach (var r in match.Receipts) if (r.state == ReceiptState.Available) points.Add(r.position);
+            _patrol = points[Random.Range(0, points.Count)]; _hasPatrol = true;
+        }
+
+        void Drive(Vector3 goal, bool sprint, float targetDistance)
+        {
+            Vector3 here = Me.transform.position;
+            if (Time.time >= _repathAt || Vector3.Distance(goal, _steerFor) > 1.5f)
+            {
+                _repathAt = Time.time + .4f; _steerFor = goal;
+                _hasSteer = BotNavigationWorld.Path(here, goal, _path, out _);
+                if (_hasSteer)
+                {
+                    var corners = BotNavigationWorld.Corners(_path); int next = 1;
+                    while (next < corners.Length - 1 && Flat(corners[next] - here).magnitude < .7f) next++;
+                    _hasSteer = corners.Length > 1; if (_hasSteer) _steer = corners[next];
+                }
+            }
+            Vector3 aim = targetDistance <= 2.4f || !_hasSteer ? goal : _steer;
+            float yaw = Mathf.Atan2(aim.x - here.x, aim.z - here.z) * Mathf.Rad2Deg;
+            bool trying = Flat(goal - here).magnitude > (targetDistance < float.MaxValue ? 2.2f : .8f);
+            Vector2 move = Vector2.zero;
+            if (Blocked(trying)) { _strafeUntil = Time.time + .8f; _strafeSide = -_strafeSide; Me.PerformInteractServer(); _repathAt = 0; }   // a closed door: open it
+            if (Time.time < _strafeUntil) move = new Vector2(_strafeSide * .8f, .6f);
+            else if (trying) move = new Vector2(0, 1);
+            Me.SetReviewPredictionInput(move, yaw, sprint && trying, false);
+        }
+
+        bool Blocked(bool trying)
+        {
+            Vector3 now = Me.transform.position;
+            if (!trying || Vector3.Distance(now, _lastPosition) > .35f) { _lastPosition = now; _lastProgress = Time.time; return false; }
+            return Time.time - _lastProgress > .9f;
+        }
+
+        static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0, v.z);
+    }
+}
+#endif

@@ -8,7 +8,7 @@ namespace ProjectHollywood.Editor.Tests
 {
     public class ReceiptsTests
     {
-        [TestCase(1, 2)] [TestCase(2, 3)] [TestCase(4, 5)] [TestCase(9, 5)]
+        [TestCase(1, 3)] [TestCase(2, 4)] [TestCase(4, 6)] [TestCase(9, 6)]
         public void RequiredReceiptsScaleWithGuests(int survivors, int required)
         {
             Assert.AreEqual(required, ReceiptRules.Required(survivors));
@@ -23,6 +23,33 @@ namespace ProjectHollywood.Editor.Tests
             foreach (var line in ReceiptRules.EscapeLines) StringAssert.Contains("Guest", string.Format(line, "Guest"));
             foreach (var line in ReceiptRules.LeakLines) StringAssert.Contains("TAPE", string.Format(line, "Guest", "TAPE"));
             Assert.AreEqual(ReceiptRules.ItemName(0), ReceiptRules.ItemName(ReceiptRules.ItemNames.Length));
+        }
+
+        [Test]
+        public void ReceiptsTurnUpOverTimeSoDiddyIsInTheGame()
+        {
+            Assert.AreEqual(ReceiptRules.StartingReceipts, ReceiptRules.ReleasedBy(0f, 7));
+            Assert.AreEqual(ReceiptRules.StartingReceipts, ReceiptRules.ReleasedBy(ReceiptRules.ReleaseIntervalSeconds - .1f, 7));
+            Assert.AreEqual(ReceiptRules.StartingReceipts + 1, ReceiptRules.ReleasedBy(ReceiptRules.ReleaseIntervalSeconds, 7));
+            Assert.AreEqual(7, ReceiptRules.ReleasedBy(999f, 7), "all of them come out eventually");
+            Assert.AreEqual(2, ReceiptRules.ReleasedBy(-5f, 2));
+            // The required count is never out before the guests have had a minute: Diddy reaches the street long before.
+            int required = ReceiptRules.Required(4), spawned = ReceiptRules.Spawned(required);
+            float allNeeded = 0f;
+            while (ReceiptRules.ReleasedBy(allNeeded, spawned) < required) allNeeded += 1f;
+            Assert.GreaterOrEqual(allNeeded, 50f);
+            Assert.Less(allNeeded, 120f, "and they are all out well inside the first round");
+        }
+
+        [Test]
+        public void ReceiptsStayAwayFromGuestSpawnsAndPayphones()
+        {
+            var spawns = new[] { new Vector3(-13, 0, 21), new Vector3(30, 0, 21) };
+            Vector3 tipA = new Vector3(-13, 0, 7), tipB = new Vector3(13, 0, -6);
+            Assert.IsFalse(ReceiptRules.FarEnough(new Vector3(-13, 0, 31), spawns, tipA, tipB), "on a guest's doorstep");
+            Assert.IsFalse(ReceiptRules.FarEnough(new Vector3(20, 0, -20), spawns, tipA, tipB), "next to a payphone");
+            Assert.IsTrue(ReceiptRules.FarEnough(new Vector3(-36, 0, 128), spawns, tipA, tipB), "out by the mansion");
+            Assert.IsTrue(ReceiptRules.FarEnough(new Vector3(-13, 0, 31), spawns, tipA, tipB, .4f), "a small map relaxes the gaps");
         }
 
         [Test]

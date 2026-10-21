@@ -12,10 +12,25 @@ namespace ProjectHollywood.Editor
     {
         public const string SfxFolder = "Assets/_Project/Resources/Audio/Sfx/";
         public const string VfxFolder = "Assets/_Project/Resources/Vfx/";
+        public const string FootstepFolder = "Assets/_Project/Resources/Audio/Footsteps/";
+        public const string MusicFolder = "Assets/_Project/Resources/Audio/Music/";
 
         private void OnPreprocessAudio()
         {
-            if (!assetPath.StartsWith(SfxFolder, StringComparison.Ordinal)) return;
+            if (assetPath.StartsWith(MusicFolder, StringComparison.Ordinal))
+            {
+                // Chase music stays stereo and uncompressed, so the 8 s loop point is sample-exact.
+                var music = (AudioImporter)assetImporter;
+                music.forceToMono = false;
+                music.loadInBackground = false;
+                var musicSettings = music.defaultSampleSettings;
+                musicSettings.loadType = AudioClipLoadType.DecompressOnLoad;
+                musicSettings.compressionFormat = AudioCompressionFormat.PCM;
+                musicSettings.sampleRateSetting = AudioSampleRateSetting.PreserveSampleRate;
+                music.defaultSampleSettings = musicSettings;
+                return;
+            }
+            if (!assetPath.StartsWith(SfxFolder, StringComparison.Ordinal) && !assetPath.StartsWith(FootstepFolder, StringComparison.Ordinal)) return;
             var importer = (AudioImporter)assetImporter;
             importer.forceToMono = true;
             importer.loadInBackground = false;

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace ProjectHollywood.Gameplay
 {
-    public enum CombatFeedbackKind : byte { Hit, Elimination, Stun, Damage, Heal }
+    public enum CombatFeedbackKind : byte { Hit, Elimination, Stun, Damage, Heal, NearMiss }
 
     public readonly struct CombatFeedback
     {
@@ -35,6 +35,7 @@ namespace ProjectHollywood.Gameplay
                 case CombatFeedbackKind.Elimination: return .45f;
                 case CombatFeedbackKind.Stun: return .3f;
                 case CombatFeedbackKind.Hit: return .18f;
+                case CombatFeedbackKind.NearMiss: return .22f;
                 default: return 0f;
             }
         }

@@ -33,6 +33,29 @@ namespace ProjectHollywood.UI
             var hud=player.GetComponentInChildren<OilArsenalHud>();if(!hud)return;
             hud._notice.text=message;hud._noticeUntil=Time.unscaledTime+seconds;
         }
+        // Lit when the weapon in hand would reach a guest: the axe (with its lunge) by distance and facing, the oil gun by
+        // the crosshair ray and its assist.
+        private bool OnTarget()
+        {
+            var cam=Camera.main;
+            foreach(var other in NetworkPlayerCharacter.MechanicsActors)
+            {
+                if(other==null||other==_player||!other.IsSpawned||!other.IsAlive.Value||other.IsHidden.Value||other.Role.Value!=PlayerRole.Survivor)continue;
+                Vector3 to=other.transform.position-_player.transform.position;to.y=0;
+                if(_player.ActiveHunterEquipment.Value==HunterEquipment.Axe)
+                {
+                    float reach=Config.GameConfig.Instance!=null?Config.GameConfig.Instance.hunterMeleeRange:2.4f;
+                    if(to.magnitude<=reach+CombatAimRules.AxeLungeReach*.5f&&to.sqrMagnitude>.01f&&Vector3.Dot(_player.transform.forward,to.normalized)>.55f)return true;
+                }
+                else if(_player.ActiveHunterEquipment.Value==HunterEquipment.OilGun&&cam)
+                {
+                    Vector3 origin=_player.transform.position+Vector3.up*1.35f,direction=_player.CrosshairAimPoint()-origin;
+                    if(CombatAimRules.WithinOilAssist(origin,direction,other.transform.position+Vector3.up,OilArsenalRules.Range,out _))return true;
+                }
+            }
+            return false;
+        }
+
         private void Update()
         {
             if(!_player)return;
@@ -40,7 +63,13 @@ namespace ProjectHollywood.UI
             bool hunter=playing&&_player.Role.Value==PlayerRole.Hunter;
             bool sliding=playing&&_player.IsOilSliding.Value;
             _panel.gameObject.SetActive(false);
-            _reticle.enabled=hunter&&GameplayHudUI.IsGameplayHudVisible&&!PlayerMenuUI.IsOpen&&_player.ActiveHunterEquipment.Value==HunterEquipment.OilGun;
+            _reticle.enabled=hunter&&GameplayHudUI.IsGameplayHudVisible&&!PlayerMenuUI.IsOpen;
+            if(_reticle.enabled)
+            {
+                bool onTarget=OnTarget();
+                _reticle.color=onTarget?new Color(1f,.32f,.22f):new Color(1,.9f,.5f);
+                _reticle.fontSize=onTarget?28:22;
+            }
             if(!playing||!GameplayHudUI.IsGameplayHudVisible||Time.unscaledTime>=_noticeUntil)_notice.text="";
             if(sliding){_text.text=$"OIL SLIDE  {_player.OilSlideRemaining.Value:0.0}s\nSteer sideways into cover.\nStun the hunter with your bat to break free.";return;}
             if(!hunter)return;

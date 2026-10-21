@@ -16,14 +16,21 @@ namespace ProjectHollywood.Player
         {
             Color[] coats = { new Color(.15f,.32f,.43f), new Color(.40f,.20f,.15f), new Color(.24f,.32f,.17f), new Color(.35f,.22f,.38f) };
             Color[] colors = { new Color(.66f,.46f,.33f), coats[player.NetworkObjectId % 4], new Color(.10f,.13f,.18f), new Color(.055f,.045f,.035f) };
+            Dress(player.survivorVisualRoot, colors, _owned);
+        }
+
+        // Paints four clothing regions (skin, top, trousers, shoes) onto every readable skinned mesh under the root.
+        // Also used for the ambient customers and staff, which share the survivor rig. Created assets go into owned.
+        public static void Dress(GameObject root, Color[] colors, List<Object> owned)
+        {
             var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             var materials = new Material[4];
-            for (int i = 0; i < 4; i++) { materials[i] = new Material(shader) { name = "Survivor wardrobe " + i, color = colors[i] }; _owned.Add(materials[i]); }
-            foreach (var renderer in player.survivorVisualRoot.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            for (int i = 0; i < 4; i++) { materials[i] = new Material(shader) { name = "Survivor wardrobe " + i, color = colors[i] }; owned.Add(materials[i]); }
+            foreach (var renderer in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
                 var original = renderer.sharedMesh;
                 if (!original || !original.isReadable) continue;
-                var mesh = Instantiate(original); mesh.name = original.name + " dressed"; _owned.Add(mesh);
+                var mesh = Instantiate(original); mesh.name = original.name + " dressed"; owned.Add(mesh);
                 var vertices = mesh.vertices; var groups = new[] { new List<int>(), new List<int>(), new List<int>(), new List<int>() };
                 var bounds = mesh.bounds; float height = Mathf.Max(.001f, bounds.size.y);
                 foreach (var triangle in Triangles(original))

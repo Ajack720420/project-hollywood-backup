@@ -58,6 +58,9 @@ namespace ProjectHollywood.Player
             foreach (var door in FindObjectsByType<BuiltInClosetDoor>(FindObjectsSortMode.None))
                 foreach (var leaf in door.leafPivots)
                     if (leaf) markups.Add(new NavMeshBuildMarkup { root = leaf, ignoreFromBuild = true });
+            // The pushable cart moves; it carves the navmesh only while parked (ShoppingCartProp), never bakes into it.
+            foreach (var cart in FindObjectsByType<ShoppingCartProp>(FindObjectsSortMode.None))
+                markups.Add(new NavMeshBuildMarkup { root = cart.transform, ignoreFromBuild = true });
             var sources = new List<NavMeshBuildSource>();
             var bounds = new Bounds(Vector3.zero, Vector3.one * 20000);
             NavMeshBuilder.CollectSources(bounds, ~0, NavMeshCollectGeometry.PhysicsColliders, 0, markups, sources);
@@ -124,9 +127,30 @@ namespace ProjectHollywood.Player
                 !NavMesh.SamplePosition(requested, out var end, .8f, NavMesh.AllAreas) ||
                 Mathf.Abs(start.position.y - from.y) > .45f || Mathf.Abs(end.position.y - requested.y) > .45f) return false;
             destination = end.position;
-            return NavMesh.CalculatePath(start.position, end.position, NavMesh.AllAreas, path) &&
-                path.status == NavMeshPathStatus.PathComplete && path.corners.Length > 0;
+            Stitched.Remove(path);
+            if (!NavMesh.CalculatePath(start.position, end.position, NavMesh.AllAreas, path) || path.corners.Length == 0) return false;
+            if (path.status == NavMeshPathStatus.PathComplete) return true;
+            if (path.status != NavMeshPathStatus.PathPartial) return false;
+            // Very long routes on this fine navmesh (deep inside the mansion to the far side of Wal-Debt) run out of
+            // search nodes and come back partial though the way is open: continue from where the search stopped.
+            var corners = new List<Vector3>(path.corners);
+            var leg = new NavMeshPath();
+            for (int i = 0; i < 4; i++)
+            {
+                var reached = corners[corners.Count - 1];
+                if (!NavMesh.CalculatePath(reached, end.position, NavMesh.AllAreas, leg) || leg.corners.Length < 2) return false;
+                var part = leg.corners;
+                if ((part[part.Length - 1] - reached).sqrMagnitude < .01f) return false;   // no progress: really unreachable
+                for (int c = 1; c < part.Length; c++) corners.Add(part[c]);
+                if (leg.status == NavMeshPathStatus.PathComplete) { Stitched.Add(path, corners.ToArray()); return true; }
+            }
+            return false;
         }
+
+        // Corners of a route from Path(): the stitched route when one long search had to continue, else the path's own.
+        public static Vector3[] Corners(NavMeshPath path) => Stitched.TryGetValue(path, out var corners) ? corners : path.corners;
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<NavMeshPath, Vector3[]> Stitched =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<NavMeshPath, Vector3[]>();
 
         public static float Length(NavMeshPath path)
         {

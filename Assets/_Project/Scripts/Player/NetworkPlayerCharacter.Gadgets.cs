@@ -81,7 +81,10 @@ namespace ProjectHollywood.Player
                 if (hit) { to = head; hit = hunter.TryGadgetStunServer(gadget, this); }
             }
             match.PresentGadgetServer(gadget, origin, to, hit);
-            if (hit) match.ReportDiddyStunServer(this, GadgetRules.Name(gadget));
+            if (!hit) return;
+            match.ReportDiddyStunServer(this, GadgetRules.Name(gadget));
+            // Same confirmation as a bat stun (hit marker, notice, camera punch) so a landed gadget reads on screen.
+            PresentCombatFeedbackRpc(CombatFeedbackKind.Stun, hunter.transform.position, 0);
         }
 
         private bool TryGadgetStunServer(Gadget gadget, NetworkPlayerCharacter source)

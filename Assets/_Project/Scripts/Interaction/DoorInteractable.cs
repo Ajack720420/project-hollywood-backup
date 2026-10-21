@@ -26,6 +26,8 @@ namespace ProjectHollywood.Interaction
         private Quaternion _closedLocalRot;
         private Quaternion _openLocalRot;
         private Collider[] _swingColliders;
+        // Leaf position, 0 closed .. 1 open, eased toward IsOpen by DoorSwingFeel. Presentation only.
+        private float _swing, _swingFrom, _swingTarget, _swingElapsed, _swingDuration, _reboundElapsed = -1f, _reboundDegrees;
         public Vector3 TraversalCenter { get; private set; }
         public Vector3 TraversalNormal { get; private set; }
         // Where the leaf's centre rests when open. With TraversalCenter (closed) it tells AI which side the leaf sweeps.
@@ -35,7 +37,11 @@ namespace ProjectHollywood.Interaction
 
         // A full circle around the hinge rejects safe positions behind it in small rooms.
         // Test the actual moving leaf through its arc, including positions between the endpoints.
-        public bool SweepIntersects(CapsuleCollider probe, Vector3 feet, Quaternion actorRotation, float actorRadius)
+        public bool SweepIntersects(CapsuleCollider probe, Vector3 feet, Quaternion actorRotation, float actorRadius) =>
+            SweepIntersects(probe, feet, actorRotation, actorRadius, 0f);
+
+        // openEndDegrees leaves the last part of the arc out, so someone resting against the open leaf is not "in" the swing.
+        private bool SweepIntersects(CapsuleCollider probe, Vector3 feet, Quaternion actorRotation, float actorRadius, float openEndDegrees)
         {
             if (!hingePivot || !probe) return false;
             if (_swingColliders == null || _swingColliders.Length == 0)
@@ -49,9 +55,10 @@ namespace ProjectHollywood.Interaction
             probe.radius = Mathf.Max(originalRadius, actorRadius + .06f);
             try
             {
+                float arc = Quaternion.Angle(closed, open), end = arc > 0f ? Mathf.Clamp01(1f - openEndDegrees / arc) : 1f;
                 for (int step = 0; step <= steps; step++)
                 {
-                    Quaternion delta = Quaternion.Slerp(closed, open, (float)step / steps) * inverseCurrent;
+                    Quaternion delta = Quaternion.Slerp(closed, open, (float)step / steps * end) * inverseCurrent;
                     foreach (var leaf in _swingColliders)
                     {
                         if (!leaf || !leaf.enabled || leaf.isTrigger || !leaf.gameObject.activeInHierarchy) continue;
@@ -74,6 +81,27 @@ namespace ProjectHollywood.Interaction
             return true;
         }
 
+        private static CapsuleCollider _closeProbe;
+
+        // A door can't be slammed through someone else standing in its swing (e.g. a hunter shutting it on a survivor).
+        // The player closing it is ignored: opening already swings through them, and closing should mirror that.
+        public bool ClosingBlockedByCharacter(NetworkPlayerCharacter closer = null)
+        {
+            if (!hingePivot) return false;
+            if (_closeProbe == null) _closeProbe = BotCollisionSteering.CreateProbe(null);
+            foreach (var character in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
+            {
+                if (character == null || character == closer || !character.IsSpawned || !character.IsAlive.Value || character.IsHidden.Value ||
+                    character.Role.Value == Networking.PlayerRole.Spectator) continue;
+                Vector3 feet = character.transform.position;
+                if ((feet - hingePivot.position).sqrMagnitude > 9f) continue;
+                var controller = character.GetComponent<CharacterController>();
+                float radius = controller ? controller.radius : .38f;
+                if (SweepIntersects(_closeProbe, feet, character.transform.rotation, radius, 9f)) return true;
+            }
+            return false;
+        }
+
         private void Awake()
         {
             if (hingePivot == null)
@@ -85,6 +113,14 @@ namespace ProjectHollywood.Interaction
             _openLocalRot = _closedLocalRot * Quaternion.Euler(0f, openAngleYaw, 0f);
             TraversalCenter = blockingCollider ? blockingCollider.bounds.center : transform.position;
             TraversalNormal = hingePivot.forward;
+            // Some recovered leaves have a hinge whose forward runs along the wall: walk through the leaf's thin axis instead.
+            if (blockingCollider)
+            {
+                var size = blockingCollider.bounds.size;
+                Vector3 thin = size.x < size.z ? Vector3.right : Vector3.forward;
+                if (Mathf.Abs(size.x - size.z) > .3f && Mathf.Abs(Vector3.Dot(TraversalNormal, thin)) < .5f)
+                    TraversalNormal = Vector3.Dot(hingePivot.right, thin) < 0 ? -thin : thin;
+            }
             Vector3 leaf = Vector3.Scale(hingePivot.localScale, hingePivot.InverseTransformPoint(TraversalCenter));
             Vector3 open = hingePivot.localPosition + _openLocalRot * leaf;
             OpenLeafCenter = hingePivot.parent ? hingePivot.parent.TransformPoint(open) : open;
@@ -106,26 +142,53 @@ namespace ProjectHollywood.Interaction
 
         private void OnDoorStateChanged(bool previousValue, bool newValue)
         {
-            if (AudioManager.Instance != null)
+            // The close thud waits for the leaf to reach the frame (see Latched).
+            if (newValue && AudioManager.Instance != null)
             {
-                AudioManager.Instance.Play3D(newValue ? SoundCue.DoorToggle : SoundCue.DoorClose, transform.position);
+                AudioManager.Instance.Play3D(SoundCue.DoorToggle, transform.position);
             }
         }
 
         private void Update()
         {
             if (hingePivot == null) return;
-            bool open = IsSpawned && IsOpen.Value;
-            Quaternion targetRot = open ? _openLocalRot : _closedLocalRot;
-            hingePivot.localRotation = Quaternion.RotateTowards(
-                hingePivot.localRotation,
-                targetRot,
-                rotationSpeed * Time.deltaTime);
+            float target = IsSpawned && IsOpen.Value ? 1f : 0f, arc = Mathf.Abs(openAngleYaw);
+            if (target != _swingTarget)
+            {
+                _swingFrom = _swing; _swingTarget = target; _swingElapsed = 0f; _reboundElapsed = -1f;
+                _swingDuration = DoorSwingFeel.Duration((target - _swing) * arc, rotationSpeed);
+            }
+            else if (_swing == target && _reboundElapsed < 0f) return; // settled
+
+            if (_swing != target)
+            {
+                _swingElapsed += Time.deltaTime;
+                float t = _swingDuration > 0f ? _swingElapsed / _swingDuration : 1f;
+                _swing = t >= 1f ? target : Mathf.Lerp(_swingFrom, target, DoorSwingFeel.Ease(t, target > .5f));
+                if (_swing == target) Latched(Mathf.Abs(target - _swingFrom) * arc);
+            }
+            else _reboundElapsed += Time.deltaTime;
+
+            float rebound = DoorSwingFeel.Rebound(_reboundElapsed, _reboundDegrees);
+            if (_reboundElapsed >= DoorSwingFeel.ReboundSeconds) _reboundElapsed = -1f;
+            float pose = arc > 0f ? _swing + (target > .5f ? -rebound : rebound) / arc : _swing;
+            hingePivot.localRotation = Quaternion.SlerpUnclamped(_closedLocalRot, _openLocalRot, pose);
+        }
+
+        // The leaf hit a stop: bounce back a little, and thud if it shut into the frame.
+        private void Latched(float travelled)
+        {
+            bool opened = _swingTarget > .5f;
+            _reboundDegrees = DoorSwingFeel.ReboundDegrees(travelled, opened);
+            _reboundElapsed = _reboundDegrees > 0f ? 0f : -1f;
+            if (!opened && travelled > 5f && AudioManager.Instance != null)
+                AudioManager.Instance.Play3D(SoundCue.DoorClose, transform.position);
         }
 
         private void ApplyImmediateVisual(bool open)
         {
             if (hingePivot == null) return;
+            _swing = _swingFrom = _swingTarget = open ? 1f : 0f; _reboundElapsed = -1f;
             hingePivot.localRotation = open ? _openLocalRot : _closedLocalRot;
         }
 
@@ -147,6 +210,7 @@ namespace ProjectHollywood.Interaction
         public void InteractServer(NetworkPlayerCharacter player)
         {
             if (!IsServer || player == null || !player.CanActServer || !CanInteract(player)) return;
+            if (IsOpen.Value && ClosingBlockedByCharacter(player)) { player.ItemNoticeRpc("SOMEONE IS IN THE DOORWAY"); return; }
             IsOpen.Value = !IsOpen.Value;
             player.PresentInteractionServer(InteractionKind.Door);
         }

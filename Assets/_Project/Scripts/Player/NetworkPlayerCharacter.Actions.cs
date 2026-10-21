@@ -46,6 +46,7 @@ namespace ProjectHollywood.Player
 
         private void BeginCharacterActionServer(CharacterAction kind, float duration, float contact, System.Action resolve)
         {
+            if (kind != CharacterAction.Equip) InterruptMechanicsForCombatServer(kind);
             _actionRole = Role.Value;
             ActionState.Value = new CharacterActionState { kind = kind, sequence = ActionState.Value.sequence + 1,
                 started = PresentationTime, duration = duration };
@@ -71,7 +72,7 @@ namespace ProjectHollywood.Player
 
         public void PerformPrimaryAttackServer()
         {
-            if (!CanActServer || IsHidden.Value || ActionBusy || _vaultTimer > 0 || _meleeCooldownTimer > 0 ||
+            if (!CanActServer || IsHidden.Value || ActionBusy || _vaultTimer > 0 || _meleeCooldownTimer > 0 || MechanicsBlocksCombat ||
                 (Role.Value == PlayerRole.Hunter && (SwitchActive.Value || SwitchBursting)) ||
                 (Role.Value == PlayerRole.Survivor && (!HasMeleeWeapon || EquippedSurvivorWeapon.Value != SurvivorWeapon.Bat))) return;
             var cfg = GameConfig.Instance;
@@ -80,7 +81,7 @@ namespace ProjectHollywood.Player
             _meleeCooldownTimer = Mathf.Max(duration, axe ? cfg.hunterMeleeCooldown : HoldingSpatula ? UniqueItemRules.SpatulaCooldown : cfg.baseballBatSwingCooldown);
             if (axe) { ActiveHunterEquipment.Value = HunterEquipment.Axe; IsCloaked.Value = false; CloakRemaining.Value = 0; }
             BeginCharacterActionServer(axe ? CharacterAction.Axe : CharacterAction.Bat, duration,
-                axe ? CombatTimeline.AxeContact : CombatTimeline.BatContact, ResolveMeleeContactServer);
+                axe ? CombatTimeline.AxeContact : CombatTimeline.BatContact, () => MeleeContactPassServer(0));
             PlaySoundClientRpc(SoundCue.MeleeSwing, transform.position);
         }
 
@@ -92,16 +93,28 @@ namespace ProjectHollywood.Player
         private void PlayImpactEffectClientRpc(ImpactEffectKind kind, Vector3 position, Vector3 direction) =>
             CombatImpactEffects.Play(kind, position, direction);
 
-        private void ResolveMeleeContactServer()
+        // The blade stays live for CombatAimRules.MeleeActiveWindow after contact: a swing that finds nobody at contact
+        // checks again a couple of times (someone stepping into it still gets hit) before it counts as a miss.
+        private void MeleeContactPassServer(int pass)
+        {
+            bool last = pass >= CombatAimRules.MeleeActiveChecks - 1;
+            if (ResolveMeleeContactServer(last) || last) return;
+            _pendingContact = () => MeleeContactPassServer(pass + 1);
+            _contactAt = PresentationTime + CombatAimRules.MeleeActiveWindow / (CombatAimRules.MeleeActiveChecks - 1);
+        }
+
+        // Returns true when the swing is over (it landed, or the weapon is gone).
+        private bool ResolveMeleeContactServer(bool final)
         {
             var cfg = GameConfig.Instance;
             bool axe = Role.Value == PlayerRole.Hunter;
-            if (axe ? ActiveHunterEquipment.Value != HunterEquipment.Axe : EquippedSurvivorWeapon.Value != SurvivorWeapon.Bat || !HasMeleeWeapon) return;
+            if (axe ? ActiveHunterEquipment.Value != HunterEquipment.Axe : EquippedSurvivorWeapon.Value != SurvivorWeapon.Bat || !HasMeleeWeapon) return true;
             bool spatula = !axe && HoldingSpatula;
             float range = axe ? cfg.hunterMeleeRange : spatula ? UniqueItemRules.SpatulaRange : cfg.baseballBatRange;
             float radius = axe ? cfg.hunterMeleeRadius : 1;
             Vector3 origin = transform.position + Vector3.up * .9f + transform.forward * (range * .5f);
             var hitObjects = new HashSet<ulong>();
+            bool landed = false;
             foreach (var col in Physics.OverlapSphere(origin, radius))
             {
                 var target = col.GetComponentInParent<NetworkPlayerCharacter>();
@@ -111,6 +124,7 @@ namespace ProjectHollywood.Player
                 if (delta.magnitude > range || (delta.sqrMagnitude > .01f && Vector3.Dot(transform.forward, delta.normalized) < .45f) ||
                     !GameplayPhysics.HasLineOfSight(transform.position + Vector3.up * .9f, target.transform.position + Vector3.up * .9f, transform, target.transform)) continue;
                 Vector3 swingDirection = delta.sqrMagnitude > .01f ? delta.normalized : transform.forward;
+                landed = true;
                 if (axe && target.TryHelmetBlockServer())
                 {
                     ItemNoticeRpc("HIS HOCKEY HELMET TOOK THAT ONE");
@@ -137,7 +151,7 @@ namespace ProjectHollywood.Player
                     SpatulaDurability.Value = Mathf.Max(0, SpatulaDurability.Value - 1);
                     if (SpatulaDurability.Value == 0) ItemNoticeRpc("THE SPATULA SNAPPED");
                     PlaySoundClientRpc(SoundCue.BatStunHit, contact);
-                    PlayImpactEffectClientRpc(ImpactEffectKind.SpatulaSmack, contact, swingDirection); break;
+                    PlayImpactEffectClientRpc(ImpactEffectKind.SpatulaSmack, contact, swingDirection); return true;
                 }
                 else
                 {
@@ -146,9 +160,11 @@ namespace ProjectHollywood.Player
                     PresentCombatFeedbackRpc(CombatFeedbackKind.Stun, target.transform.position, 0);
                     BatDurability.Value = Mathf.Max(0, BatDurability.Value - 1);
                     PlaySoundClientRpc(SoundCue.BatStunHit, target.transform.position);
-                    PlayImpactEffectClientRpc(ImpactEffectKind.BatStun, ImpactPoint(target, swingDirection), swingDirection); break;
+                    PlayImpactEffectClientRpc(ImpactEffectKind.BatStun, ImpactPoint(target, swingDirection), swingDirection); return true;
                 }
             }
+            if (axe && !landed && final) ReportAxeNearMissServer(range);
+            return landed;
         }
     }
 }

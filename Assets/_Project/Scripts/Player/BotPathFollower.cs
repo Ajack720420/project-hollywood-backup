@@ -74,7 +74,7 @@ namespace ProjectHollywood.Player
             }
             bool startingRoute = _corners == null;
             if (Vector3.Distance(_destination,sampled)>2) _recoveryStarted=-1;
-            _destination = sampled; _corners = _path.corners; _corner = _corners.Length > 1 ? 1 : 0;
+            _destination = sampled; _corners = BotNavigationWorld.Corners(_path); _corner = _corners.Length > 1 ? 1 : 0;
             CentreRequiredDoorways();
             _bestRemaining = Remaining();
             if (startingRoute) _progressAt = Time.time;
@@ -124,7 +124,7 @@ namespace ProjectHollywood.Player
             foreach (var request in requests)
             {
                 if (!BotNavigationWorld.Path(from,request.point,_path,out _)) return;
-                var part=_path.corners; int first=corners.Count;
+                var part=BotNavigationWorld.Corners(_path); int first=corners.Count;
                 for (int i=1;i<part.Length;i++) corners.Add(part[i]);
                 if (request.gate && corners.Count>first) gates.Add((first,corners.Count-1,request.gate));
                 from=request.point;

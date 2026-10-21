@@ -62,10 +62,7 @@ namespace ProjectHollywood.Gameplay
 
             // Spatula: held like the bat (same socket orientation), blade up along the socket's Y.
             _spatulaGrip = Root("Spatula hand socket", player.survivorVisualRoot.transform);
-            Part(_spatulaGrip, "Spatula handle", PrimitiveType.Cube, new Vector3(0, .1f, 0), new Vector3(.032f, .24f, .032f), _wood);
-            Part(_spatulaGrip, "Spatula rivets", PrimitiveType.Cube, new Vector3(0, .12f, 0), new Vector3(.036f, .02f, .036f), _steel);
-            Part(_spatulaGrip, "Spatula neck", PrimitiveType.Cube, new Vector3(0, .25f, .012f), new Vector3(.018f, .08f, .01f), _steel, new Vector3(-12, 0, 0));
-            Part(_spatulaGrip, "Spatula blade", PrimitiveType.Cube, new Vector3(0, .34f, .03f), new Vector3(.11f, .13f, .006f), _steel, new Vector3(-12, 0, 0));
+            WeaponModelFactory.Spatula(_spatulaGrip);
 
             // Hockey helmet: shell, brim and a wire cage over the face.
             _helmet = Root("Hockey helmet", player.transform);
@@ -97,7 +94,7 @@ namespace ProjectHollywood.Gameplay
             bool visible = _player.IsSpawned && _player.IsAlive.Value && !_player.IsHidden.Value && !_player.IsRecoveryProxy.Value &&
                 _player.Role.Value == PlayerRole.Survivor && _player.survivorVisualRoot && _player.survivorVisualRoot.activeInHierarchy;
 
-            bool spatula = visible && _player.HoldingSpatula && _player.EquippedSurvivorWeapon.Value == SurvivorWeapon.Bat;
+            bool spatula = visible && _player.HoldingSpatula && _player.EquippedSurvivorWeapon.Value == SurvivorWeapon.Bat && !_player.HandsOccupiedByMechanics;
             _spatulaGrip.gameObject.SetActive(spatula);
             // Drawn a little oversized (like the pickups) so it reads at third-person distance.
             if (spatula) WeaponGrip.Follow(_spatulaGrip, _hand, _player.transform, new Vector3(.32f, 1.1f, .3f), Vector3.zero, new Vector3(0, 90, -90), 1.25f);

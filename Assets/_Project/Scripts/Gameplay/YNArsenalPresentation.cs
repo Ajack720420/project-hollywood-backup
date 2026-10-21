@@ -4,125 +4,88 @@ using UnityEngine;
 
 namespace ProjectHollywood.Gameplay
 {
-    // Cosmetic only: all hits, ammo and status durations are decided by the host.
+    // Cosmetics follow replicated equipment/status; hits, ammo and durations remain server-owned.
     [DefaultExecutionOrder(200)]
-    public sealed class YNArsenalPresentation : MonoBehaviour
+    public sealed class YNArsenalPresentation:MonoBehaviour
     {
-        private NetworkPlayerCharacter _player;
-        private Transform _gun, _hand, _ice, _chrono, _switch, _batGrip;
-        private Material _dark, _cryo, _amber;
-        private Renderer[] _gunAccents;
-        private float _recoil;
-        private readonly List<AnimationState> _animationStates = new List<AnimationState>(4);
-        private readonly List<float> _animationSpeeds = new List<float>(4);
-        private float _animationFactor = 1;
-
+        NetworkPlayerCharacter _player;
+        Transform _gun,_hand,_ice,_chrono,_switch,_batGrip;
+        WeaponModelRig _rig;TrailRenderer _batTrail;
+        float _shotAge=10;bool _timeMode;
+        Vector3 _shotEnd;
+        readonly List<AnimationState> _animationStates=new List<AnimationState>(4);
+        readonly List<float> _animationSpeeds=new List<float>(4);
+        float _animationFactor=1;
+        public Transform GunModel=>_gun;
+        public Transform Muzzle=>_rig?.muzzle;
         public static void Attach(NetworkPlayerCharacter player)
+        {if(!player.GetComponent<YNArsenalPresentation>())player.gameObject.AddComponent<YNArsenalPresentation>().Build(player);}
+        void Build(NetworkPlayerCharacter player)
         {
-            if (player.GetComponent<YNArsenalPresentation>()) return;
-            player.gameObject.AddComponent<YNArsenalPresentation>().Build(player);
-        }
-        private Material Make(string name, Color color)
-        {
-            var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            var mat = new Material(shader) { name = name, color = color };
-            if (mat.HasProperty("_EmissionColor")) { mat.SetColor("_EmissionColor", color * .45f); mat.EnableKeyword("_EMISSION"); }
-            return mat;
-        }
-        private Transform Root(string name, Transform parent)
-        { var t = new GameObject(name).transform; t.SetParent(parent, false); return t; }
-        private Transform Part(Transform parent, string name, Vector3 position, Vector3 scale, Material material)
-        {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube); go.name = name; go.transform.SetParent(parent, false);
-            go.transform.localPosition = position; go.transform.localScale = scale;
-            var collider = go.GetComponent<Collider>(); collider.enabled = false; Destroy(collider);
-            go.GetComponent<Renderer>().sharedMaterial = material; return go.transform;
-        }
-        private void Ring(Transform parent, string name, float radius, float height, Material material)
-        {
-            var ring = Root(name, parent); ring.localPosition = Vector3.up * height;
-            var line = ring.gameObject.AddComponent<LineRenderer>(); line.useWorldSpace = false;
-            line.loop = true; line.positionCount = 40; line.startWidth = line.endWidth = .035f; line.sharedMaterial = material;
-            for (int i = 0; i < 40; i++)
-            { float angle = i * Mathf.PI * 2 / 40; line.SetPosition(i, new Vector3(Mathf.Cos(angle) * radius, 0, Mathf.Sin(angle) * radius)); }
-        }
-        private void Build(NetworkPlayerCharacter player)
-        {
-            _player = player; _dark = Make("Utility gun body", new Color(.06f, .09f, .13f));
-            _cryo = Make("Cryo coils", new Color(.18f, .8f, 1)); _amber = Make("Chrono coils", new Color(1, .67f, .12f));
-            _gun = Root("Survivor utility ray", player.survivorVisualRoot.transform);
-            Part(_gun, "Receiver", new Vector3(0, .02f, .12f), new Vector3(.15f, .18f, .38f), _dark);
-            Part(_gun, "Grip", new Vector3(0, -.12f, .04f), new Vector3(.1f, .2f, .13f), _dark);
-            for (int i = 0; i < 3; i++) Part(_gun, "Energy coil", new Vector3(0, .025f, .29f + i * .075f), new Vector3(.2f, .22f, .035f), _cryo);
-            Part(_gun, "Power cell", new Vector3(0, .18f, .12f), new Vector3(.13f, .14f, .2f), _cryo);
-            _gunAccents = _gun.GetComponentsInChildren<Renderer>();
-            foreach (var hand in player.survivorVisualRoot.GetComponentsInChildren<Transform>(true))
-            { string n = hand.name.ToLowerInvariant(); if (n == "hand_r" || n == "cc_base_r_hand") _hand = hand; }
-            if (player.equippedBatVisual)
+            _player=player;_rig=WeaponModelFactory.UtilityGun(player.survivorVisualRoot.transform);_gun=_rig.root;
+            foreach(var hand in player.survivorVisualRoot.GetComponentsInChildren<Transform>(true))
+            {string n=hand.name.ToLowerInvariant();if(n=="hand_r"||n=="cc_base_r_hand")_hand=hand;}
+            if(player.equippedBatVisual)player.equippedBatVisual.SetActive(false);
+            _batGrip=WeaponModelFactory.Bat(player.survivorVisualRoot.transform);player.equippedBatVisual=_batGrip.gameObject;
+            _batTrail=WeaponFx.SwingTrail(_batGrip,new Vector3(0,.78f,0),false);
+            _ice=WeaponModelFactory.Root(player.transform,"Freeze status — faceted ice");
+            for(int i=0;i<8;i++)
             {
-                _batGrip = Root("Bat hand socket", player.survivorVisualRoot.transform);
-                player.equippedBatVisual.transform.SetParent(_batGrip, false);
-                player.equippedBatVisual.transform.localPosition = new Vector3(0,.24f,0);
-                player.equippedBatVisual.transform.localRotation = Quaternion.identity;
+                float a=i*Mathf.PI/4;
+                var shard=WeaponModelFactory.Shape(_ice,"Crystal shard",new[]{new Vector2(-.065f,0),new Vector2(-.08f,.22f),new Vector2(0,.68f),new Vector2(.085f,.26f),new Vector2(.045f,0)},.08f,"Cryo",new Vector3(Mathf.Cos(a)*.42f,.12f+(i%2)*.35f,Mathf.Sin(a)*.42f));
+                shard.localRotation=Quaternion.Euler(12,i*45,18);
             }
-            _ice = Root("Frozen ice shards", player.transform);
-            for (int i = 0; i < 8; i++)
+            WeaponModelFactory.Ring(_ice,"Cryo ice collar",.47f,new Vector3(0,.12f,0),"Cryo",.016f,48,new Vector3(90,0,0));
+            _chrono=WeaponModelFactory.Root(player.transform,"Time status — clockwork halos");
+            foreach(float y in new[]{.45f,1.2f})
             {
-                float angle = i * Mathf.PI / 4;
-                var shard = Part(_ice, "Ice shard", new Vector3(Mathf.Cos(angle) * .5f, .22f + (i % 2) * .4f, Mathf.Sin(angle) * .5f), new Vector3(.10f, .65f, .1f), _cryo);
-                shard.localRotation = Quaternion.Euler(i * 11, i * 45, 18);
+                WeaponModelFactory.Ring(_chrono,"Chrono halo",.55f,new Vector3(0,y,0),"Chrono",.014f,48,new Vector3(90,0,0));
+                for(int i=0;i<12;i++){float a=i*Mathf.PI/6;var t=WeaponModelFactory.Box(_chrono,"Clock tick",new Vector3(Mathf.Cos(a)*.56f,y,Mathf.Sin(a)*.56f),new Vector3(.045f,.012f,.015f),"Chrono",.002f);t.localRotation=Quaternion.Euler(0,-a*Mathf.Rad2Deg,0);}
             }
-            Ring(_ice, "Cryo collar", .5f, 1.35f, _cryo);
-            _chrono = Root("Time gun status", player.transform); Ring(_chrono, "Chrono ring", .65f, .5f, _amber); Ring(_chrono, "Chrono ring upper", .5f, 1.2f, _amber);
-            _switch = Root("Switch stance ring", player.transform); Ring(_switch, "Switch ring", .8f, .08f, _amber);
+            _switch=WeaponModelFactory.Root(player.transform,"Switch stance ring");
+            WeaponModelFactory.Ring(_switch,"Switch field",.8f,new Vector3(0,.07f,0),"Chrono",.018f,64,new Vector3(90,0,0));
         }
-        private void LateUpdate()
+        void LateUpdate()
         {
-            if (!_player || !_gun) return;
-            bool visible = _player.IsSpawned && _player.IsAlive.Value && !_player.IsHidden.Value && !_player.IsRecoveryProxy.Value;
-            bool utility = _player.Role.Value == Networking.PlayerRole.Survivor && _player.EquippedSurvivorWeapon.Value != SurvivorWeapon.Bat;
-            _gun.gameObject.SetActive(visible && utility);
-            _recoil = Mathf.Max(0, _recoil - Time.deltaTime);
-            _gun.position = _hand ? _hand.position : _player.transform.TransformPoint(new Vector3(.4f, 1.15f, .3f));
-            WeaponGrip.Follow(_gun, _hand, _player.transform, new Vector3(.32f,1.15f,.3f), new Vector3(.02f,.015f,0), new Vector3(0,90,-90), .8f);
-            if (_batGrip && _player.Role.Value == Networking.PlayerRole.Survivor)
-                WeaponGrip.Follow(_batGrip, _hand, _player.transform, new Vector3(.32f,1.1f,.3f), Vector3.zero, new Vector3(0,90,-90), .8f);
-            Material accent = _player.EquippedSurvivorWeapon.Value == SurvivorWeapon.TimeGun ? _amber : _cryo;
-            foreach (var renderer in _gunAccents)
-                if (renderer.sharedMaterial != _dark && renderer.sharedMaterial != accent) renderer.sharedMaterial = accent;
-            _ice.gameObject.SetActive(visible && _player.FrozenRemaining.Value > 0);
-            _chrono.gameObject.SetActive(visible && !_player.IsCloaked.Value && _player.TimeSlowRemaining.Value > 0);
-            _switch.gameObject.SetActive(visible && _player.SwitchActive.Value);
-            float animationFactor = _player.FrozenRemaining.Value > 0 ? 0 : _player.TimeSlowRemaining.Value > 0 ? YNArsenalRules.TimeSpeed : 1;
-            ApplyAnimationFactor(animationFactor);
-            _chrono.Rotate(0, Time.deltaTime * 60, 0);
-            if (utility && _player.equippedBatVisual) _player.equippedBatVisual.SetActive(false);
+            if(!_player||!_gun)return;
+            bool visible=_player.IsSpawned&&_player.IsAlive.Value&&!_player.IsHidden.Value&&!_player.IsRecoveryProxy.Value;
+            bool survivor=visible&&_player.Role.Value==Networking.PlayerRole.Survivor&&_player.survivorVisualRoot.activeInHierarchy&&!_player.HandsOccupiedByMechanics;
+            bool utility=survivor&&_player.EquippedSurvivorWeapon.Value!=SurvivorWeapon.Bat;
+            _gun.gameObject.SetActive(utility);
+            WeaponGrip.Follow(_gun,_hand,_player.transform,new Vector3(.32f,1.15f,.3f),new Vector3(.02f,.015f,0),new Vector3(0,90,-90),.8f);
+            WeaponGrip.Aim(_gun,_player.transform,_shotAge<.35f?_shotEnd-_gun.position:_player.FlashlightDirection);
+            WeaponGrip.Follow(_batGrip,_hand,_player.transform,new Vector3(.32f,1.1f,.3f),Vector3.zero,new Vector3(0,90,-90),.8f);
+            _batGrip.gameObject.SetActive(survivor&&!utility&&_player.BatDurability.Value>0&&!_player.HoldingSpatula);
+            _shotAge+=Time.deltaTime;float kick=Mathf.Sin(Mathf.Clamp01(_shotAge/.18f)*Mathf.PI);
+            _gun.position-=_gun.forward*(kick*.025f);_gun.rotation*=Quaternion.Euler(-kick*4,0,0);_rig.Kick(_shotAge/.18f);
+            bool time=_player.EquippedSurvivorWeapon.Value==SurvivorWeapon.TimeGun;
+            if(time!=_timeMode){_timeMode=time;_rig.RayColour(time);}
+            bool swing=survivor&&!utility&&!_player.HoldingSpatula&&_player.ActionBusy&&_player.ActionState.Value.kind==CharacterAction.Bat&&_player.ActionElapsed>CombatTimeline.BatContact-.08f&&_player.ActionElapsed<CombatTimeline.BatContact+.13f;
+            if(swing&&!_batTrail.emitting)_batTrail.Clear();_batTrail.emitting=swing;
+            _ice.gameObject.SetActive(visible&&_player.FrozenRemaining.Value>0);
+            _chrono.gameObject.SetActive(visible&&!_player.IsCloaked.Value&&_player.TimeSlowRemaining.Value>0);
+            _switch.gameObject.SetActive(visible&&!_player.IsCloaked.Value&&_player.SwitchActive.Value);
+            ApplyAnimationFactor(_player.FrozenRemaining.Value>0?0:_player.TimeSlowRemaining.Value>0?YNArsenalRules.TimeSpeed:1);
+            _chrono.Rotate(0,Time.deltaTime*45,0);
         }
-        public void Fire(Vector3 origin, Vector3 end, bool timeGun, bool hit)
+        public void Fire(Vector3 origin,Vector3 end,bool timeGun,bool hit)
         {
-            _recoil = .16f;
-            var go = new GameObject(timeGun ? "Chrono beam" : "Freeze beam"); go.transform.SetParent(transform, false);
-            var line = go.AddComponent<LineRenderer>(); line.sharedMaterial = timeGun ? _amber : _cryo;
-            line.positionCount = 2; line.SetPosition(0, origin); line.SetPosition(1, end);
-            line.startWidth = .045f; line.endWidth = hit ? .14f : .025f; Destroy(go, .18f);
+            _shotAge=0;_shotEnd=end;
+            WeaponGrip.Follow(_gun,_hand,_player.transform,new Vector3(.32f,1.15f,.3f),new Vector3(.02f,.015f,0),new Vector3(0,90,-90),.8f);
+            WeaponGrip.Aim(_gun,_player.transform,end-_gun.position);
+            if(_rig?.muzzle)origin=_rig.muzzle.position;
+            WeaponFx.Shot(origin,end,timeGun?WeaponShotStyle.Chrono:WeaponShotStyle.Cryo,hit);
+            WeaponSfx.Play(timeGun?WeaponShotStyle.Chrono:WeaponShotStyle.Cryo,origin);_player?.WeaponFireFeel(false,hit);
         }
-        private void ApplyAnimationFactor(float factor)
+        void ApplyAnimationFactor(float factor)
         {
-            if (Mathf.Approximately(factor, _animationFactor)) return;
-            if (_animationStates.Count == 0 && factor != 1)
-            {
-                foreach (var animation in _player.hunterVisualRoot.GetComponentsInChildren<Animation>(true))
-                    foreach (AnimationState state in animation)
-                    { _animationStates.Add(state); _animationSpeeds.Add(state.speed); }
-            }
-            for (int i = 0; i < _animationStates.Count; i++)
-                if (_animationStates[i] != null) _animationStates[i].speed = _animationSpeeds[i] * factor;
-            _animationFactor = factor;
+            if(Mathf.Approximately(factor,_animationFactor))return;
+            if(_animationStates.Count==0&&factor!=1)
+                foreach(var animation in _player.hunterVisualRoot.GetComponentsInChildren<Animation>(true))
+                    foreach(AnimationState state in animation){_animationStates.Add(state);_animationSpeeds.Add(state.speed);}
+            for(int i=0;i<_animationStates.Count;i++)if(_animationStates[i]!=null)_animationStates[i].speed=_animationSpeeds[i]*factor;
+            _animationFactor=factor;
         }
-        private void OnDestroy()
-        {
-            ApplyAnimationFactor(1);
-            if (_dark) Destroy(_dark); if (_cryo) Destroy(_cryo); if (_amber) Destroy(_amber);
-        }
+        void OnDestroy()=>ApplyAnimationFactor(1);
     }
 }

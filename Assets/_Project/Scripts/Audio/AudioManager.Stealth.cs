@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ProjectHollywood.Gameplay;
 using UnityEngine;
 
 namespace ProjectHollywood.Audio
@@ -8,6 +9,7 @@ namespace ProjectHollywood.Audio
         private const int FootstepVoiceLimit = 12;
         private readonly AudioSource[] _footstepVoices = new AudioSource[FootstepVoiceLimit];
         private AudioClip[] _footstepClips;
+        private AudioClip[][] _surfaceFootsteps;
         private AudioSource _heartbeatVoice;
         private int _nextFootstepVoice;
         private readonly HashSet<AudioClip> _generatedClips = new HashSet<AudioClip>();
@@ -31,7 +33,7 @@ namespace ProjectHollywood.Audio
                 if (clip == null) continue;
                 if (Application.isPlaying) Destroy(clip); else DestroyImmediate(clip);
             }
-            _generatedClips.Clear(); _clips.Clear(); _footstepClips = null;
+            _generatedClips.Clear(); _clips.Clear(); _footstepClips = null; _surfaceFootsteps = null;
         }
 
         public void WarmStealthAudio()
@@ -49,6 +51,7 @@ namespace ProjectHollywood.Audio
 
         private void EnsureFootstepClips()
         {
+            if (_surfaceFootsteps == null) LoadSurfaceFootsteps();
             if (_footstepClips != null) return;
             _footstepClips = new AudioClip[3];
             for (int i = 0; i < _footstepClips.Length; i++)
@@ -67,10 +70,35 @@ namespace ProjectHollywood.Audio
             return source;
         }
 
-        public bool PlayStealthFootstep(Vector3 position, float range, float gain, int variation)
+        public bool PlayStealthFootstep(Vector3 position, float range, float gain, int variation) =>
+            PlayStealthFootstep(position, range, gain, variation, FootSurface.Concrete, 1f);
+
+        /// <summary>A step on a surface: recorded takes when shipped, otherwise the generated step.</summary>
+        public bool PlayStealthFootstep(Vector3 position, float range, float gain, int variation, FootSurface surface, float pitchScale)
         {
             if (masterVolume <= 0f || footstepVolume <= 0f || gain <= 0f || range <= .65f) return false;
             EnsureFootstepClips();
+            int pick = variation & int.MaxValue;
+            var takes = _surfaceFootsteps[(int)surface];
+            bool recorded = takes.Length > 0;
+            var clip = recorded ? takes[pick % takes.Length] : _footstepClips[pick % _footstepClips.Length];
+            float pitch = (recorded ? .94f + (pick * 7 % 5) * .03f : .96f + (pick % 5) * .02f) * pitchScale;
+            return PlayFootstepVoice(position, range, gain, clip, pitch);
+        }
+
+        /// <summary>A heavier double-layered step for landing from a jump, vault or drop (impact 0-1).</summary>
+        public bool PlayStealthLanding(Vector3 position, float range, float gain, int variation, FootSurface surface, float impact)
+        {
+            impact = Mathf.Clamp01(impact);
+            float boosted = gain * Mathf.Lerp(1.05f, 1.5f, impact), pitch = Mathf.Lerp(.9f, .78f, impact);
+            bool played = PlayStealthFootstep(position, range * 1.2f, boosted, variation, surface, pitch);
+            PlayStealthFootstep(position, range, boosted * .7f, variation + 2, surface, pitch * .93f);
+            return played;
+        }
+
+        private bool PlayFootstepVoice(Vector3 position, float range, float gain, AudioClip clip, float pitch)
+        {
+            if (clip == null) return false;
             for (int offset = 0; offset < FootstepVoiceLimit; offset++)
             {
                 int slot = (_nextFootstepVoice + offset) % FootstepVoiceLimit;
@@ -78,14 +106,39 @@ namespace ProjectHollywood.Audio
                 if (source != null && source.isPlaying) continue;
                 if (source == null) source = _footstepVoices[slot] = CreateStealthVoice("FootstepVoice_" + slot, true);
                 source.transform.position = position;
-                source.clip = _footstepClips[(variation & int.MaxValue) % _footstepClips.Length];
+                source.clip = clip;
                 source.maxDistance = range;
-                source.pitch = .96f + ((variation & int.MaxValue) % 5) * .02f;
+                source.pitch = pitch;
                 source.volume = Mathf.Clamp01(masterVolume * footstepVolume * gain);
                 source.Play(); _nextFootstepVoice = (slot + 1) % FootstepVoiceLimit;
                 return true;
             }
             return false;
+        }
+
+        // Resources/Audio/Footsteps/<FootSurface>_<n>: recorded takes per surface (Resources-owned, never destroyed).
+        private void LoadSurfaceFootsteps()
+        {
+            var names = System.Enum.GetNames(typeof(FootSurface));
+            var found = new List<AudioClip>[names.Length];
+            for (int i = 0; i < found.Length; i++) found[i] = new List<AudioClip>();
+            foreach (var clip in Resources.LoadAll<AudioClip>("Audio/Footsteps"))
+            {
+                int split = clip.name.LastIndexOf('_');
+                if (split > 0 && System.Enum.TryParse(clip.name.Substring(0, split), out FootSurface surface)) found[(int)surface].Add(clip);
+            }
+            _surfaceFootsteps = new AudioClip[names.Length][];
+            for (int i = 0; i < found.Length; i++)
+            {
+                found[i].Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+                _surfaceFootsteps[i] = found[i].ToArray();
+            }
+        }
+
+        public int RecordedFootstepTakes(FootSurface surface)
+        {
+            EnsureFootstepClips();
+            return _surfaceFootsteps[(int)surface].Length;
         }
 
         public bool PlayStealthHeartbeat(float threat)

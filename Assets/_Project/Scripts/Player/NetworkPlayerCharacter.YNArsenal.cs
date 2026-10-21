@@ -237,7 +237,6 @@ namespace ProjectHollywood.Player
         private void PresentSurvivorRayRpc(Vector3 origin, Vector3 end, bool timeGun, bool hit)
         {
             GetComponent<YNArsenalPresentation>()?.Fire(origin, end, timeGun, hit);
-            AudioManager.Instance?.Play3D(timeGun ? SoundCue.AbilityActivate : SoundCue.BatStunHit, origin, 18, .65f);
             if (IsOwner && !IsBot.Value && !IsRecoveryProxy.Value) UI.YNArsenalHud.Notice(this,
                 hit ? timeGun ? "DIDDY SLOWED — RUN!" : "DIDDY FROZEN — RUN!" : "SHOT SPENT — NO EFFECT");
         }

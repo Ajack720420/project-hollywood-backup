@@ -14,6 +14,8 @@ namespace ProjectHollywood.Config
         public bool vSync;
         public int frameLimit = 60;
         public float fieldOfView = 60f;
+        // Multiplies the level's night ambient light (1 = the art pass as authored; the default lifts it so the street reads).
+        public float brightness = 2.5f;
         public float lookSensitivity = 180f;
         public float stickDeadzone = .15f;
         public bool invertLookY;
@@ -27,6 +29,7 @@ namespace ProjectHollywood.Config
             textureLimit = Mathf.Clamp(textureLimit, 0, 2);
             if (frameLimit != 30 && frameLimit != 60 && frameLimit != 90 && frameLimit != 120 && frameLimit != 144 && frameLimit != 0) frameLimit = 60;
             fieldOfView = FiniteClamp(fieldOfView, 50, 90, 60);
+            brightness = FiniteClamp(brightness, .6f, 3.5f, 2.5f);
             lookSensitivity = FiniteClamp(lookSensitivity, 60, 300, 180);
             stickDeadzone = FiniteClamp(stickDeadzone, .05f, .35f, .15f);
         }

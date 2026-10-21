@@ -9,6 +9,9 @@ namespace ProjectHollywood.Player
     {
         public Vector2 move, look;
         public bool sprint, jump, crouch, interact, attack, oilGun, oilBottle, spray, rush, heal, reveal, cloak, flashlight, spectate, shout, gadget;
+        // Animation mechanics: emote wheel (held), dodge (Left Alt; the left-stick click only counts for guests, whose
+        // stick click is not a sprint), and drinking a soda (the guest's spray buttons, R / D-pad left).
+        public bool emote, dodge, dodgeStick, drink;
     }
 
     /// <summary>One mapping for gameplay and its prompts. Works without a keyboard or mouse attached.</summary>
@@ -89,6 +92,9 @@ namespace ProjectHollywood.Player
                 input.rush = Pressed(pad.dpad.right);
                 input.flashlight = Pressed(pad.rightStickButton);
                 input.spectate = Pressed(pad.selectButton);
+                input.emote = Held(pad.selectButton);
+                input.dodgeStick = Pressed(pad.leftStickButton);
+                input.drink = Pressed(pad.dpad.left);
             }
             if (kb != null)
             {
@@ -111,6 +117,9 @@ namespace ProjectHollywood.Player
                 input.gadget |= Pressed(kb.zKey);
                 input.flashlight |= Pressed(kb.lKey);
                 input.spectate |= Pressed(kb.tabKey);
+                input.emote |= Held(kb.jKey);
+                input.dodge |= Pressed(kb.leftAltKey);
+                input.drink |= Pressed(kb.rKey);
             }
             if (mouse != null)
             {

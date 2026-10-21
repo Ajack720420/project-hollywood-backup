@@ -95,6 +95,14 @@ namespace ProjectHollywood.UI
                     _threatPosition = feedback.WorldPosition;
                     _threatLife = 1.5f;
                     break;
+                case CombatFeedbackKind.NearMiss:
+                    _notice.text = "CLOSE CALL!";
+                    _notice.color = new Color(1f, .93f, .55f);
+                    _noticeLife = 1.2f;
+                    _noticeAge = 0;
+                    _threatPosition = feedback.WorldPosition;
+                    _threatLife = 1.2f;
+                    break;
                 case CombatFeedbackKind.Heal:
                     _notice.text = $"HEALED  +{feedback.Amount} HP";
                     _notice.color = new Color(.35f, 1, .55f);

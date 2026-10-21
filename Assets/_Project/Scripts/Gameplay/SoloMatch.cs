@@ -1,0 +1,196 @@
+using System;
+using ProjectHollywood.Networking;
+using ProjectHollywood.Progression;
+using UnityEngine;
+
+namespace ProjectHollywood.Gameplay
+{
+    public enum SoloDifficulty { Easy = 0, Normal = 1, Hard = 2, Nightmare = 3 }
+    public enum SoloRole { Hunter = 0, Survivor = 1, Random = 2 }
+
+    /// <summary>How sharp the bots are. Normal is exactly the tuning every hosted match has always used.</summary>
+    public struct BotTuning
+    {
+        public float hunterSight, hunterHearing, hunterSenseInterval, hunterIntuitionSeconds;
+        public bool hunterUsesOilGun;
+        // Runs between patrol points instead of walking them (Easy Diddy strolls).
+        public bool hunterPatrolSprint;
+        public float guestAwareness, guestDecisionScale;
+        public float scoreMultiplier;
+    }
+
+    /// <summary>One finished solo match, as shown on the results screen.</summary>
+    public struct SoloResult
+    {
+        public bool valid, newBest, won, dareDone;
+        public DiddyDare dare;
+        public int score, best;
+        public string rank, breakdown;
+    }
+
+    /// <summary>
+    /// Offline play against bots: the choices on the PLAY SOLO page, bot tuning per difficulty, the score for a finished
+    /// match and personal bests. Pure rules live here so they can be tested without a match.
+    /// </summary>
+    public static class SoloRules
+    {
+        public const int MinGuests = 1, MaxGuests = 4;
+        public const string HunterBotName = "P. Diddy (AI)";
+        public static readonly string[] GuestBotNames = { "The Intern", "DJ Ricky", "Aunt Pam", "Kevin (Accounting)" };
+        public static readonly string[] Maps = { "DetroitNeighborhood", "Mansion" };
+
+        public static string MapLabel(string scene) => scene == "DetroitNeighborhood" ? "Detroit Neighborhood (receipts)" : scene;
+        public static string GuestBotName(int index) => GuestBotNames[Math.Abs(index) % GuestBotNames.Length];
+
+        public static BotTuning Tuning(SoloDifficulty difficulty) => difficulty switch
+        {
+            SoloDifficulty.Easy => new BotTuning { hunterSight = .7f, hunterHearing = .6f, hunterSenseInterval = .45f, hunterIntuitionSeconds = 0,
+                hunterUsesOilGun = false, hunterPatrolSprint = false, guestAwareness = 12f, guestDecisionScale = 1.5f, scoreMultiplier = .75f },
+            SoloDifficulty.Hard => new BotTuning { hunterSight = 1.15f, hunterHearing = 1.3f, hunterSenseInterval = .2f, hunterIntuitionSeconds = 45f,
+                hunterUsesOilGun = true, hunterPatrolSprint = true, guestAwareness = 22f, guestDecisionScale = .8f, scoreMultiplier = 1.5f },
+            SoloDifficulty.Nightmare => new BotTuning { hunterSight = 1.3f, hunterHearing = 1.6f, hunterSenseInterval = .15f, hunterIntuitionSeconds = 20f,
+                hunterUsesOilGun = true, hunterPatrolSprint = true, guestAwareness = 26f, guestDecisionScale = .6f, scoreMultiplier = 2f },
+            _ => new BotTuning { hunterSight = 1f, hunterHearing = 1f, hunterSenseInterval = .25f, hunterIntuitionSeconds = 0,
+                hunterUsesOilGun = true, hunterPatrolSprint = true, guestAwareness = 18f, guestDecisionScale = 1f, scoreMultiplier = 1f },
+        };
+
+        public static string DifficultyBlurb(SoloDifficulty difficulty) => difficulty switch
+        {
+            SoloDifficulty.Easy => "Bots are half asleep. Score x0.75",
+            SoloDifficulty.Hard => "Sharper eyes and ears; Diddy gets hunches. Score x1.5",
+            SoloDifficulty.Nightmare => "He hears everything and always has a hunch. Score x2",
+            _ => "The standard party. Score x1",
+        };
+
+        /// <summary>Whether the player is the hunter this match; Random flips a coin every match.</summary>
+        public static bool HumanHunts(SoloRole role, float coin) => role == SoloRole.Hunter || (role == SoloRole.Random && coin < .5f);
+
+        public static int Score(MatchResultSummary match, float matchSeconds, float survivedSeconds, float totalSeconds, SoloDifficulty difficulty, out string breakdown)
+        {
+            int points = 0; var lines = new System.Text.StringBuilder();
+            void Add(int value, string what) { if (value == 0) return; points += value; lines.Append($"{what} +{value:N0}\n"); }
+            if (match.role == PlayerRole.Hunter)
+            {
+                Add(match.guestsSigned * 1000, $"{match.guestsSigned} guest{(match.guestsSigned == 1 ? "" : "s")} signed");
+                if (match.reason == MatchWinReason.HunterEliminatedAll)
+                {
+                    Add(1500, "Clean sweep");
+                    Add(Mathf.Max(0, Mathf.RoundToInt(totalSeconds - matchSeconds)) * 4, "Time left on the clock");
+                }
+                if (match.reason == MatchWinReason.PartyNeverEnds) Add(800, "The party kept them");
+            }
+            else
+            {
+                Add(Mathf.Max(0, Mathf.RoundToInt(survivedSeconds)) * 2, $"Survived {FormatTime(survivedSeconds)}");
+                if (match.alive) Add(1500, "Still standing");
+                if (match.escaped) Add(2500, "Escaped through the gate");
+                Add(match.leaks * 600, $"{match.leaks} receipt{(match.leaks == 1 ? "" : "s")} leaked");
+                Add(match.stuns * 300, $"{match.stuns} stun{(match.stuns == 1 ? "" : "s")} on Diddy");
+                if (ProgressionRules.Won(match.role, match.reason)) Add(1000, "Guests won");
+            }
+            // Diddy's Dare (dealt and judged by the host for every match) is worth points in solo.
+            if (match.dareDone && match.dare != DiddyDare.None) Add(DiddyDareRules.SoloBonus, $"Dare: {DiddyDareRules.Title(match.dare)}");
+            float multiplier = Tuning(difficulty).scoreMultiplier;
+            int total = Mathf.RoundToInt(points * multiplier);
+            if (!Mathf.Approximately(multiplier, 1f)) lines.Append($"{difficulty} x{multiplier:0.##}\n");
+            breakdown = lines.ToString().TrimEnd('\n');
+            return total;
+        }
+
+        private static readonly (int at, string title)[] HunterRanks =
+            { (0, "Party Pooper"), (1500, "Bouncer"), (3500, "Hype Man"), (6000, "Executive Producer"), (9000, "Untouchable Mogul") };
+        private static readonly (int at, string title)[] GuestRanks =
+            { (0, "Signed Away"), (1200, "Plus-One"), (3000, "Wallflower"), (5000, "Informant"), (8000, "Star Witness") };
+
+        public static string Rank(PlayerRole role, int score)
+        {
+            var table = role == PlayerRole.Hunter ? HunterRanks : GuestRanks;
+            string title = table[0].title;
+            foreach (var (at, name) in table) if (score >= at) title = name;
+            return title;
+        }
+
+        public static string BestKey(PlayerRole role, SoloDifficulty difficulty) => $"ph.solo.best.{(role == PlayerRole.Hunter ? "hunter" : "guest")}.{difficulty.ToString().ToLowerInvariant()}";
+
+        public static string FormatTime(float seconds)
+        {
+            int s = Mathf.Max(0, Mathf.RoundToInt(seconds));
+            return $"{s / 60}:{s % 60:00}";
+        }
+    }
+
+    /// <summary>The solo session in progress (host side). Inactive for every hosted or joined multiplayer game.</summary>
+    public static class SoloMatch
+    {
+        public static bool Active { get; private set; }
+        public static SoloRole Role { get; private set; } = SoloRole.Hunter;
+        public static SoloDifficulty Difficulty { get; private set; } = SoloDifficulty.Normal;
+        public static int Guests { get; private set; } = 3;
+        public static bool Paused { get; private set; }
+        /// <summary>A guest player who is out (signed or escaped) watches the rest of the match at this speed.</summary>
+        public const float FastForwardSpeed = 3f;
+        public static bool FastForward { get; private set; }
+        public static SoloResult LastResult { get; private set; }
+
+        /// <summary>Bot tuning for this machine's bots: the chosen difficulty in solo, Normal otherwise.</summary>
+        public static BotTuning Tuning => SoloRules.Tuning(Active ? Difficulty : SoloDifficulty.Normal);
+
+        // Statics survive entering play mode when domain reload is off.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetForPlayMode() { End(); }
+
+        public static void Begin(SoloRole role, SoloDifficulty difficulty, int guests)
+        {
+            Role = role; Difficulty = difficulty; Guests = Mathf.Clamp(guests, SoloRules.MinGuests, SoloRules.MaxGuests);
+            LastResult = default; Active = true;
+        }
+
+        public static void End()
+        {
+            SetPaused(false); SetFastForward(false);
+            Active = false; LastResult = default;
+        }
+
+        /// <summary>Solo matches can really pause: nobody else is waiting on this machine's simulation.</summary>
+        public static void SetPaused(bool paused)
+        {
+            paused &= Active;
+            if (Paused == paused) return;
+            Paused = paused;
+            AudioListener.pause = paused;
+            ApplyTimeScale();
+        }
+
+        public static void SetFastForward(bool fast)
+        {
+            fast &= Active;
+            if (FastForward == fast) return;
+            FastForward = fast;
+            ApplyTimeScale();
+        }
+
+        private static void ApplyTimeScale() => Time.timeScale = Paused ? 0f : FastForward ? FastForwardSpeed : 1f;
+
+        public static void ClearResult() => LastResult = default;
+
+        public static int Best(PlayerRole role, SoloDifficulty difficulty) => PlayerPrefs.GetInt(SoloRules.BestKey(role, difficulty), 0);
+
+        public static SoloResult RecordResult(MatchResultSummary match, float matchSeconds, float survivedSeconds, float totalSeconds)
+        {
+            int score = SoloRules.Score(match, matchSeconds, survivedSeconds, totalSeconds, Difficulty, out string breakdown);
+            int previous = Best(match.role, Difficulty);
+            bool newBest = score > previous;
+            if (newBest)
+            {
+                PlayerPrefs.SetInt(SoloRules.BestKey(match.role, Difficulty), score);
+                PlayerPrefs.Save();
+            }
+            LastResult = new SoloResult
+            {
+                valid = true, newBest = newBest, won = ProgressionRules.Won(match.role, match.reason), dare = match.dare, dareDone = match.dareDone,
+                score = score, best = Mathf.Max(score, previous), rank = SoloRules.Rank(match.role, score), breakdown = breakdown
+            };
+            return LastResult;
+        }
+    }
+}

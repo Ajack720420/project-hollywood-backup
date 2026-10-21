@@ -676,6 +676,9 @@ namespace ProjectHollywood.Editor
                 }
             }
 
+            // Modelled visuals replace the primitive stand-ins above (the shop glow ring and light are kept).
+            PickupModels.Build(type, visRoot.transform);
+
             WorldItemPickup pickup = root.AddComponent<WorldItemPickup>();
             pickup.itemType = type;
             pickup.visualRoot = visRoot.transform;
@@ -699,7 +702,7 @@ namespace ProjectHollywood.Editor
         {
             var mat = GetOrCreateUrpMaterial(matName, color, smoothness);
             mat.EnableKeyword("_EMISSION");
-            mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive; // None makes URP drop _EMISSION on save
             if (mat.HasProperty("_EmissionColor")) mat.SetColor("_EmissionColor", color * glow);
             EditorUtility.SetDirty(mat);
             return mat;

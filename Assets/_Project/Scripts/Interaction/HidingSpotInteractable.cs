@@ -148,7 +148,7 @@ namespace ProjectHollywood.Interaction
             if (player.Role.Value == PlayerRole.Hunter)
             {
                 var occupant = FindOccupant();
-                if (occupant != null) ExitOccupantServer(occupant);
+                if (occupant != null) SearchOutServer(occupant);
                 player.PresentInteractionServer(InteractionKind.Door);
                 return;
             }
@@ -172,11 +172,26 @@ namespace ProjectHollywood.Interaction
             }
         }
 
-        public void ExitOccupantServer(NetworkPlayerCharacter player)
+        /// <summary>
+        /// Hunter search: pulls the occupant out. A clear exit is preferred, but when the searcher (or clutter) blocks every
+        /// clear spot the survivor is still put out at the entry point, so a search can never silently fail.
+        /// </summary>
+        public void SearchOutServer(NetworkPlayerCharacter occupant)
         {
-            if (!IsServer || player == null || OccupantObjectId.Value != player.NetworkObjectId) return;
+            if (!IsServer || occupant == null || OccupantObjectId.Value != occupant.NetworkObjectId) return;
+            ProjectHollywood.Networking.MatchStateNetwork.Instance?.NoteDareDragOutServer(); // Closet Raid
+            if (ExitOccupantServer(occupant)) return;
+            ForceReleaseServer();
+            SoundServer?.Invoke(this, TransitionSoundRange);
+            PlayHideTransitionClientRpc(transform.position);
+        }
 
-            if (!TryFindSafeExit(player, out Vector3 exitPos)) return;
+        /// <summary>Lets the occupant out at a clear spot; false (and still hidden) when every exit is blocked.</summary>
+        public bool ExitOccupantServer(NetworkPlayerCharacter player)
+        {
+            if (!IsServer || player == null || OccupantObjectId.Value != player.NetworkObjectId) return false;
+
+            if (!TryFindSafeExit(player, out Vector3 exitPos)) return false;
             Quaternion exitRot = transform.rotation;
 
             IsOccupied.Value = false;
@@ -190,6 +205,7 @@ namespace ProjectHollywood.Interaction
             }
             SoundServer?.Invoke(this, TransitionSoundRange);
             PlayHideTransitionClientRpc(transform.position);
+            return true;
         }
 
         public void ForceReleaseServer()

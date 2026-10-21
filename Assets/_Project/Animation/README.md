@@ -34,8 +34,22 @@ animation, so nothing breaks.
 | Using a medkit | `interact_heal` (upper body) |
 | The hunter's shout | `interact_shout` (upper body) |
 | Leaking a receipt at the payphone | `interact_phone` (upper body, loops while the upload runs) |
+| Emote / round-end celebration | `emote_*`, `react_disappointed` (full body; the host ends them on movement) |
+| Fresh coat of oil (stagger) | first 0.85 s of `oil_stumble_back` (full body standing, upper body moving) |
+| Oil knockdown | `oil_slip` (puddle) or `oil_stumble_back` (second splash), cross-faded into `oil_get_up` over the "down" window |
+| Seated | `seat_enter`, `seat_idle`, `seat_drink`, `seat_exit`; the pelvis is fitted onto the seat's authored point |
+| Standing soda | `interact_heal` (upper body, cup in the left hand) |
+| Carrying a carton | `store_carry` (upper body over locomotion) |
+| Pushing the cart | `store_push_enter` / `store_push_loop` / `store_push_exit` (upper body over walking legs) |
+| Shelf search / pocket pat | `store_search_high` (full body) / `store_search_pockets` (upper body) |
+| Dodge | `dodge_forward` (dive roll), `dodge_left` / `dodge_right` (standing evades) |
+| Fear / disappointment | `react_fear`, `react_disappointed` (full body standing, upper body moving) |
+| Ambient staff and customers | `ambient_talk`, `ambient_phone`, `ambient_seated_talk`, `idle`, `react_fear` (AmbientNpc) |
 
-Playback speed is matched to real movement speed using each clip's measured travel speed.
+Playback speed is matched to real movement speed using each clip's measured travel speed. The mechanics driven by
+these clips, their controls and host rules are described in [ANIMATION_MECHANICS.md](ANIMATION_MECHANICS.md); trims,
+root/height policy and pairings were chosen from `MechanicMotionReview` measurements
+(`Recordings/MechanicAnimationBake_2026-10-20/analysis`, target-rig sheets in `target_sheets/`).
 
 ### Hand interactions
 
@@ -56,7 +70,9 @@ Tools > Project Hollywood > Bake Motion Packs (or in batch mode:
 
 - `loop`: loop the clip; loops that do not close are cross-faded closed automatically
 - `rootMode`: `loop` (remove travel, keep sway), `inplace` (remove travel), `keep` (keep travel, e.g. falls)
-- `yMode`: `keep`, `flat` (no hip height change), `rel` (remove the height path, for jumps)
+- `yMode`: `keep`, `flat` (no hip height change), `rel` (remove the height path, for jumps), `ground` (keep the height path
+  but lift frames where a limb would sink below the floor; rolls and falls recorded on a mat or a slope)
+- `faceForward`: turn the clip so its mean hip facing is +Z (the seated sip's actor turns round to sit)
 - `trimStart` / `trimEnd`: seconds of the source clip to keep
 - `contact`: key moment in seconds after trimming (0 = detect from peak hand speed)
 

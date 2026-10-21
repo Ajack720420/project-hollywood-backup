@@ -48,6 +48,7 @@ namespace ProjectHollywood.Gameplay
         public override void OnNetworkSpawn()
         {
             base.OnNetworkSpawn();
+            WeaponPickupArt.Attach(this);
             IsAvailable.OnValueChanged += OnAvailabilityChanged;
             UpdateVisualState(IsAvailable.Value);
         }
@@ -125,9 +126,10 @@ namespace ProjectHollywood.Gameplay
                     if (player.Role.Value == PlayerRole.Hunter)
                     {
                         int maxOil = GameConfig.Instance != null ? GameConfig.Instance.maxBabyOilCarry : 3;
-                        return player.BabyOilCount.Value >= maxOil
-                            ? $"Baby Oil (Full {maxOil}/{maxOil})"
-                            : "[F] Pick Up Baby Oil";
+                        if (player.BabyOilCount.Value < maxOil) return "[F] Pick Up Baby Oil";
+                        return player.OilGunPressure.Value < player.OilGunCapacity
+                            ? "[F] Refill Oil Gun With Baby Oil"
+                            : $"Baby Oil (Full {maxOil}/{maxOil})";
                     }
                     return "Baby Oil Bottle (Hunter Item)";
 
@@ -143,7 +145,7 @@ namespace ProjectHollywood.Gameplay
                 case PickupItemType.Medkit:
                     if (player.Role.Value == PlayerRole.Survivor)
                     {
-                        return "[F] Pick Up MedKit (+25 HP)";
+                        return $"[F] Pick Up MedKit (+{(GameConfig.Instance != null ? GameConfig.Instance.medkitHealAmount : 25)} HP)";
                     }
                     return "MedKit (Survivor Item)";
 
@@ -191,7 +193,9 @@ namespace ProjectHollywood.Gameplay
             {
                 case PickupItemType.BabyOil:
                     int maxOil = GameConfig.Instance != null ? GameConfig.Instance.maxBabyOilCarry : 3;
-                    return player.Role.Value == PlayerRole.Hunter && player.BabyOilCount.Value < maxOil;
+                    // Full bottles still top up the oil gun (TryCollectItemServer refills its pressure).
+                    return player.Role.Value == PlayerRole.Hunter &&
+                        (player.BabyOilCount.Value < maxOil || player.OilGunPressure.Value < player.OilGunCapacity);
 
                 // One melee slot: taking the other weapon swaps it (deliberately; see OnTriggerEnter).
                 case PickupItemType.BaseballBat:

@@ -24,7 +24,7 @@ namespace ProjectHollywood.Editor.Tests
         {
             { SoundCue.MeleeSwing, 2 }, { SoundCue.MeleeHit, 3 }, { SoundCue.BatStunHit, 2 },
             { SoundCue.PlayerEliminated, 2 }, { SoundCue.BabyOilThrow, 2 }, { SoundCue.BabyOilSplash, 2 },
-            { SoundCue.DoorToggle, 2 }, { SoundCue.DoorClose, 3 }, { SoundCue.HideEnterExit, 3 }, { SoundCue.ItemPickup, 3 }, { SoundCue.UiClick, 4 },
+            { SoundCue.DoorToggle, 2 }, { SoundCue.DoorClose, 3 }, { SoundCue.HideEnterExit, 3 }, { SoundCue.ItemPickup, 3 }, { SoundCue.UiClick, 4 }, { SoundCue.FlashlightClick, 2 },
         };
 
         private bool _enteredPlayMode;

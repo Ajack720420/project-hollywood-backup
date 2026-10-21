@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ProjectHollywood.Gameplay;
 using ProjectHollywood.Networking;
 using Unity.Netcode;
 
@@ -12,6 +13,9 @@ namespace ProjectHollywood.Progression
         public MatchWinReason reason;
         public bool alive, escaped;
         public int leaks, stuns, guests, guestsSigned;
+        /// <summary>This player's secret Diddy's Dare and whether the host judged it pulled off.</summary>
+        public DiddyDare dare;
+        public bool dareDone;
 
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
@@ -23,6 +27,8 @@ namespace ProjectHollywood.Progression
             serializer.SerializeValue(ref stuns);
             serializer.SerializeValue(ref guests);
             serializer.SerializeValue(ref guestsSigned);
+            serializer.SerializeValue(ref dare);
+            serializer.SerializeValue(ref dareDone);
         }
     }
 
@@ -34,6 +40,7 @@ namespace ProjectHollywood.Progression
         public int version = CurrentVersion;
         public int matchesPlayed, guestMatches, hunterMatches, guestWins, hunterWins;
         public int escapes, stillStanding, receiptsLeaked, hunterStuns, guestsSigned, cleanSweeps;
+        public int daresCompleted;
         public List<string> achievements = new List<string>();
 
         public bool Has(string id) => achievements != null && achievements.Contains(id);
@@ -45,7 +52,7 @@ namespace ProjectHollywood.Progression
             matchesPlayed = Math.Max(0, matchesPlayed); guestMatches = Math.Max(0, guestMatches); hunterMatches = Math.Max(0, hunterMatches);
             guestWins = Math.Max(0, guestWins); hunterWins = Math.Max(0, hunterWins); escapes = Math.Max(0, escapes);
             stillStanding = Math.Max(0, stillStanding); receiptsLeaked = Math.Max(0, receiptsLeaked); hunterStuns = Math.Max(0, hunterStuns);
-            guestsSigned = Math.Max(0, guestsSigned); cleanSweeps = Math.Max(0, cleanSweeps);
+            guestsSigned = Math.Max(0, guestsSigned); cleanSweeps = Math.Max(0, cleanSweeps); daresCompleted = Math.Max(0, daresCompleted);
             var known = new List<string>();
             if (achievements != null)
                 foreach (string id in achievements)
@@ -96,6 +103,8 @@ namespace ProjectHollywood.Progression
             new AchievementDefinition("GUEST_WINS_10", "Guest List Regular", "Win 10 matches as a guest.", 10, s => s.guestWins),
             new AchievementDefinition("SIGNED_50", "Contract Season", "Sign 50 guests as the hunter.", 50, s => s.guestsSigned),
             new AchievementDefinition("MATCHES_50", "Party Animal", "Finish 50 matches.", 50, s => s.matchesPlayed),
+            new AchievementDefinition("FIRST_DARE", "I Dare You", "Pull off one of Diddy's Dares.", 1, s => s.daresCompleted),
+            new AchievementDefinition("DARES_10", "Daredevil", "Pull off 10 of Diddy's Dares.", 10, s => s.daresCompleted),
         };
 
         public static AchievementDefinition Find(string id)
@@ -128,6 +137,7 @@ namespace ProjectHollywood.Progression
 
             stats.Sanitize();
             stats.matchesPlayed++;
+            if (match.dareDone && match.dare != DiddyDare.None) stats.daresCompleted++;
             bool won = Won(match.role, match.reason);
             if (match.role == PlayerRole.Survivor)
             {

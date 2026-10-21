@@ -31,3 +31,5 @@ for i, f in enumerate(["doorClose_1", "doorClose_2", "doorClose_3"]): make("Door
 for i, f in enumerate(["cloth1", "cloth2", "cloth3"]): make("HideEnterExit_%d" % i, "rpg/%s.ogg" % f, .5, .5, .12)
 for i, f in enumerate(["metalClick", "handleCoins2", "metalLatch"]): make("ItemPickup_%d" % i, "rpg/%s.ogg" % f, .5, .4, .1)
 for i, f in enumerate(["click_001", "select_001", "select_002", "select_003"]): make("UiClick_%d" % i, "interface/%s.ogg" % f, .45, .15, .02)
+# Flashlight thumb switch: the two warmest short Kenney UI switches (measured; the bright ones read as menu ticks).
+for i, f in enumerate(["switch11", "switch21"]): make("FlashlightClick_%d" % i, "ui/%s.ogg" % f, .5, .12, .02)

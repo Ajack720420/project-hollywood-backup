@@ -317,7 +317,9 @@ namespace ProjectHollywood.Networking
         private static int ClosetHouse(BuiltInClosetDoor door)
         {
             var name=door.hidingSpot.name;
-            return int.Parse(name.Substring("HidingSpot_House_".Length,2));
+            const string prefix="HidingSpot_House_";
+            return name.StartsWith(prefix,StringComparison.Ordinal) && name.Length>=prefix.Length+2 &&
+                int.TryParse(name.Substring(prefix.Length,2),out var house) ? house : 0;
         }
         private static Point Position(Vector3 p) => new Point{x=p.x,y=p.y,z=p.z};
         private static ClosetState ClosetSnapshot(BuiltInClosetDoor door)

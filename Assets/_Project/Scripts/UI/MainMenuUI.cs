@@ -29,6 +29,8 @@ namespace ProjectHollywood.UI
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
+            ProjectHollywood.Gameplay.SoloMatch.End(); // back at the front door: no solo match runs or stays paused
+            LoadSoloPreferences();
 
             EnsureBootstrapExists();
             BuildMenuUi();

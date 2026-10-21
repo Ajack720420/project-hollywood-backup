@@ -81,7 +81,7 @@ namespace ProjectHollywood.Editor.Tests
             Assert.AreEqual("In a lobby · Mansion (5/5)", PlatformPresenceRules.Describe(true, MatchPhase.Countdown, RoundStage.None, "PrototypeMansion", 5, 5));
             Assert.AreEqual("In a match · Detroit Neighborhood · Round 2 of 3", PlatformPresenceRules.Describe(true, MatchPhase.Playing, RoundStage.Round2, "DetroitNeighborhood", 4, 5));
             Assert.AreEqual("Match results · Test Arena", PlatformPresenceRules.Describe(true, MatchPhase.Results, RoundStage.Round3, "NetworkTest", 3, 5));
-            Assert.AreEqual("In a match · Project Hollywood", PlatformPresenceRules.Describe(true, MatchPhase.RoundTransition, RoundStage.None, "Unknown", 1, 5));
+            Assert.AreEqual("In a match · Freak Off: The Game", PlatformPresenceRules.Describe(true, MatchPhase.RoundTransition, RoundStage.None, "Unknown", 1, 5));
         }
 
         [Test]

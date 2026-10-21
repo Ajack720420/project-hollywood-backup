@@ -115,7 +115,7 @@ namespace ProjectHollywood.Player
         }
 
         private byte ServerMovementMode => (byte)((!IsAlive.Value || IsHidden.Value || Role.Value == PlayerRole.Spectator
-            || IsStunned.Value) ? 1 : _vaultTimer > 0 ? 2 : IsOilSliding.Value ? 3 : OilRushRemaining.Value > 0 ? 4 : 0);
+            || IsStunned.Value) ? 1 : _vaultTimer > 0 ? 2 : IsOilSliding.Value ? 3 : OilRushRemaining.Value > 0 ? 4 : MechanicsMovementLocked ? 5 : 0);
 
         private void SendMovementSnapshot(bool force = false)
         {
@@ -228,8 +228,14 @@ namespace ProjectHollywood.Player
             if (server) IsSprinting.Value = sprinting;
             float speed = Role.Value == PlayerRole.Hunter ? (sprinting ? cfg.hunterSprintSpeed : cfg.hunterWalkSpeed)
                 : IsOilSlowed.Value ? cfg.survivorOilSlowSpeed : IsCrouching.Value ? cfg.survivorCrouchSpeed : cfg.survivorMoveSpeed;
-            speed *= ArsenalSpeedFactor() * ReceiptSpeedFactor() * ItemSpeedFactor();
+            speed *= ArsenalSpeedFactor() * ReceiptSpeedFactor() * ItemSpeedFactor() * MechanicsSpeedFactor();
             Vector3 velocity = (transform.right * move.x + transform.forward * move.y) * speed;
+            // Axe wind-up: a committed lunge forward (replicated ActionState, so the owner predicts it too).
+            if (Role.Value == PlayerRole.Hunter && ActionBusy && Gameplay.CombatAimRules.Lunging(ActionState.Value.kind, ActionElapsed))
+            {
+                Vector2 lunge = Gameplay.CombatAimRules.LungeMove(move, speed, ArsenalSpeedFactor() * ReceiptSpeedFactor());
+                velocity = transform.right * lunge.x + transform.forward * lunge.y;
+            }
             // Automatic bot matches drive the host's ordinary owner avatar without setting IsBot.
             if (server && (IsBot.Value || (IsOwner && Role.Value == PlayerRole.Hunter && HunterBotController.BotMatchRequested)))
                 velocity = BotTravelLimit.Step(velocity, dt, ref _botTravelRemaining);

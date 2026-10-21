@@ -57,6 +57,7 @@ namespace ProjectHollywood.Interaction
                 player.ItemNoticeRpc("DEEP FRYER — OIL GUN FULL, +1 BOTTLE");
             }
             player.PresentInteractionServer(InteractionKind.Pickup);
+            ProjectHollywood.Networking.MatchStateNetwork.Instance?.NoteDareStationServer(player, station);
             PresentUseRpc(station);
         }
 

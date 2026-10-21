@@ -139,6 +139,8 @@ namespace ProjectHollywood.Networking
         private void HandleConnectionApproval(NetworkManager.ConnectionApprovalRequest request, NetworkManager.ConnectionApprovalResponse response)
         {
             response.Pending = false;
+            if (request.ClientNetworkId != NetworkManager.ServerClientId && ProjectHollywood.Gameplay.SoloMatch.Active)
+            { response.Approved = false; response.CreatePlayerObject = false; response.Reason = SoloDeniedReason; return; }
             if (request.ClientNetworkId != NetworkManager.ServerClientId)
             {
                 string key = JoinTicket.TryDecode(request.Payload, out var peekTicket, out _) ? peekTicket.peer : "<malformed>";

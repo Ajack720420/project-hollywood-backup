@@ -104,8 +104,8 @@ namespace ProjectHollywood.Editor.Tests
                     var path = new NavMeshPath();
                     bool sampledEnd = NavMesh.SamplePosition(point.position,out var end,.8f,NavMesh.AllAreas);
                     bool complete = sampledEnd && Mathf.Abs(end.position.y-point.position.y)<.45f &&
-                        NavMesh.CalculatePath(start.position,end.position,NavMesh.AllAreas,path) && path.status==NavMeshPathStatus.PathComplete;
-                    string line = point.name+" requested="+point.position+" sampled="+end.position+" complete="+complete+" status="+path.status+" corners="+string.Join("|",path.corners.Select(corner=>corner.ToString("F3")));
+                        BotNavigationWorld.Path(start.position,end.position,path,out _); // the stitched route bots follow (mansion start exceeds one query's node limit)
+                    string line = point.name+" requested="+point.position+" sampled="+end.position+" complete="+complete+" status="+path.status+" corners="+string.Join("|",BotNavigationWorld.Corners(path).Select(corner=>corner.ToString("F3")));
                     lines.Add(line); if (!complete && entries.Contains(point)) failures.Add(line);
                 }
                 string output = Path.GetFullPath("../Porting/GameplayRevision/scene_navigation.txt");

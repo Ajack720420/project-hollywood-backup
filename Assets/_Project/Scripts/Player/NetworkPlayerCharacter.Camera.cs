@@ -13,6 +13,57 @@ namespace ProjectHollywood.Player
         private float _orbitYaw, _orbitPitch, _yawVelocity, _pitchVelocity, _boomLength = 3.8f, _boomVelocity;
         private float _shakeTrauma, _fovKick, _fovKickVelocity;
         private Vector3 _fovLastPosition;
+        // Camera weight: landing dip, strafe lean, hurt recoil and FOV punch. All rotation/pivot offsets, never input.
+        private FeelSpring _landSpring, _kickPitch, _kickYaw, _kickRoll, _fovPunch;
+        private readonly LandingTracker _cameraLanding = new LandingTracker();
+        private Transform _feelTarget;
+        private Vector3 _feelLastPosition;
+        private float _strafeRoll, _strafeRollVelocity;
+
+        // The menu's "Camera shake" switch covers every camera motion effect, for motion-sensitive players.
+        private static bool CameraMotionEnabled => PlayerPrefs.GetInt(CombatFeedbackRules.CameraShakePreference, 1) != 0;
+
+        /// <summary>0-1 share of the sprint/sugar-rush FOV kick, for screen effects that follow speed.</summary>
+        public float SpeedFeel => Mathf.Clamp01(_fovKick / 8f);
+
+        private float FovPunch(float dt) => Mathf.Clamp(_fovPunch.Step(dt, 200f, .5f), -6f, 6f);
+
+        private void AddCombatCameraFeel(CombatFeedbackKind kind, Vector3 worldPosition, int amount)
+        {
+            if (!CameraMotionEnabled) return;
+            _fovPunch.Kick(GameFeelRules.FovPunch(kind));
+            if (kind != CombatFeedbackKind.Damage) return;
+            Vector3 local = Quaternion.Inverse(Quaternion.Euler(0, _orbitYaw, 0)) * (worldPosition - transform.position);
+            Vector3 kick = GameFeelRules.DamageKick(local, amount / 50f);
+            _kickPitch.Kick(kick.x); _kickYaw.Kick(kick.y); _kickRoll.Kick(kick.z);
+        }
+
+        // Pivot drop (metres, <= 0) after the followed body lands from a jump, vault or fall.
+        private float StepLandingDip(Transform target, float dt)
+        {
+            float impact = _cameraLanding.Sample(target.position.y, Time.unscaledTimeAsDouble);
+            if (impact > 0f && CameraMotionEnabled) _landSpring.Kick(GameFeelRules.LandingDipImpulse(impact));
+            return Mathf.Clamp(_landSpring.Step(dt, 170f, .62f), -.3f, .1f);
+        }
+
+        private float StepStrafeRoll(Transform target, float yaw, float dt, bool ownView)
+        {
+            Vector3 delta = target.position - _feelLastPosition;
+            _feelLastPosition = target.position;
+            float frame = Mathf.Max(Time.deltaTime, .0001f);
+            float lateral = delta.sqrMagnitude < 9f ? Vector3.Dot(delta, Quaternion.Euler(0, yaw, 0) * Vector3.right) / frame : 0f;
+            float goal = ownView && CameraMotionEnabled ? GameFeelRules.StrafeRoll(lateral) : 0f;
+            _strafeRoll = Mathf.SmoothDamp(_strafeRoll, goal, ref _strafeRollVelocity, .22f, 30f, dt);
+            return _strafeRoll;
+        }
+
+        private void ResetCameraFeel(Transform target)
+        {
+            _feelTarget = target;
+            _feelLastPosition = target != null ? target.position : Vector3.zero;
+            _cameraLanding.Reset(); _landSpring.Reset(); _kickPitch.Reset(); _kickYaw.Reset(); _kickRoll.Reset();
+            _strafeRoll = _strafeRollVelocity = 0f;
+        }
 
         // Eases the speed FOV kick in and out; the menu FOV setting stays the base value.
         private float SpeedFovKick()
@@ -50,7 +101,9 @@ namespace ProjectHollywood.Player
             float dt = Mathf.Min(Time.unscaledDeltaTime, .05f);
             if (_orbitTarget != target) _orbitActor = target.GetComponent<NetworkPlayerCharacter>();
             bool crouching = _orbitActor != null && _orbitActor.IsCrouching.Value;
-            Vector3 pivot = target.position + Vector3.up * (crouching ? 1.05f : 1.50f) +
+            if (_feelTarget != target) ResetCameraFeel(target);
+            float landing = StepLandingDip(target, dt);
+            Vector3 pivot = target.position + Vector3.up * ((crouching ? 1.05f : 1.50f) + landing) +
                 (target == transform ? _predictionCameraOffset : Vector3.zero);
             if (!_orbitInitialized || _orbitTarget != target || Vector3.Distance(pivot, _orbitPivot) > 5)
             {
@@ -74,7 +127,11 @@ namespace ProjectHollywood.Player
             _boomLength = Mathf.Min(_boomLength, allowed);
             camera.transform.position = GameplayPhysics.ResolveCameraPosition(pivot, shoulder - rotation * Vector3.forward * _boomLength, target);
             _boomLength = Mathf.Min(_boomLength, Vector3.Distance(shoulder, camera.transform.position));
-            camera.transform.rotation = rotation * CameraShakeOffset(dt, target == transform);
+            bool ownView = target == transform;
+            float roll = StepStrafeRoll(target, _orbitYaw, dt, ownView && IsAlive.Value);
+            Quaternion weight = Quaternion.Euler(_kickPitch.Step(dt, 140f, .55f) - landing * 14f,
+                _kickYaw.Step(dt, 140f, .55f), _kickRoll.Step(dt, 140f, .55f) + roll);
+            camera.transform.rotation = rotation * weight * CameraShakeOffset(dt, ownView);
             camera.nearClipPlane = .035f;
             if (_cameraBodyVisibility == null) _cameraBodyVisibility = new CloseCameraBodyVisibility();
             _cameraBodyVisibility.Present(target, camera.transform.position, pivot);
@@ -84,6 +141,7 @@ namespace ProjectHollywood.Player
         {
             _cameraBodyVisibility?.Restore(); _cameraBodyVisibility = null;
             _orbitInitialized = false; _orbitTarget = null; _orbitActor = null; _boomVelocity = 0; _shakeTrauma = 0;
+            ResetCameraFeel(null); _fovPunch.Reset();
         }
     }
 }

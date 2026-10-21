@@ -27,7 +27,7 @@ namespace ProjectHollywood.Player
             if(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
             {
                 OilArsenalPresentation.Attach(this);
-                if(IsOwner&&!IsBot.Value&&!IsRecoveryProxy.Value)UI.OilArsenalHud.Attach(this);
+                if(IsOwner&&!IsBot.Value&&!IsRecoveryProxy.Value){UI.OilArsenalHud.Attach(this);OilBottleAimPreview.Attach(this);}
             }
         }
 
@@ -37,6 +37,17 @@ namespace ProjectHollywood.Player
         public void RequestOilSprayRpc(float pitch=0)=>PerformOilGunServer(pitch,true);
         [Rpc(SendTo.Server,InvokePermission=RpcInvokePermission.Owner)]
         public void RequestOilRushRpc()=>PerformOilRushServer();
+        // Owner aim: the point under the crosshair, so the shot goes where the player sees it go (the camera sits behind
+        // and over the shoulder, so the camera's angles alone miss to the side and low).
+        [Rpc(SendTo.Server,InvokePermission=RpcInvokePermission.Owner)]
+        public void RequestOilGunAtRpc(Vector3 aim,bool wide=false)=>PerformOilGunAtServer(aim,wide);
+
+        public void PerformOilGunAtServer(Vector3 aim,bool wide)
+        {
+            if(!GameplayPhysics.IsFinite(aim))return;
+            CombatAimRules.AimAngles(transform.eulerAngles.y,transform.position+Vector3.up*1.35f,aim,out float yawOffset,out float pitch);
+            PerformOilGunServer(pitch,wide,yawOffset);
+        }
 
         public bool HasClearOilShotTo(NetworkPlayerCharacter target, out float pitch)
         {
@@ -48,7 +59,7 @@ namespace ProjectHollywood.Player
                 OilArsenalRules.Range, OilArsenalRules.ShotRadius, out _) == target;
         }
 
-        public void PerformOilGunServer(float pitch,bool wide=false)
+        public void PerformOilGunServer(float pitch,bool wide=false,float yawOffset=0)
         {
             if (IsServer && SwitchActive.Value && !wide) { QueueSwitchShotServer(pitch); return; }
             if (SwitchActive.Value || SwitchBursting) return;
@@ -57,10 +68,10 @@ namespace ProjectHollywood.Player
             int cost=wide?3:1;if(OilGunPressure.Value<cost || ActionBusy || _vaultTimer > 0)return;
             ActiveHunterEquipment.Value=HunterEquipment.OilGun;
             BeginCharacterActionServer(CharacterAction.Fire,CombatTimeline.FireDuration,CombatTimeline.FireContact,
-                ()=>ResolveOilGunServer(pitch,wide));
+                ()=>ResolveOilGunServer(pitch,wide,Mathf.Clamp(yawOffset,-CombatAimRules.MaxAimYawOffset,CombatAimRules.MaxAimYawOffset)));
         }
 
-        private void ResolveOilGunServer(float pitch,bool wide)
+        private void ResolveOilGunServer(float pitch,bool wide,float yawOffset)
         {
             int cost=wide?3:1;if(OilGunPressure.Value<cost)return;
             OilGunPressure.Value-=cost;OilFireCooldown.Value=OilArsenalRules.FireCooldown;
@@ -69,7 +80,7 @@ namespace ProjectHollywood.Player
             var struck=new HashSet<ulong>();
             for(int ray=0;ray<(wide?3:1);ray++)
             {
-                float yaw=transform.eulerAngles.y+(wide?(ray-1)*11f:0);
+                float yaw=transform.eulerAngles.y+yawOffset+(wide?(ray-1)*11f:0);
                 Vector3 direction=Quaternion.Euler(Mathf.Clamp(pitch,-25,60),yaw,0)*Vector3.forward;
                 Vector3 origin=transform.position+Vector3.up*1.35f;
                 Vector3 point=origin+direction*OilArsenalRules.Range;
@@ -81,9 +92,29 @@ namespace ProjectHollywood.Player
                     if(hit.transform.IsChildOf(transform))continue;
                     point=hit.point;target=hit.collider.GetComponentInParent<NetworkPlayerCharacter>();break;
                 }
+                // A near miss on a guest in the open still lands (CombatAimRules.OilAssistRadius), never through a wall.
+                if(target==null||target.Role.Value!=PlayerRole.Survivor)
+                {
+                    var assisted=OilAssistTarget(origin,direction,Vector3.Distance(origin,point),struck);
+                    if(assisted!=null){target=assisted;point=assisted.transform.position+Vector3.up;}
+                }
                 bool caught=target!=null&&struck.Add(target.NetworkObjectId)&&target.BeginOilSlideServer(this);
                 PresentOilShotRpc(origin+transform.right*.25f,point,caught);
             }
+        }
+
+        private NetworkPlayerCharacter OilAssistTarget(Vector3 origin,Vector3 direction,float maxAlong,HashSet<ulong> struck)
+        {
+            NetworkPlayerCharacter best=null;float bestLateral=float.MaxValue;
+            foreach(var other in MechanicsActors)
+            {
+                if(other==null||other==this||!other.IsSpawned||!other.IsAlive.Value||other.IsHidden.Value||other.Role.Value!=PlayerRole.Survivor||struck.Contains(other.NetworkObjectId))continue;
+                Vector3 chest=other.transform.position+Vector3.up;
+                if(!CombatAimRules.WithinOilAssist(origin,direction,chest,maxAlong+.5f,out float lateral)||lateral>=bestLateral)continue;
+                if(!GameplayPhysics.HasLineOfSight(origin,chest,transform,other.transform))continue;
+                best=other;bestLateral=lateral;
+            }
+            return best;
         }
 
         public bool BeginOilSlideServer(NetworkPlayerCharacter source)
@@ -152,6 +183,7 @@ namespace ProjectHollywood.Player
             {
                 if(!CanActServer){EndOilRushServer();return false;}
                 MoveOilController(_oilRushDirection*OilArsenalRules.RushSpeed,dt);
+                if(OilRushRemaining.Value>0&&RamWithOilRushServer())return true;
                 if(OilRushRemaining.Value>0)
                 {
                     OilRushRemaining.Value=Mathf.Max(0,OilRushRemaining.Value-dt);
@@ -182,6 +214,22 @@ namespace ProjectHollywood.Player
             _oilRushDirection=transform.forward;_oilBlockedTime=0;IsCloaked.Value=false;CloakRemaining.Value=0;
             ResetMovementEpochServer();SendMovementSnapshot(true);PresentOilRushRpc();
         }
+        // A greased shoulder: rushing into a guest knocks them flat, ending the rush right there for the follow-up swing.
+        private bool RamWithOilRushServer()
+        {
+            foreach(var other in MechanicsActors)
+            {
+                if(other==null||other==this||!other.IsSpawned||!other.IsAlive.Value||other.IsHidden.Value||other.Role.Value!=PlayerRole.Survivor)continue;
+                Vector3 to=other.transform.position-transform.position;to.y=0;
+                if(to.magnitude>OilArsenalRules.RamReach||Vector3.Dot(_oilRushDirection,to.normalized)<.3f||Mathf.Abs(other.transform.position.y-transform.position.y)>1f)continue;
+                if(!other.TryKnockdownServer(MechanicsRules.StumbleKnockdown))continue;
+                ItemNoticeRpc("OIL RUSH — KNOCKED FLAT");
+                EndOilRushServer(true);
+                return true;
+            }
+            return false;
+        }
+
         private void EndOilRushServer(bool force=false)
         {
             if(OilRushRemaining.Value<=0&&!force)return;
@@ -211,7 +259,6 @@ namespace ProjectHollywood.Player
         private void PresentOilShotRpc(Vector3 start,Vector3 end,bool hit)
         {
             GetComponent<OilArsenalPresentation>()?.Fire(start,end,hit);
-            if(AudioManager.Instance!=null)AudioManager.Instance.Play3D(SoundCue.BabyOilThrow,start);
             if(IsOwner)UI.OilArsenalHud.Notice(this,hit?"OIL HIT — CLOSE IN FOR THE AXE":"OIL SHOT",hit?1.3f:.45f);
         }
         [Rpc(SendTo.Everyone,InvokePermission=RpcInvokePermission.Server)]

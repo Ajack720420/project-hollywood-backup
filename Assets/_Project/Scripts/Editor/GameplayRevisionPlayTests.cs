@@ -139,16 +139,16 @@ namespace ProjectHollywood.Editor.Tests
             yield return Until(() => hunter.ActionElapsed >= .10f, "Action clock did not advance through the wind-up");
             Assert.AreEqual(health, survivor.Health.Value, "Wind-up cannot cause immediate damage");
             yield return Until(() => hunter.ActionElapsed >= CombatTimeline.AxeContact + .02f, "Action clock did not reach the axe contact point");
-            Assert.AreEqual(health - 25, survivor.Health.Value, "Contact must apply exactly one hit despite multiple colliders/input presses");
+            Assert.AreEqual(health - ProjectHollywood.Config.GameConfig.Instance.hunterMeleeDamage, survivor.Health.Value, "Contact must apply exactly one hit despite multiple colliders/input presses");
             yield return Until(() => !hunter.ActionBusy, "Axe swing did not finish recovery");
-            Assert.AreEqual(health - 25, survivor.Health.Value, "Recovery cannot apply another hit");
+            Assert.AreEqual(health - ProjectHollywood.Config.GameConfig.Instance.hunterMeleeDamage, survivor.Health.Value, "Recovery cannot apply another hit");
             hunter.PerformPrimaryAttackServer();
             double cancelledStart = hunter.ActionState.Value.started;
             hunter.ApplyStunServer(.5f);
             hunter.PerformPrimaryAttackServer();
             Assert.IsFalse(hunter.ActionBusy, "Stun must reject new attacks");
             yield return Until(() => hunter.PresentationTime >= cancelledStart + .36f, "Server clock did not pass cancelled contact");
-            Assert.AreEqual(health - 25, survivor.Health.Value, "A stunned attack cannot resolve a stale contact");
+            Assert.AreEqual(health - ProjectHollywood.Config.GameConfig.Instance.hunterMeleeDamage, survivor.Health.Value, "A stunned attack cannot resolve a stale contact");
             Assert.IsFalse(hunter.ActionBusy);
             yield return Until(() => !hunter.IsStunned.Value, "Stun did not expire");
             hunter.SelectHunterEquipmentServer(HunterEquipment.OilGun);
@@ -156,7 +156,8 @@ namespace ProjectHollywood.Editor.Tests
             yield return null;
             Assert.AreEqual(HunterEquipment.OilGun, hunter.ActiveHunterEquipment.Value);
             var gear = hunter.hunterVisualRoot.GetComponentsInChildren<Transform>(true);
-            Assert.AreEqual(1, gear.Count(t => t.gameObject.activeInHierarchy && (t.name == "Hunter Axe" || t.name == "Baby Oil Pressure Gun" || t.name == "Held oil throwable")));
+            // Held models hang directly off the rig root (the gun's reservoir is itself a nested bottle model).
+            Assert.AreEqual(1, gear.Count(t => t.parent == hunter.hunterVisualRoot.transform && t.gameObject.activeInHierarchy && (t.name == "Forged rescue axe" || t.name == "Slippin' & Slippin' — baby oil pressure gun" || t.name == "Slippin' & Slippin' oil bottle")));
             var door = Object.FindObjectsByType<DoorInteractable>().FirstOrDefault();
             Assert.IsNotNull(door);
             hunter.TeleportServer(door.transform.position + door.transform.forward * 1.5f, door.transform.eulerAngles.y);

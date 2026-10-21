@@ -69,7 +69,8 @@ namespace ProjectHollywood.Networking
         {
             base.OnNetworkSpawn();
             Instance = this;
-            if (IsServer && VoiceChannelId.Value.IsEmpty) VoiceChannelId.Value = System.Guid.NewGuid().ToString("N");
+            // Solo matches have nobody to talk to, so they never open a voice channel (and never go online for one).
+            if (IsServer && VoiceChannelId.Value.IsEmpty && !SoloMatch.Active) VoiceChannelId.Value = System.Guid.NewGuid().ToString("N");
 
             Phase.OnValueChanged += OnPhaseChanged;
             CurrentRound.OnValueChanged += OnRoundChanged;
@@ -125,6 +126,8 @@ namespace ProjectHollywood.Networking
 
         private void OnPhaseChanged(MatchPhase previousValue, MatchPhase newValue)
         {
+            // Every peer forgets last match's dare before the host deals the next one.
+            if (newValue == MatchPhase.WaitingForPlayers || newValue == MatchPhase.Countdown) DiddyDares.Reset();
             if (IsServer) SessionController.Instance?.PublishLobbyPhase(SessionController.AllowsFreshPlayers(newValue));
             if (AudioManager.Instance != null)
             {
@@ -160,6 +163,7 @@ namespace ProjectHollywood.Networking
         private void Update()
         {
             if (!IsSpawned || !IsServer) return;
+            if (SoloMatch.Active) TickSoloServer();
 
             float dt = Time.deltaTime;
             var cfg = GameConfig.Instance;
@@ -167,6 +171,7 @@ namespace ProjectHollywood.Networking
             switch (Phase.Value)
             {
                 case MatchPhase.WaitingForPlayers:
+                    if (SoloMatch.Active) { TickSoloLobbyServer(); break; }
                     if (HunterBotController.BotMatchRequested)
                     {
                         // Uses the same production brains and ordinary match rules as interactive play.
@@ -206,6 +211,8 @@ namespace ProjectHollywood.Networking
 
                 case MatchPhase.Playing:
                     TickReceiptsServer(dt);
+                    if (Phase.Value != MatchPhase.Playing) break;
+                    TickDaresServer();
                     if (Phase.Value != MatchPhase.Playing) break;
                     PhaseTimer.Value = Mathf.Max(0f, PhaseTimer.Value - dt);
                     if (PhaseTimer.Value <= 0f)
@@ -375,6 +382,7 @@ namespace ProjectHollywood.Networking
             // In automated smoke run, use a fast 2.5s countdown so smoke verification completes quickly
             float cd = (SessionController.Instance != null && SessionController.Instance.IsAutomatedSmokeRun)
                 ? 2.0f
+                : SoloMatch.Active ? SoloCountdownSeconds
                 : (cfg != null ? cfg.countdownSeconds : 10f);
             PhaseTimer.Value = cd;
             _lastWholeSecond = -1;
@@ -406,7 +414,7 @@ namespace ProjectHollywood.Networking
             var botChar = botGo.GetComponent<NetworkPlayerCharacter>();
             if (botChar != null)
             {
-                botChar.ConfigureBotBeforeSpawn($"Bot_Guest_{_spawnedBots.Count + 1}");
+                botChar.ConfigureBotBeforeSpawn(NextBotName());
             }
 
             if (botGo.GetComponent<SurvivorBotController>() == null)
@@ -437,6 +445,8 @@ namespace ProjectHollywood.Networking
             ResetWorldInteractablesServer();
             AssignRolesAndSpawnPlayersServer();
             BeginReceiptsServer();
+            StartMatchClockServer();
+            DealDaresServer();
 
             var cfg = GameConfig.Instance;
             CurrentRound.Value = RoundStage.Round1;
@@ -457,9 +467,10 @@ namespace ProjectHollywood.Networking
             // Priority 1: A human player who selected PreferredRole == Hunter
             // Priority 2: A human player who did NOT explicitly select Survivor
             // Priority 3: First human player (or index 0)
-            NetworkPlayerCharacter chosenHunter = null;
+            // Solo: the player's PLAY SOLO choice decides, and a bot plays Diddy when the player is a guest.
+            NetworkPlayerCharacter chosenHunter = SoloMatch.Active ? PickSoloHunter(characters) : null;
 
-            for (int i = 0; i < characters.Length; i++)
+            for (int i = 0; i < characters.Length && chosenHunter == null; i++)
             {
                 var c = characters[i];
                 if (!c.IsBot.Value && GetPreferredRole(c.OwnerClientId) == PlayerRole.Hunter)
@@ -500,7 +511,10 @@ namespace ProjectHollywood.Networking
             }
 
             HunterClientId.Value = chosenHunter.OwnerClientId;
+            if (SoloMatch.Active) NameSoloBotsServer(characters, chosenHunter);
 
+            // Receipts map: everyone starts somewhere new, guests spread out and Diddy a safe distance from all of them.
+            bool randomStarts = PlanRandomStartsServer(characters.Length - 1, out Vector3 hunterStart);
             int survivorIndex = 0;
             for (int i = 0; i < characters.Length; i++)
             {
@@ -508,6 +522,11 @@ namespace ProjectHollywood.Networking
                 PlayerRole role = (c == chosenHunter) ? PlayerRole.Hunter : PlayerRole.Survivor;
                 int spawnIdx = (role == PlayerRole.Hunter) ? 0 : survivorIndex++;
                 Vector3 pos = GetSpawnPositionForRole(role, spawnIdx, out float yaw);
+                if (randomStarts)
+                {
+                    pos = role == PlayerRole.Hunter ? hunterStart : _guestStarts[spawnIdx];
+                    yaw = StartPlanner.FacingYaw(pos, StreetCentre);
+                }
                 c.ResetForMatchServer(role, pos, yaw);
                 SyncPlayerStatsServer(c);
 
@@ -563,6 +582,7 @@ namespace ProjectHollywood.Networking
         {
             if (!IsServer) return;
             SyncPlayerStatsServer(eliminatedSurvivor);
+            NoteEliminationForSoloServer(eliminatedSurvivor);
 
             if (SessionController.Instance != null)
             {
@@ -589,8 +609,8 @@ namespace ProjectHollywood.Networking
             if (livingSurvivors <= 0)
             {
                 // Anyone who made it through the raided gate means the receipts did their job.
-                EndMatchWithResultsServer(ReceiptMode.Value && EscapedCount.Value > 0
-                    ? MatchWinReason.SurvivorsEscaped
+                EndMatchWithResultsServer(ReceiptMode.Value && GuestsGotOut ? MatchWinReason.SurvivorsEscaped
+                    : ReceiptMode.Value && EscapedCount.Value > 0 ? MatchWinReason.PartyNeverEnds
                     : MatchWinReason.HunterEliminatedAll);
             }
             else if (!livingHunter)
@@ -621,7 +641,7 @@ namespace ProjectHollywood.Networking
                 // Round 3 timer expired with at least 1 Survivor still alive. With the gate
                 // locked, nobody outlasts Diddy's party: guests have to leak their way out.
                 if (ReceiptMode.Value)
-                    EndMatchWithResultsServer(EscapedCount.Value > 0 ? MatchWinReason.SurvivorsEscaped : MatchWinReason.PartyNeverEnds);
+                    EndMatchWithResultsServer(GuestsGotOut ? MatchWinReason.SurvivorsEscaped : MatchWinReason.PartyNeverEnds);
                 else
                     EndMatchWithResultsServer(MatchWinReason.SurvivorsOutlastedTimer);
             }
@@ -677,6 +697,7 @@ namespace ProjectHollywood.Networking
             if (!IsServer) return;
             var cfg = GameConfig.Instance;
             WinReason.Value = reason;
+            FinalizeDaresServer(reason);
             BuildHighlightsServer();
             SendMatchResultsServer(reason);
             PhaseTimer.Value = cfg != null ? cfg.resultsDisplaySeconds : 12f;
@@ -704,6 +725,9 @@ namespace ProjectHollywood.Networking
                     hidingSpots[i].ForceReleaseServer();
                 }
             }
+            // Closet doors are separate from room doors; without this a closet left open stays open into the next match.
+            foreach (var closet in FindObjectsByType<BuiltInClosetDoor>(FindObjectsSortMode.None))
+                if (closet != null && closet.IsSpawned) closet.IsOpen.Value = false;
 
             RefreshPickupsBetweenRoundsServer();
         }

@@ -11,7 +11,7 @@ using ProjectHollywood.Player;
 namespace ProjectHollywood.Networking
 {
     public enum RaidStage : byte { None = 0, Incoming = 1, GateOpen = 2 }
-    public enum AnnouncementKind : byte { Info = 0, Leak = 1, Elimination = 2, Escape = 3, Raid = 4, Shred = 5, Stun = 6 }
+    public enum AnnouncementKind : byte { Info = 0, Leak = 1, Elimination = 2, Escape = 3, Raid = 4, Shred = 5, Stun = 6, Dare = 7 }
 
     [Serializable]
     public struct ReceiptSlot : INetworkSerializable, IEquatable<ReceiptSlot>
@@ -42,6 +42,8 @@ namespace ProjectHollywood.Networking
     {
         public static event Action<AnnouncementKind, string> Announced;
         public static event Action<Vector3> RingHeard;
+        /// <summary>Server: a receipt was just leaked at this payphone (the whole block hears the call go through).</summary>
+        public static event Action<Vector3> LeakHeard;
         public static event Action<Vector3, string> ShoutHeard;
 
         public NetworkVariable<bool> ReceiptMode = new NetworkVariable<bool>(false,
@@ -60,6 +62,10 @@ namespace ProjectHollywood.Networking
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         public NetworkVariable<Vector3> TipLineB = new NetworkVariable<Vector3>(Vector3.zero,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        // How many guests started the match: half of them must escape for the guests to win (ReceiptRules.GuestsGotOut).
+        public int GuestsAtStart { get; private set; }
+        public bool GuestsGotOut => ReceiptRules.GuestsGotOut(EscapedCount.Value, GuestsAtStart);
+
         public NetworkVariable<int> EscapedCount = new NetworkVariable<int>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
@@ -104,6 +110,57 @@ namespace ProjectHollywood.Networking
 
         // ---------- Map discovery ----------
 
+        // ---------- Random starts ----------
+
+        private readonly List<Vector3> _guestStarts = new List<Vector3>();
+        private List<Vector3> _startPool;
+        // The middle of the guests' fixed house-front spawns: the street new starts look toward.
+        private Vector3 StreetCentre
+        {
+            get
+            {
+                Vector3 sum = Vector3.zero; int count = 0;
+                if (survivorSpawnPoints != null) foreach (var s in survivorSpawnPoints) if (s) { sum += s.position; count++; }
+                return count > 0 ? sum / count : Vector3.zero;
+            }
+        }
+
+        // Every walkable, street-connected spot the map already marks: house fronts and yards, the expansion buildings'
+        // markers, Diddy's old mansion starts and the hiding spots' entrances.
+        private List<Vector3> StartPoolServer()
+        {
+            if (_startPool != null) return _startPool;
+            _startPool = new List<Vector3>();
+            var marks = new List<Vector3>(_receiptSpots);
+            if (survivorSpawnPoints != null) foreach (var s in survivorSpawnPoints) if (s) marks.Add(s.position);
+            if (hunterSpawnPoints != null) foreach (var s in hunterSpawnPoints) if (s) marks.Add(s.position);
+            foreach (var spot in FindObjectsByType<Interaction.HidingSpotInteractable>(FindObjectsSortMode.None)) if (spot.entryPoint) marks.Add(spot.entryPoint.position);
+            Vector3 street = survivorSpawnPoints != null && survivorSpawnPoints.Length > 0 && survivorSpawnPoints[0] ? survivorSpawnPoints[0].position : Vector3.zero;
+            if (!NavMesh.SamplePosition(street, out var streetHit, 3f, NavMesh.AllAreas)) return _startPool;
+            var path = new NavMeshPath();
+            foreach (var mark in marks)
+            {
+                if (!NavMesh.SamplePosition(mark, out var hit, 1.5f, NavMesh.AllAreas) || Mathf.Abs(hit.position.y - mark.y) > .8f) continue;
+                bool crowded = false;
+                foreach (var p in _startPool) if (Vector3.Distance(p, hit.position) < 4f) { crowded = true; break; }
+                if (crowded || !BotNavigationWorld.Path(hit.position, streetHit.position, path, out _)) continue;
+                _startPool.Add(hit.position + Vector3.up * .05f);
+            }
+            return _startPool;
+        }
+
+        private bool PlanRandomStartsServer(int guests, out Vector3 hunterStart)
+        {
+            _guestStarts.Clear(); hunterStart = default;
+            if (guests < 1 || !DiscoverReceiptMapServer() || !BotNavigationWorld.EnsureReady()) return false;
+            var pool = StartPoolServer();
+            if (!StartPlanner.Plan(pool, guests, new System.Random(Environment.TickCount), out var picks, out int diddy)) return false;
+            foreach (int pick in picks) _guestStarts.Add(pool[pick]);
+            hunterStart = pool[diddy];
+            SessionController.Instance?.WriteTelemetry($"RANDOM_STARTS diddy={hunterStart} guests={string.Join(" ", _guestStarts)}");
+            return true;
+        }
+
         private bool DiscoverReceiptMapServer()
         {
             if (_receiptSpots == null)
@@ -143,15 +200,37 @@ namespace ProjectHollywood.Networking
             return best;
         }
 
-        private Vector3 RandomReceiptPosition(HashSet<int> usedSpots, System.Random rng) => RandomSpotPosition(_receiptSpots, usedSpots, rng);
-
-        private Vector3 RandomSpotPosition(List<Vector3> spots, HashSet<int> usedSpots, System.Random rng)
+        // Away from the guest spawns and the payphones (ReceiptRules.FarEnough), relaxing the gaps only if the map can't
+        // honour them.
+        private Vector3 RandomReceiptPosition(HashSet<int> usedSpots, System.Random rng)
         {
+            // Keep receipts away from where the guests actually started this match (or the fixed spawns).
+            var starts = new List<Vector3>(_guestStarts);
+            if (starts.Count == 0 && survivorSpawnPoints != null) foreach (var spawn in survivorSpawnPoints) if (spawn) starts.Add(spawn.position);
+            foreach (float strictness in new[] { 1f, .6f })
+            {
+                var eligible = new List<int>();
+                for (int i = 0; i < _receiptSpots.Count; i++)
+                    if (ReceiptRules.FarEnough(_receiptSpots[i], starts, TipLineA.Value, TipLineB.Value, strictness)) eligible.Add(i);
+                if (eligible.Count > 0 && TrySpotPosition(_receiptSpots, eligible, usedSpots, rng,
+                        p => ReceiptRules.FarEnough(p, starts, TipLineA.Value, TipLineB.Value, strictness), out var position))
+                    return position;
+            }
+            return RandomSpotPosition(_receiptSpots, usedSpots, rng);
+        }
+
+        private Vector3 RandomSpotPosition(List<Vector3> spots, HashSet<int> usedSpots, System.Random rng) =>
+            TrySpotPosition(spots, null, usedSpots, rng, null, out var position) ? position : spots[rng.Next(spots.Count)];
+
+        private bool TrySpotPosition(List<Vector3> spots, List<int> eligible, HashSet<int> usedSpots, System.Random rng,
+            Func<Vector3, bool> accept, out Vector3 position)
+        {
+            position = default;
             var pickups = FindObjectsByType<WorldItemPickup>(FindObjectsSortMode.None);
             var link = new NavMeshPath();
             for (int attempt = 0; attempt < 40; attempt++)
             {
-                int spot = rng.Next(spots.Count);
+                int spot = eligible != null ? eligible[rng.Next(eligible.Count)] : rng.Next(spots.Count);
                 if (usedSpots.Contains(spot) && attempt < 30) continue;
                 Vector3 basePos = spots[spot];
                 float angle = (float)rng.NextDouble() * Mathf.PI * 2f;
@@ -163,21 +242,44 @@ namespace ProjectHollywood.Networking
                 // connect back to their marker, so nothing lands behind a wall or on a roof.
                 if (NavMesh.SamplePosition(basePos, out var anchor, 1f, NavMesh.AllAreas) &&
                     (!NavMesh.CalculatePath(anchor.position, hit.position, NavMesh.AllAreas, link) || link.status != NavMeshPathStatus.PathComplete)) continue;
+                if (accept != null && !accept(hit.position)) continue;
                 bool crowded = false;
                 foreach (var pickup in pickups)
                     if (pickup != null && Vector3.Distance(pickup.transform.position, hit.position) < 1.4f) crowded = true;
                 for (int i = 0; i < Receipts.Count && !crowded; i++)
-                    if (Receipts[i].state == ReceiptState.Available && Vector3.Distance(Receipts[i].position, hit.position) < 3f) crowded = true;
+                    if (Receipts[i].state == ReceiptState.Available && Vector3.Distance(Receipts[i].position, hit.position) < 6f) crowded = true;
                 for (int i = 0; i < Gadgets.Count && !crowded; i++)
                     if (Gadgets[i].available && Vector3.Distance(Gadgets[i].position, hit.position) < 3f) crowded = true;
                 if (crowded) continue;
                 usedSpots.Add(spot);
-                return hit.position;
+                position = hit.position;
+                return true;
             }
-            return spots[rng.Next(spots.Count)];
+            return false;
         }
 
         // ---------- Match lifecycle ----------
+
+        private float _receiptsBeganAt;
+
+        // Hidden receipts turn up one at a time on ReceiptRules' schedule, each somewhere new and away from the phones.
+        private void ReleaseReceiptsServer()
+        {
+            if (Raid.Value != RaidStage.None) return;
+            int released = 0;
+            for (int i = 0; i < Receipts.Count; i++) if (Receipts[i].state != ReceiptState.Hidden) released++;
+            if (released >= ReceiptRules.ReleasedBy(Time.time - _receiptsBeganAt, Receipts.Count)) return;
+            for (int i = 0; i < Receipts.Count; i++)
+            {
+                if (Receipts[i].state != ReceiptState.Hidden) continue;
+                var slot = Receipts[i];
+                slot.state = ReceiptState.Available;
+                slot.position = RandomReceiptPosition(new HashSet<int>(), new System.Random(Environment.TickCount + i));
+                Receipts[i] = slot;
+                Announce(AnnouncementKind.Info, $"Word is the {ReceiptRules.ItemName(slot.item)} just turned up somewhere on the block.");
+                return;
+            }
+        }
 
         private void BeginReceiptsServer()
         {
@@ -189,31 +291,58 @@ namespace ProjectHollywood.Networking
             int survivors = 0;
             foreach (var p in Players) if (p.role == PlayerRole.Survivor) survivors++;
             int required = ReceiptRules.Required(survivors);
+            GuestsAtStart = survivors;
             var rng = new System.Random(Environment.TickCount);
             var used = new HashSet<int>();
             int itemOffset = rng.Next(ReceiptRules.ItemNames.Length);
-            for (int i = 0; i < ReceiptRules.Spawned(required); i++)
+            // Payphones first: receipts are placed a trip away from them.
+            TipLineA.Value = FindTipLineSpot(new Vector3(-13f, 0f, 0f), 1f);
+            TipLineB.Value = FindTipLineSpot(new Vector3(13f, 0f, 0f), -1f);
+            // A couple are out from the start; the rest stay hidden until ReleaseReceiptsServer turns them up.
+            int spawned = ReceiptRules.Spawned(required), released = ReceiptRules.ReleasedBy(0f, spawned);
+            for (int i = 0; i < spawned; i++)
             {
                 Receipts.Add(new ReceiptSlot
                 {
-                    state = ReceiptState.Available,
+                    state = i < released ? ReceiptState.Available : ReceiptState.Hidden,
                     item = (byte)((itemOffset + i) % ReceiptRules.ItemNames.Length),
                     carrier = ulong.MaxValue,
-                    position = RandomReceiptPosition(used, rng)
+                    position = i < released ? RandomReceiptPosition(used, rng) : Vector3.zero
                 });
             }
+            _receiptsBeganAt = Time.time;
 
-            TipLineA.Value = FindTipLineSpot(new Vector3(-13f, 0f, 0f), 1f);
-            TipLineB.Value = FindTipLineSpot(new Vector3(13f, 0f, 0f), -1f);
             ReceiptsRequired.Value = required;
             ReceiptMode.Value = true;
             Announce(AnnouncementKind.Info, $"DIDDY LOCKED THE GATES. FIND {required} RECEIPTS AND LEAK THEM TO THE FEDS!");
             SessionController.Instance?.WriteTelemetry($"RECEIPTS_BEGIN required={required} spawned={Receipts.Count} gates={_gates.Length}");
         }
 
+        private float _gateCampTime;
+
+        // Diddy parked on the open gate: after ReceiptRules.FedsCampSeconds the Feds tase him, a window for the guests.
+        private void TickFedsCordonServer(float dt)
+        {
+            foreach (var hunter in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
+            {
+                if (!hunter.IsSpawned || !hunter.IsAlive.Value || hunter.Role.Value != PlayerRole.Hunter || hunter.IsStunned.Value) continue;
+                bool camping = HorizontalDistance(hunter.transform.position, RaidGate.Value) <= ReceiptRules.FedsCampRadius ||
+                    HorizontalDistance(hunter.transform.position, EscapePoint) <= ReceiptRules.FedsCampRadius;
+                _gateCampTime = camping ? _gateCampTime + dt : Mathf.Max(0f, _gateCampTime - dt);
+                if (_gateCampTime < ReceiptRules.FedsCampSeconds) continue;
+                _gateCampTime = 0f;
+                hunter.ApplyStunServer(ReceiptRules.FedsTaseSeconds);
+                Announce(AnnouncementKind.Raid, "THE FEDS TASED DIDDY AT THE GATE. GO, GO, GO!");
+                SessionController.Instance?.WriteTelemetry("FEDS_TASED_DIDDY");
+            }
+        }
+
+        private struct Squeeze { public float progress; public int health; }
+        private readonly Dictionary<NetworkPlayerCharacter, Squeeze> _escaping = new Dictionary<NetworkPlayerCharacter, Squeeze>();
+
         private void ClearReceiptsServer()
         {
-            _uploads.Clear(); _shredRespawnAt.Clear(); _nextRingAt.Clear();
+            _uploads.Clear(); _escaping.Clear(); _gateCampTime = 0f; _shredRespawnAt.Clear(); _nextRingAt.Clear();
             ClearGadgetsServer();
             if (Receipts != null) Receipts.Clear();
             ReceiptMode.Value = false;
@@ -245,6 +374,8 @@ namespace ProjectHollywood.Networking
             }
             foreach (var who in cancelled) { _uploads.Remove(who); if (who != null) who.UploadProgress.Value = 0f; }
             foreach (var who in finished) CompleteLeakServer(who);
+
+            ReleaseReceiptsServer();
 
             // Shredded receipts reappear somewhere new so the hunt never fully dead-ends.
             if (_shredRespawnAt.Count > 0)
@@ -282,14 +413,26 @@ namespace ProjectHollywood.Networking
             }
             else if (Raid.Value == RaidStage.GateOpen)
             {
+                // Hold at the gate for ReceiptRules.EscapeSeconds (shown on the leak bar); stepping away, a hit or a shout
+                // starts it over.
                 Vector3 escape = EscapePoint;
                 foreach (var character in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
                 {
                     if (!character.IsSpawned || !character.IsAlive.Value || character.Role.Value != PlayerRole.Survivor || character.IsHidden.Value) continue;
-                    if (HorizontalDistance(character.transform.position, escape) <= ReceiptRules.EscapeRadius ||
-                        HorizontalDistance(character.transform.position, RaidGate.Value) <= ReceiptRules.EscapeRadius)
-                        EscapeServer(character);
+                    bool atGate = HorizontalDistance(character.transform.position, escape) <= ReceiptRules.EscapeRadius ||
+                        HorizontalDistance(character.transform.position, RaidGate.Value) <= ReceiptRules.EscapeRadius;
+                    _escaping.TryGetValue(character, out var squeeze);
+                    if (!atGate || character.ShookRemaining.Value > 0f || (squeeze.progress > 0f && character.Health.Value < squeeze.health))
+                    {
+                        if (_escaping.Remove(character)) character.UploadProgress.Value = 0f;
+                        continue;
+                    }
+                    squeeze.progress += dt / ReceiptRules.EscapeSeconds; squeeze.health = character.Health.Value;
+                    if (squeeze.progress < 1f) { _escaping[character] = squeeze; character.UploadProgress.Value = squeeze.progress; continue; }
+                    _escaping.Remove(character); character.UploadProgress.Value = 0f;
+                    EscapeServer(character);
                 }
+                TickFedsCordonServer(dt);
             }
         }
 
@@ -319,6 +462,7 @@ namespace ProjectHollywood.Networking
                 Receipts[index] = slot;
                 _shredRespawnAt[index] = Time.time + ReceiptRules.ShredRespawnSeconds;
                 _shredCount++;
+                NoteDareShredServer(player);
                 PlaySoundRpc(SoundCue.Shred, slot.position);
                 player.PresentInteractionServer(InteractionKind.Shred);
                 Announce(AnnouncementKind.Shred, $"DIDDY SHREDDED THE {ReceiptRules.ItemName(slot.item)}. Nothing to see here.");
@@ -368,6 +512,7 @@ namespace ProjectHollywood.Networking
             slot.state = ReceiptState.Leaked; slot.carrier = ulong.MaxValue;
             Receipts[index] = slot;
             ReceiptsLeaked.Value++;
+            LeakHeard?.Invoke(phone);
             string line = string.Format(ReceiptRules.Pick(ReceiptRules.LeakLines, _announceSeed++),
                 player.PlayerNameNet.Value.ToString(), ReceiptRules.ItemName(slot.item));
             Announce(AnnouncementKind.Leak, $"{line}  ({ReceiptsLeaked.Value}/{ReceiptsRequired.Value})");
@@ -424,12 +569,8 @@ namespace ProjectHollywood.Networking
 
         private void StartRaidServer()
         {
-            // The Feds hit whichever gate is farthest from Diddy: guests get a fighting chance.
-            Vector3 hunterPos = Vector3.zero;
-            foreach (var c in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
-                if (c.Role.Value == PlayerRole.Hunter) hunterPos = c.transform.position;
-            Vector3 gate = _gates[0];
-            foreach (var g in _gates) if (HorizontalDistance(g, hunterPos) > HorizontalDistance(gate, hunterPos)) gate = g;
+            // The Feds can hit any gate: nobody, Diddy included, knows which until the fuse is lit.
+            Vector3 gate = _gates[UnityEngine.Random.Range(0, _gates.Length)];
             RaidGate.Value = gate;
             RaidFuse.Value = ReceiptRules.RaidFuseSeconds;
             Raid.Value = RaidStage.Incoming;

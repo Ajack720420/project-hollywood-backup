@@ -174,28 +174,141 @@ namespace ProjectHollywood.Gameplay
             Vector3 toStreet = new Vector3(0f, 0f, -Mathf.Sign(position.z == 0f ? 1f : position.z));
             root.transform.SetPositionAndRotation(position, Quaternion.LookRotation(toStreet));
             var body = root.AddComponent<BoxCollider>();
-            body.center = new Vector3(0f, 1.15f, -.05f); body.size = new Vector3(.75f, 2.3f, .5f);
+            body.center = new Vector3(0f, 1.2f, 0f); body.size = new Vector3(1f, 2.4f, .66f);
+            // The booth goes up after the bots' collision navigation is built: carve it so routes go round it, not into it.
+            var obstacle = root.AddComponent<UnityEngine.AI.NavMeshObstacle>();
+            obstacle.shape = UnityEngine.AI.NavMeshObstacleShape.Box; obstacle.center = body.center; obstacle.size = body.size;
+            obstacle.carving = true; obstacle.carveOnlyStationary = true;
             var trigger = root.AddComponent<SphereCollider>();
             trigger.isTrigger = true; trigger.radius = 1.4f; trigger.center = Vector3.up;
             root.AddComponent<TipLineProp>().tip = tip;
 
-            var blue = Mat("FedBlue", new Color(.08f, .18f, .45f));
-            var steel = Mat("PhoneSteel", new Color(.55f, .57f, .6f));
-            Part(root.transform, "Post", PrimitiveType.Cube, new Vector3(0f, .6f, -.12f), new Vector3(.14f, 1.2f, .14f), steel);
-            Part(root.transform, "Hood", PrimitiveType.Cube, new Vector3(0f, 1.55f, -.05f), new Vector3(.72f, .95f, .42f), blue);
-            Part(root.transform, "Faceplate", PrimitiveType.Cube, new Vector3(0f, 1.5f, .17f), new Vector3(.4f, .55f, .04f), steel);
-            Part(root.transform, "Handset", PrimitiveType.Cube, new Vector3(-.13f, 1.55f, .21f), new Vector3(.08f, .32f, .07f), Mat("PhoneBlack", new Color(.06f, .06f, .07f)));
-            Part(root.transform, "Roof", PrimitiveType.Cube, new Vector3(0f, 2.06f, -.05f), new Vector3(.8f, .08f, .5f), blue);
-            Part(root.transform, "SignBoard", PrimitiveType.Cube, new Vector3(0f, 2.38f, -.05f), new Vector3(1.5f, .38f, .05f), blue);
-            var sign = Sign(root.transform, "FBI TIP LINE", new Vector3(0f, 2.38f, .0f), .05f, new Color(1f, .9f, .25f));
-            sign.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
-            var back = Sign(root.transform, "FBI TIP LINE", new Vector3(0f, 2.38f, -.1f), .05f, new Color(1f, .9f, .25f));
-            back.transform.localRotation = Quaternion.identity;
+            BuildPayphone(root.transform);
             var light = new GameObject("TipLineLamp").AddComponent<Light>();
             light.transform.SetParent(root.transform, false); light.transform.localPosition = new Vector3(0f, 2.2f, .5f);
             light.type = LightType.Point; light.range = 5f; light.intensity = 2.2f; light.color = new Color(.4f, .6f, 1f);
             light.shadows = LightShadows.None;
             return root;
+        }
+
+        // A sheltered federal payphone: steel pedestal, three-sided booth hood (blue frame, glass sides, canopy with a white
+        // band), stainless phone body with a dark keypad bezel and chrome keys, card reader, coin slot and return flap, an
+        // instruction placard, a handset with real cups in a chrome cradle on a coiled armoured cord, a phone-book shelf,
+        // and a lit sign with block lettering on both faces. Visual only; collider, trigger and lamp come from BuildTipLine.
+        private static void BuildPayphone(Transform root)
+        {
+            var blue = Mat("FedBlue", new Color(.06f, .16f, .42f));
+            var white = Mat("FedWhite", new Color(.92f, .93f, .95f));
+            var glow = Mat("TipGlow", new Color(1f, .86f, .25f));
+            glow.EnableKeyword("_EMISSION"); glow.SetColor("_EmissionColor", new Color(1f, .78f, .2f) * 1.8f);
+            var panel = Mat("TipPanel", new Color(.03f, .07f, .2f));
+            var bezel = Mat("PhoneBezel", new Color(.05f, .055f, .06f));
+            Transform Paint(Transform part, Material m) { part.GetComponent<MeshRenderer>().sharedMaterial = m; return part; }
+            Transform Box(Transform parent, string name, Vector3 p, Vector3 size, string key, float bevel = .01f, Vector3 euler = default) => WeaponModelFactory.Box(parent, name, p, size, key, bevel, euler);
+
+            // Floor-standing booth shelter on a concrete plinth (open to the street, +z).
+            Paint(Box(root, "Plinth", new Vector3(0f, .03f, .02f), new Vector3(1.04f, .06f, .7f), "Steel", .015f), Mat("PlinthConcrete", new Color(.55f, .54f, .5f)));
+            Paint(Box(root, "Booth back", new Vector3(0f, 1.165f, -.26f), new Vector3(.9f, 2.21f, .04f), "Steel", .015f), blue);
+            foreach (float side in new[] { -1f, 1f })
+            {
+                Paint(Box(root, "Booth side frame", new Vector3(side * .45f, 1.165f, 0f), new Vector3(.05f, 2.21f, .56f), "Steel", .015f), blue);
+                Box(root, "Booth side glass", new Vector3(side * .45f, 1.6f, .02f), new Vector3(.02f, 1.05f, .44f), "Glass", .004f);
+                Paint(Box(root, "Booth side trim", new Vector3(side * .45f, 1.0f, 0f), new Vector3(.06f, .06f, .58f), "Steel", .01f), blue);
+            }
+            Paint(Box(root, "Canopy", new Vector3(0f, 2.3f, .02f), new Vector3(1.0f, .09f, .66f), "Steel", .03f), blue);
+            Paint(Box(root, "Canopy band", new Vector3(0f, 2.25f, .35f), new Vector3(.98f, .05f, .02f), "Steel", .006f), white);
+            Paint(Box(root, "Back emblem plate", new Vector3(0f, 1.75f, -.285f), new Vector3(.42f, .42f, .012f), "Steel", .02f), white);
+            Paint(Box(root, "Back emblem ring", new Vector3(0f, 1.75f, -.293f), new Vector3(.3f, .3f, .01f), "Steel", .05f), blue);
+
+            // Stainless phone body on the back panel.
+            var body = WeaponModelFactory.Root(root, "Phone"); body.localPosition = new Vector3(0f, 1.58f, -.16f);
+            Box(body, "Housing", Vector3.zero, new Vector3(.34f, .62f, .15f), "Steel", .035f);
+            Box(body, "Housing face", new Vector3(0f, 0f, .076f), new Vector3(.3f, .58f, .01f), "Steel", .02f);
+            Paint(Box(body, "Placard", new Vector3(0f, .23f, .083f), new Vector3(.22f, .09f, .004f), "Steel", .004f), white);
+            Paint(Box(body, "Placard stripe", new Vector3(0f, .255f, .086f), new Vector3(.2f, .016f, .003f), "Steel", .002f), blue);
+            Box(body, "Card reader", new Vector3(.08f, .13f, .088f), new Vector3(.1f, .04f, .02f), "Rubber", .006f);
+            Box(body, "Coin slot plate", new Vector3(-.06f, .13f, .086f), new Vector3(.07f, .05f, .012f), "Steel", .008f);
+            Box(body, "Coin slot", new Vector3(-.06f, .13f, .093f), new Vector3(.04f, .006f, .004f), "Rubber", .001f);
+            Paint(Box(body, "Keypad bezel", new Vector3(.03f, -.04f, .085f), new Vector3(.16f, .2f, .01f), "Steel", .012f), bezel);
+            for (int row = 0; row < 4; row++)
+                for (int col = 0; col < 3; col++)
+                    Box(body, "Key", new Vector3(.03f + (col - 1) * .047f, .03f - row * .044f, .093f), new Vector3(.034f, .03f, .012f), "Steel", .007f);
+            Box(body, "Coin return", new Vector3(.03f, -.22f, .09f), new Vector3(.1f, .07f, .03f), "Steel", .012f);
+            Paint(Box(body, "Coin return flap", new Vector3(.03f, -.225f, .106f), new Vector3(.08f, .05f, .004f), "Steel", .004f), bezel);
+            Box(body, "Cradle", new Vector3(-.135f, .02f, .095f), new Vector3(.05f, .3f, .05f), "Steel", .012f);
+            Box(body, "Cradle hook", new Vector3(-.135f, .16f, .12f), new Vector3(.06f, .03f, .05f), "Steel", .01f);
+
+            // Handset: grip with ear and mouth cups, resting in the cradle.
+            var handset = WeaponModelFactory.Root(body, "Handset"); handset.localPosition = new Vector3(-.135f, .02f, .135f);
+            Box(handset, "Grip", Vector3.zero, new Vector3(.042f, .2f, .038f), "Rubber", .014f);
+            foreach (float end in new[] { 1f, -1f })
+            {
+                Box(handset, "Cup neck", new Vector3(0f, end * .11f, .012f), new Vector3(.046f, .04f, .05f), "Rubber", .012f);
+                WeaponModelFactory.Cylinder(handset, end > 0 ? "Earpiece" : "Mouthpiece", new Vector3(0f, end * .125f, .045f), .036f, .03f, "Rubber", new Vector3(90f, 0f, 0f));
+            }
+            // Coiled armoured cord from the handset to the housing.
+            var cord = new Vector3[60];
+            for (int i = 0; i < cord.Length; i++)
+            {
+                float t = i / (cord.Length - 1f), a = t * Mathf.PI * 2f * 9f;
+                var spine = new Vector3(-.135f + t * .03f, -.09f - Mathf.Sin(t * Mathf.PI) * .12f, .14f - t * .05f);
+                cord[i] = spine + new Vector3(Mathf.Cos(a) * .012f, 0f, Mathf.Sin(a) * .012f);
+            }
+            WeaponModelFactory.Cable(body, "Armoured cord", cord, .007f, "Steel");
+            // Phone-book shelf.
+            Box(root, "Shelf", new Vector3(0f, 1.18f, -.08f), new Vector3(.62f, .035f, .3f), "Steel", .01f);
+            foreach (float side in new[] { -1f, 1f })
+                Box(root, "Shelf bracket", new Vector3(side * .28f, 1.12f, -.17f), new Vector3(.03f, .1f, .14f), "Steel", .006f);
+
+            // Lit sign on the canopy, lettering on both faces.
+            var sign = WeaponModelFactory.Root(root, "Sign"); sign.localPosition = new Vector3(0f, 2.62f, .02f);
+            foreach (float side in new[] { -1f, 1f })
+                WeaponModelFactory.Cylinder(root, "Sign mast", new Vector3(side * .5f, 2.45f, .02f), .022f, .22f, "Steel");
+            Paint(Box(sign, "Sign box", Vector3.zero, new Vector3(1.42f, .36f, .1f), "Steel", .02f), blue);
+            foreach (float face in new[] { 1f, -1f })
+            {
+                Paint(Box(sign, "Sign panel", new Vector3(0f, 0f, face * .05f), new Vector3(1.32f, .28f, .006f), "Steel", .002f), panel);
+                BlockText(sign, "FBI TIP LINE", .12f, face * .056f, face > 0, glow);
+            }
+        }
+
+        // Block letters from bevelled strokes in a 1 x 1.4 cell. mirrored = laid out for a viewer looking at the +z face.
+        private static void BlockText(Transform parent, string text, float height, float z, bool mirrored, Material material)
+        {
+            const float w = .22f, cell = 1f, gap = .34f;
+            float scale = height / 1.4f, width = 0f;
+            foreach (char c in text) width += (c == ' ' ? .6f : cell) + gap;
+            width -= gap;
+            float x = -width * .5f;
+            foreach (char c in text)
+            {
+                if (c == ' ') { x += .6f + gap; continue; }
+                foreach (var (x0, y0, x1, y1, angle) in Strokes(c, w))
+                {
+                    float cx = x + (x0 + x1) * .5f, cy = (y0 + y1) * .5f - .7f;
+                    var size = new Vector3((x1 - x0) * scale, (y1 - y0) * scale, .012f);
+                    var stroke = WeaponModelFactory.Box(parent, "Letter " + c, new Vector3((mirrored ? -cx : cx) * scale, cy * scale, z), size, "Steel", .004f, new Vector3(0f, 0f, mirrored ? -angle : angle));
+                    stroke.GetComponent<MeshRenderer>().sharedMaterial = material;
+                }
+                x += cell + gap;
+            }
+        }
+
+        private static IEnumerable<(float x0, float y0, float x1, float y1, float angle)> Strokes(char c, float w)
+        {
+            const float h = 1.4f, mid = .6f;
+            switch (c)
+            {
+                case 'F': return new[] { (0f, 0f, w, h, 0f), (0f, h - w, 1f, h, 0f), (0f, mid, .8f, mid + w, 0f) };
+                case 'B': return new[] { (0f, 0f, w, h, 0f), (0f, h - w, .8f, h, 0f), (0f, mid, .8f, mid + w, 0f), (0f, 0f, .85f, w, 0f), (1f - w, mid + w, 1f, h - w, 0f), (1f - w, w, 1f, mid, 0f) };
+                case 'I': return new[] { (.5f - w * .5f, 0f, .5f + w * .5f, h, 0f), (.15f, 0f, .85f, w, 0f), (.15f, h - w, .85f, h, 0f) };
+                case 'T': return new[] { (0f, h - w, 1f, h, 0f), (.5f - w * .5f, 0f, .5f + w * .5f, h - w, 0f) };
+                case 'P': return new[] { (0f, 0f, w, h, 0f), (0f, h - w, .85f, h, 0f), (0f, mid, .85f, mid + w, 0f), (1f - w, mid, 1f, h, 0f) };
+                case 'L': return new[] { (0f, 0f, w, h, 0f), (0f, 0f, 1f, w, 0f) };
+                case 'N': return new[] { (0f, 0f, w, h, 0f), (1f - w, 0f, 1f, h, 0f), (.5f - w * .5f, -.04f, .5f + w * .5f, h + .04f, 19f) };
+                case 'E': return new[] { (0f, 0f, w, h, 0f), (0f, h - w, 1f, h, 0f), (0f, mid, .85f, mid + w, 0f), (0f, 0f, 1f, w, 0f) };
+                default: return new (float, float, float, float, float)[0];
+            }
         }
 
         // ---------- Gates ----------

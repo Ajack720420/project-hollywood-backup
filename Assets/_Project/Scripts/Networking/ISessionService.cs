@@ -55,7 +55,12 @@ namespace ProjectHollywood.Networking
         public SessionMode Mode => SessionMode.LocalDirect;
         public string CurrentJoinCodeOrEndpoint { get; private set; } = "127.0.0.1:7777";
 
-        public Task<SessionResult> HostSessionAsync(string address, ushort port, int maxPlayers)
+        public Task<SessionResult> HostSessionAsync(string address, ushort port, int maxPlayers) => Host(address, port, "0.0.0.0");
+
+        /// <summary>Solo play: listens on loopback only, so nothing on the LAN can see or join it and no firewall prompt appears.</summary>
+        public Task<SessionResult> HostLoopbackAsync(ushort port) => Host("127.0.0.1", port, "127.0.0.1");
+
+        private Task<SessionResult> Host(string address, ushort port, string listenAddress)
         {
             if (NetworkManager.Singleton == null)
             {
@@ -70,7 +75,7 @@ namespace ProjectHollywood.Networking
 
             string bindAddress = string.IsNullOrWhiteSpace(address) ? "127.0.0.1" : address.Trim();
             ushort bindPort = port == 0 ? (ushort)7777 : port;
-            transport.SetConnectionData(true, bindAddress, bindPort, "0.0.0.0");
+            transport.SetConnectionData(true, bindAddress, bindPort, listenAddress);
 
             bool started = NetworkManager.Singleton.StartHost();
             if (!started)
@@ -202,7 +207,7 @@ namespace ProjectHollywood.Networking
                 int capacity = Mathf.Clamp(maxPlayers, 2, 5);
                 var sessionOptions = new SessionOptions
                 {
-                    Name = "Project Hollywood · " + JoinTicket.CleanName(SessionController.Instance != null ? SessionController.Instance.localPlayerName : "Host"),
+                    Name = "Freak Off: The Game · " + JoinTicket.CleanName(SessionController.Instance != null ? SessionController.Instance.localPlayerName : "Host"),
                     MaxPlayers = capacity,
                     IsPrivate = false,
                     IsLocked = false,

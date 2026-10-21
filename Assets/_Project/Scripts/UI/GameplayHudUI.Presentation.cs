@@ -16,8 +16,26 @@ namespace ProjectHollywood.UI
         { "DetroitNeighborhood" => "NEIGHBORHOOD", "Mansion" or "PrototypeMansion" => "MANSION", "NetworkTest" => "TEST ARENA", _ => "MATCH" };
         private void BuildHelp(Transform parent)
         {
-            _help = UiFactory.CreatePanel(parent, "Controls help", new Vector2(.30f,.27f), new Vector2(.70f,.73f), Vector2.zero, Vector2.zero, new Color(.04f,.06f,.09f,.95f));
-            UiFactory.CreateText(_help,"Help text", $"CONTROLS\n\nWASD move · Mouse look · Shift sprint\nF interact · Space jump/vault · C crouch\n1 / 2 / 3 select equipment · LMB use selected\nG oil gun · B throw oil · H heal\nR spray · T rush · X switch mode\nY time ray · Enter reveal · I cloak · Esc pause\n\nController: {YNArsenalControls.NorthLabel(GameControls.PlayStation)} cycles equipment.\n{GameControls.LT} + {YNArsenalControls.NorthLabel(GameControls.PlayStation)} toggles Hunter switch mode.\n{GameControls.RT} uses selected · {GameControls.LT} fires freeze/oil · {GameControls.RB} throws oil\nD-pad: up cloak / down heal / left spray / right rush\n\nF1 close help · F2 roster · F3 show/hide HUD", 16, TextAnchor.MiddleCenter, Color.white, Vector2.zero, Vector2.one, new Vector2(14,12),new Vector2(-14,-12));
+            _help = UiFactory.CreatePanel(parent, "Controls help", new Vector2(.20f,.16f), new Vector2(.80f,.84f),
+                Vector2.zero, Vector2.zero, new Color(.020f,.029f,.039f,.96f));
+            _help.GetComponent<Image>().raycastTarget = true;
+            UiFactory.CreatePanel(_help, "ControlsAccent", new Vector2(.055f,.91f), new Vector2(.19f,.918f),
+                Vector2.zero, Vector2.zero, HollywoodUiTheme.Coral);
+            Text title = UiFactory.CreateText(_help,"ControlsTitle","FIELD GUIDE   /   CONTROLS",18,TextAnchor.MiddleLeft,
+                HollywoodUiTheme.Paper,new Vector2(.055f,.925f),new Vector2(.94f,.985f),Vector2.zero,Vector2.zero);
+            HollywoodUiTheme.ApplyDisplayFont(title,true);
+            UiFactory.CreateText(_help,"KeyboardControls",
+                "KEYBOARD & MOUSE\n\nWASD  Move  ·  Mouse  Look  ·  Shift  Sprint\nF  Interact  ·  Space  Jump / vault  ·  C  Crouch\n1 / 2 / 3  Select equipment  ·  LMB  Use selected\nG  Oil gun  ·  B  Oil bottle  ·  H  Heal\nR  Spray  ·  T  Rush  ·  X  Switch mode\nY  Time ray  ·  Enter  Reveal  ·  I  Cloak  ·  Esc  Pause\nHold J  Emotes  ·  L-Alt  Dodge  ·  R  Drink soda (guest)",
+                14,TextAnchor.UpperLeft,HollywoodUiTheme.Paper,new Vector2(.055f,.30f),new Vector2(.49f,.86f),new Vector2(0,-6),Vector2.zero);
+            string north = YNArsenalControls.NorthLabel(GameControls.PlayStation);
+            UiFactory.CreateText(_help,"ControllerControls",
+                $"CONTROLLER\n\nLS  Move  ·  RS  Look  ·  LS press  Sprint\n[{GameControls.South}]  Jump / vault  ·  [{GameControls.East}]  Crouch\n[{GameControls.West}]  Interact  ·  [{GameControls.RT}]  Attack\n[{GameControls.LT}]  Oil gun  ·  [{GameControls.RB}]  Oil bottle\n[{GameControls.LB}]  Reveal  ·  RS press  Flashlight\nD-pad  ↑ Cloak  ·  ↓ Heal  ·  ← Spray  ·  → Rush\n{north}  Cycle equipment  ·  {GameControls.LT} + {north}  Hunter switch mode\nHold View  Emotes  ·  Guest: LS press  Dodge  ·  ← Drink soda",
+                14,TextAnchor.UpperLeft,HollywoodUiTheme.Paper,new Vector2(.53f,.30f),new Vector2(.945f,.86f),new Vector2(0,-6),Vector2.zero);
+            UiFactory.CreatePanel(_help,"GuideDivider",new Vector2(.505f,.29f),new Vector2(.508f,.85f),
+                Vector2.zero,Vector2.zero,new Color(1f,1f,1f,.16f));
+            Text footer = UiFactory.CreateText(_help,"ControlsFooter","F1  CLOSE GUIDE     ·     F2  ROSTER     ·     F3  SHOW / HIDE HUD",
+                11,TextAnchor.MiddleLeft,HollywoodUiTheme.Muted,new Vector2(.055f,.075f),new Vector2(.945f,.16f),Vector2.zero,Vector2.zero);
+            HollywoodUiTheme.ApplyDisplayFont(footer,true);
             _help.gameObject.SetActive(false);
         }
         private void UpdatePresentationHud(MatchStateNetwork match)

@@ -31,7 +31,8 @@ namespace ProjectHollywood.Audio
         Dial = 23,
         CameraFlash = 24,
         AirHorn = 25,
-        DoorClose = 26
+        DoorClose = 26,
+        FlashlightClick = 27
     }
 
     /// <summary>
@@ -79,6 +80,7 @@ namespace ProjectHollywood.Audio
             _clips[SoundCue.RoundHorn] = CreateToneClip("RoundHorn", 0.55f, 220f, 165f, true);
             _clips[SoundCue.DoorToggle] = CreateToneClip("DoorToggle", 0.28f, 180f, 110f, true);
             _clips[SoundCue.DoorClose] = CreateToneClip("DoorClose", 0.24f, 150f, 95f, true);
+            _clips[SoundCue.FlashlightClick] = CreateToneClip("FlashlightClick", 0.05f, 1900f, 1300f, true);
             _clips[SoundCue.HideEnterExit] = CreateToneClip("HideEnterExit", 0.22f, 260f, 190f, true);
             _clips[SoundCue.HidingSpotPing] = CreateToneClip("HidingSpotPing", 0.40f, 740f, 510f, false);
             _clips[SoundCue.MeleeSwing] = CreateToneClip("MeleeSwing", 0.16f, 320f, 120f, true);

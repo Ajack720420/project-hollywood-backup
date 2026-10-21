@@ -242,7 +242,7 @@ namespace ProjectHollywood.Editor
         {
             foreach(var pickup in UnityEngine.Object.FindObjectsByType<WorldItemPickup>())
             {
-                if(!pickup.visualRoot)continue;
+                if(!pickup.visualRoot||pickup.visualRoot.Find(PickupModels.ModelName))continue; // modelled pickups need no box details
                 var previous=pickup.visualRoot.Find("Neighborhood item details");if(previous)UnityEngine.Object.DestroyImmediate(previous.gameObject);
                 var detail=Group(pickup.visualRoot,"Neighborhood item details");
                 if(pickup.itemType==PickupItemType.BabyOil)

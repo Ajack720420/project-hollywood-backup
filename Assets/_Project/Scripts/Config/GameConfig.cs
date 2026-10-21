@@ -35,7 +35,7 @@ namespace ProjectHollywood.Config
 
         [Header("Combat & Health (Bp_MasterKiller / Bp_Survivor)")]
         public int survivorMaxHealth = 100;
-        public int hunterMeleeDamage = 25;
+        public int hunterMeleeDamage = 34;
         public float hunterMeleeRange = 2.4f;
         public float hunterMeleeRadius = 0.85f;
         public float hunterMeleeCooldown = 0.75f;

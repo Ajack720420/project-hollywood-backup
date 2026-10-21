@@ -92,33 +92,8 @@ namespace ProjectHollywood.Gameplay
             }
         }
 
-        private static Transform BuildGadgetModel(Transform parent, Gadget gadget, float scale)
-        {
-            var root = new GameObject("GadgetModel").transform;
-            root.SetParent(parent, false);
-            root.localScale = Vector3.one * scale;
-            var black = Mat("PhoneBlack", new Color(.06f, .06f, .07f));
-            switch (gadget)
-            {
-                case Gadget.PaparazziCamera:
-                    Part(root, "Body", PrimitiveType.Cube, Vector3.zero, new Vector3(.2f, .13f, .09f), black);
-                    Part(root, "Lens", PrimitiveType.Cylinder, new Vector3(0f, 0f, .07f), new Vector3(.09f, .04f, .09f), Mat("LensSilver", new Color(.7f, .72f, .75f)))
-                        .transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                    Part(root, "Flash", PrimitiveType.Cube, new Vector3(-.05f, .1f, .01f), new Vector3(.08f, .06f, .05f), Mat("FlashWhite", new Color(1f, 1f, .95f)));
-                    break;
-                case Gadget.Subpoena:
-                    Part(root, "Backing", PrimitiveType.Cube, Vector3.zero, new Vector3(.22f, .015f, .3f), Mat("LegalBlue", new Color(.15f, .25f, .6f)));
-                    Part(root, "Pages", PrimitiveType.Cube, new Vector3(0f, .012f, -.01f), new Vector3(.2f, .012f, .27f), Mat("Paper", new Color(.97f, .97f, .93f)));
-                    Part(root, "Seal", PrimitiveType.Cylinder, new Vector3(.05f, .022f, -.09f), new Vector3(.05f, .004f, .05f), Mat("SealRed", new Color(.8f, .1f, .1f)));
-                    break;
-                case Gadget.AirHorn:
-                    Part(root, "Canister", PrimitiveType.Cylinder, Vector3.zero, new Vector3(.08f, .1f, .08f), Mat("HornRed", new Color(.85f, .12f, .1f)));
-                    Part(root, "Trumpet", PrimitiveType.Cylinder, new Vector3(0f, .16f, .04f), new Vector3(.13f, .07f, .13f), Mat("HornWhite", new Color(.95f, .95f, .95f)))
-                        .transform.localRotation = Quaternion.Euler(25f, 0f, 0f);
-                    break;
-            }
-            return root;
-        }
+        private static Transform BuildGadgetModel(Transform parent, Gadget gadget, float scale) =>
+            WeaponModelFactory.GadgetModel(parent, gadget, scale);
 
         private void SyncHeld(NetworkPlayerCharacter[] characters)
         {
@@ -189,9 +164,7 @@ namespace ProjectHollywood.Gameplay
                 }
                 case Gadget.AirHorn:
                 {
-                    var ring = Part(transform, "AirHornBlast", PrimitiveType.Cylinder, from + Vector3.down * .9f, new Vector3(.4f, .02f, .4f),
-                        Mat("HornWhite", new Color(.95f, .95f, .95f)));
-                    ring.AddComponent<FxRing>().Init(GadgetRules.HornRadius * 2f, .35f);
+                    WeaponFx.Pulse(from, GadgetRules.HornRadius, new Color(1f, .8f, .35f));
                     break;
                 }
             }

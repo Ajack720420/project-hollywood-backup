@@ -48,8 +48,8 @@ namespace ProjectHollywood.UI
         private InputField _textField;
         private string _textBuffer;
         private Text _entryLabel;
-        private readonly Color _paper = new Color(.94f, .92f, .87f);
-        private readonly Color _accent = new Color(.91f, .34f, .22f);
+        private readonly Color _paper = HollywoodUiTheme.Paper;
+        private readonly Color _accent = HollywoodUiTheme.Coral;
         private PlayerSettingsData Settings => RuntimePlayerSettings.Data;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -122,6 +122,8 @@ namespace ProjectHollywood.UI
             _previousSelection = EventSystem.current?.currentSelectedGameObject;
             NetworkPlayerCharacter.LocalPlayer?.StopLocalInputForMenu();
             NetworkPlayerCharacter.LocalPlayer?.SetCursorLocked(false);
+            // Only a solo match really stops; in multiplayer the match carries on for everyone else.
+            if (NetworkPlayerCharacter.LocalPlayer != null) SoloMatch.SetPaused(true);
         }
 
         public void OpenPause()
@@ -160,10 +162,19 @@ namespace ProjectHollywood.UI
                 child.SetActive(false);
                 Destroy(child);
             }
-            UiFactory.CreatePanel(_canvas.transform, "MenuBackdrop", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(.01f, .015f, .02f, .84f));
-            _panel = UiFactory.CreatePanel(_canvas.transform, "PlayerMenuPanel", new Vector2(.13f, .08f), new Vector2(.87f, .92f), Vector2.zero, Vector2.zero, new Color(.045f, .055f, .07f, .99f));
-            Label(title, .045f, .91f, .95f, .99f, 29);
-            UiFactory.CreatePanel(_panel, "Accent", new Vector2(.045f, .895f), new Vector2(.15f, .9f), Vector2.zero, Vector2.zero, _accent);
+            var art = UiFactory.CreatePanel(_canvas.transform, "MansionAtmosphere", Vector2.zero, Vector2.one,
+                Vector2.zero, Vector2.zero, Color.white);
+            HollywoodUiTheme.ApplyMansionBackdrop(art.GetComponent<Image>(), .13f);
+            var shade = UiFactory.CreatePanel(_canvas.transform, "MenuBackdrop", Vector2.zero, Vector2.one,
+                Vector2.zero, Vector2.zero, new Color(.008f, .014f, .022f, .72f));
+            shade.GetComponent<Image>().raycastTarget = true;
+            _panel = UiFactory.CreatePanel(_canvas.transform, "PlayerMenuPanel", new Vector2(.13f, .08f),
+                new Vector2(.87f, .92f), Vector2.zero, Vector2.zero, new Color(.022f, .031f, .041f, .94f));
+            var heading = Label(title, .045f, .91f, .95f, .99f, 29);
+            HollywoodUiTheme.ApplyDisplayFont(heading, true);
+            heading.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, .55f);
+            UiFactory.CreatePanel(_panel, "Accent", new Vector2(.045f, .895f), new Vector2(.19f, .901f),
+                Vector2.zero, Vector2.zero, _accent);
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = !GameControls.UsingController;
         }
@@ -172,19 +183,31 @@ namespace ProjectHollywood.UI
             => UiFactory.CreateText(_panel, "Label", text, size, TextAnchor.MiddleLeft, _paper, new Vector2(x0, y0), new Vector2(x1, y1), Vector2.zero, Vector2.zero);
 
         private Button Button(string name, string text, float x0, float y0, float x1, float y1, UnityEngine.Events.UnityAction action)
-            => UiFactory.CreateButton(_panel, name, text, 17, new Color(.19f, .26f, .31f), _paper,
+        {
+            bool primary = name == "ResumeButton" || name == "ApplyDisplayButton" || name == "KeepDisplayButton" ||
+                name == "ConfirmLeaveButton" || name == "RestartSoloButton" || name == "DoneKey";
+            var button = UiFactory.CreateButton(_panel, name, text, 17,
+                primary ? _accent : HollywoodUiTheme.ButtonInk, _paper,
                 new Vector2(x0, y0), new Vector2(x1, y1), Vector2.zero, Vector2.zero, action);
+            HollywoodUiTheme.StyleButton(button, primary);
+            return button;
+        }
 
         private void Finish(string preferred = null) => UiNavigation.Wire(_panel, preferred);
 
         private void ShowPause()
         {
             Build("PAUSED", Page.Pause);
-            Label("The multiplayer match continues while this menu is open.", .045f, .80f, .96f, .88f);
+            string dare = DiddyDares.Mine == DiddyDare.None ? "" : "\n" + DiddyDares.Status + (SoloMatch.Active ? $" (+{DiddyDareRules.SoloBonus:N0})" : " (secret)");
+            Label((SoloMatch.Active ? $"Solo match paused · {SoloMatch.Difficulty}. Diddy is frozen mid-step until you resume."
+                : "The multiplayer match continues while this menu is open.") + dare, .045f, .78f, .96f, .89f, dare.Length > 0 ? 15 : 17);
             Button("ResumeButton", "RESUME GAME", .26f, .68f, .74f, .77f, () => Close());
             Button("VisualSettingsButton", "VISUAL SETTINGS", .26f, .55f, .49f, .64f, () => { ReadDisplayOptions(); ShowVideo(); });
             Button("ControlsButton", "CONTROLS & AUDIO", .51f, .55f, .74f, .64f, ShowControls);
-            Button("StatsButton", "STATS & ACHIEVEMENTS", .26f, .42f, .74f, .51f, ShowStats);
+            bool soloMatch = SoloMatch.Active && MatchStateNetwork.Instance != null && MatchStateNetwork.Instance.IsSpawned &&
+                MatchStateNetwork.Instance.Phase.Value != MatchPhase.WaitingForPlayers;
+            Button("StatsButton", "STATS & ACHIEVEMENTS", .26f, .42f, soloMatch ? .49f : .74f, .51f, ShowStats);
+            if (soloMatch) Button("RestartSoloButton", "RESTART MATCH", .51f, .42f, .74f, .51f, () => { Close(); MatchStateNetwork.Instance?.RestartSoloServer(); });
             Button hudButton = null;
             hudButton = Button("GameplayHudButton", $"GAMEPLAY HUD: {(GameplayHudUI.IsGameplayHudVisible ? "ON" : "OFF")}", .26f, .29f, .74f, .38f, () =>
             {
@@ -201,17 +224,19 @@ namespace ProjectHollywood.UI
             float x0 = column == 0 ? .045f : .52f;
             float x1 = column == 0 ? .48f : .955f;
             float y = .72f - index * .105f;
-            var root = UiFactory.CreatePanel(_panel, name, new Vector2(x0, y), new Vector2(x1, y + .085f), Vector2.zero, Vector2.zero, Color.white);
+            var root = UiFactory.CreatePanel(_panel, name, new Vector2(x0, y), new Vector2(x1, y + .085f),
+                Vector2.zero, Vector2.zero, new Color(.055f, .069f, .080f, .96f));
             var row = root.gameObject.AddComponent<OptionStepper>();
             row.targetGraphic = root.GetComponent<Image>();
             var colors = row.colors;
-            colors.normalColor = new Color(.12f, .16f, .20f);
-            colors.highlightedColor = new Color(.38f, .23f, .18f);
-            colors.selectedColor = new Color(.53f, .24f, .17f);
+            colors.normalColor = new Color(.055f, .069f, .080f, .96f);
+            colors.highlightedColor = new Color(.15f, .105f, .09f, .98f);
+            colors.selectedColor = new Color(.22f, .115f, .085f, .98f);
             colors.pressedColor = _accent;
             row.colors = colors;
             UiFactory.CreateText(root, "SettingLabel", label, 16, TextAnchor.MiddleLeft, _paper, new Vector2(.03f, 0), new Vector2(.57f, 1), Vector2.zero, Vector2.zero);
             row.valueText = UiFactory.CreateText(root, "SettingValue", "", 16, TextAnchor.MiddleRight, _paper, new Vector2(.55f, 0), new Vector2(.97f, 1), Vector2.zero, Vector2.zero);
+            row.valueText.color = HollywoodUiTheme.Gold;
             row.readValue = value;
             row.adjust = direction => { adjust(direction); foreach (var other in _rows) other.Refresh(); };
             row.Refresh();
@@ -236,13 +261,18 @@ namespace ProjectHollywood.UI
             Row("DisplayModeSetting", "Display mode", 0, 2, () => _displayMode == 0 ? "Windowed" : "Borderless", d => _displayMode = 1 - _displayMode);
             Row("RenderScaleSetting", "Render scale", 0, 3, () => $"{Settings.renderScale * 100:0}%", d => { Settings.renderScale = Mathf.Clamp(Settings.renderScale + d * .05f, .7f, 1); Changed(); });
             Row("ShadowsSetting", "Shadows", 0, 4, () => new[] { "Low", "Medium", "High" }[Settings.shadows], d => { Settings.shadows = Cycle(Settings.shadows, d, 3); Changed(); });
+            Row("BrightnessSetting", "Brightness", 0, 5, () => $"{Settings.brightness * 100:0}%", d => { Settings.brightness = Mathf.Clamp(Mathf.Round((Settings.brightness + d * .1f) * 10) / 10, .6f, 3.5f); Changed(false); });
             Row("AntiAliasingSetting", "Anti-aliasing", 1, 0, () => new[] { "Off", "2× MSAA", "4× MSAA" }[Settings.antiAliasing], d => { Settings.antiAliasing = Cycle(Settings.antiAliasing, d, 3); Changed(); });
             Row("TextureSetting", "Textures", 1, 1, () => new[] { "Full", "Half", "Quarter" }[Settings.textureLimit], d => { Settings.textureLimit = Cycle(Settings.textureLimit, d, 3); Changed(); });
             Row("VSyncSetting", "V-Sync", 1, 2, () => Settings.vSync ? "On" : "Off", d => { Settings.vSync = !Settings.vSync; Changed(false); });
             int[] caps = { 30, 60, 90, 120, 144, 0 };
             Row("FrameLimitSetting", "Frame limit", 1, 3, () => Settings.vSync ? "V-Sync active" : Settings.frameLimit == 0 ? "Unlimited" : $"{Settings.frameLimit} FPS", d => { Settings.frameLimit = caps[Cycle(Array.IndexOf(caps, Settings.frameLimit), d, caps.Length)]; Changed(false); });
             Row("FieldOfViewSetting", "Field of view", 1, 4, () => $"{Settings.fieldOfView:0}°", d => { Settings.fieldOfView = Mathf.Clamp(Settings.fieldOfView + d * 5, 50, 90); Changed(false); });
-            Label("Display changes require confirmation within 15 seconds. V-Sync takes priority over the frame limit.", .045f, .19f, .96f, .27f, 14);
+            Row("ScreenEffectsSetting", "Screen effects", 1, 5, () => PlayerPrefs.GetInt(GameFeelRules.ScreenEffectsPreference, 1) == 1 ? "On" : "Off", d =>
+            {
+                PlayerPrefs.SetInt(GameFeelRules.ScreenEffectsPreference, 1 - PlayerPrefs.GetInt(GameFeelRules.ScreenEffectsPreference, 1)); PlayerPrefs.Save();
+            });
+            Label("Display changes require confirmation within 15 seconds. V-Sync takes priority over the frame limit.", .045f, .19f, .48f, .28f, 13);
             Button("ApplyDisplayButton", "APPLY DISPLAY", .045f, .065f, .34f, .16f, PreviewDisplay);
             Button("OpenControlsButton", "CONTROLS & AUDIO", .365f, .065f, .70f, .16f, ShowControls);
             Button("SettingsBackButton", "BACK", .725f, .065f, .955f, .16f, Back);
@@ -319,12 +349,25 @@ namespace ProjectHollywood.UI
         }
 
         // Lifetime stats and achievements from PlayerProgress (finished matches only).
+        private static string SoloBestsText()
+        {
+            var text = new System.Text.StringBuilder("\n\nSOLO BESTS   hunter / guest");
+            foreach (SoloDifficulty difficulty in Enum.GetValues(typeof(SoloDifficulty)))
+            {
+                int hunter = SoloMatch.Best(PlayerRole.Hunter, difficulty), guest = SoloMatch.Best(PlayerRole.Survivor, difficulty);
+                text.Append($"\n{difficulty}   {(hunter > 0 ? hunter.ToString("N0") : "—")} / {(guest > 0 ? guest.ToString("N0") : "—")}");
+            }
+            return text.ToString();
+        }
+
         private void ShowStats()
         {
             Build("STATS & ACHIEVEMENTS", Page.Stats);
             var s = PlayerProgress.Stats;
             var totals = Label($"MATCHES   {s.matchesPlayed}\nAs a guest   {s.guestMatches}   (won {s.guestWins})\nAs the hunter   {s.hunterMatches}   (won {s.hunterWins})\n\n" +
-                  $"Escapes   {s.escapes}\nStill standing at the end   {s.stillStanding}\nReceipts leaked   {s.receiptsLeaked}\nHunter stuns   {s.hunterStuns}\nGuests signed   {s.guestsSigned}",
+                  $"Escapes   {s.escapes}\nStill standing at the end   {s.stillStanding}\nReceipts leaked   {s.receiptsLeaked}\nHunter stuns   {s.hunterStuns}\nGuests signed   {s.guestsSigned}" +
+                  $"\nDiddy's Dares pulled off   {s.daresCompleted}" +
+                  SoloBestsText(),
                 .045f, .22f, .40f, .86f, 17);
             totals.alignment = TextAnchor.UpperLeft; totals.lineSpacing = 1.2f;
             int unlockedCount = 0;
@@ -466,6 +509,7 @@ namespace ProjectHollywood.UI
 
         public void Close(bool restoreInput = true)
         {
+            SoloMatch.SetPaused(false);
             if (_displayPending) RevertDisplay(false);
             if (_page == Page.Closed) return;
             _page = Page.Closed;

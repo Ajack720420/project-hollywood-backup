@@ -3,6 +3,7 @@ using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.UI;
 using ProjectHollywood.Config;
+using ProjectHollywood.Gameplay;
 using ProjectHollywood.Networking;
 using ProjectHollywood.Player;
 
@@ -28,8 +29,14 @@ namespace ProjectHollywood.UI
         private Image _healthFillImage;
         private Text _interactionPromptText;
         private RectTransform _resultsOverlay;
+        private Text _resultsEyebrowText;
         private Text _resultsTitleText;
-        private Text _resultsDetailsText;
+        private Text _resultsSummaryText;
+        private Text _resultsMetricLabelText;
+        private Text _resultsMetricValueText;
+        private Text _resultsBadgeText;
+        private Text _resultsBreakdownText;
+        private Text _resultsFootnoteText;
         private Button _rematchButton;
         private CanvasGroup _hudInput;
         private MatchPhase? _navigationPhase;
@@ -58,15 +65,17 @@ namespace ProjectHollywood.UI
                 new Vector2(0.99f, 0.99f),
                 Vector2.zero,
                 Vector2.zero,
-                new Color(0.06f, 0.08f, 0.12f, 0.88f));
+                new Color(.018f, .025f, .034f, .82f));
 
             _topPhaseText = UiFactory.CreateText(_topBar, "PhaseText", "WAITING FOR PLAYERS", 16, TextAnchor.MiddleLeft,
                 new Color(0.95f, 0.82f, 0.30f, 1f),
                 new Vector2(0.015f, 0.1f), new Vector2(0.32f, 0.9f), Vector2.zero, Vector2.zero);
+            HollywoodUiTheme.ApplyDisplayFont(_topPhaseText, true);
 
             _topTimerText = UiFactory.CreateText(_topBar, "TimerText", "00:25", 22, TextAnchor.MiddleCenter,
                 Color.white,
                 new Vector2(0.32f, 0.05f), new Vector2(0.48f, 0.95f), Vector2.zero, Vector2.zero);
+            HollywoodUiTheme.ApplyDisplayFont(_topTimerText, true);
 
             _topEndpointText = UiFactory.CreateText(_topBar, "EndpointText", "Session: 127.0.0.1:7777", 13, TextAnchor.MiddleLeft,
                 new Color(0.65f, 0.85f, 0.95f, 1f),
@@ -83,6 +92,7 @@ namespace ProjectHollywood.UI
                         MatchStateNetwork.Instance.RequestAdvanceRoundOrEndServerRpc();
                     }
                 });
+            HollywoodUiTheme.StyleButton(_advanceButton, true);
 
             _botButton = UiFactory.CreateButton(_topBar, "SpawnBotBtn", "Host: +AI Bot", 12,
                 new Color(0.22f, 0.36f, 0.56f, 1f), Color.white,
@@ -94,14 +104,16 @@ namespace ProjectHollywood.UI
                         MatchStateNetwork.Instance.RequestSpawnBotServerRpc();
                     }
                 });
+            HollywoodUiTheme.StyleButton(_botButton);
 
-            UiFactory.CreateButton(_topBar, "PauseButton", "PAUSE / MENU", 12,
+            var pauseButton = UiFactory.CreateButton(_topBar, "PauseButton", "PAUSE / MENU", 12,
                 new Color(0.55f, 0.20f, 0.20f, 1f), Color.white,
                 new Vector2(0.90f, 0.15f), new Vector2(0.99f, 0.85f), Vector2.zero, Vector2.zero,
                 () =>
                 {
                     PlayerMenuUI.Instance?.OpenPause();
                 });
+            HollywoodUiTheme.StyleButton(pauseButton);
 
             // Role Banner under Top Bar
             _roleBar = UiFactory.CreatePanel(
@@ -111,10 +123,11 @@ namespace ProjectHollywood.UI
                 new Vector2(0.68f, 0.90f),
                 Vector2.zero,
                 Vector2.zero,
-                new Color(0.10f, 0.11f, 0.16f, 0.82f));
+                new Color(.028f, .038f, .048f, .86f));
 
             _roleBannerText = UiFactory.CreateText(_roleBar, "RoleBannerText", "ROLE: ASSIGNING...", 16, TextAnchor.MiddleCenter,
                 Color.white, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            HollywoodUiTheme.ApplyDisplayFont(_roleBannerText, true);
 
             // Left Roster Panel
             _rosterPanel = UiFactory.CreatePanel(
@@ -124,7 +137,7 @@ namespace ProjectHollywood.UI
                 new Vector2(0.27f, 0.89f),
                 Vector2.zero,
                 Vector2.zero,
-                new Color(0.06f, 0.08f, 0.12f, 0.76f));
+                new Color(.028f, .038f, .048f, .82f));
 
             _rosterText = UiFactory.CreateText(_rosterPanel, "RosterText", "MATCH ROSTER (0/5)", 13, TextAnchor.UpperLeft,
                 new Color(0.88f, 0.92f, 0.96f, 1f),
@@ -138,7 +151,7 @@ namespace ProjectHollywood.UI
                 new Vector2(0.39f, 0.20f),
                 Vector2.zero,
                 Vector2.zero,
-                new Color(0.06f, 0.08f, 0.12f, 0.84f));
+                new Color(.028f, .038f, .048f, .88f));
 
             RectTransform hpBarBg = UiFactory.CreatePanel(
                 _vitalsPanel,
@@ -148,6 +161,17 @@ namespace ProjectHollywood.UI
                 Vector2.zero,
                 Vector2.zero,
                 new Color(0.22f, 0.08f, 0.08f, 1f));
+            _healthBarBgImage = hpBarBg.GetComponent<Image>();
+
+            // Lost health lingers as a pale chip behind the fill, then drains away.
+            _healthChipImage = UiFactory.CreatePanel(
+                hpBarBg,
+                "HealthBarChip",
+                Vector2.zero,
+                Vector2.one,
+                Vector2.zero,
+                Vector2.zero,
+                HealthChipColor).GetComponent<Image>();
 
             RectTransform hpBarFill = UiFactory.CreatePanel(
                 hpBarBg,
@@ -195,83 +219,11 @@ namespace ProjectHollywood.UI
                 Vector2.zero,
                 Vector2.zero);
 
-            // Results Overlay (hidden until MatchPhase.Results)
-            _resultsOverlay = UiFactory.CreatePanel(
-                canvas.transform,
-                "ResultsOverlay",
-                new Vector2(0.20f, 0.25f),
-                new Vector2(0.80f, 0.78f),
-                Vector2.zero,
-                Vector2.zero,
-                new Color(0.05f, 0.06f, 0.10f, 0.95f));
-
-            _resultsTitleText = UiFactory.CreateText(
-                _resultsOverlay,
-                "ResultsTitle",
-                "MATCH COMPLETE",
-                28,
-                TextAnchor.MiddleCenter,
-                new Color(0.96f, 0.80f, 0.26f, 1f),
-                new Vector2(0.05f, 0.72f),
-                new Vector2(0.95f, 0.94f),
-                Vector2.zero,
-                Vector2.zero);
-
-            _resultsDetailsText = UiFactory.CreateText(
-                _resultsOverlay,
-                "ResultsDetails",
-                "",
-                16,
-                TextAnchor.MiddleCenter,
-                Color.white,
-                new Vector2(0.08f, 0.30f),
-                new Vector2(0.92f, 0.70f),
-                Vector2.zero,
-                Vector2.zero);
-
-            _rematchButton = UiFactory.CreateButton(
-                _resultsOverlay,
-                "RematchButton",
-                "PLAY REMATCH (HOST)",
-                15,
-                new Color(0.18f, 0.56f, 0.34f, 1f),
-                Color.white,
-                new Vector2(0.15f, 0.08f),
-                new Vector2(0.48f, 0.24f),
-                Vector2.zero,
-                Vector2.zero,
-                () =>
-                {
-                    if (MatchStateNetwork.Instance != null)
-                    {
-                        MatchStateNetwork.Instance.RequestRematchServerRpc();
-                    }
-                });
-
-            UiFactory.CreateButton(
-                _resultsOverlay,
-                "ResultsMenuButton",
-                "RETURN TO MAIN MENU",
-                15,
-                new Color(0.52f, 0.20f, 0.20f, 1f),
-                Color.white,
-                new Vector2(0.52f, 0.08f),
-                new Vector2(0.85f, 0.24f),
-                Vector2.zero,
-                Vector2.zero,
-                () =>
-                {
-                    if (SessionController.Instance != null)
-                    {
-                        SessionController.Instance.LeaveSessionAndReturnToMenu();
-                    }
-                });
-
-            _resultsOverlay.gameObject.SetActive(false);
             BuildOnlineHud(canvas.transform);
             BuildHelp(canvas.transform);
             BuildRoleHud(canvas.transform);
             BuildReceiptHud(canvas.transform);
+            BuildResultsOverlay(canvas.transform);
         }
 
         private void Update()
@@ -296,10 +248,10 @@ namespace ProjectHollywood.UI
                 if(!PlayerMenuUI.IsOpen && !playing)
                 {
                     if(_navigationPhase!=match.Phase.Value)
-                        UiNavigation.Wire(match.Phase.Value==MatchPhase.Results?_resultsOverlay:HudRoot,match.Phase.Value==MatchPhase.Results?"ResultsMenuButton":"ReadyButton");
+                        UiNavigation.Wire(match.Phase.Value==MatchPhase.Results?_resultsOverlay:HudRoot,match.Phase.Value==MatchPhase.Results?ResultsDefaultSelection:"ReadyButton");
                     else if(_lobbyNavigationDirty&&match.Phase.Value!=MatchPhase.Results)
                         UiNavigation.Wire(HudRoot,SelectedHudItem()??"ReadyButton"); // guests joined or left: keep the current focus
-                    else UiNavigation.RestoreFocus(match.Phase.Value==MatchPhase.Results?_resultsOverlay:HudRoot,"ReadyButton");
+                    else UiNavigation.RestoreFocus(match.Phase.Value==MatchPhase.Results?_resultsOverlay:HudRoot,match.Phase.Value==MatchPhase.Results?ResultsDefaultSelection:"ReadyButton");
                     _lobbyNavigationDirty=false;
                     local?.SetCursorLocked(false);
                 }
@@ -345,7 +297,8 @@ namespace ProjectHollywood.UI
                               SessionController.Instance.ActiveService.Mode == SessionMode.MultiplayerRelay
                     ? "Relay Code"
                     : "Direct IP";
-                _topEndpointText.text = _developerHud ? $"{mode}: {SessionController.Instance.ActiveJoinCodeOrAddress}" : MapLabel;
+                _topEndpointText.text = _developerHud ? $"{mode}: {SessionController.Instance.ActiveJoinCodeOrAddress}"
+                    : SoloMatch.Active ? $"{MapLabel} · SOLO · {SoloMatch.Difficulty.ToString().ToUpperInvariant()}" : MapLabel;
             }
         }
 
@@ -407,10 +360,7 @@ namespace ProjectHollywood.UI
 
             int maxHp = GameConfig.Instance != null ? GameConfig.Instance.survivorMaxHealth : 100;
             float hpPct = Mathf.Clamp01((float)local.Health.Value / maxHp);
-            if (_healthFillImage != null)
-            {
-                _healthFillImage.rectTransform.anchorMax = new Vector2(hpPct, 1f);
-            }
+            UpdateHealthBar(local, hpPct);
 
             if (_vitalsAndInventoryText != null)
             {
@@ -423,51 +373,5 @@ namespace ProjectHollywood.UI
             }
         }
 
-        private void UpdateResultsOverlay(MatchStateNetwork match)
-        {
-            if (_resultsOverlay == null) return;
-            bool show = match.Phase.Value == MatchPhase.Results;
-            if (_resultsOverlay.gameObject.activeSelf != show)
-            {
-                _resultsOverlay.gameObject.SetActive(show);
-            }
-
-            if (!show) return;
-
-            if (_resultsTitleText != null)
-            {
-                _resultsTitleText.text = match.WinReason.Value switch
-                {
-                    MatchWinReason.HunterEliminatedAll => "HUNTER (P. DIDDY) WINS!",
-                    MatchWinReason.SurvivorsOutlastedTimer => "SURVIVORS ESCAPE & WIN!",
-                    MatchWinReason.SurvivorsEscaped => "THE FEDS GOT HIM. GUESTS WIN!",
-                    MatchWinReason.PartyNeverEnds => "THE PARTY NEVER ENDS. DIDDY WINS!",
-                    _ => "MATCH ENDED"
-                };
-            }
-
-            if (_resultsDetailsText != null)
-            {
-                string summary = match.WinReason.Value switch
-                {
-                    MatchWinReason.HunterEliminatedAll => "All survivors were tracked down and eliminated before the 3 rounds expired.",
-                    MatchWinReason.SurvivorsOutlastedTimer => "The survivors survived all 3 rounds (540 seconds) against the Hunter!",
-                    MatchWinReason.SurvivorsEscaped => "The receipts got leaked, the Feds raided the block and at least one guest made it out. Somebody's getting a podcast deal.",
-                    MatchWinReason.PartyNeverEnds => "Time ran out with the gates still locked. Nobody leaves Diddy's party. Ever.",
-                    _ => "The host ended the current round."
-                };
-                if (match.WinReason.Value == MatchWinReason.HunterEliminatedAll && match.ReceiptMode.Value)
-                    summary = "Every guest got signed to a lifetime deal before the Feds showed up.";
-                summary += ReceiptResultsSummary(match);
-                string highlights = match.MatchHighlights.Value.ToString();
-                if (!string.IsNullOrEmpty(highlights)) summary += "\n" + highlights;
-                _resultsDetailsText.text = $"{summary}\n\nHost can start a Rematch immediately without restarting the game.";
-            }
-
-            if (_rematchButton != null)
-            {
-                _rematchButton.interactable = NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer;
-            }
-        }
     }
 }

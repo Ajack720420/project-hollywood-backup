@@ -122,10 +122,12 @@ namespace ProjectHollywood.UI
                 AnnouncementKind.Raid => new Color(1f, .3f, .3f),
                 AnnouncementKind.Shred => new Color(.98f, .8f, .3f),
                 AnnouncementKind.Stun => new Color(.85f, .55f, 1f),
+                AnnouncementKind.Dare => new Color(1f, .82f, .3f),
                 _ => Color.white
             };
             if (kind == AnnouncementKind.Elimination || kind == AnnouncementKind.Leak || kind == AnnouncementKind.Escape ||
-                kind == AnnouncementKind.Shred || kind == AnnouncementKind.Stun)
+                kind == AnnouncementKind.Shred || kind == AnnouncementKind.Stun ||
+                (kind == AnnouncementKind.Dare && text.Contains("PULLED OFF")))
             {
                 _feed.Add(($"<color=#{ColorUtility.ToHtmlStringRGB(color)}>{text}</color>", Time.time));
                 if (_feed.Count > 5) _feed.RemoveAt(0);
@@ -245,7 +247,9 @@ namespace ProjectHollywood.UI
             if (uploading)
             {
                 _uploadFill.rectTransform.anchorMax = new Vector2(local.UploadProgress.Value, 1f);
-                _uploadLabel.text = $"LEAKING TO THE FEDS... {local.UploadProgress.Value * 100f:0}%";
+                _uploadLabel.text = match != null && match.RaidGateOpen
+                    ? $"SLIPPING PAST THE FEDS... {local.UploadProgress.Value * 100f:0}%"
+                    : $"LEAKING TO THE FEDS... {local.UploadProgress.Value * 100f:0}%";
             }
 
             if (local == null || !local.IsSpawned) { HideMarkers(0); return; }

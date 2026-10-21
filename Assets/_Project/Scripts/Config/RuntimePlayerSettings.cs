@@ -48,6 +48,7 @@ namespace ProjectHollywood.Config
             Data.Sanitize();
             QualitySettings.vSyncCount = Data.vSync ? 1 : 0;
             Application.targetFrameRate = Data.frameLimit == 0 ? -1 : Data.frameLimit;
+            GameplayBrightness.Apply();
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;
             if (_pipeline == null && GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset original)
             {

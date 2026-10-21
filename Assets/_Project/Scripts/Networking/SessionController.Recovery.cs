@@ -46,7 +46,9 @@ namespace ProjectHollywood.Networking
         {
             if (IsSessionBusy || (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening))
             { LogStatus("A connection is already active or being prepared."); return false; }
-            IsSessionBusy = true; return true;
+            IsSessionBusy = true;
+            ProjectHollywood.Gameplay.SoloMatch.End(); // any new host or join is a multiplayer session unless StartSoloAsync says otherwise
+            return true;
         }
 
         private void PrepareNewHost()

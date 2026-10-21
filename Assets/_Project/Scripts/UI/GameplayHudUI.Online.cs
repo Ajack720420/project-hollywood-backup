@@ -23,7 +23,7 @@ namespace ProjectHollywood.UI
         private void BuildOnlineHud(Transform parent)
         {
             _lobbyControls = UiFactory.CreatePanel(parent, "LobbyControls", new Vector2(.68f,.02f), new Vector2(.99f,.28f),
-                Vector2.zero, Vector2.zero, new Color(.06f,.08f,.12f,.94f));
+                Vector2.zero, Vector2.zero, new Color(.022f,.031f,.041f,.90f));
             _lobbyInfo = UiFactory.CreateText(_lobbyControls,"LobbyInfo","",14,TextAnchor.UpperLeft,Color.white,
                 new Vector2(.04f,.47f),new Vector2(.96f,.96f),Vector2.zero,Vector2.zero);
             _readyButton = OnlineButton("ReadyButton","READY",.04f,.05f,.45f,.23f,()=>
@@ -46,13 +46,13 @@ namespace ProjectHollywood.UI
             _copyButton = OnlineButton("CopyJoinCodeButton","COPY CODE",.04f,.27f,.45f,.44f,CopyJoinCode);
             _inviteButton = OnlineButton("InviteButton","INVITE",.51f,.27f,.96f,.44f,InviteFriend);
             var link=UiFactory.CreatePanel(parent,"ConnectionDiagnostics",new Vector2(.67f,.31f),new Vector2(.99f,.42f),
-                Vector2.zero,Vector2.zero,new Color(.06f,.08f,.12f,.86f));
+                Vector2.zero,Vector2.zero,new Color(.022f,.031f,.041f,.86f));
             _linkInfo=UiFactory.CreateText(link,"ConnectionStatus","",12,TextAnchor.MiddleLeft,Color.white,
                 new Vector2(.03f,.05f),new Vector2(.97f,.95f),Vector2.zero,Vector2.zero);
 
             // Host only, under the roster: one REMOVE button per guest; the first press arms it, the second kicks.
             _hostTools=UiFactory.CreatePanel(parent,"LobbyHostTools",new Vector2(.01f,.23f),new Vector2(.27f,.545f),
-                Vector2.zero,Vector2.zero,new Color(.06f,.08f,.12f,.86f));
+                Vector2.zero,Vector2.zero,new Color(.022f,.031f,.041f,.90f));
             UiFactory.CreateText(_hostTools,"HostToolsTitle","HOST · REMOVE A PLAYER",12,TextAnchor.MiddleLeft,new Color(.95f,.82f,.30f),
                 new Vector2(.05f,.82f),new Vector2(.95f,.97f),Vector2.zero,Vector2.zero);
             for(int i=0;i<_kickButtons.Length;i++)
@@ -60,21 +60,28 @@ namespace ProjectHollywood.UI
                 int slot=i;float y=.62f-i*.19f;
                 _kickButtons[i]=UiFactory.CreateButton(_hostTools,"KickPlayerButton"+i,"",12,new Color(.45f,.18f,.18f),Color.white,
                     new Vector2(.05f,y),new Vector2(.95f,y+.16f),Vector2.zero,Vector2.zero,()=>PressKick(slot));
+                HollywoodUiTheme.StyleButton(_kickButtons[i], true);
                 _kickLabels[i]=_kickButtons[i].GetComponentInChildren<Text>();
                 _kickButtons[i].gameObject.SetActive(false);
             }
             _hostTools.gameObject.SetActive(false);
 
             _lobbyToast=UiFactory.CreatePanel(parent,"LobbyToast",new Vector2(.30f,.775f),new Vector2(.70f,.83f),
-                Vector2.zero,Vector2.zero,new Color(.04f,.06f,.09f,.94f));
+                Vector2.zero,Vector2.zero,new Color(.022f,.031f,.041f,.94f));
             _lobbyToast.GetComponent<Image>().raycastTarget=false;
             _lobbyToastText=UiFactory.CreateText(_lobbyToast,"LobbyToastText","",14,TextAnchor.MiddleCenter,new Color(.95f,.93f,.88f),
                 Vector2.zero,Vector2.one,new Vector2(10,2),new Vector2(-10,-2));
             _lobbyToast.gameObject.SetActive(false);
         }
         private Button OnlineButton(string name,string text,float x0,float y0,float x1,float y1,UnityEngine.Events.UnityAction click)
-            =>UiFactory.CreateButton(_lobbyControls,name,text,13,new Color(.18f,.36f,.48f),Color.white,
+        {
+            bool primary = name == "ReadyButton";
+            var button = UiFactory.CreateButton(_lobbyControls,name,text,13,
+                primary ? HollywoodUiTheme.Coral : HollywoodUiTheme.ButtonInk,HollywoodUiTheme.Paper,
                 new Vector2(x0,y0),new Vector2(x1,y1),Vector2.zero,Vector2.zero,click);
+            HollywoodUiTheme.StyleButton(button, primary);
+            return button;
+        }
 
         private void UpdateOnlineHud(MatchStateNetwork match)
         {
@@ -86,7 +93,8 @@ namespace ProjectHollywood.UI
                 _advanceButton.GetComponentInChildren<Text>().text=waiting?"START MATCH":"NEXT PHASE";
             }
             if(_botButton!=null) _botButton.gameObject.SetActive(host&&match.Phase.Value==MatchPhase.WaitingForPlayers);
-            bool lobby=match.Phase.Value==MatchPhase.WaitingForPlayers||match.Phase.Value==MatchPhase.Countdown;
+            // Solo has no lobby to manage: no ready-up, invites or join code, just the short countdown.
+            bool lobby=(match.Phase.Value==MatchPhase.WaitingForPlayers||match.Phase.Value==MatchPhase.Countdown)&&!ProjectHollywood.Gameplay.SoloMatch.Active;
             _lobbyControls.gameObject.SetActive(lobby);
             UpdateHostTools(match,host&&lobby);
             if(_lobbyToast.gameObject.activeSelf&&(!lobby||Time.unscaledTime>=_toastUntil))_lobbyToast.gameObject.SetActive(false);

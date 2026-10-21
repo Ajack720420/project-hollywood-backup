@@ -38,6 +38,9 @@ namespace ProjectHollywood.Networking
                     guests = guests,
                     guestsSigned = player.role == PlayerRole.Hunter ? signed : 0,
                 };
+                summary.dare = DareOf(character);
+                summary.dareDone = DareDone(character);
+                RecordSoloResultServer(character, summary);
                 MatchResultRpc(summary, RpcTarget.Single(character.OwnerClientId, RpcTargetUse.Temp));
             }
         }
@@ -53,6 +56,7 @@ namespace ProjectHollywood.Networking
         [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
         private void MatchResultRpc(MatchResultSummary summary, RpcParams rpcParams = default)
         {
+            ProjectHollywood.Gameplay.DiddyDares.Judged(summary.dare, summary.dareDone);
             PlayerProgress.RecordMatch(summary);
         }
     }

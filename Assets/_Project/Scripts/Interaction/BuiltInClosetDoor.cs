@@ -18,6 +18,10 @@ namespace ProjectHollywood.Interaction
         public float openingWidth = 1.1f;
         public string doorStyle = "Paneled";
         public float rotationSpeed = 250f;
+        public bool slideLeaves;
+        public float slideSpeed = 2.2f;
+        public Vector3[] closedLocalPositions = Array.Empty<Vector3>();
+        public Vector3[] openLocalPositions = Array.Empty<Vector3>();
         public NetworkVariable<bool> IsOpen = new NetworkVariable<bool>(false,
             NetworkVariableReadPermission.Everyone,NetworkVariableWritePermission.Server);
         public bool HasTraversalClearance
@@ -25,6 +29,13 @@ namespace ProjectHollywood.Interaction
             get
             {
                 if (!IsSpawned || !IsOpen.Value) return false;
+                if (slideLeaves)
+                {
+                    for (int i = 0; i < leafPivots.Length; i++)
+                        if (!leafPivots[i] || i >= openLocalPositions.Length ||
+                            Vector3.Distance(leafPivots[i].localPosition, openLocalPositions[i]) > .04f) return false;
+                    return true;
+                }
                 for (int i = 0; i < leafPivots.Length; i++)
                     if (leafPivots[i] && i < closedYaw.Length && i < openYaw.Length &&
                         Quaternion.Angle(leafPivots[i].localRotation, Quaternion.Euler(0,closedYaw[i]+openYaw[i],0)) > 12) return false;
@@ -66,6 +77,13 @@ namespace ProjectHollywood.Interaction
         {
             for(int i=0;i<leafPivots.Length;i++)
             {
+                if(slideLeaves)
+                {
+                    if(!leafPivots[i]||i>=closedLocalPositions.Length||i>=openLocalPositions.Length)continue;
+                    var position=open?openLocalPositions[i]:closedLocalPositions[i];
+                    leafPivots[i].localPosition=immediate?position:Vector3.MoveTowards(leafPivots[i].localPosition,position,slideSpeed*Time.deltaTime);
+                    continue;
+                }
                 if(!leafPivots[i]||i>=closedYaw.Length||i>=openYaw.Length)continue;
                 var target=Quaternion.Euler(0,closedYaw[i]+(open?openYaw[i]:0),0);
                 leafPivots[i].localRotation=immediate?target:Quaternion.RotateTowards(leafPivots[i].localRotation,target,rotationSpeed*Time.deltaTime);
@@ -113,7 +131,7 @@ namespace ProjectHollywood.Interaction
                 if(NetworkManager!=null&&NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(hidingSpot.OccupantObjectId.Value,out var occupant))
                 {
                     var survivor=occupant.GetComponent<NetworkPlayerCharacter>();
-                    if(survivor!=null)hidingSpot.ExitOccupantServer(survivor);
+                    if(survivor!=null)hidingSpot.SearchOutServer(survivor);
                 }
                 // Existing safe-exit/occupancy code remains responsible for releasing the occupant.
                 if(!hidingSpot.IsOccupied.Value)IsOpen.Value=true;

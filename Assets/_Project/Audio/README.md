@@ -70,3 +70,47 @@ Tools: ProjectHollywood > Review Night Ambience (Ctrl+Shift+F11) runs an opt-in 
 stages positions/roles without saving them, checks every house, and writes mixer captures plus checks under
 Recordings/AudioRevision. The audio master value is restored afterwards. Existing player builds need a rebuild
 before they include these source changes.
+
+## Footsteps and landings
+
+`Resources/Audio/Footsteps/<FootSurface>_<n>.wav` hold five takes each for `Wood`, `Concrete`, `Grass` and `Carpet`,
+built by `build_footstep_sfx.py` from Kenney Impact Sounds (CC0). Carpet has no recording, so it is the wood takes
+low-passed into a muffled thump. Levels are matched by early RMS, not peak. They are imported like the combat cues
+(mono, PCM). The generated footstep tone remains the fallback if the folder is empty.
+
+`StealthAudioDirector` picks the take from the floor under each character: `FootSurfaceProbe.Resolve` treats terrain
+as grass and otherwise matches the physic material, then the drawn materials, then the object names, against the
+keyword lists in `GameFeelRules` (cached per collider). `LandingTracker` watches each character's replicated height and
+plays a heavier, double-layered step when someone lands from a jump, vault or drop (stairs do not count). Ranges,
+gains and occlusion are the existing stealth rules, so hearing distances are unchanged.
+
+To see what the map resolves to, run the opt-in test `GameFeelTests.SurveyDetroitFootSurfaces`; it writes
+`Recordings/GameFeel_2026-10-20/surfaces.txt` with the share of each surface and the material names behind it.
+
+## Game feel (camera and screen)
+
+Presentation only, owner-side, no network writes:
+
+- Camera (`NetworkPlayerCharacter.Camera.cs`): a landing dip and slight nod, a lean into strafing, a recoil that snaps
+  the view away from whoever hit you, and an FOV punch (in when you land a blow, out when you are hit). All of it
+  follows the Controls & Audio > Camera shake switch.
+- Screen (`UI/ScreenEffectsDirector.cs`): a global volume at priority 100 that offsets the scene's own grade: a red
+  hurt pulse with chromatic aberration, colour draining at low health, tunnel vision while hiding or while the hunter
+  is near (the heartbeat threat), a stun daze, and a lens stretch at sprint speed. The volume switches itself off when
+  idle. Visual Settings > Screen effects turns it off.
+- Tuning lives in `Gameplay/GameFeelRules.cs`; tests in `Editor/GameFeelTests.cs`.
+
+## Chases
+
+The host keeps a chase heat per player (`NetworkPlayerCharacter.Chase.cs`, tuning in `Gameplay/ChaseRules.cs`): a
+survivor heats up while any hunter (human or AI) has them in view with a clear sight line, faster up close, and cools
+over about four seconds once they break sight; the hunter's heat follows the hottest survivor. An axe that hits nobody
+but passes close to a survivor in front of the hunter is a close call: it spikes their heat and shows "CLOSE CALL!".
+
+`UI/ChasePresentation.cs` (owner only) turns the replicated heat into the chase: `ChaseStinger` and "SPOTTED!" /
+"TARGET SPOTTED" when it starts, `ChaseLoop` rising with the heat, and `ChaseEscape` with "LOST HIM" / "LOST THEM"
+when it ends (not after an elimination). Being chased also drives the screen-effect tunnel vision for survivors.
+After being eliminated, spectating starts on the hunter.
+
+`Resources/Audio/Music/` holds the three original synthesized clips, built by `build_chase_audio.py`; the 8 s loop
+is seamless by construction (whole-cycle pitches and LFOs, wrapped hit tails). They import as stereo PCM.

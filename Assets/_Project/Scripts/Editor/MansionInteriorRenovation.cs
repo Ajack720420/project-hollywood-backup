@@ -11,7 +11,7 @@ using ProjectHollywood.Editor.Expansion;
 
 namespace ProjectHollywood.Editor
 {
- public static class MansionInteriorRenovation
+ public static partial class MansionInteriorRenovation
  {
   public const string ScenePath="Assets/_Project/Scenes/DetroitNeighborhood.unity";
   public const string Output="../Porting/MansionRenovation20261019";
@@ -42,6 +42,45 @@ namespace ProjectHollywood.Editor
    // Diagnostic renders use the current scene lighting, then a neutral inspection light.
    if(SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Null) Capture("before");Debug.Log("[MansionRenovation] Survey complete: "+data.pieces.Count+" renderers.");
   }
+
+  const string AssetRoot="Assets/_Project/MansionRenovation20261019";
+  const string ReviewPath=AssetRoot+"/Review/MansionReview.unity";
+  static Bounds LocalBounds(MeshRenderer r,Transform root)
+  {
+   var f=r.GetComponent<MeshFilter>();var b=f.sharedMesh.bounds;var min=Vector3.one*float.MaxValue;var max=-min;
+   for(int i=0;i<8;i++){var p=root.InverseTransformPoint(f.transform.TransformPoint(b.center+Vector3.Scale(b.extents,new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1))));min=Vector3.Min(min,p);max=Vector3.Max(max,p);}var o=new Bounds();o.SetMinMax(min,max);return o;
+  }
+  public static void PrepareBeforeReview()
+  {
+   Directory.CreateDirectory(Output);EditorSceneManager.OpenScene(ScenePath,OpenSceneMode.Single);
+   var root=GameObject.Find(ExpansionMansion.RootName).transform;
+   var rows=new List<string>{"x,z,floorY,collider"};Physics.SyncTransforms();
+   for(float x=-37;x<=-28;x+=.5f)for(float z=13;z<=30;z+=.5f)
+   {var hits=Physics.RaycastAll(root.TransformPoint(new Vector3(x,1.9f,z)),Vector3.down,8,~0,QueryTriggerInteraction.Ignore).Where(h=>h.normal.y>.7f).OrderBy(h=>h.distance).ToArray();if(hits.Length>0) rows.Add($"{x},{z},{root.InverseTransformPoint(hits[0].point).y:F3},{hits[0].collider.name}");}
+   File.WriteAllLines(Output+"/stair_samples.csv",rows);
+   var doors=root.GetComponentsInChildren<ProjectHollywood.Interaction.DoorInteractable>();
+   File.WriteAllLines(Output+"/doors_before.txt",doors.Select(d=>$"{d.name}|{root.InverseTransformPoint(d.transform.position)}|{d.openAngleYaw}"));
+   MakeReview();
+  }
+  static void MakeReview()
+  {
+   var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();var root=GameObject.Find(ExpansionMansion.RootName).transform;
+   // Review copies include the mansion's actual gameplay furniture and the saved lighting settings.
+   foreach(var h in UnityEngine.Object.FindObjectsByType<ProjectHollywood.Interaction.HidingSpotInteractable>(FindObjectsInactive.Include))
+    if(h.name.Contains("Mansion")) h.transform.SetParent(root,true);
+   foreach(var go in scene.GetRootGameObjects())
+   {if(go==root.gameObject)continue;var l=go.GetComponent<Light>();var v=go.GetComponent<UnityEngine.Rendering.Volume>();if(l&&l.type==LightType.Directional||v&&v.isGlobal)continue;UnityEngine.Object.DestroyImmediate(go);}
+   Directory.CreateDirectory(AssetRoot+"/Review");AssetDatabase.Refresh();EditorSceneManager.SaveScene(scene,ReviewPath);
+  }
+  public static void CaptureReview()
+  {
+   EditorSceneManager.OpenScene(ReviewPath,OpenSceneMode.Single);Capture("review");
+   var root=GameObject.Find(ExpansionMansion.RootName).transform;
+   foreach(var r in root.GetComponentsInChildren<MeshRenderer>()) if(LocalBounds(r,root).min.y>4.8f)r.enabled=false;
+   Shot("review_plan",root.TransformPoint(new Vector3(-40,45,17)),root.TransformPoint(new Vector3(-40,1.4f,17)),true);
+   Debug.Log("[MansionRenovation] Review captures complete.");
+  }
+
   static void Capture(string phase)
   {
    var root=GameObject.Find(ExpansionMansion.RootName).transform;

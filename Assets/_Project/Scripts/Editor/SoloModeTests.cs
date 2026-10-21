@@ -1,0 +1,265 @@
+#if UNITY_EDITOR
+using System.Collections;
+using System.Linq;
+using NUnit.Framework;
+using ProjectHollywood.Gameplay;
+using ProjectHollywood.Networking;
+using ProjectHollywood.Player;
+using ProjectHollywood.Progression;
+using ProjectHollywood.UI;
+using Unity.Netcode;
+using Unity.Netcode.Transports.UTP;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace ProjectHollywood.Editor.Tests
+{
+    // PLAY SOLO rules: bot tuning per difficulty, scoring, ranks and personal bests (SoloMatch.cs).
+    public sealed class SoloModeTests
+    {
+        [TearDown]
+        public void EndSolo() => SoloMatch.End();
+
+        [Test]
+        public void NormalTuningIsTheTuningEveryHostedMatchUses()
+        {
+            var normal = SoloRules.Tuning(SoloDifficulty.Normal);
+            Assert.AreEqual(1f, normal.hunterSight); Assert.AreEqual(1f, normal.hunterHearing);
+            Assert.AreEqual(.25f, normal.hunterSenseInterval); Assert.AreEqual(0f, normal.hunterIntuitionSeconds);
+            Assert.IsTrue(normal.hunterUsesOilGun);
+            Assert.AreEqual(18f, normal.guestAwareness); Assert.AreEqual(1f, normal.guestDecisionScale);
+            Assert.AreEqual(1f, normal.scoreMultiplier);
+            // Outside solo the bots always get Normal, whatever was last chosen on the solo page.
+            SoloMatch.Begin(SoloRole.Hunter, SoloDifficulty.Nightmare, 4); SoloMatch.End();
+            Assert.AreEqual(normal.hunterSight, SoloMatch.Tuning.hunterSight);
+            Assert.AreEqual(normal.guestAwareness, SoloMatch.Tuning.guestAwareness);
+            SoloMatch.Begin(SoloRole.Hunter, SoloDifficulty.Nightmare, 4);
+            Assert.AreEqual(SoloRules.Tuning(SoloDifficulty.Nightmare).hunterSight, SoloMatch.Tuning.hunterSight);
+        }
+
+        [Test]
+        public void EachDifficultyIsSharperAndWorthMore()
+        {
+            var levels = new[] { SoloDifficulty.Easy, SoloDifficulty.Normal, SoloDifficulty.Hard, SoloDifficulty.Nightmare }.Select(SoloRules.Tuning).ToArray();
+            for (int i = 1; i < levels.Length; i++)
+            {
+                Assert.Greater(levels[i].hunterSight, levels[i - 1].hunterSight);
+                Assert.Greater(levels[i].hunterHearing, levels[i - 1].hunterHearing);
+                Assert.Less(levels[i].hunterSenseInterval, levels[i - 1].hunterSenseInterval);
+                Assert.Greater(levels[i].guestAwareness, levels[i - 1].guestAwareness);
+                Assert.Less(levels[i].guestDecisionScale, levels[i - 1].guestDecisionScale);
+                Assert.Greater(levels[i].scoreMultiplier, levels[i - 1].scoreMultiplier);
+            }
+            Assert.IsFalse(levels[0].hunterUsesOilGun, "Easy Diddy never uses the oil gun");
+            Assert.IsFalse(levels[0].hunterPatrolSprint, "Easy Diddy walks his rounds");
+            for (int i = 1; i < levels.Length; i++) Assert.IsTrue(levels[i].hunterPatrolSprint);
+            Assert.Greater(levels[3].hunterIntuitionSeconds, 0); Assert.Less(levels[3].hunterIntuitionSeconds, levels[2].hunterIntuitionSeconds);
+        }
+
+        [Test]
+        public void RoleChoiceDecidesWhoHunts()
+        {
+            Assert.IsTrue(SoloRules.HumanHunts(SoloRole.Hunter, .9f));
+            Assert.IsFalse(SoloRules.HumanHunts(SoloRole.Survivor, .1f));
+            Assert.IsTrue(SoloRules.HumanHunts(SoloRole.Random, .2f));
+            Assert.IsFalse(SoloRules.HumanHunts(SoloRole.Random, .7f));
+        }
+
+        [Test]
+        public void HunterScoreRewardsSignedGuestsSpeedAndDifficulty()
+        {
+            var sweep = new MatchResultSummary { role = PlayerRole.Hunter, reason = MatchWinReason.HunterEliminatedAll, alive = true, guests = 3, guestsSigned = 3 };
+            int normal = SoloRules.Score(sweep, 240, 240, 540, SoloDifficulty.Normal, out string lines);
+            Assert.AreEqual(3000 + 1500 + 300 * 4, normal);
+            StringAssert.Contains("Clean sweep", lines);
+            Assert.AreEqual(Mathf.RoundToInt(normal * 2f), SoloRules.Score(sweep, 240, 240, 540, SoloDifficulty.Nightmare, out _));
+            var partial = new MatchResultSummary { role = PlayerRole.Hunter, reason = MatchWinReason.SurvivorsOutlastedTimer, alive = true, guests = 3, guestsSigned = 1 };
+            Assert.AreEqual(1000, SoloRules.Score(partial, 540, 540, 540, SoloDifficulty.Normal, out _));
+            Assert.AreEqual("Hype Man", SoloRules.Rank(PlayerRole.Hunter, normal));
+            Assert.AreEqual("Party Pooper", SoloRules.Rank(PlayerRole.Hunter, 0));
+        }
+
+        [Test]
+        public void GuestScoreRewardsSurvivingLeakingStunningAndEscaping()
+        {
+            var escaped = new MatchResultSummary { role = PlayerRole.Survivor, reason = MatchWinReason.SurvivorsEscaped, alive = false, escaped = true, leaks = 2, stuns = 1, guests = 4 };
+            Assert.AreEqual(300 * 2 + 2500 + 1200 + 300 + 1000, SoloRules.Score(escaped, 300, 300, 540, SoloDifficulty.Normal, out _));
+            var signed = new MatchResultSummary { role = PlayerRole.Survivor, reason = MatchWinReason.HunterEliminatedAll, alive = false, guests = 4 };
+            Assert.AreEqual(Mathf.RoundToInt(90 * 2 * .75f), SoloRules.Score(signed, 400, 90, 540, SoloDifficulty.Easy, out _));
+            Assert.AreEqual("Signed Away", SoloRules.Rank(PlayerRole.Survivor, 135));
+            Assert.AreEqual("Star Witness", SoloRules.Rank(PlayerRole.Survivor, 9000));
+        }
+
+        [Test]
+        public void PersonalBestsAreKeptPerRoleAndDifficulty()
+        {
+            string key = SoloRules.BestKey(PlayerRole.Survivor, SoloDifficulty.Hard);
+            bool had = PlayerPrefs.HasKey(key); int old = PlayerPrefs.GetInt(key);
+            try
+            {
+                PlayerPrefs.DeleteKey(key);
+                SoloMatch.Begin(SoloRole.Survivor, SoloDifficulty.Hard, 2);
+                var won = new MatchResultSummary { role = PlayerRole.Survivor, reason = MatchWinReason.SurvivorsOutlastedTimer, alive = true, guests = 2 };
+                var first = SoloMatch.RecordResult(won, 540, 540, 540);
+                Assert.IsTrue(first.valid && first.newBest && first.won);
+                Assert.AreEqual(first.score, SoloMatch.Best(PlayerRole.Survivor, SoloDifficulty.Hard));
+                Assert.AreNotEqual(key, SoloRules.BestKey(PlayerRole.Hunter, SoloDifficulty.Hard), "Hunter bests are separate");
+                var lost = new MatchResultSummary { role = PlayerRole.Survivor, reason = MatchWinReason.HunterEliminatedAll, alive = false, guests = 2 };
+                var second = SoloMatch.RecordResult(lost, 100, 60, 540);
+                Assert.IsFalse(second.newBest || second.won);
+                Assert.AreEqual(first.score, second.best);
+                Assert.AreEqual(first.score, SoloMatch.Best(PlayerRole.Survivor, SoloDifficulty.Hard));
+            }
+            finally { if (had) PlayerPrefs.SetInt(key, old); else PlayerPrefs.DeleteKey(key); }
+        }
+
+        [Test]
+        public void FastForwardGivesWayToPauseAndEndsWithTheSession()
+        {
+            SoloMatch.SetFastForward(true);
+            Assert.AreEqual(1f, Time.timeScale, "only solo matches fast-forward");
+            SoloMatch.Begin(SoloRole.Survivor, SoloDifficulty.Normal, 2);
+            SoloMatch.SetFastForward(true); Assert.AreEqual(SoloMatch.FastForwardSpeed, Time.timeScale);
+            SoloMatch.SetPaused(true); Assert.AreEqual(0f, Time.timeScale);
+            SoloMatch.SetPaused(false); Assert.AreEqual(SoloMatch.FastForwardSpeed, Time.timeScale);
+            SoloMatch.End();
+            Assert.IsFalse(SoloMatch.FastForward); Assert.AreEqual(1f, Time.timeScale);
+        }
+
+        [Test]
+        public void OnlySoloMatchesCanPauseTime()
+        {
+            SoloMatch.SetPaused(true);
+            Assert.AreEqual(1f, Time.timeScale, "A multiplayer match never stops for one player's menu");
+            SoloMatch.Begin(SoloRole.Hunter, SoloDifficulty.Normal, 1);
+            SoloMatch.SetPaused(true);
+            Assert.IsTrue(SoloMatch.Paused); Assert.AreEqual(0f, Time.timeScale); Assert.IsTrue(AudioListener.pause);
+            SoloMatch.End();
+            Assert.IsFalse(SoloMatch.Paused); Assert.AreEqual(1f, Time.timeScale); Assert.IsFalse(AudioListener.pause);
+        }
+    }
+
+    public sealed partial class ControllerMenuPlayTests
+    {
+        // A whole solo match on this PC: loopback only, no voice, a bot Diddy for a guest player, a real pause, a score.
+        [UnityTest, Timeout(300000)]
+        public IEnumerator SoloMatchPlaysOfflineAgainstAnAiHunter()
+        {
+            string bestKey = SoloRules.BestKey(PlayerRole.Survivor, SoloDifficulty.Hard);
+            bool hadBest = PlayerPrefs.HasKey(bestKey); int oldBest = PlayerPrefs.GetInt(bestKey);
+            PlayerProgress.UseStore(new MemoryProgressStore());
+            try
+            {
+                Assert.AreEqual("Nav_PLAY SOLO", UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject.name, "PLAY SOLO is the first thing on the menu");
+                GameObject.Find("Nav_PLAY SOLO").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                Assert.IsNotNull(GameObject.Find("StartSoloBtn"), "The solo page offers a start button");
+                Assert.IsNotNull(GameObject.Find("SoloDifficultyBtn"));
+                float settle = Time.realtimeSinceStartup + .4f;
+                while (Time.realtimeSinceStartup < settle) yield return null;
+                CaptureMenu("solo_page", "MainMenuCanvas");
+
+                SceneManager.sceneLoaded += PrepareSceneIdsForEditor;
+                var start = SessionController.Instance.StartSoloAsync("NetworkTest", SoloRole.Survivor, SoloDifficulty.Hard, 3, 18792);
+                yield return Until(() => start.IsCompleted, "Solo host did not start");
+                Assert.IsTrue(start.Result.success, start.Result.errorMessage);
+                Assert.IsTrue(SoloMatch.Active);
+                Assert.AreEqual("127.0.0.1", NetworkManager.Singleton.GetComponent<UnityTransport>().ConnectionData.ServerListenAddress, "Solo listens on loopback only");
+                yield return Until(() => MatchStateNetwork.Instance && MatchStateNetwork.Instance.IsSpawned && NetworkPlayerCharacter.LocalPlayer, "Solo scene did not load");
+                var match = MatchStateNetwork.Instance;
+                yield return Until(() => match.Phase.Value == MatchPhase.Playing, "Solo match did not start on its own", 60);
+                Assert.IsTrue(match.VoiceChannelId.Value.IsEmpty, "Solo matches never open a voice channel");
+
+                var everyone = Object.FindObjectsByType<NetworkPlayerCharacter>().Where(c => c.IsSpawned).ToArray();
+                var local = NetworkPlayerCharacter.LocalPlayer;
+                Assert.AreEqual(4, everyone.Length, "the player plus three bots");
+                Assert.AreEqual(PlayerRole.Survivor, local.Role.Value);
+                var hunter = everyone.Single(c => c.Role.Value == PlayerRole.Hunter);
+                Assert.IsTrue(hunter.IsBot.Value, "a bot plays Diddy when the player is a guest");
+                Assert.AreEqual(SoloRules.HunterBotName, hunter.PlayerNameNet.Value.ToString());
+                Assert.AreEqual(3, everyone.Count(c => c.Role.Value == PlayerRole.Survivor));
+                yield return Until(() => DiddyDares.Mine != DiddyDare.None, "the player was never dealt a dare", 5);
+                Assert.IsTrue(DiddyDareRules.IsGuestDare(DiddyDares.Mine), $"a guest gets a guest dare, not {DiddyDares.Mine}");
+                Assert.AreEqual(DiddyDares.Mine, match.DareOf(local));
+                Assert.AreEqual(DiddyDare.None, match.DareOf(hunter), "bots get no dares");
+                Assert.IsFalse(DiddyDares.Mine == DiddyDare.DoubleLeak || DiddyDares.Mine == DiddyDare.GateCrasher, "the test arena has no receipts");
+
+                // The pause menu stops the match: no clock, no movement, no physics.
+                PlayerMenuUI.Instance.OpenPause();
+                Assert.AreEqual(0f, Time.timeScale);
+                float clock = match.PhaseTimer.Value; Vector3 diddy = hunter.transform.position;
+                float until = Time.realtimeSinceStartup + .6f;
+                while (Time.realtimeSinceStartup < until) yield return null;
+                Assert.AreEqual(clock, match.PhaseTimer.Value, "the round clock is frozen while paused");
+                Assert.AreEqual(diddy, hunter.transform.position, "Diddy is frozen while paused");
+                PlayerMenuUI.Instance.Close();
+                Assert.AreEqual(1f, Time.timeScale);
+                yield return Until(() => match.PhaseTimer.Value < clock, "the clock runs again after resuming", 10);
+
+                // A hunch about the player is announced to them; a hunch about a bot guest is not.
+                var heard = new System.Collections.Generic.List<string>();
+                System.Action<AnnouncementKind, string> listen = (kind, text) => heard.Add(text);
+                MatchStateNetwork.Announced += listen;
+                try
+                {
+                    match.WarnOfHunchServer(everyone.First(c => c.IsBot.Value && c.Role.Value == PlayerRole.Survivor));
+                    match.WarnOfHunchServer(local);
+                    yield return Until(() => heard.Count > 0, "the hunch warning never arrived", 5);
+                    yield return null;
+                }
+                finally { MatchStateNetwork.Announced -= listen; }
+                Assert.AreEqual(1, heard.Count, string.Join(" | ", heard));
+                StringAssert.Contains("HUNCH", heard[0]);
+
+                // RESTART MATCH throws the match away unscored and starts over with the same setup.
+                PlayerMenuUI.Instance.OpenPause();
+                Assert.IsNotNull(GameObject.Find("RestartSoloButton"), "the solo pause menu offers a restart");
+                GameObject.Find("RestartSoloButton").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                Assert.IsFalse(PlayerMenuUI.IsOpen); Assert.AreEqual(1f, Time.timeScale);
+                Assert.AreEqual(MatchPhase.Countdown, match.Phase.Value);
+                Assert.IsFalse(SoloMatch.LastResult.valid, "a restarted match is not scored");
+                yield return Until(() => match.Phase.Value == MatchPhase.Playing, "the restarted match did not begin", 60);
+                Assert.AreEqual(PlayerRole.Survivor, local.Role.Value);
+
+                // Out of the party as a guest: the rest plays at fast-forward (and still pauses).
+                local.IsAlive.Value = false;
+                yield return Until(() => Time.timeScale == SoloMatch.FastForwardSpeed, "spectating a solo match does not fast-forward", 5);
+                PlayerMenuUI.Instance.OpenPause(); Assert.AreEqual(0f, Time.timeScale);
+                PlayerMenuUI.Instance.Close(); Assert.AreEqual(SoloMatch.FastForwardSpeed, Time.timeScale);
+                local.IsAlive.Value = true;
+                yield return Until(() => Time.timeScale == 1f, "fast-forward did not end when the player was back", 5);
+
+                // Results carry a solo score and a personal best.
+                match.EndMatchWithResultsServer(MatchWinReason.SurvivorsOutlastedTimer);
+                yield return null;
+                var result = SoloMatch.LastResult;
+                Assert.IsTrue(result.valid && result.won, "a finished solo match is scored");
+                Assert.GreaterOrEqual(result.score, Mathf.RoundToInt((1500 + 1000) * 1.5f));
+                Assert.AreEqual(result.score, SoloMatch.Best(PlayerRole.Survivor, SoloDifficulty.Hard));
+                Debug.Log($"[Solo] score {result.score} rank {result.rank}\n{result.breakdown}");
+                settle = Time.realtimeSinceStartup + .4f;
+                while (Time.realtimeSinceStartup < settle) yield return null;
+                Assert.AreEqual("PLAY AGAIN", GameObject.Find("RematchButton").GetComponentInChildren<UnityEngine.UI.Text>().text);
+                CaptureMenu("solo_results", "GameplayHudCanvas");
+
+                // Switching to hunter for the rematch: the player hunts, every bot is a named guest.
+                SoloMatch.Begin(SoloRole.Hunter, SoloDifficulty.Easy, 3);
+                match.RequestRematchServerRpc();
+                yield return Until(() => match.Phase.Value == MatchPhase.Playing, "Solo rematch did not start", 60);
+                Assert.AreEqual(PlayerRole.Hunter, local.Role.Value);
+                foreach (var bot in everyone.Where(c => c.IsBot.Value))
+                {
+                    Assert.AreEqual(PlayerRole.Survivor, bot.Role.Value);
+                    CollectionAssert.Contains(SoloRules.GuestBotNames, bot.PlayerNameNet.Value.ToString());
+                }
+            }
+            finally
+            {
+                PlayerProgress.UseStore(null);
+                if (hadBest) PlayerPrefs.SetInt(bestKey, oldBest); else PlayerPrefs.DeleteKey(bestKey);
+                SoloMatch.End();
+            }
+        }
+    }
+}
+#endif

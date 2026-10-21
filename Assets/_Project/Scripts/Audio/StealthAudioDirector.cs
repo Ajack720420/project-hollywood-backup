@@ -17,6 +17,7 @@ namespace ProjectHollywood.Audio
         private sealed class ActorTrack
         {
             public readonly StealthStepCadence cadence = new StealthStepCadence();
+            public readonly LandingTracker landing = new LandingTracker();
             public int variation;
             public uint epoch;
         }
@@ -26,6 +27,7 @@ namespace ProjectHollywood.Audio
         private readonly List<NetworkPlayerCharacter> _stale = new List<NetworkPlayerCharacter>(10);
         private readonly RaycastHit[] _groundHits = new RaycastHit[16];
         private readonly RaycastHit[] _occlusionHits = new RaycastHit[32];
+        private readonly Dictionary<Collider, FootSurface> _surfaces = new Dictionary<Collider, FootSurface>(256);
         private double _nextThreatSample, _nextHeartbeat;
         private float _targetThreat, _threat;
         private bool _wasPlaying, _wasMuted;
@@ -123,24 +125,38 @@ namespace ProjectHollywood.Audio
                 Vector3 feet = actor.SyncedPosition.Value;
                 if (!GameplayPhysics.IsFinite(feet)) { track.cadence.Reset(Vector3.zero, now); continue; }
                 if (track.epoch != actor.MovementEpoch.Value)
-                { track.epoch = actor.MovementEpoch.Value; track.cadence.Reset(feet, now); continue; }
+                { track.epoch = actor.MovementEpoch.Value; track.cadence.Reset(feet, now); track.landing.Reset(); continue; }
                 var profile = StealthAudioRules.StepProfile(actor.Role.Value, actor.IsCrouching.Value, actor.IsSprinting.Value, actor.IsCloaked.Value);
                 bool active = actor.IsAlive.Value && !actor.IsHidden.Value && !actor.IsRecoveryProxy.Value && !actor.IsStunned.Value &&
                     (actor.Role.Value == PlayerRole.Hunter || actor.Role.Value == PlayerRole.Survivor);
                 bool inRange = (feet - body).sqrMagnitude <= profile.Range * profile.Range;
-                bool grounded = active && inRange && Grounded(actor, feet);
-                if (!track.cadence.Sample(feet, now, active, grounded, profile.Stride)) continue;
+                Collider ground = null;
+                bool grounded = active && inRange && Grounded(actor, feet, out ground);
+                float impact = track.landing.Sample(feet.y, now);
+                bool landed = impact > 0f && grounded;
+                if (landed) track.cadence.Reset(feet, now);
+                else if (!track.cadence.Sample(feet, now, active, grounded, profile.Stride)) continue;
                 bool clear = actor == viewer || ClearSoundPath(body + Vector3.up * 1.2f,
                     feet + Vector3.up * .8f, viewer.transform, actor.transform);
                 float gain = profile.Gain * (clear ? 1f : .28f) * (actor == viewer ? .4f : 1f);
                 Vector3 point = feet + Vector3.up * .05f + listenerOffset;
+                var surface = SurfaceOf(ground);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                LastStepSurface = surface;
+                if (landed) { LandingsPlayed++; LastLandingImpact = impact; }
+#endif
+                if (landed)
+                {
+                    if (canOutput) audio.PlayStealthLanding(point, profile.Range, gain, track.variation++, surface, impact);
+                    continue;
+                }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
                 FootstepDecisions++; LastStepCrouched = actor.IsCrouching.Value; LastStepOccluded = !clear;
                 LastStepRange = profile.Range; LastStepGain = gain; LastStepActor = actor.NetworkObjectId;
                 LastStepWorldPosition = feet; LastStepVoicePosition = point;
                 if (actor != viewer) RemoteFootstepDecisions++;
 #endif
-                if (canOutput && audio.PlayStealthFootstep(point, profile.Range, gain, track.variation++))
+                if (canOutput && audio.PlayStealthFootstep(point, profile.Range, gain, track.variation++, surface, 1f))
                 {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
                     FootstepsPlayed++;
@@ -183,17 +199,31 @@ namespace ProjectHollywood.Audio
             }
         }
 
-        private bool Grounded(NetworkPlayerCharacter actor, Vector3 feet)
+        private bool Grounded(NetworkPlayerCharacter actor, Vector3 feet, out Collider ground)
         {
+            ground = null;
             int hits = Physics.RaycastNonAlloc(feet + Vector3.up * .25f, Vector3.down, _groundHits, .55f, ~0, QueryTriggerInteraction.Ignore);
+            float nearest = float.MaxValue;
             for (int i = 0; i < hits; i++)
             {
                 var hit = _groundHits[i];
                 if (hit.normal.y < .45f || hit.transform.IsChildOf(actor.transform) ||
                     hit.collider.GetComponentInParent<NetworkPlayerCharacter>() != null) continue;
-                return true;
+                // RaycastNonAlloc is unordered; the closest hit is the floor actually underfoot (a rug over a floor).
+                if (hit.distance < nearest) { nearest = hit.distance; ground = hit.collider; }
             }
-            return false;
+            return ground != null;
+        }
+
+        // Classification reads names, so it runs once per collider and is cached.
+        private FootSurface SurfaceOf(Collider ground)
+        {
+            if (ground == null) return FootSurface.Concrete;
+            if (_surfaces.TryGetValue(ground, out var surface)) return surface;
+            if (_surfaces.Count > 4096) _surfaces.Clear();
+            surface = FootSurfaceProbe.Resolve(ground);
+            _surfaces[ground] = surface;
+            return surface;
         }
 
         private bool ClearSoundPath(Vector3 from, Vector3 to, Transform actor, Transform target)
@@ -227,6 +257,9 @@ namespace ProjectHollywood.Audio
         public ulong LastStepActor { get; private set; }
         public Vector3 LastStepWorldPosition { get; private set; }
         public Vector3 LastStepVoicePosition { get; private set; }
+        public FootSurface LastStepSurface { get; private set; }
+        public int LandingsPlayed { get; private set; }
+        public float LastLandingImpact { get; private set; }
         public long LastManagedTickBytes { get; private set; }
         public long PeakManagedTickBytes { get; private set; }
         public int SampledTicks { get; private set; }

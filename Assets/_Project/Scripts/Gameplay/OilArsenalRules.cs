@@ -7,7 +7,7 @@ namespace ProjectHollywood.Gameplay
     {
         public const float Range=16f, ShotRadius=.2f, FireCooldown=.85f;
         public const float SlideDuration=2.8f, SlideSpeed=6.5f, ReachDistance=1.55f, SlideImmunity=1.25f;
-        public const float SpreadCooldown=7f, RushCooldown=10f, RushDuration=.5f, RushSpeed=10f;
+        public const float SpreadCooldown=7f, RushCooldown=10f, RushDuration=.5f, RushSpeed=10f, RamReach=1.3f;
         public static int Capacity(int kills)=>kills>=1?8:6;
         public static float RechargeSeconds(int kills)=>kills>=1?3f:4f;
         public static bool SprayUnlocked(int kills)=>kills>=2;

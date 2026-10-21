@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ProjectHollywood.Gameplay
@@ -10,18 +11,54 @@ namespace ProjectHollywood.Gameplay
     public static class ReceiptRules
     {
         public const int MaxReceipts = 8;
-        public const float PickupRange = 2.2f, UploadRange = 2.6f, UploadSeconds = 2.6f;
+        public const float PickupRange = 2.2f, UploadRange = 2.6f, UploadSeconds = 4.5f;
         public const float RingInterval = 7f, RingHearingRange = 26f, RingPingSeconds = 2.4f;
         public const float ShredRespawnSeconds = 22f;
         public const float RaidFuseSeconds = 6f, RaidEscapeWindowSeconds = 120f;
         public const float EscapeRadius = 4.2f;
+        // Slipping past the Feds' cordon takes a moment at the gate; a hit or his shout sends you back to the start of it.
+        public const float EscapeSeconds = 1.5f;
+        // Camping the open gate draws the Feds: this long within this distance of it and they tase Diddy for a moment.
+        public const float FedsCampRadius = 9f, FedsCampSeconds = 12f, FedsTaseSeconds = 4f;
+        // During the raid only a guest this close to the way out is worth Diddy leaving the gate for.
+        public const float RaidChaseRadius = 14f;
         public const float FrenzySpeedFactor = 1.12f;
         public const float ShoutRange = 9f, ShoutCooldown = 22f, ShookSeconds = 2.6f, ShookSpeedFactor = .45f;
-        public const float CarrySpeedFactor = .94f;
+        // Evidence is heavy: a carrier (5.1 m/s) is just slower than Diddy's sprint, so a leak is a run he can stop.
+        public const float CarrySpeedFactor = .85f;
 
-        // One receipt more than the starting guest count keeps it a team effort without being a chore.
-        public static int Required(int survivorsAtStart) => Mathf.Clamp(survivorsAtStart + 1, 2, 5);
+        // Two receipts more than the starting guest count: a team effort that keeps the party busy long enough for Diddy.
+        public static int Required(int survivorsAtStart) => Mathf.Clamp(survivorsAtStart + 2, 3, 6);
         public static int Spawned(int required) => Mathf.Min(MaxReceipts, required + 2);
+
+        // The guests win only if at least half the party gets through the raided gate: one runner slipping out while the
+        // rest are caught or trapped is Diddy's night.
+        public const float EscapeShareToWin = .5f;
+        public static int EscapesToWin(int guestsAtStart) => Mathf.Max(1, Mathf.CeilToInt(Mathf.Max(1, guestsAtStart) * EscapeShareToWin));
+        public static bool GuestsGotOut(int escaped, int guestsAtStart) => escaped >= EscapesToWin(guestsAtStart);
+
+        // Receipts start away from where guests spawn and from the tip lines, and turn up a few at a time: every leak is
+        // a trip across the block, and Diddy is on the street long before the guests could have them all.
+        public const float MinSpawnGap = 20f, MinTipLineGap = 22f;
+        public const int StartingReceipts = 2;
+        public const float ReleaseIntervalSeconds = 24f;
+
+        public static int ReleasedBy(float elapsed, int spawned) =>
+            Mathf.Clamp(StartingReceipts + Mathf.FloorToInt(Mathf.Max(0f, elapsed) / ReleaseIntervalSeconds), 0, spawned);
+
+        /// <summary>
+        /// Far enough from every guest spawn and both payphones. <paramref name="strictness"/> below 1 shrinks the gaps for
+        /// maps too small to honour them in full.
+        /// </summary>
+        public static bool FarEnough(Vector3 position, IEnumerable<Vector3> spawns, Vector3 tipA, Vector3 tipB, float strictness = 1f)
+        {
+            float spawnGap = MinSpawnGap * strictness, phoneGap = MinTipLineGap * strictness;
+            if (Flat(position, tipA) < phoneGap || Flat(position, tipB) < phoneGap) return false;
+            if (spawns != null) foreach (var spawn in spawns) if (Flat(position, spawn) < spawnGap) return false;
+            return true;
+        }
+
+        private static float Flat(Vector3 a, Vector3 b) { a.y = b.y = 0f; return Vector3.Distance(a, b); }
 
         public static readonly string[] ItemNames =
         {

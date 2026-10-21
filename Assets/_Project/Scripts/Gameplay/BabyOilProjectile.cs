@@ -25,24 +25,16 @@ namespace ProjectHollywood.Gameplay
 
         public static void SpawnThrownBottle(Vector3 startPos, Vector3 velocity, ulong throwerClientId, bool isServerAuthority, NetworkPlayerCharacter source = null, uint shotId = 0)
         {
-            GameObject bottle = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            GameObject bottle = new GameObject();
             bottle.name = "BabyOilProjectile_Runtime";
             bottle.transform.position = startPos;
-            bottle.transform.localScale = new Vector3(0.18f, 0.26f, 0.18f);
-
-            Collider col = bottle.GetComponent<Collider>();
-            if (col != null) Destroy(col);
-
-            Renderer rend = bottle.GetComponent<Renderer>();
-            if (rend != null)
+            if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
             {
-                Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-                if (sh != null)
-                {
-                    Material mat = new Material(sh);
-                    mat.color = new Color(0.95f, 0.88f, 0.35f, 1f);
-                    rend.sharedMaterial = mat;
-                }
+                WeaponModelFactory.Bottle(bottle.transform).localScale = Vector3.one * 1.35f;
+                var trail = bottle.AddComponent<TrailRenderer>(); trail.sharedMaterial = WeaponFx.FxMaterial("Beam");
+                trail.time = .16f; trail.startWidth = .04f; trail.endWidth = 0;
+                trail.startColor = new Color(.85f, .93f, 1, .18f); trail.endColor = new Color(.85f, .93f, 1, 0);
+                trail.minVertexDistance = .04f; trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
 
             var proj = bottle.AddComponent<BabyOilProjectile>();
@@ -72,7 +64,7 @@ namespace ProjectHollywood.Gameplay
             }
 
             Vector3 prevPos = transform.position;
-            _velocity += new Vector3(0f, -15.5f, 0f) * dt;
+            _velocity += Vector3.down * CombatAimRules.BottleGravity * dt;
             Vector3 nextPos = prevPos + _velocity * dt;
 
             Vector3 step = nextPos - prevPos;
@@ -114,7 +106,7 @@ namespace ProjectHollywood.Gameplay
         {
             if (Flights.TryGetValue((sourceId, shotId), out var flight) && flight != null) Destroy(flight.gameObject);
             if (AudioManager.Instance != null) AudioManager.Instance.Play3D(SoundCue.BabyOilSplash, point, 20f);
-            CombatImpactEffects.Play(ImpactEffectKind.OilSplash, point + Vector3.up * .1f, Vector3.up);
+            WeaponFx.Splash(point + Vector3.up * .08f);
             SpawnVisualPuddle(point, GameConfig.Instance.babyOilSplashRadius, isServer, GameConfig.Instance.babyOilSlowDuration);
         }
 
@@ -146,25 +138,11 @@ namespace ProjectHollywood.Gameplay
 
         private static void SpawnVisualPuddle(Vector3 point, float radius, bool isServerAuthority, float slowDuration)
         {
-            GameObject puddle = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            GameObject puddle = new GameObject();
             puddle.name = "BabyOilSlickPuddle";
             puddle.transform.position = point + Vector3.up * 0.03f;
-            puddle.transform.localScale = new Vector3(radius * 1.6f, 0.02f, radius * 1.6f);
-
-            Collider col = puddle.GetComponent<Collider>();
-            if (col != null) Destroy(col);
-
-            Renderer rend = puddle.GetComponent<Renderer>();
-            if (rend != null)
-            {
-                Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-                if (sh != null)
-                {
-                    Material mat = new Material(sh);
-                    mat.color = new Color(0.95f, 0.85f, 0.25f, 0.85f);
-                    rend.sharedMaterial = mat;
-                }
-            }
+            if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+                WeaponFx.Slick(puddle.transform, radius);
 
             var slick = puddle.AddComponent<BabyOilSlickZone>();
             slick.Init(radius, isServerAuthority, slowDuration);
@@ -202,6 +180,7 @@ namespace ProjectHollywood.Gameplay
             if (_isServer)
             {
                 BabyOilProjectile.ApplySplashSlowServer(transform.position, _radius, _slowDuration);
+                OilFooting.TickSlickServer(transform.position, _radius, Time.deltaTime);
             }
         }
     }
