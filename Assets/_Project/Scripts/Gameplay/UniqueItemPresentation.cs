@@ -4,15 +4,18 @@ using UnityEngine;
 
 namespace ProjectHollywood.Gameplay
 {
-    // Cosmetic only: shows the shop items a guest is carrying (spatula in hand, hockey helmet, grease sheen,
-    // energy-drink trail). Every gameplay decision is made by the host in NetworkPlayerCharacter.UniqueItems.
+    // Cosmetic only: shows the shop items a guest is carrying (spatula in hand, hockey helmet, the fryer-oil jug on the
+    // hip and in the hand while spilling it, energy-drink trail). Every gameplay decision is made by the host in
+    // NetworkPlayerCharacter.UniqueItems.
     [DefaultExecutionOrder(210)]
     public sealed class UniqueItemPresentation : MonoBehaviour
     {
         private NetworkPlayerCharacter _player;
-        private Transform _hand, _head, _spatulaGrip, _helmet, _grease;
+        private Transform _hand, _head, _spatulaGrip, _helmet, _jug;
+        private LineRenderer _stream;
         private TrailRenderer _rush;
-        private Material _steel, _wood, _helmetShell, _cage, _gold, _neon;
+        private Material _steel, _wood, _helmetShell, _cage, _gold, _neon, _jugPlastic, _jugCap, _jugLabel;
+        private SurvivorArms _arms;
 
         public static void Attach(NetworkPlayerCharacter player)
         {
@@ -50,7 +53,10 @@ namespace ProjectHollywood.Gameplay
             _wood = Make("Spatula handle", new Color(.16f, .1f, .07f), .35f);
             _helmetShell = Make("Hockey helmet shell", new Color(.62f, .07f, .08f), .6f);
             _cage = Make("Hockey helmet cage", new Color(.85f, .85f, .82f), .7f, .8f);
-            _gold = Make("Cooking oil sheen", new Color(1f, .74f, .18f), .9f, 0, 1.2f);
+            _gold = Make("Cooking oil", new Color(1f, .7f, .16f), .92f, 0, .35f);
+            _jugPlastic = Make("Fryer jug plastic", new Color(.95f, .9f, .78f), .55f);
+            _jugCap = Make("Fryer jug cap", new Color(.75f, .1f, .08f), .45f);
+            _jugLabel = Make("Fryer jug label", new Color(.1f, .32f, .16f), .3f);
             _neon = Make("Energy drink trail", new Color(.45f, 1f, .2f), .5f, 0, 2.5f);
 
             foreach (var t in player.survivorVisualRoot.GetComponentsInChildren<Transform>(true))
@@ -79,13 +85,22 @@ namespace ProjectHollywood.Gameplay
             foreach (float x in new[] { -.06f, 0f, .06f })
                 Part(_helmet, "Cage strut", PrimitiveType.Cube, new Vector3(x, -.14f, .155f), new Vector3(.012f, .15f, .012f), _cage);
 
-            // Cooking oil: a slow golden halo while greased.
-            _grease = Root("Cooking oil sheen", player.transform);
-            var ring = _grease.gameObject.AddComponent<LineRenderer>(); ring.useWorldSpace = false; ring.loop = true;
-            ring.positionCount = 32; ring.startWidth = ring.endWidth = .03f; ring.sharedMaterial = _gold;
-            ring.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            for (int i = 0; i < 32; i++) { float a = i * Mathf.PI * 2 / 32; ring.SetPosition(i, new Vector3(Mathf.Cos(a) * .46f, Mathf.Sin(a * 3) * .05f, Mathf.Sin(a) * .46f)); }
-            _grease.localPosition = Vector3.up * .95f;
+            // Fryer oil: a two-litre restaurant jug (cream plastic body with the amber oil showing, handle, red cap, green
+            // label). Its origin is the handle, so it hangs from the hip clip and sits in the palm the same way.
+            _jug = Root("Fryer oil jug", player.transform);
+            Part(_jug, "Jug body", PrimitiveType.Cube, new Vector3(0, -.13f, 0), new Vector3(.12f, .19f, .075f), _jugPlastic);
+            Part(_jug, "Oil inside", PrimitiveType.Cube, new Vector3(0, -.155f, 0), new Vector3(.122f, .14f, .077f), _gold);
+            Part(_jug, "Jug shoulder", PrimitiveType.Capsule, new Vector3(0, -.035f, 0), new Vector3(.11f, .03f, .072f), _jugPlastic, new Vector3(0, 0, 90));
+            Part(_jug, "Jug neck", PrimitiveType.Cylinder, new Vector3(.035f, -.005f, 0), new Vector3(.035f, .02f, .035f), _jugPlastic);
+            Part(_jug, "Jug cap", PrimitiveType.Cylinder, new Vector3(.035f, .02f, 0), new Vector3(.04f, .012f, .04f), _jugCap);
+            Part(_jug, "Handle grip", PrimitiveType.Cube, new Vector3(-.025f, .01f, 0), new Vector3(.06f, .016f, .02f), _jugPlastic);
+            Part(_jug, "Handle post", PrimitiveType.Cube, new Vector3(-.052f, -.02f, 0), new Vector3(.014f, .05f, .02f), _jugPlastic);
+            Part(_jug, "Label", PrimitiveType.Cube, new Vector3(0, -.13f, .0385f), new Vector3(.1f, .075f, .002f), _jugLabel);
+            Part(_jug, "Label stripe", PrimitiveType.Cube, new Vector3(0, -.11f, .0395f), new Vector3(.1f, .012f, .002f), _jugCap);
+            // The oil running out of the spout while they pour.
+            _stream = Root("Fryer oil stream", player.transform).gameObject.AddComponent<LineRenderer>();
+            _stream.positionCount = 2; _stream.startWidth = .03f; _stream.endWidth = .045f; _stream.sharedMaterial = _gold;
+            _stream.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; _stream.enabled = false;
 
             // Energy drink: a neon trail behind the guest while the rush lasts.
             var trail = Root("Energy drink trail", player.transform); trail.localPosition = new Vector3(0, .9f, -.15f);
@@ -113,23 +128,46 @@ namespace ProjectHollywood.Gameplay
                 _helmet.SetPositionAndRotation(top, Quaternion.Euler(0, _player.transform.eulerAngles.y, 0));
             }
 
-            bool greased = visible && _player.GreaseCharges.Value > 0;
-            _grease.gameObject.SetActive(greased);
-            if (greased) _grease.Rotate(0, Time.deltaTime * 70, 0, Space.Self);
+            // The fryer jug: clipped to the back of the left hip, label out. To spill it the left arm swings out and back
+            // (IK over whatever the legs are doing, so they keep running) and the jug tips until the oil runs out behind them.
+            bool pouring = SurvivorHold.Pouring(_player) && !_player.HandsOccupiedByMechanics;
+            bool jug = visible && !_player.HandsOccupiedByMechanics && (_player.GreaseCharges.Value > 0 || pouring);
+            _jug.gameObject.SetActive(jug);
+            _arms ??= SurvivorArms.Of(_player);
+            bool stream = false;
+            if (jug)
+            {
+                var actor = _player.transform;
+                Vector3 hipPosition = _arms != null ? _arms.Belt(actor, -1f, .16f) - actor.right * .03f : actor.TransformPoint(new Vector3(-.23f, .9f, -.1f));
+                Quaternion hipRotation = actor.rotation * Quaternion.Euler(0f, -90f, 0f);
+                if (pouring && _arms != null && _arms.LeftArm)
+                {
+                    float e = _player.ActionElapsed, length = UniqueItemRules.OilSpillActionSeconds;
+                    float weight = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(Mathf.Min(e / .1f, (length - e) / .12f)));
+                    float tip = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(e / UniqueItemRules.OilSpillContact));
+                    Vector3 hand = actor.position + Vector3.up * .98f - actor.right * .3f - actor.forward * .2f;
+                    TwoBoneIK.Solve(_arms.upperL, _arms.lowerL, _arms.handL, hand, Quaternion.identity, -actor.right * .7f - actor.forward * .1f, weight, false);
+                    _arms.Palm(actor, false, out var palm, out _);
+                    Quaternion tipped = Quaternion.AngleAxis(-125f * tip, actor.right) * hipRotation;
+                    _jug.SetPositionAndRotation(Vector3.Lerp(hipPosition, palm, weight), Quaternion.Slerp(hipRotation, tipped, weight));
+                    if (tip > .7f && weight > .5f)
+                    {
+                        Vector3 spout = _jug.TransformPoint(new Vector3(.035f, .03f, 0f));
+                        _stream.SetPosition(0, spout);
+                        _stream.SetPosition(1, new Vector3(spout.x, actor.position.y + .02f, spout.z) - actor.forward * .08f);
+                        stream = true;
+                    }
+                }
+                else _jug.SetPositionAndRotation(hipPosition, hipRotation);
+            }
+            _stream.enabled = stream;
 
             _rush.emitting = visible && _player.SugarRushRemaining.Value > 0;
         }
 
-        // A bottle of cooking oil just turned a baby oil hit away.
-        public void Repel()
-        {
-            Vector3 chest = transform.position + Vector3.up * 1.1f;
-            CombatImpactEffects.Play(ImpactEffectKind.GreaseRepel, chest, transform.forward);
-        }
-
         private void OnDestroy()
         {
-            foreach (var m in new[] { _steel, _wood, _helmetShell, _cage, _gold, _neon }) if (m) Destroy(m);
+            foreach (var m in new[] { _steel, _wood, _helmetShell, _cage, _gold, _neon, _jugPlastic, _jugCap, _jugLabel }) if (m) Destroy(m);
         }
     }
 }

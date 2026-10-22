@@ -324,7 +324,7 @@ namespace ProjectHollywood.Player
         // Called by the host for every guest standing in a slick. Moving through it for a moment slips them over.
         public void AccumulateSlickServer(float dt)
         {
-            if (!IsServer || Role.Value != PlayerRole.Survivor || !IsAlive.Value || IsHidden.Value || !IsOilSlowed.Value || _greaseImmunity > 0) return;
+            if (!IsServer || Role.Value != PlayerRole.Survivor || !IsAlive.Value || IsHidden.Value || !IsOilSlowed.Value) return;
             _slickContactAge = 0;
             if (_serverMoveInput.sqrMagnitude < .2f || IsKnockedDown || IsOilSliding.Value) return;
             _slickExposure += dt;
@@ -335,7 +335,7 @@ namespace ProjectHollywood.Player
         public void NoteDirectSplashServer()
         {
             if (!IsServer || Role.Value != PlayerRole.Survivor || !IsAlive.Value || IsHidden.Value) return;
-            if (IsOilSlowed.Value && _greaseImmunity <= 0 && GreaseCharges.Value <= 0) TryKnockdownServer(MechanicsRules.StumbleKnockdown);
+            if (IsOilSlowed.Value) TryKnockdownServer(MechanicsRules.StumbleKnockdown);
         }
 
         public bool TryKnockdownServer(byte variant)

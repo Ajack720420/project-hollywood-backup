@@ -34,10 +34,16 @@ namespace ProjectHollywood.Editor.Tests
         }
 
         [Test]
-        public void GreaseImmunityOutlastsASprayOrBurst()
+        public void FryerOilSlipIsABriefWindow()
         {
-            // A wide spray lands three rays at once and a switch burst a few in a row: one bottle must cover them.
-            Assert.Greater(UniqueItemRules.GreaseImmunitySeconds, YNArsenalRules.SwitchBurstInterval * YNArsenalRules.MaxQueuedShots);
+            // A slip is a head start, not a bat: short, but long enough to break line of sight. Walking into it counts.
+            var cfg = UnityEngine.ScriptableObject.CreateInstance<ProjectHollywood.Config.GameConfig>();
+            Assert.Less(UniqueItemRules.OilSlipSeconds, cfg.baseballBatStunDuration);
+            Assert.GreaterOrEqual(UniqueItemRules.OilSlipSeconds, 1.5f);
+            Assert.Greater(UniqueItemRules.OilSlickSeconds, UniqueItemRules.OilSpillCooldown * 4, "a slick lasts long enough to be run through");
+            Assert.Less(UniqueItemRules.OilSlipSpeed, cfg.hunterWalkSpeed, "walking or running into it slips him");
+            Assert.Greater(UniqueItemRules.OilSlickRadius, 1f, "wide enough that he can't just step round it mid-chase");
+            UnityEngine.Object.DestroyImmediate(cfg);
             Assert.GreaterOrEqual(UniqueItemRules.MaxGrease, 1);
         }
     }

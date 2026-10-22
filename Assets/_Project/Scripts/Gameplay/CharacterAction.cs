@@ -4,7 +4,8 @@ using Unity.Netcode;
 namespace ProjectHollywood.Gameplay
 {
     public enum HunterEquipment : byte { Axe, OilGun, Throwable }
-    public enum CharacterAction : byte { None, Equip, Axe, Bat, Fire, Throw, Eliminate }
+    // Pour has no upper-body clip on purpose: the guest keeps running and the left arm is posed by IK (UniqueItemPresentation).
+    public enum CharacterAction : byte { None, Equip, Axe, Bat, Fire, Throw, Eliminate, Pour }
     public struct CharacterActionState : INetworkSerializable, IEquatable<CharacterActionState>
     {
         public CharacterAction kind;

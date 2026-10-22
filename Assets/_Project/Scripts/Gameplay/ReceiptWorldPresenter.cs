@@ -54,6 +54,8 @@ namespace ProjectHollywood.Gameplay
     /// Local rendering of the replicated receipt state on every peer (including the host, whose
     /// trigger colliders back the interaction queries). Never writes gameplay state.
     /// </summary>
+    // Burner phones are placed after the skeleton is posed for the frame, so they stay in the hand.
+    [DefaultExecutionOrder(205)]
     public sealed class ReceiptWorldPresenter : MonoBehaviour
     {
         private const string PerimeterRoot = "05 Woodland buffer and security perimeter";
@@ -84,6 +86,22 @@ namespace ProjectHollywood.Gameplay
             SyncRaid(match, active);
             bool on = Mathf.Repeat(Time.time, .5f) < .25f;
             foreach (var (light, red) in _flashers) if (light != null) light.enabled = red ? on : !on;
+        }
+
+        private void LateUpdate()
+        {
+            foreach (var pair in _carryProps)
+            {
+                var character = pair.Key; var prop = pair.Value;
+                if (!character || !prop) continue;
+                var arms = SurvivorArms.Of(character);
+                // In the left hand, screen glowing; on the belt while both hands are on the ray gun.
+                if (SurvivorHold.Left(character) == LeftHandUse.Phone && arms != null && arms.LeftPalm(character.transform, out var palm, out var grip))
+                    prop.transform.SetPositionAndRotation(palm + grip * new Vector3(0f, .02f, .02f), grip * Quaternion.Euler(-20f, 180f, 0f));
+                else
+                    prop.transform.SetPositionAndRotation(arms != null ? arms.Belt(character.transform, -1f) : character.transform.TransformPoint(new Vector3(-.2f, .9f, .06f)),
+                        character.transform.rotation * Quaternion.Euler(0f, 90f, 0f));
+            }
         }
 
         private void OnDestroy() => RestoreGate();
@@ -139,14 +157,15 @@ namespace ProjectHollywood.Gameplay
                     seen.Add(character);
                     if (!_carryProps.TryGetValue(character, out var prop) || prop == null)
                     {
+                        // A burner held in the hand (placed in LateUpdate), its screen lit so carriers still stand out.
                         prop = new GameObject("CarriedBurner");
-                        Part(prop.transform, "Phone", PrimitiveType.Cube, Vector3.zero, new Vector3(.14f, .26f, .04f), Mat("PhoneBlack", new Color(.06f, .06f, .07f)));
-                        Part(prop.transform, "Screen", PrimitiveType.Cube, new Vector3(0f, .02f, -.022f), new Vector3(.11f, .17f, .005f), Mat("PhoneGlow", new Color(.45f, 1f, .55f)));
+                        Part(prop.transform, "Phone", PrimitiveType.Cube, Vector3.zero, new Vector3(.075f, .15f, .016f), Mat("PhoneBlack", new Color(.06f, .06f, .07f)));
+                        // The screen glows by itself (a light this close to the body floods the whole character green).
+                        var lit = Mat("PhoneScreenLit", new Color(.45f, 1f, .55f));
+                        lit.EnableKeyword("_EMISSION"); lit.SetColor("_EmissionColor", new Color(.45f, 1f, .55f) * 1.3f);
+                        Part(prop.transform, "Screen", PrimitiveType.Cube, new Vector3(0f, .012f, -.0085f), new Vector3(.062f, .11f, .002f), lit);
                         _carryProps[character] = prop;
                     }
-                    // Floating over their head: everybody can see who's holding the receipts.
-                    prop.transform.position = character.transform.position + Vector3.up * (2.2f + Mathf.Sin(Time.time * 9f) * .03f);
-                    prop.transform.rotation = Quaternion.Euler(0f, Time.time * 120f, Mathf.Sin(Time.time * 30f) * 6f);
                 }
             }
             var stale = new List<NetworkPlayerCharacter>();

@@ -302,8 +302,12 @@ namespace ProjectHollywood.UI
             SetAbility(_survivorAbilities[1], freezeKey, player.FreezeCharges.Value <= 0 ? "NO CHARGES" : player.FreezeFireCooldown.Value > 0 ? $"{player.FreezeFireCooldown.Value:0.0}s" : $"{player.FreezeCharges.Value} LEFT · READY");
             SetAbility(_survivorAbilities[2], timeKey, player.TimeCharges.Value <= 0 ? "NO CHARGES" : player.TimeFireCooldown.Value > 0 ? $"{player.TimeFireCooldown.Value:0.0}s" : $"{player.TimeCharges.Value} LEFT · READY");
             var gadget = player.HeldGadget.Value;
-            SetAbility(_survivorAbilities[4], GameControls.UsingController ? GameControls.RB : "Z",
-                gadget == Gadget.None ? "FIND ONE" : player.GadgetCharges.Value <= 0 ? "NO CHARGES" : $"{player.GadgetCharges.Value} LEFT · READY");
+            // No gadget in hand: the item slot is the fryer oil, if they have some.
+            if (gadget == Gadget.None && player.GreaseCharges.Value > 0)
+                SetAbility(_survivorAbilities[4], GameControls.UsingController ? GameControls.RB : "B", $"{player.GreaseCharges.Value} LEFT · READY");
+            else
+                SetAbility(_survivorAbilities[4], GameControls.UsingController ? GameControls.RB : "Z",
+                    gadget == Gadget.None ? "FIND ONE" : player.GadgetCharges.Value <= 0 ? "NO CHARGES" : $"{player.GadgetCharges.Value} LEFT · READY");
             SetAbility(_survivorAbilities[3], healKey, player.MedkitCount.Value <= 0 ? "NO MEDKITS" : health >= maxHealth ? "FULL HEALTH" : "READY");
             // A lit beam is how the hunter spots you from afar, so the cell says so.
             SetAbility(_survivorAbilities[5], GameControls.UsingController ? "RS PRESS" : "L", player.IsFlashlightOn.Value ? "ON · VISIBLE" : "OFF");

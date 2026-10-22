@@ -159,7 +159,7 @@ namespace ProjectHollywood.Gameplay
                     if (player.Role.Value != PlayerRole.Survivor) return "Cooking Oil (Survivor Item)";
                     return player.GreaseCharges.Value >= UniqueItemRules.MaxGrease
                         ? $"Cooking Oil (Full {UniqueItemRules.MaxGrease}/{UniqueItemRules.MaxGrease})"
-                        : "[F] Grease Up With Cooking Oil (Repels Baby Oil)";
+                        : "[F] Take The Fryer Oil (Spill It So Diddy Slips)";
 
                 case PickupItemType.EnergyDrink:
                     if (player.Role.Value != PlayerRole.Survivor) return "Energy Drink (Survivor Item)";

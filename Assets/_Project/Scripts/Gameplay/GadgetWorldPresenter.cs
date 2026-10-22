@@ -30,6 +30,9 @@ namespace ProjectHollywood.Gameplay
     }
 
     /// <summary>Local presentation of gadget pickups, held gadgets, gadget effects and stun "dizzy dollars".</summary>
+    // Held gadgets are placed after the skeleton is posed for the frame (and after the ray gun's arm IK), so they stay in
+    // the hand.
+    [DefaultExecutionOrder(205)]
     public sealed class GadgetWorldPresenter : MonoBehaviour
     {
         private const int IgnoreRaycastLayer = 2;
@@ -48,8 +51,13 @@ namespace ProjectHollywood.Gameplay
             bool live = match != null && match.IsSpawned;
             SyncPickups(match, live);
             var characters = live ? FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None) : new NetworkPlayerCharacter[0];
-            SyncHeld(characters);
             SyncDizzy(characters);
+        }
+
+        private void LateUpdate()
+        {
+            var match = MatchStateNetwork.Instance;
+            SyncHeld(match != null && match.IsSpawned ? FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None) : new NetworkPlayerCharacter[0]);
         }
 
         // ---------- Pickups ----------
@@ -110,8 +118,19 @@ namespace ProjectHollywood.Gameplay
                     BuildGadgetModel(holder.transform, kind, 1.1f);
                     _held[c] = entry = (holder, kind);
                 }
-                // Carried at the left hip, facing forward, clear of the freeze ray / time gun in the right hand.
-                entry.prop.transform.SetPositionAndRotation(c.transform.TransformPoint(new Vector3(-.34f, .95f, .18f)), c.transform.rotation);
+                // In the left hand; clipped to the belt while the hand is busy (both hands on the ray gun, or the burner phone).
+                var arms = SurvivorArms.Of(c);
+                if (SurvivorHold.Left(c) == LeftHandUse.Gadget && arms != null && arms.LeftPalm(c.transform, out var palm, out var grip))
+                {
+                    entry.prop.transform.SetPositionAndRotation(palm, grip);
+                    entry.prop.transform.localScale = Vector3.one * .85f;
+                }
+                else
+                {
+                    entry.prop.transform.SetPositionAndRotation(arms != null ? arms.Belt(c.transform, -1f) : c.transform.TransformPoint(new Vector3(-.2f, .9f, .06f)),
+                        c.transform.rotation * Quaternion.Euler(0f, -90f, 0f));
+                    entry.prop.transform.localScale = Vector3.one * .65f;
+                }
             }
             var stale = new List<NetworkPlayerCharacter>();
             foreach (var pair in _held) if (!seen.Contains(pair.Key)) stale.Add(pair.Key);

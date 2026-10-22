@@ -121,7 +121,6 @@ namespace ProjectHollywood.Player
         {
             if(!IsServer||!IsSpawned||!IsAlive.Value||IsHidden.Value||IsRecoveryProxy.Value||Role.Value!=PlayerRole.Survivor||_vaultTimer>0||_oilImmunity>0||IsOilSliding.Value)return false;
             if(source==null||!source.CanActServer||source.Role.Value!=PlayerRole.Hunter||!WithinOilSight(source))return false;
-            if(TryRepelBabyOilServer()){source.ItemNoticeRpc("BABY OIL SLID OFF — THEY'RE GREASED UP");return false;}
             _oilPullSource=source;_oilBlockedTime=0;_vaultTimer=0;
             IsOilSliding.Value=true;OilSlideRemaining.Value=OilArsenalRules.SlideDuration;
             ApplyOilSlowCoreServer(4f);ResetMovementEpochServer();SendMovementSnapshot(true);

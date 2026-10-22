@@ -64,6 +64,14 @@ namespace ProjectHollywood.Player
             if (_visible && !_visible.IsStunned.Value && !_visible.GadgetStunImmune && _actor.GadgetReadyServer &&
                 !_actor.ActionBusy && AimGadget()) return;
             if (chased && _visible && !_actor.ActionBusy && AimRay()) return;
+            // He's right behind and coming at us: tip the fryer oil out in his path.
+            if (chased && _visible && !_actor.ActionBusy && _actor.GreaseCharges.Value > 0 && ThreatDistance > 2.2f && ThreatDistance < 8f)
+            {
+                Vector3 toHim = _visible.transform.position - transform.position; toHim.y = 0;
+                Vector3 toUs = -toHim;
+                if (toHim.sqrMagnitude > .01f && Vector3.Dot(transform.forward, toHim.normalized) < -.3f && Vector3.Dot(_visible.transform.forward, toUs.normalized) > .6f)
+                    _actor.PerformCookingOilServer();
+            }
             // Chased past a cooler: drink now (energy drinks are never picked up by walking over them).
             if (chased && Time.time >= _drinkCheckAt)
             {

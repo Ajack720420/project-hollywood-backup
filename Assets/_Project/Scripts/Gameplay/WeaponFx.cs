@@ -43,7 +43,9 @@ namespace ProjectHollywood.Gameplay
             trail.startColor=axe?new Color(.92f,.76f,.45f,.38f):new Color(.65f,.84f,1,.32f);trail.endColor=new Color(1,1,1,0);
             trail.numCornerVertices=2;trail.numCapVertices=2;trail.shadowCastingMode=ShadowCastingMode.Off;trail.emitting=false;return trail;
         }
-        public static void Slick(Transform root,float radius)
+        public static void Slick(Transform root,float radius)=>Slick(root,radius,null);
+        // Tinted: the same slick in another oil's colour and lifetime (the guests' amber fryer oil).
+        public static void Slick(Transform root,float radius,Color? tint,float lifetime=7f)
         {
             var visual=WeaponModelFactory.Root(root,"Oil slick grounded artwork");
             float nearest=float.MaxValue,footprint=radius;Vector3 ground=root.position,normal=Vector3.up;
@@ -55,13 +57,14 @@ namespace ProjectHollywood.Gameplay
             visual.position=ground;visual.rotation=Quaternion.FromToRotation(Vector3.up,normal);
             // The original slow zone is spherical. Show its true footprint on the floor.
             float height=Mathf.Abs(Vector3.Dot(root.position-ground,normal));footprint=Mathf.Sqrt(Mathf.Max(.01f,radius*radius-height*height));
-            var face=Surface(visual,"Oil slick — generated liquid decal",Vector3.zero,Vector3.up,footprint*2.35f,FxMaterial("OilDecal"));
+            var decal=FxMaterial("OilDecal");
+            var face=Surface(visual,"Oil slick — generated liquid decal",Vector3.zero,Vector3.up,footprint*2.35f,decal);
             face.transform.localPosition=Vector3.zero;face.transform.localRotation=Quaternion.Euler(90,0,0);
             var rim=WeaponModelFactory.Root(visual,"Oil slick radius warning");var points=new Vector3[80];
             for(int i=0;i<80;i++){float a=i*Mathf.PI*2/80;points[i]=new Vector3(Mathf.Cos(a)*footprint,.014f,Mathf.Sin(a)*footprint);}
             var line=rim.gameObject.AddComponent<LineRenderer>();line.useWorldSpace=false;line.loop=true;line.positionCount=points.Length;line.SetPositions(points);
             line.widthMultiplier=.012f;line.sharedMaterial=FxMaterial("Beam");line.startColor=line.endColor=new Color(.7f,.85f,1,.14f);line.shadowCastingMode=ShadowCastingMode.Off;
-            root.gameObject.AddComponent<WeaponSlickVisual>().Initialize(face.GetComponent<Renderer>(),line);
+            root.gameObject.AddComponent<WeaponSlickVisual>().Initialize(face.GetComponent<Renderer>(),line,tint??new Color(1,1,1,.58f),lifetime);
         }
         public static GameObject Surface(Transform parent,string name,Vector3 position,Vector3 normal,float size,Material material)
         {
@@ -176,13 +179,17 @@ namespace ProjectHollywood.Gameplay
 
     public sealed class WeaponSlickVisual:MonoBehaviour
     {
-        Renderer _face;LineRenderer _rim;float _age;MaterialPropertyBlock _block;
-        public void Initialize(Renderer face,LineRenderer rim){_face=face;_rim=rim;_block=new MaterialPropertyBlock();}
+        Renderer _face;LineRenderer _rim;float _age,_life=7f;MaterialPropertyBlock _block;Color _tint=new Color(1,1,1,.58f),_rimTint=new Color(.7f,.85f,1);
+        public void Initialize(Renderer face,LineRenderer rim,Color tint,float lifetime)
+        {
+            _face=face;_rim=rim;_block=new MaterialPropertyBlock();_tint=tint;_life=lifetime;
+            if(tint!=new Color(1,1,1,.58f))_rimTint=Color.Lerp(tint,Color.white,.35f);
+        }
         void Update()
         {
-            _age+=Time.deltaTime;float fade=1-Mathf.Clamp01((_age-6.25f)/.75f);
-            if(_face){_block.SetColor("_BaseColor",new Color(1,1,1,.58f*fade));_face.SetPropertyBlock(_block);}
-            if(_rim)_rim.startColor=_rim.endColor=new Color(.7f,.85f,1,(.12f+Mathf.Sin(_age*4)*.025f)*fade);
+            _age+=Time.deltaTime;float fade=1-Mathf.Clamp01((_age-(_life-.75f))/.75f);
+            if(_face){var c=_tint;c.a*=fade;_block.SetColor("_BaseColor",c);_face.SetPropertyBlock(_block);}
+            if(_rim)_rim.startColor=_rim.endColor=new Color(_rimTint.r,_rimTint.g,_rimTint.b,(.12f+Mathf.Sin(_age*4)*.025f)*fade);
         }
     }
 

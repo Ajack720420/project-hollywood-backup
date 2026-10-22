@@ -192,7 +192,7 @@ namespace ProjectHollywood.Editor.Tests
         private struct Seen
         {
             public bool hidden, alive, escaped, vaulting, dodging, knocked, shook, sliding, slowed, uploading, carrying;
-            public int health, helmet, bat, freeze, time; public Gadget gadget; public CharacterActionState action;
+            public int health, helmet, bat, freeze, time, grease; public Gadget gadget; public CharacterActionState action;
         }
 
         private readonly MatchStateNetwork _match; private readonly NetworkPlayerCharacter _diddy; private readonly HunterBotController _brain;
@@ -220,7 +220,7 @@ namespace ProjectHollywood.Editor.Tests
         {
             hidden = g.IsHidden.Value, alive = g.IsAlive.Value, escaped = g.HasEscaped.Value, vaulting = g.IsVaulting, dodging = g.IsDodging, knocked = g.IsKnockedDown,
             shook = g.ShookRemaining.Value > 0f, sliding = g.IsOilSliding.Value, slowed = g.IsOilSlowed.Value, uploading = g.UploadProgress.Value > 0f,
-            carrying = g.CarriedReceipt.Value >= 0, freeze = g.FreezeCharges.Value, time = g.TimeCharges.Value, health = g.Health.Value, helmet = g.HelmetCharges.Value, bat = g.BatDurability.Value, gadget = g.HeldGadget.Value, action = g.ActionState.Value
+            carrying = g.CarriedReceipt.Value >= 0, freeze = g.FreezeCharges.Value, time = g.TimeCharges.Value, grease = g.GreaseCharges.Value, health = g.Health.Value, helmet = g.HelmetCharges.Value, bat = g.BatDurability.Value, gadget = g.HeldGadget.Value, action = g.ActionState.Value
         };
 
         private static float Flat(Vector3 a, Vector3 b) { a.y = b.y = 0; return Vector3.Distance(a, b); }
@@ -258,7 +258,9 @@ namespace ProjectHollywood.Editor.Tests
             else if (stunned && !_diddyStunned && !frozen)
             {
                 bool bat = _guests.Any(g => g.ActionState.Value.kind == CharacterAction.Bat && Flat(g.transform.position, _diddy.transform.position) < 4f);
-                if (bat) Say(now, _diddy, "BAT STUN — DIDDY IS OUT FOR 8 SECONDS", Cyan, true, "batstun", true);
+                bool slipped = CookingOilSlick.All.Any(s => s && s.Tripped && Flat(s.transform.position, _diddy.transform.position) < 4f);
+                if (slipped) Say(now, _diddy, "DIDDY SLIPS IN THE FRYER OIL", Gold, true, "oilsplash", true);
+                else if (bat) Say(now, _diddy, "BAT STUN — DIDDY IS OUT FOR 8 SECONDS", Cyan, true, "batstun", true);
                 else if (_raid == RaidStage.GateOpen) Say(now, _diddy, "THE FEDS TASE DIDDY AT THE GATE", Gold, true, "freeze", true);
             }
             _diddyStunned = stunned; _diddyFrozen = frozen; _diddySlowed = slowed;
@@ -322,6 +324,7 @@ namespace ProjectHollywood.Editor.Tests
                     else Say(now, g, who + " CALLS THE FEDS — " + _match.TipLineLabel(tip), Gold);
                 }
                 if (is_.freeze > was.freeze) { Say(now, g, who + " FINDS THE FREEZE RAY", Cyan, false, "pickup"); _bonus[i] += 5f; }
+                if (is_.grease < was.grease) { Say(now, g, who + " SPILLS THE FRYER OIL", Gold, false, "oilsplash"); _bonus[i] += 6f; }
                 if (is_.time > was.time) { Say(now, g, who + " FINDS THE TIME GUN", Cyan, false, "pickup"); _bonus[i] += 5f; }
                 if (was.gadget != Gadget.None && is_.gadget == Gadget.None)
                 {

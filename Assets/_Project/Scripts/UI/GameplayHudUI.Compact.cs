@@ -134,7 +134,11 @@ namespace ProjectHollywood.UI
             else
             {
                 cells[0].Title.text = local.EquippedSurvivorWeapon.Value switch { SurvivorWeapon.FreezeRay => "FREEZE RAY", SurvivorWeapon.TimeGun => "TIME GUN", _ => "BAT" };
-                _survivorAbilities[4].Title.text = local.HeldGadget.Value switch { Gadget.PaparazziCamera => "CAMERA", Gadget.Subpoena => "SUBPOENA", Gadget.AirHorn => "AIR HORN", _ => "GADGET" };
+                _survivorAbilities[4].Title.text = local.HeldGadget.Value switch
+                {
+                    Gadget.PaparazziCamera => "CAMERA", Gadget.Subpoena => "SUBPOENA", Gadget.AirHorn => "AIR HORN",
+                    _ => local.GreaseCharges.Value > 0 ? "FRYER OIL" : "GADGET"
+                };
                 _identityObjective.text = MatchStateNetwork.Instance.ReceiptMode.Value ? "Stay quiet · search for receipts" : "Hide · heal · outlast the hunter";
             }
             if (cells[0].Status.text.StartsWith("NO ") || cells[0].Status.text.Contains("EMPTY")) cells[0].Status.color = new Color(.95f, .62f, .47f);

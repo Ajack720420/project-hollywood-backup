@@ -1,18 +1,19 @@
 namespace ProjectHollywood.Gameplay
 {
     // Survivor items found only in the expansion's shops. Each one answers a different Diddy threat:
-    // the spatula is a lighter, faster bat that also shoves him away; cooking oil greases the guest so baby
-    // oil slides off; the energy drink is a sprint you take at the cooler; the helmet eats one axe swing.
+    // the spatula is a lighter, faster bat that also shoves him away; cooking oil is spilled behind you so he slips
+    // giving chase; the energy drink is a sprint you take at the cooler; the helmet eats one axe swing.
     public static class UniqueItemRules
     {
         // Spatula: shares the bat's melee slot, so a guest holds one or the other.
         public const int SpatulaHits = 3;
         public const float SpatulaStunSeconds = 4f, SpatulaKnockback = 2.2f, SpatulaRange = 2.3f, SpatulaCooldown = .6f;
 
-        // Cooking oil: each bottle repels one baby oil attack, then the guest stays slick for a moment so a
-        // three-ray spray, a burst or a lingering puddle cannot drain several bottles at once.
+        // Cooking oil: a fryer jug with two spills. Each one leaves a slick behind the guest; Diddy running through it
+        // slips and goes down for a moment (once per slick). His own baby oil is the same trick the other way round.
         public const int MaxGrease = 2;
-        public const float GreaseImmunitySeconds = 5f;
+        public const float OilSpillCooldown = 1.5f, OilSpillActionSeconds = .55f, OilSpillContact = .22f, OilSpillBehind = 1.1f;
+        public const float OilSlickRadius = 1.6f, OilSlickSeconds = 15f, OilSlipSeconds = 2.2f, OilSlipSlide = 1.4f, OilSlipSpeed = 1.6f;
 
         // Energy drink: drunk on the spot (no auto-pickup), so it is a decision rather than a walk-by.
         public const float SugarRushSeconds = 10f, SugarRushSpeed = 1.3f;

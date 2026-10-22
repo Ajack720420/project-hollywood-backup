@@ -452,7 +452,13 @@ namespace ProjectHollywood.Player
             if (input.reveal) RequestSeeAbilityServerRpc();
             if (input.cloak) RequestCloakAbilityServerRpc();
             if (input.shout && Role.Value == PlayerRole.Hunter) RequestShoutRpc();
-            if (input.gadget && Role.Value == PlayerRole.Survivor) RequestUseGadgetRpc(_localCameraPitch);
+            // A guest's item button uses the gadget in hand, or tips out the cooking oil when there isn't one; B always spills.
+            if (input.gadget && Role.Value == PlayerRole.Survivor)
+            {
+                if (HeldGadget.Value == Gadget.None && GreaseCharges.Value > 0) RequestCookingOilRpc();
+                else RequestUseGadgetRpc(_localCameraPitch);
+            }
+            else if (input.oilBottle && Role.Value == PlayerRole.Survivor && GreaseCharges.Value > 0) RequestCookingOilRpc();
             if (input.flashlight) ToggleFlashlightServerRpc();
             SendMechanicsInput(input);
         }
@@ -995,7 +1001,6 @@ namespace ProjectHollywood.Player
         public void ApplyOilSlowServer(float duration)
         {
             if (!IsServer || !IsAlive.Value || Role.Value != PlayerRole.Survivor) return;
-            if (TryRepelBabyOilServer()) return;
             ApplyOilSlowCoreServer(duration);
         }
 

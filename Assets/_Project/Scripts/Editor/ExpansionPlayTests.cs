@@ -280,28 +280,31 @@ namespace ProjectHollywood.Editor.Tests
             Assert.IsTrue(hunter.IsStunned.Value && shove > 1.2f && survivor.SpatulaDurability.Value == UniqueItemRules.SpatulaHits - 1, log[log.Count - 1]);
             Recover(hunter);
 
-            // Cooking oil: wipes current baby oil, repels an oil-gun pull and a bottle splash, then wears off.
+            // Cooking oil: wipes current baby oil and fills the jug; a spill leaves a slick behind the guest, standing in it is
+            // fine, running through it slips Diddy (once per slick).
             survivor.TeleportServer(court, 0); yield return GameFrames(2);
             survivor.ApplyOilSlowServer(10); Assert.IsTrue(survivor.IsOilSlowed.Value);
             yield return Collect("Combover_Fryer_CookingOil");
-            bool wiped = !survivor.IsOilSlowed.Value;
-            survivor.TeleportServer(court, 180); hunter.TeleportServer(court + Vector3.back * 6, 0); yield return GameFrames(3);
-            Assert.IsTrue(hunter.HasClearOilShotTo(survivor, out float pitch), "no clear oil shot in the court");
-            hunter.PerformOilGunServer(pitch);
-            yield return new WaitUntil(() => hunter.OilFireCooldown.Value > 0 || hunter.ActionElapsed > 1.5f);
-            bool gunRepelled = !survivor.IsOilSliding.Value && survivor.GreaseCharges.Value == 0;
-            survivor.GreaseCharges.Value = 1; yield return GameSeconds(UniqueItemRules.GreaseImmunitySeconds + .5f);
-            BabyOilProjectile.ApplySplashSlowServer(survivor.transform.position, 2.5f, 20);
-            bool splashRepelled = !survivor.IsOilSlowed.Value && survivor.GreaseCharges.Value == 0;
-            yield return GameSeconds(UniqueItemRules.GreaseImmunitySeconds + .5f);
-            hunter.TeleportServer(court + Vector3.back * 6, 0); survivor.TeleportServer(court, 180); yield return GameFrames(3);
-            hunter.HasClearOilShotTo(survivor, out pitch); hunter.PerformOilGunServer(pitch);
-            yield return new WaitUntil(() => survivor.IsOilSliding.Value || hunter.ActionElapsed > 1.5f);
-            bool landsWithout = survivor.IsOilSliding.Value;
-            log.Add($"cooking oil: wiped existing slow {wiped}, repelled oil gun {gunRepelled}, repelled bottle splash {splashRepelled}, oil lands again once used up {landsWithout}");
-            Assert.IsTrue(wiped && gunRepelled && splashRepelled && landsWithout, log[log.Count - 1]);
-            yield return new WaitUntil(() => !survivor.IsOilSliding.Value);
-            survivor.IsOilSlowed.Value = false; survivor.OilSlowRemaining.Value = 0;
+            bool wiped = !survivor.IsOilSlowed.Value, full = survivor.GreaseCharges.Value == UniqueItemRules.MaxGrease;
+            survivor.TeleportServer(court, 0); hunter.TeleportServer(court + Vector3.left * 6, 90); yield return GameFrames(3);
+            int slicksBefore = CookingOilSlick.All.Count;
+            bool spilled = survivor.PerformCookingOilServer();
+            float until = Time.time + 2f;
+            yield return new WaitUntil(() => CookingOilSlick.All.Count > slicksBefore || Time.time > until);
+            var slick = CookingOilSlick.All.Count > slicksBefore ? CookingOilSlick.All[CookingOilSlick.All.Count - 1] : null;
+            bool behind = slick && Vector3.Dot(slick.transform.position - survivor.transform.position, survivor.transform.forward) < -.5f;
+            Vector3 puddle = slick ? slick.transform.position : court;
+            hunter.TeleportServer(puddle + Vector3.back * .9f, 0); yield return GameFrames(8);
+            bool standingSafe = !hunter.IsStunned.Value;
+            hunter.TeleportServer(puddle + Vector3.forward * .3f, 0); yield return GameFrames(3);
+            bool slipped = hunter.IsStunned.Value;
+            log.Add($"cooking oil: wiped existing slow {wiped}, jug full {full}, spilled {spilled} behind {behind}, {survivor.GreaseCharges.Value} left, standing in it safe {standingSafe}, running through slipped {slipped} for {hunter.StunRemaining.Value:F1} s");
+            Assert.IsTrue(wiped && full && spilled && behind && survivor.GreaseCharges.Value == UniqueItemRules.MaxGrease - 1 && standingSafe && slipped, log[log.Count - 1]);
+            Recover(hunter);
+            hunter.TeleportServer(puddle + Vector3.back * .9f, 0); yield return GameFrames(3);
+            hunter.TeleportServer(puddle + Vector3.forward * .3f, 0); yield return GameFrames(3);
+            Assert.IsFalse(hunter.IsStunned.Value, "a slick trips him once");
+            survivor.GreaseCharges.Value = 0; survivor.IsOilSlowed.Value = false; survivor.OilSlowRemaining.Value = 0;
 
             // Energy drink: chosen, never walked into; +30% speed for its duration.
             yield return Collect("WalDebt_Cooler_EnergyDrink");

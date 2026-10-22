@@ -16,7 +16,7 @@ namespace ProjectHollywood.Player
         public NetworkVariable<int> GreaseCharges = new NetworkVariable<int>(0);
         public NetworkVariable<float> SugarRushRemaining = new NetworkVariable<float>(0);
         public NetworkVariable<int> HelmetCharges = new NetworkVariable<int>(0);
-        private float _greaseImmunity;
+        private float _oilSpillReadyAt;
 
         // The bat and the spatula share the melee slot: a guest holds at most one of them.
         public bool HasMeleeWeapon => BatDurability.Value > 0 || SpatulaDurability.Value > 0;
@@ -43,10 +43,9 @@ namespace ProjectHollywood.Player
 
                 case PickupItemType.CookingOil:
                     if (GreaseCharges.Value >= UniqueItemRules.MaxGrease) return false;
-                    GreaseCharges.Value++;
-                    bool wiped = IsOilSlowed.Value;
-                    if (wiped) { IsOilSlowed.Value = false; OilSlowRemaining.Value = 0; }
-                    ItemNoticeRpc(wiped ? "COOKING OIL — BABY OIL WIPED OFF" : $"GREASED UP — NEXT {GreaseCharges.Value} BABY OIL HIT(S) SLIDE OFF");
+                    GreaseCharges.Value = UniqueItemRules.MaxGrease;
+                    if (IsOilSlowed.Value) { IsOilSlowed.Value = false; OilSlowRemaining.Value = 0; }
+                    ItemNoticeRpc($"FRYER OIL — SPILL IT BEHIND YOU (B), HE SLIPS · {GreaseCharges.Value} LEFT");
                     return true;
 
                 case PickupItemType.EnergyDrink:
@@ -65,19 +64,38 @@ namespace ProjectHollywood.Player
             return false;
         }
 
-        // Cooking oil. True when a baby oil effect must not land: a bottle is spent, or the guest is still slick
-        // from the last one (so a spray, a burst or a lingering puddle costs one bottle, not several).
-        private bool TryRepelBabyOilServer()
+        // Cooking oil: tip the jug out behind you as you run. The slick (CookingOilSlick) trips him if he runs through it.
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        public void RequestCookingOilRpc() => PerformCookingOilServer();
+
+        public bool PerformCookingOilServer()
         {
-            if (!IsServer || Role.Value != PlayerRole.Survivor) return false;
-            if (_greaseImmunity > 0) return true;
-            if (GreaseCharges.Value <= 0) return false;
+            if (!CanActServer || Role.Value != PlayerRole.Survivor || IsHidden.Value || ActionBusy || _vaultTimer > 0 ||
+                GreaseCharges.Value <= 0 || Time.time < _oilSpillReadyAt) return false;
+            _oilSpillReadyAt = Time.time + UniqueItemRules.OilSpillCooldown;
             GreaseCharges.Value--;
-            _greaseImmunity = UniqueItemRules.GreaseImmunitySeconds;
-            PlaySoundClientRpc(SoundCue.BabyOilSplash, transform.position);
-            PresentGreaseRepelRpc();
-            ItemNoticeRpc(GreaseCharges.Value > 0 ? $"BABY OIL SLID RIGHT OFF — {GreaseCharges.Value} COOKING OIL LEFT" : "BABY OIL SLID RIGHT OFF — OUT OF COOKING OIL");
+            BeginCharacterActionServer(CharacterAction.Pour, UniqueItemRules.OilSpillActionSeconds, UniqueItemRules.OilSpillContact, SpillCookingOilServer);
             return true;
+        }
+
+        private void SpillCookingOilServer()
+        {
+            Vector3 spot = transform.position - transform.forward * UniqueItemRules.OilSpillBehind;
+            if (UnityEngine.AI.NavMesh.SamplePosition(spot, out var hit, 1.5f, UnityEngine.AI.NavMesh.AllAreas) && Mathf.Abs(hit.position.y - spot.y) < 1f) spot = hit.position;
+            SpillCookingOilRpc(spot, NetworkObjectId);
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void SpillCookingOilRpc(Vector3 point, ulong spiller) => CookingOilSlick.Spawn(point, IsServer, spiller);
+
+        /// <summary>Server: Diddy ran into a cooking oil slick spilled by <paramref name="spiller"/>.</summary>
+        public void SlipOnCookingOilServer(NetworkPlayerCharacter spiller)
+        {
+            if (!IsServer || Role.Value != PlayerRole.Hunter || !IsAlive.Value || IsStunned.Value) return;
+            ApplyStunServer(UniqueItemRules.OilSlipSeconds);
+            ShoveServer(transform.forward, UniqueItemRules.OilSlipSlide);
+            PlaySoundClientRpc(SoundCue.BabyOilSplash, transform.position);
+            if (spiller) MatchStateNetwork.Instance?.ReportDiddyStunServer(spiller, "COOKING OIL");
         }
 
         // Hockey helmet. True when the axe hit was absorbed.
@@ -108,14 +126,13 @@ namespace ProjectHollywood.Player
 
         private void TickUniqueItemsServer(float dt)
         {
-            _greaseImmunity = Mathf.Max(0, _greaseImmunity - dt);
             if (SugarRushRemaining.Value > 0) SugarRushRemaining.Value = Mathf.Max(0, SugarRushRemaining.Value - dt);
         }
 
         private void ResetUniqueItemsServer()
         {
             SpatulaDurability.Value = GreaseCharges.Value = HelmetCharges.Value = 0;
-            SugarRushRemaining.Value = _greaseImmunity = 0;
+            SugarRushRemaining.Value = 0; _oilSpillReadyAt = 0;
         }
 
         private void InitializeUniqueItemPresentation()
@@ -131,7 +148,5 @@ namespace ProjectHollywood.Player
             else UI.YNArsenalHud.Notice(this, message.ToString());
         }
 
-        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
-        private void PresentGreaseRepelRpc() => GetComponent<UniqueItemPresentation>()?.Repel();
     }
 }
