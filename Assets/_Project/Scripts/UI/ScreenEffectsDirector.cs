@@ -106,6 +106,13 @@ namespace ProjectHollywood.UI
                         role == PlayerRole.Survivor ? ChaseRules.Read(_player.ChaseHeat.Value) : 0f),
                     time = Time.unscaledTime,
                 });
+                // Diddy within feeling distance, seen or not: each heartbeat throbs red at the edge of the screen.
+                float pulse = director != null && alive && role == PlayerRole.Survivor ? director.FeltPulse : 0f;
+                if (pulse > 0f)
+                {
+                    target.redness = Mathf.Max(target.redness, .5f * pulse);
+                    target.vignette += .14f * pulse;
+                }
             }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (ReviewInput.HasValue) { var review = ReviewInput.Value; review.time = Time.unscaledTime; target = GameFeelRules.Screen(review); }

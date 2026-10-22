@@ -14,6 +14,9 @@ namespace ProjectHollywood.Audio
     public static class StealthAudioRules
     {
         public const float HeartbeatRadius = 22f;
+        // Inside this, the guest feels it rather than hears it: through walls, with a red pulse at the screen's edge and a
+        // rumble on each beat, so they know to freeze, hide or slip past even when they can't see him.
+        public const float FeltRadius = 15f, FeltThreatFloor = .55f, FeltPulseSeconds = .22f;
         public const float MinimumStepInterval = .20f;
 
         public static StealthStepProfile StepProfile(PlayerRole role, bool crouching, bool sprinting, bool cloaked)

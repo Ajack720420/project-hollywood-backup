@@ -128,7 +128,7 @@ namespace ProjectHollywood.Editor.Tests
             int downs = 0, pickups = 0, tablings = 0, freed = 0, helpedOrCameTo = 0, carryEscapes = 0, finished = 0, turned = 0, knockdowns = 0, locks = 0;
             var knocked = new HashSet<NetworkPlayerCharacter>(); var lockedIn = new HashSet<NetworkPlayerCharacter>();
             float step = .1f, next = Time.time;
-            while (match.Phase.Value == MatchPhase.Playing && Time.time - began < 720f)
+            while (match.Phase.Value == MatchPhase.Playing && Time.time - began < 900f)
             {
                 yield return null;
                 pilot?.Step();

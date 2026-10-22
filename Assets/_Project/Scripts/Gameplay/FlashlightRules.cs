@@ -11,7 +11,7 @@ namespace ProjectHollywood.Gameplay
         public const float MaxRange = 18f, MinRange = 2.5f, WallSpill = 1.5f;
         public const float SpotAngle = 58f, InnerSpotAngle = 24f, Intensity = 3.2f;
         public const float ClickRange = 9f;
-        public const float DarkSightRange = 24f, LitSightRange = 38f, BeamNoticeAngle = 27f;
+        public const float DarkSightRange = 18f, LitSightRange = 38f, BeamNoticeAngle = 27f;
         public const float EyeHeight = 1.35f, CrouchEyeHeight = .95f;
 
         /// <summary>Beam pitch (degrees, + is down) from the third-person camera pitch: it follows the view, a little higher.</summary>

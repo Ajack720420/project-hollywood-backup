@@ -30,11 +30,16 @@ namespace ProjectHollywood.Audio
         private readonly Dictionary<Collider, FootSurface> _surfaces = new Dictionary<Collider, FootSurface>(256);
         private double _nextThreatSample, _nextHeartbeat;
         private float _targetThreat, _threat;
-        private bool _wasPlaying, _wasMuted;
+        private bool _wasPlaying, _wasMuted, _felt, _rumbling;
+        private double _lastBeat = double.NegativeInfinity;
 
         public static StealthAudioDirector Instance => _instance;
         public int RegisteredActorCount => _actors.Count;
         public float HeartbeatThreat => _threat;
+        /// <summary>Diddy is within StealthAudioRules.FeltRadius of the local guest, seen or not.</summary>
+        public bool HeartbeatFelt => _felt;
+        /// <summary>0..1 kick of the last felt beat (1 on the beat, gone after FeltPulseSeconds), for the screen pulse.</summary>
+        public float FeltPulse => _felt ? Mathf.Clamp01(1f - (float)(Time.unscaledTimeAsDouble - _lastBeat) / StealthAudioRules.FeltPulseSeconds) : 0f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() { _instance = null; }
@@ -70,9 +75,17 @@ namespace ProjectHollywood.Audio
             if (_instance == this) { StopPresentation(); _instance = null; }
         }
 
+        private void StopRumble()
+        {
+            if (!_rumbling) return;
+            _rumbling = false;
+            UnityEngine.InputSystem.Gamepad.current?.SetMotorSpeeds(0f, 0f);
+        }
+
         private void StopPresentation()
         {
-            _targetThreat = _threat = 0f; _nextHeartbeat = _nextThreatSample = 0;
+            _targetThreat = _threat = 0f; _nextHeartbeat = _nextThreatSample = 0; _felt = false;
+            StopRumble();
             AudioManager.Instance?.StopStealthAudio(); _wasPlaying = false;
         }
 
@@ -165,11 +178,13 @@ namespace ProjectHollywood.Audio
             }
             for (int i = 0; i < _stale.Count; i++) _actors.Remove(_stale[i]);
 
-            if (!viewer.IsAlive.Value || viewer.Role.Value != PlayerRole.Survivor || viewer.IsRecoveryProxy.Value)
-            { _threat = _targetThreat = 0; audio?.StopStealthHeartbeat(); return; }
+            // The rumble is a short kick on each felt beat.
+            if (_rumbling && Time.unscaledTimeAsDouble - _lastBeat > .09) StopRumble();
+            if (!viewer.IsAlive.Value || viewer.Role.Value != PlayerRole.Survivor || viewer.IsRecoveryProxy.Value || viewer.IsTraitor.Value)
+            { _threat = _targetThreat = 0; _felt = false; audio?.StopStealthHeartbeat(); return; }
             if (now >= _nextThreatSample)
             {
-                _nextThreatSample = now + .1; _targetThreat = 0f;
+                _nextThreatSample = now + .1; _targetThreat = 0f; _felt = false;
                 foreach (var pair in _actors)
                 {
                     var hunter = pair.Key;
@@ -181,6 +196,9 @@ namespace ProjectHollywood.Audio
                     bool clear = ClearSoundPath(body + Vector3.up * 1.2f,
                         hunter.SyncedPosition.Value + Vector3.up * 1.2f, viewer.transform, hunter.transform);
                     float threat = StealthAudioRules.HeartbeatThreat(delta.magnitude, clear) * (hunter.IsStunned.Value ? .3f : 1f);
+                    // Close enough to feel: a wall between you doesn't muffle it.
+                    if (delta.magnitude <= StealthAudioRules.FeltRadius && !hunter.IsStunned.Value)
+                    { _felt = true; threat = Mathf.Max(threat, StealthAudioRules.FeltThreatFloor); }
                     _targetThreat = Mathf.Max(_targetThreat, threat);
                 }
             }
@@ -191,6 +209,12 @@ namespace ProjectHollywood.Audio
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             HeartbeatDecisions++;
 #endif
+            if (_felt)
+            {
+                _lastBeat = Time.unscaledTimeAsDouble;
+                var pad = UnityEngine.InputSystem.Gamepad.current;
+                if (pad != null && GameControls.UsingController && canOutput) { pad.SetMotorSpeeds(.18f + .3f * _threat, .05f); _rumbling = true; }
+            }
             if (canOutput && audio.PlayStealthHeartbeat(_threat))
             {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD

@@ -31,6 +31,7 @@ namespace ProjectHollywood.Player
         public static string InteractLabel => UsingController ? West : "F";
         public static string AttackLabel => UsingController ? RT : "Click";
         public static string OilLabel => UsingController ? RB : "B";
+        public static string DecoyLabel => UsingController ? "D-pad down" : "Z";
         public static string SpectateLabel => UsingController ? (PlayStation ? "Share" : "View") : "Tab";
         public static bool Pressed(ButtonControl button) => button != null && button.wasPressedThisFrame;
         public static bool Held(ButtonControl button) => button != null && button.isPressed;

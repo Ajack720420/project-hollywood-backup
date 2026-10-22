@@ -24,14 +24,14 @@ namespace ProjectHollywood.Editor.Tests
             Assert.AreEqual(1, cfg.hunterCount);
             Assert.AreEqual(10f, cfg.countdownSeconds, 0.01f);
             Assert.AreEqual(25f, cfg.aiSpawnWaitSeconds, 0.01f);
-            Assert.AreEqual(180f, cfg.round1DurationSeconds, 0.01f);
-            Assert.AreEqual(180f, cfg.round2DurationSeconds, 0.01f);
-            Assert.AreEqual(180f, cfg.round3DurationSeconds, 0.01f);
+            Assert.AreEqual(240f, cfg.round1DurationSeconds, 0.01f);
+            Assert.AreEqual(240f, cfg.round2DurationSeconds, 0.01f);
+            Assert.AreEqual(240f, cfg.round3DurationSeconds, 0.01f);
 
             Assert.AreEqual(2.16f, cfg.hunterWalkSpeed, 0.01f);
             Assert.AreEqual(5.25f, cfg.hunterSprintSpeed, 0.01f);
             Assert.AreEqual(6.0f, cfg.survivorMoveSpeed, 0.01f);
-            Assert.AreEqual(2.0f, cfg.survivorCrouchSpeed, 0.01f);
+            Assert.AreEqual(2.6f, cfg.survivorCrouchSpeed, 0.01f, "crouching is worth doing");
             Assert.AreEqual(2.0f, cfg.survivorOilSlowSpeed, 0.01f);
 
             Assert.AreEqual(100, cfg.survivorMaxHealth);
@@ -43,7 +43,7 @@ namespace ProjectHollywood.Editor.Tests
             Assert.AreEqual(2, cfg.baseballBatMaxDurability);
             Assert.AreEqual(8f, cfg.baseballBatStunDuration, 0.01f);
 
-            Assert.AreEqual(30f, cfg.hidingNoiseIntervalSeconds, 0.01f);
+            Assert.AreEqual(45f, cfg.hidingNoiseIntervalSeconds, 0.01f, "closets give a hidden guest longer between rustles");
             Assert.AreEqual(15f, cfg.seeAbilityDurationSeconds, 0.01f);
             Assert.AreEqual(15f, cfg.hunterCloakDurationSeconds, 0.01f);
         }

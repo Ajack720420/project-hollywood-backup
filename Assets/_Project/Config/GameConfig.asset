@@ -21,14 +21,14 @@ MonoBehaviour:
   networkTestScene: NetworkTest
   countdownSeconds: 10
   aiSpawnWaitSeconds: 25
-  round1DurationSeconds: 180
-  round2DurationSeconds: 180
-  round3DurationSeconds: 180
+  round1DurationSeconds: 240
+  round2DurationSeconds: 240
+  round3DurationSeconds: 240
   resultsDisplaySeconds: 12
   hunterWalkSpeed: 2.16
   hunterSprintSpeed: 5.25
   survivorMoveSpeed: 6
-  survivorCrouchSpeed: 2
+  survivorCrouchSpeed: 2.6
   survivorOilSlowSpeed: 2
   jumpHeight: 1.25
   gravity: -22
@@ -49,7 +49,7 @@ MonoBehaviour:
   baseballBatStunDuration: 8
   baseballBatSwingCooldown: 0.9
   interactDistance: 2.5
-  hidingNoiseIntervalSeconds: 30
+  hidingNoiseIntervalSeconds: 45
   seeAbilityDurationSeconds: 15
   seeAbilityCooldownSeconds: 25
   hunterCloakDurationSeconds: 15

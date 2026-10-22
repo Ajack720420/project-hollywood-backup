@@ -447,6 +447,8 @@ namespace ProjectHollywood.Player
             if (input.reveal) RequestSeeAbilityServerRpc();
             if (input.cloak) RequestCloakAbilityServerRpc();
             if (input.shout && Role.Value == PlayerRole.Hunter) RequestShoutRpc();
+            // A guest's shout button throws a decoy burner where they're aiming.
+            if (input.shout && Role.Value == PlayerRole.Survivor && Decoys.Value > 0) RequestDecoyRpc(CrosshairAimPoint());
             // A guest's item button uses the gadget in hand, or tips out the cooking oil when there isn't one; B always spills.
             if (input.gadget && Role.Value == PlayerRole.Survivor)
             {
@@ -600,6 +602,7 @@ namespace ProjectHollywood.Player
 
             IInteractable best = FindBestInteractable(out _);
             CurrentInteractionPrompt = best != null ? best.GetPromptText(this).Replace("[F]", $"[{GameControls.InteractLabel}]") : string.Empty;
+            if (best == null && TryStealthPrompt(out string stealthPrompt)) CurrentInteractionPrompt = stealthPrompt;
         }
 
         private void TickServerTimers(float dt)
@@ -611,6 +614,7 @@ namespace ProjectHollywood.Player
             TickReceiptServer(dt);
             TickUniqueItemsServer(dt);
             TickDealServer(dt);
+            TickCoverServer();
             TickMechanicsServer(dt);
             if (_meleeCooldownTimer > 0f) _meleeCooldownTimer -= dt;
             if (_seeCooldownTimer > 0f) _seeCooldownTimer -= dt;
@@ -1148,6 +1152,7 @@ namespace ProjectHollywood.Player
             ResetUniqueItemsServer();
             ResetMechanicsServer();
             ResetDealServer();
+            ResetStealthServer();
             TeleportServer(spawnPos, spawnYaw);
         }
 

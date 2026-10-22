@@ -93,6 +93,22 @@ namespace ProjectHollywood.Player
             }
             if (CloseQuarters()) return;
             if (_actor.ActionBusy || _actor.IsVaulting) { _route.Stop(); return; }
+            // He's close but hasn't spotted us: tucked into cover, keep still and let him pass; otherwise a decoy burner
+            // thrown off to the side pulls him away (StealthRules).
+            if (Threat == SurvivorThreat.Alert && Known(4f) && SinceSeen > 3f && _actor.CarriedReceipt.Value < 0 && _actor.UploadProgress.Value <= 0f)
+            {
+                if (_actor.InCover.Value && ThreatDistance < 14f) { _actor.SetCrouchServer(true); _route.Stop(); Plan = SurvivorPlan.Cover; return; }
+                if (_actor.Decoys.Value > 0 && ThreatDistance < 22f && Time.time >= _decoyTryAt)
+                {
+                    _decoyTryAt = Time.time + 4f;
+                    Vector3 toHim = _threat - transform.position; toHim.y = 0;
+                    if (toHim.sqrMagnitude > .01f)
+                    {
+                        Vector3 side = Quaternion.Euler(0f, Random.value < .5f ? 70f : -70f, 0f) * toHim.normalized;
+                        if (_actor.ThrowDecoyServer(transform.position + side * 15f)) { _route.Stop(); return; }
+                    }
+                }
+            }
             // Sneak while he is near but hasn't spotted us: crouched steps carry 3.5 m instead of 14 m.
             _actor.SetCrouchServer(Threat == SurvivorThreat.Alert && SinceSeen > 3f && Known(6f) && ThreatDistance > 6f && ThreatDistance < 15f &&
                 _actor.CarriedReceipt.Value < 0);
@@ -594,6 +610,7 @@ namespace ProjectHollywood.Player
         // Signed the deal: stick close to a guest the way a teammate would, and once Diddy is near, trip them, lock the
         // closet they're hiding in, or leave baby oil in their path.
         private NetworkPlayerCharacter _mark;
+        private float _decoyTryAt;
 
         private void TraitorTick()
         {

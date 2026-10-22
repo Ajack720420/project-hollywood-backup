@@ -108,6 +108,7 @@ namespace ProjectHollywood.Networking
                 presenter.AddComponent<GadgetWorldPresenter>();
                 presenter.AddComponent<DealWorldPresenter>();
                 presenter.AddComponent<DealCarryPresenter>();
+                presenter.AddComponent<CoverShadePresenter>();
             }
         }
 
@@ -357,6 +358,7 @@ namespace ProjectHollywood.Networking
             _uploads.Clear(); _escaping.Clear(); _gateCampTime = 0f; _shredRespawnAt.Clear(); _nextRingAt.Clear();
             ClearGadgetsServer();
             ClearDealTablesServer();
+            ClearDecoysServer();
             if (Receipts != null) Receipts.Clear();
             ReceiptMode.Value = false;
             ReceiptsRequired.Value = 0;

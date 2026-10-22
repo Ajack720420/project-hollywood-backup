@@ -106,6 +106,8 @@ namespace ProjectHollywood.Player
             // A lit flashlight carries further in the dark, and shining it on the hunter gives you away even from behind.
             bool lit = candidate.IsFlashlightOn.Value;
             float range = FlashlightRules.SightRange(lit) * SoloMatch.Tuning.hunterSight;
+            // Crouched in cover (StealthRules), a guest only shows up close by.
+            if (candidate.InCover.Value && !lit) range = Mathf.Max(StealthRules.CoverAlwaysSeen, range * StealthRules.CoverSightFactor);
             bool shoneOnHim = lit && FlashlightRules.InBeam(candidate.FlashlightOrigin, candidate.FlashlightDirection,
                 transform.position + Vector3.up * 1.2f, candidate.FlashlightReach);
             return delta.sqrMagnitude < range * range &&

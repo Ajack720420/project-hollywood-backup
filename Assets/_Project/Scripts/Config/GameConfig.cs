@@ -17,9 +17,9 @@ namespace ProjectHollywood.Config
         [Header("Round Timers (Bp_GameState K2Node_Literal)")]
         public float countdownSeconds = 10f;
         public float aiSpawnWaitSeconds = 25f;
-        public float round1DurationSeconds = 180f;
-        public float round2DurationSeconds = 180f;
-        public float round3DurationSeconds = 180f;
+        public float round1DurationSeconds = 240f;
+        public float round2DurationSeconds = 240f;
+        public float round3DurationSeconds = 240f;
         public float resultsDisplaySeconds = 12f;
 
         [Header("Hunter Movement (Bp_MasterKiller)")]
@@ -28,7 +28,7 @@ namespace ProjectHollywood.Config
 
         [Header("Survivor Movement (Bp_Survivor)")]
         public float survivorMoveSpeed = 6.0f;
-        public float survivorCrouchSpeed = 2.0f;
+        public float survivorCrouchSpeed = 2.6f;
         public float survivorOilSlowSpeed = 2.0f;
         public float jumpHeight = 1.25f;
         public float gravity = -22.0f;
@@ -55,7 +55,7 @@ namespace ProjectHollywood.Config
 
         [Header("Interactions & Abilities (Bp_Hidden / Bp_Door / Bp_ClownKiller)")]
         public float interactDistance = 2.5f;
-        public float hidingNoiseIntervalSeconds = 30.0f;
+        public float hidingNoiseIntervalSeconds = 45.0f;
         public float seeAbilityDurationSeconds = 15.0f;
         public float seeAbilityCooldownSeconds = 25.0f;
         public float hunterCloakDurationSeconds = 15.0f;

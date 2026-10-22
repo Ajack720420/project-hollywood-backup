@@ -401,7 +401,10 @@ namespace ProjectHollywood.UI
                     if (spy == null || !spy.IsSpawned || !spy.IsTraitor.Value || !spy.IsAlive.Value) continue;
                     foreach (var guest in NetworkPlayerCharacter.MechanicsActors)
                     {
-                        if (guest == null || !guest.IsFreeGuest || guest.IsHidden.Value || Vector3.Distance(guest.transform.position, spy.transform.position) > DealRules.SnitchRadius) continue;
+                        float fromSpy = guest != null ? Vector3.Distance(guest.transform.position, spy.transform.position) : float.MaxValue;
+                        if (guest == null || !guest.IsFreeGuest || guest.IsHidden.Value || fromSpy > DealRules.SnitchRadius) continue;
+                        // In cover, only the traitor right beside them can point them out.
+                        if (guest.InCover.Value && fromSpy > StealthRules.CoverAlwaysSeen + 2f) continue;
                         used = Marker(used, cam, guest.transform.position + Vector3.up * 2.1f,
                             $"SNITCHED · {guest.PlayerNameNet.Value.ToString().ToUpperInvariant()} {Vector3.Distance(me, guest.transform.position):0}m", new Color(1f, .45f, .3f));
                     }

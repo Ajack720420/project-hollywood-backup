@@ -215,6 +215,7 @@ namespace ProjectHollywood.Networking
                     if (Phase.Value != MatchPhase.Playing) break;
                     TickDealServer();
                     if (Phase.Value != MatchPhase.Playing) break;
+                    TickDecoysServer();
                     TickDaresServer();
                     if (Phase.Value != MatchPhase.Playing) break;
                     PhaseTimer.Value = Mathf.Max(0f, PhaseTimer.Value - dt);
