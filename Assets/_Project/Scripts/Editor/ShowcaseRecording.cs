@@ -299,16 +299,17 @@ namespace ProjectHollywood.Editor.Tests
                 _bonus[i] = Mathf.Max(0f, _bonus[i] - 1f / 30f * 2.5f);
                 if (was.alive && !is_.alive)
                 {
-                    Say(now, g, was.deal == DealStage.Tabled ? $"{who} SIGNED THE 360 DEAL" : who + " IS ELIMINATED", Red, true, "elim", true);
+                    Say(now, g, was.deal != DealStage.None ? $"DIDDY FINISHED {who}" : who + " IS ELIMINATED", Red, true, "elim", true);
                     _slowUntil = Mathf.Max(_slowUntil, now + 2f); _bonus[i] += 12f; _diedAt[i] = now;
                 }
                 // The 360 Deal: down, carried off, sat at a table, and got out again.
                 if (is_.alive && is_.deal != was.deal)
                 {
                     if (is_.deal == DealStage.Downed && was.deal == DealStage.None) { Say(now, g, $"{who} IS DOWN", Red, true, "elim", true); _bonus[i] += 12f; }
-                    else if (is_.deal == DealStage.Carried) { Say(now, g, $"DIDDY PICKS {who} UP — OFF TO SIGN", Red, true, "stinger"); _bonus[i] += 10f; }
+                    else if (is_.deal == DealStage.Carried) { Say(now, g, $"DIDDY PICKS {who} UP — OFFERING THE 360 DEAL", Red, true, "stinger"); _bonus[i] += 10f; }
                     else if (is_.deal == DealStage.Tabled)
                     { Say(now, g, $"{who} IS SIGNING AT {_match.TableLabel(is_.table)} — {Mathf.CeilToInt(g.DealRemaining)} SECONDS", Gold, true, "stinger", true); _bonus[i] += 10f; }
+                    else if (is_.deal == DealStage.None && was.deal == DealStage.Tabled && g.IsTraitor.Value) { Say(now, g, $"{who} SIGNED — SECRETLY WORKING FOR DIDDY", Gold, true, "stinger", true); _bonus[i] += 14f; }
                     else if (is_.deal == DealStage.None && was.deal == DealStage.Tabled) { Say(now, g, $"CONTRACT TORN UP — {who} IS FREE", Green, true, "escape", true); _bonus[i] += 10f; }
                     else if (is_.deal == DealStage.None && was.deal == DealStage.Carried) { Say(now, g, $"{who} BREAKS LOOSE", Green, true, "escape", true); _bonus[i] += 8f; }
                     else if (is_.deal == DealStage.None && was.deal == DealStage.Downed) { Say(now, g, $"{who} IS BACK ON THEIR FEET", Green); _bonus[i] += 6f; }

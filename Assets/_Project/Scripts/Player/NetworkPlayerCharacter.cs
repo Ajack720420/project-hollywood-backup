@@ -453,7 +453,7 @@ namespace ProjectHollywood.Player
                 if (HeldGadget.Value == Gadget.None && GreaseCharges.Value > 0) RequestCookingOilRpc();
                 else RequestUseGadgetRpc(_localCameraPitch);
             }
-            else if (input.oilBottle && Role.Value == PlayerRole.Survivor && GreaseCharges.Value > 0) RequestCookingOilRpc();
+            else if (input.oilBottle && Role.Value == PlayerRole.Survivor && (GreaseCharges.Value > 0 || IsTraitor.Value)) RequestCookingOilRpc();
             if (input.flashlight) ToggleFlashlightServerRpc();
             SendMechanicsInput(input);
         }
@@ -531,7 +531,7 @@ namespace ProjectHollywood.Player
             // If currently inside a hiding spot, pressing F exits that hiding spot
             if (IsHidden.Value && _currentHidingSpot != null)
             {
-                _currentHidingSpot.ExitOccupantServer(this);
+                _currentHidingSpot.LeaveServer(this);
                 return;
             }
 
@@ -948,7 +948,7 @@ namespace ProjectHollywood.Player
 
         public void ApplyDamageServer(int damage, ulong attackerId)
         {
-            if (!IsServer || !IsAlive.Value || Role.Value != PlayerRole.Survivor) return;
+            if (!IsServer || !IsAlive.Value || Role.Value != PlayerRole.Survivor || IsTraitor.Value) return;
 
             HitReactionAt.Value = PresentationTime;
             Health.Value = Mathf.Max(0, Health.Value - damage);

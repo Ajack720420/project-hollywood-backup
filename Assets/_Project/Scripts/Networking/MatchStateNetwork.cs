@@ -635,7 +635,8 @@ namespace ProjectHollywood.Networking
             foreach (var player in Players)
             {
                 if (!player.isAlive) continue;
-                if (player.role == PlayerRole.Survivor) livingSurvivors++;
+                // Diddy's traitor is on his side now: they don't keep the guests' night going.
+                if (player.role == PlayerRole.Survivor && !IsTraitorSession(player.clientId)) livingSurvivors++;
                 else if (player.role == PlayerRole.Hunter) livingHunter = true;
             }
 
@@ -730,6 +731,7 @@ namespace ProjectHollywood.Networking
             if (!IsServer) return;
             var cfg = GameConfig.Instance;
             WinReason.Value = reason;
+            if (Phase.Value != MatchPhase.Results) RevealTraitorServer();
             FinalizeDaresServer(reason);
             BuildHighlightsServer();
             SendMatchResultsServer(reason);

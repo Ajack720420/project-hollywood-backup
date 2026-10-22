@@ -53,13 +53,22 @@ namespace ProjectHollywood.Player
         {
             MatchStateNetwork.RingHeard += OnRingHeard;
             MatchStateNetwork.LeakHeard += OnLeakHeard;
+            MatchStateNetwork.TraitorTip += OnTraitorTip;
             HidingSpotInteractable.SoundServer += OnHidingSpotSound;
         }
         private void OnDisable()
         {
             MatchStateNetwork.RingHeard -= OnRingHeard;
             MatchStateNetwork.LeakHeard -= OnLeakHeard;
+            MatchStateNetwork.TraitorTip -= OnTraitorTip;
             HidingSpotInteractable.SoundServer -= OnHidingSpotSound;
+        }
+
+        // His traitor tripped someone or locked them in: the best lead there is.
+        private void OnTraitorTip(Vector3 position)
+        {
+            if (!Hunting || Sees(_target)) return;
+            _memory.Report(position, HunterLeadSource.Ring, 1f, Time.time);
         }
 
         private bool Hunting => _actor != null && _actor.IsSpawned && _actor.IsServer && _actor.Role.Value == PlayerRole.Hunter;
@@ -92,7 +101,7 @@ namespace ProjectHollywood.Player
 
         private bool Sees(NetworkPlayerCharacter candidate)
         {
-            if (!candidate || !candidate.IsSpawned || !candidate.IsAlive.Value || candidate.Role.Value != PlayerRole.Survivor || candidate.IsHidden.Value || candidate.IsDealt) return false;
+            if (!candidate || !candidate.IsSpawned || !candidate.IsAlive.Value || !candidate.IsLoyalGuest || candidate.IsHidden.Value || candidate.IsDealt) return false;
             Vector3 delta = candidate.transform.position - transform.position;
             // A lit flashlight carries further in the dark, and shining it on the hunter gives you away even from behind.
             bool lit = candidate.IsFlashlightOn.Value;
@@ -286,7 +295,17 @@ namespace ProjectHollywood.Player
                 if (downed != null)
                 {
                     State = HunterBrainState.Carry;
-                    if (best <= DealRules.PickUpRange - .2f && _actor.TryPickUpGuestServer(downed)) { _route.Clear(); return true; }
+                    if (best <= DealRules.PickUpRange - .2f)
+                    {
+                        if (OfferDeal(match, downed) && _actor.TryPickUpGuestServer(downed)) { _route.Clear(); return true; }
+                        // No table within carrying distance, or he's had his signature: finish them where they lie.
+                        _route.Stop();
+                        Vector3 delta = downed.transform.position - transform.position; delta.y = 0;
+                        float yaw = delta.sqrMagnitude > .01f ? Quaternion.LookRotation(delta).eulerAngles.y : transform.eulerAngles.y;
+                        _actor.SetBotInputServer(Vector2.zero, Mathf.MoveTowardsAngle(transform.eulerAngles.y, yaw, 300 * Time.deltaTime), false);
+                        if (Mathf.Abs(Mathf.DeltaAngle(transform.eulerAngles.y, yaw)) < 20f) { State = HunterBrainState.Attack; _actor.PerformPrimaryAttackServer(); }
+                        return true;
+                    }
                     if (_route.SetDestination(downed.transform.position)) { _route.Tick(best > 4f); return true; }
                 }
             }
@@ -305,6 +324,25 @@ namespace ProjectHollywood.Player
                 return true;
             }
             return false;
+        }
+
+        // Offer this guest the deal? Only while he can, and only with a free table close enough to carry them to before they
+        // wriggle out. Weighed once per down.
+        private ulong _weighedGuest = ulong.MaxValue;
+        private double _weighedSince;
+        private bool _weighedOffer;
+
+        private bool OfferDeal(MatchStateNetwork match, NetworkPlayerCharacter guest)
+        {
+            if (!match.CanOfferDeal) return false;
+            if (_weighedGuest != guest.NetworkObjectId || _weighedSince != guest.Deal.Value.since)
+            {
+                _weighedGuest = guest.NetworkObjectId; _weighedSince = guest.Deal.Value.since;
+                int table = ClosestTable(match);
+                float length = table >= 0 ? PathLength(match.DealTables[table].position) : -1f;
+                _weighedOffer = length >= 0f && length <= DealRules.BotCarryReach;
+            }
+            return _weighedOffer;
         }
 
         private int ClosestTable(MatchStateNetwork match)
@@ -358,7 +396,7 @@ namespace ProjectHollywood.Player
             foreach (var survivor in everyone)
             {
                 if (!survivor || !survivor.IsSpawned || survivor.Role.Value != PlayerRole.Survivor) continue;
-                if (!survivor.IsAlive.Value || survivor.IsDealt)
+                if (!survivor.IsAlive.Value || survivor.IsDealt || survivor.IsTraitor.Value)
                 {
                     _memory.Forget((long)survivor.NetworkObjectId);
                     if (survivor == _target) { _target = null; _investigating = false; }

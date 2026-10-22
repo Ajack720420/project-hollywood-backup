@@ -132,6 +132,8 @@ namespace ProjectHollywood.Editor.Tests
                     .Where(c => !c.GetComponentInParent<NetworkPlayerCharacter>()).Select(c => c.name).Distinct().Take(6).ToList();
                 if (!guest.IsAlive.Value) break;
                 var deal = guest.Deal.Value; deal.strikes = 0; guest.Deal.Value = deal;
+                // A survey, not a match: every table gets its own first signature.
+                match.DealSigned.Value = false; guest.IsTraitor.Value = false;
                 guest.TeleportServer(FrontOfTable(match, t), 0f); yield return GameFrames(2);
                 guest.DownServer(diddy.OwnerClientId); yield return GameSeconds(DealRules.FallSeconds + .1f);
                 diddy.TeleportServer(guest.transform.position + Vector3.back * 1.1f, 0f); yield return GameFrames(3);

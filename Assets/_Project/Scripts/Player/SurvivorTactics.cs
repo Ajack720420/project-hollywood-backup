@@ -56,6 +56,7 @@ namespace ProjectHollywood.Player
             if (_actor.IsDealt && _actor.IsAlive.Value) { if (Time.time >= _senseAt) { _senseAt = Time.time + .2f; Sense(tuning); } DealtTick(); return; }
             if (!_actor.CanActServer) { _route.Stop(); return; }
             if (Time.time >= _senseAt) { _senseAt = Time.time + .2f; Sense(tuning); }
+            if (_actor.IsTraitor.Value) { if (_actor.IsHidden.Value) _actor.PerformInteractServer(); else TraitorTick(); return; }
             Threat = SurvivorTacticsRules.Classify(SinceSeen, Time.time - _heardAt, Known(SurvivorTacticsRules.AlertMemory) ? ThreatDistance : float.PositiveInfinity);
             // Carrying someone, his hands are full: he can't swing, so he's no reason to run. He is a reason to fight.
             if (_hunter && _hunter.IsCarryingGuest && Threat == SurvivorThreat.Chased) Threat = SurvivorThreat.Alert;
@@ -222,6 +223,8 @@ namespace ProjectHollywood.Player
         private void HiddenTick()
         {
             _route.Stop(); Plan = SurvivorPlan.Hidden;
+            // Locked in: shove at the door until it gives (the spot paces the shoves).
+            if (_actor.LockedIn) { _actor.PerformInteractServer(); return; }
             float quiet = Mathf.Min(SinceKnown, Time.time - _hiddenAt);
             if (SurvivorTacticsRules.ShouldLeaveHiding(Time.time - _hiddenAt, quiet, _quietWanted, ThreatDistance, Known(10f)))
             { _actor.PerformInteractServer(); _hiding = null; _decisionAt = 0; }
@@ -588,6 +591,54 @@ namespace ProjectHollywood.Player
             _route.Tick(false);
         }
 
+        // Signed the deal: stick close to a guest the way a teammate would, and once Diddy is near, trip them, lock the
+        // closet they're hiding in, or leave baby oil in their path.
+        private NetworkPlayerCharacter _mark;
+
+        private void TraitorTick()
+        {
+            Plan = SurvivorPlan.Traitor;
+            if (_actor.ActionBusy || _actor.IsKnockedDown) { _route.Stop(); return; }
+            if (Time.time >= _decisionAt || _mark == null || !_mark.IsFreeGuest)
+            {
+                _decisionAt = Time.time + 2f;
+                _mark = null; float best = 80f;
+                foreach (var g in NetworkPlayerCharacter.MechanicsActors)
+                {
+                    // Hidden guests count: their closet can be locked.
+                    if (g == null || g == _actor || !g.IsFreeGuest) continue;
+                    float d = SurvivorTacticsRules.Flat(g.transform.position, transform.position);
+                    if (d < best) { best = d; _mark = g; }
+                }
+            }
+            // Strike when he's close enough for the tip-off to bring him, or when they're carrying a receipt to leak.
+            bool diddyNear = _hunter && _hunter.IsAlive.Value && SurvivorTacticsRules.Flat(_hunter.transform.position, transform.position) < 35f;
+            if (_mark != null && (_mark.CarriedReceipt.Value >= 0 || _mark.UploadProgress.Value > 0f)) diddyNear = true;
+            if (_mark == null)
+            {
+                // Nobody to shadow: hang about near him.
+                if (_hunter && SurvivorTacticsRules.Flat(_hunter.transform.position, transform.position) > 6f && _route.SetDestination(_hunter.transform.position)) _route.Tick(false);
+                else _route.Stop();
+                return;
+            }
+            float distance = SurvivorTacticsRules.Flat(_mark.transform.position, transform.position);
+            if (diddyNear && distance < 3f)
+            {
+                _route.Stop();
+                Vector3 delta = _mark.transform.position - transform.position; delta.y = 0;
+                float yaw = delta.sqrMagnitude > .01f ? Quaternion.LookRotation(delta).eulerAngles.y : transform.eulerAngles.y;
+                _actor.SetBotInputServer(Vector2.zero, Mathf.MoveTowardsAngle(transform.eulerAngles.y, yaw, 540 * Time.deltaTime), false);
+                if (Mathf.Abs(Mathf.DeltaAngle(transform.eulerAngles.y, yaw)) < 25f && _actor.TryTraitorDirtyWorkServer()) return;
+                if (!_mark.IsHidden.Value && _actor.TraitorOil.Value > 0) _actor.TryTraitorOilServer();
+                return;
+            }
+            // A couple of metres off them, like a teammate sticking close; hurrying when they pull away or he's about.
+            Vector3 away = transform.position - _mark.transform.position; away.y = 0;
+            Vector3 goal = _mark.transform.position + (away.sqrMagnitude > .01f ? away.normalized : -_mark.transform.forward) * 2f;
+            if (distance > 2.5f && _route.SetDestination(goal)) _route.Tick(distance > 8f || diddyNear);
+            else _route.Stop();
+        }
+
         // He has a guest over his shoulder and can't swing: close in with a bat, a ray gun or the air horn and knock them
         // loose. Anything else (no weapon, too far) leaves it to the rest of the brain.
         private bool InterfereTick()
@@ -615,8 +666,8 @@ namespace ProjectHollywood.Player
                 if (other == null || other == _actor || !other.IsSpawned || !other.IsAlive.Value || !(other.IsTabled || (other.IsDowned && !other.IsFalling))) continue;
                 Vector3 spot = other.IsTabled ? match.DealTables[Mathf.Clamp(other.DealTable, 0, match.DealTables.Count - 1)].position : other.transform.position;
                 float mine = SurvivorTacticsRules.Flat(spot, transform.position);
-                // A contract runs 45 s and a guest covers 6 m a second: anyone on the estate can make it to a table.
-                if (mine > (other.IsTabled ? 130f : 40f)) continue;
+                // Downs are announced; a table is only known to a guest close enough to have seen or heard it.
+                if (mine > (other.IsTabled ? DealRules.BotRescueTableReach : 40f)) continue;
                 float left = other.DealRemaining;
                 bool urgent = other.IsTabled && left < 18f;
                 // He is right there (and not carrying anyone): only worth it at the last moment.

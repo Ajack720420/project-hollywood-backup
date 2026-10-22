@@ -613,6 +613,8 @@ namespace ProjectHollywood.Networking
 
         private void EscapeServer(NetworkPlayerCharacter survivor)
         {
+            // Diddy's traitor isn't going anywhere.
+            if (survivor.IsTraitor.Value) return;
             survivor.MarkEscapedServer(RaidGate.Value - EscapePoint + RaidGate.Value);
             EscapedCount.Value++;
             Announce(AnnouncementKind.Escape, string.Format(ReceiptRules.Pick(ReceiptRules.EscapeLines, _announceSeed++), survivor.PlayerNameNet.Value.ToString()));
@@ -631,7 +633,7 @@ namespace ProjectHollywood.Networking
         {
             int inside = 0;
             foreach (var c in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
-                if (c.IsSpawned && c.Role.Value == PlayerRole.Survivor && c.IsAlive.Value && !c.HasEscaped.Value) inside++;
+                if (c.IsSpawned && c.IsLoyalGuest && c.IsAlive.Value && !c.HasEscaped.Value) inside++;
             return inside;
         }
 

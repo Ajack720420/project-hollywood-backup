@@ -160,7 +160,7 @@ namespace ProjectHollywood.Networking
                 if (stats.stuns > 0 && (stuntman == null || stats.stuns > stuntman.stuns)) stuntman = stats;
             }
             int signed = 0;
-            foreach (var p in Players) if (p.role == PlayerRole.Survivor && !p.isAlive && !IsEscaped(p.clientId)) signed++;
+            foreach (var p in Players) if (p.role == PlayerRole.Survivor && ((!p.isAlive && !IsEscaped(p.clientId)) || IsTraitorSession(p.clientId))) signed++;
             var text = new StringBuilder();
             if (snitch != null) text.Append($"TOP SNITCH: {snitch.name} ({snitch.leaks} leak{(snitch.leaks == 1 ? "" : "s")})   ");
             if (stuntman != null) text.Append($"STUNTMAN: {stuntman.name} ({stuntman.stuns} Diddy stun{(stuntman.stuns == 1 ? "" : "s")})   ");

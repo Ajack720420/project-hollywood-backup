@@ -16,6 +16,15 @@ namespace ProjectHollywood.Player
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         public NetworkVariable<ulong> CarriedGuest = new NetworkVariable<ulong>(DealRules.NoOne,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        /// <summary>
+        /// Signed the 360 Deal: still a guest to everyone else's eyes, but working for Diddy. Only Diddy's HUD and their own
+        /// show it until the results screen.
+        /// </summary>
+        public NetworkVariable<bool> IsTraitor = new NetworkVariable<bool>(false,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        /// <summary>The traitor's baby oil pours left.</summary>
+        public NetworkVariable<byte> TraitorOil = new NetworkVariable<byte>(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
         public DealStage DealStage => Deal.Value.stage;
         /// <summary>A guest who is down, carried or at a signing table: alive, but out of the action.</summary>
@@ -25,7 +34,9 @@ namespace ProjectHollywood.Player
         public bool IsTabled => Role.Value == PlayerRole.Survivor && Deal.Value.stage == DealStage.Tabled;
         public bool IsCarryingGuest => CarriedGuest.Value != DealRules.NoOne;
         /// <summary>A guest on their feet and in the game: alive, not out of the gate, not down, carried or at a table.</summary>
-        public bool IsFreeGuest => IsSpawned && Role.Value == PlayerRole.Survivor && IsAlive.Value && !HasEscaped.Value && Deal.Value.stage == DealStage.None;
+        public bool IsFreeGuest => IsSpawned && Role.Value == PlayerRole.Survivor && IsAlive.Value && !HasEscaped.Value && Deal.Value.stage == DealStage.None && !IsTraitor.Value;
+        /// <summary>A guest Diddy is after: a survivor who hasn't secretly signed for him.</summary>
+        public bool IsLoyalGuest => Role.Value == PlayerRole.Survivor && !IsTraitor.Value;
         public float DealSince => Deal.Value.stage == DealStage.None ? 0f : Mathf.Max(0f, (float)(PresentationTime - Deal.Value.since));
         public float DealRemaining => Deal.Value.stage == DealStage.None ? 0f : Mathf.Max(0f, (float)(Deal.Value.deadline - PresentationTime));
         /// <summary>Getting back up off the floor (the get-up animation): no moving for a moment.</summary>
@@ -37,6 +48,8 @@ namespace ProjectHollywood.Player
         public bool IsFalling => IsDowned && DealSince < DealRules.FallSeconds;
         public bool IsDealAssisting => IsBodyAction(BodyActionKind.DealHelp) || IsBodyAction(BodyActionKind.DealFree);
         public NetworkPlayerCharacter DealAssistTarget => IsDealAssisting ? _dealAssistTarget : null;
+        /// <summary>Server: locked into the hiding spot they're in by Diddy's traitor.</summary>
+        public bool LockedIn => IsHidden.Value && _currentHidingSpot != null && _currentHidingSpot.Locked;
         public NetworkPlayerCharacter CarriedGuestCharacter => IsCarryingGuest ? ById(CarriedGuest.Value) : null;
         public NetworkPlayerCharacter DealCarrier => IsCarried ? ById(Deal.Value.other) : null;
         public int DealTable => IsTabled ? (int)Deal.Value.other : -1;
@@ -52,6 +65,9 @@ namespace ProjectHollywood.Player
 
         private NetworkPlayerCharacter _dealAssistTarget;
         private float _wriggleBonus;
+        private double _tripReadyAt, _lockReadyAt, _oilReadyAt, _trippedAt = double.NegativeInfinity;
+        /// <summary>Seconds until the traitor's trip is ready again (0 when ready). Host only.</summary>
+        public float TripCooldown => Mathf.Max(0f, (float)(_tripReadyAt - PresentationTime));
 
         private static bool DealActive => MatchStateNetwork.Instance != null && MatchStateNetwork.Instance.DealActive;
 
@@ -74,11 +90,14 @@ namespace ProjectHollywood.Player
         // ---------------------------------------------------------------- going down
         /// <summary>
         /// Server: Diddy's axe landed. While the 360 Deal is on, the hit that would finish a guest puts them on the floor
-        /// instead (the whole hit, never a partial one); otherwise it is ordinary damage.
+        /// instead (the whole hit, never a partial one), and a swing at a guest already on the floor finishes them;
+        /// otherwise it is ordinary damage. His own traitor takes nothing.
         /// </summary>
         public void TakeAxeHitServer(int damage, ulong attackerId)
         {
-            if (!IsServer || !IsAlive.Value || Role.Value != PlayerRole.Survivor || IsDealt) return;
+            if (!IsServer || !IsAlive.Value || Role.Value != PlayerRole.Survivor || IsTraitor.Value) return;
+            if (IsDowned && !IsFalling) { FinishDownedServer(attackerId); return; }
+            if (IsDealt) return;
             if (DealActive && Health.Value - damage <= 0)
             {
                 // Just back up off the floor: the swing lands, but he can't put them straight back down while they rise.
@@ -113,10 +132,26 @@ namespace ProjectHollywood.Player
             match?.OnGuestDownedServer(this, attackerId);
         }
 
+        /// <summary>Server: Diddy finishes a guest on the floor instead of offering them the deal. Out of the game.</summary>
+        public void FinishDownedServer(ulong attackerId)
+        {
+            if (!IsServer || !IsAlive.Value || !IsDealt) return;
+            var match = MatchStateNetwork.Instance;
+            if (IsCarried) { var carrier = DealCarrier; if (carrier != null) carrier.CarriedGuest.Value = DealRules.NoOne; }
+            if (IsTabled && match != null) match.ReleaseTableServer(DealTable);
+            match?.NoteFinishedServer(this);
+            Deal.Value = new DealState { stage = DealStage.None, strikes = Deal.Value.strikes, other = DealRules.NoOne, since = PresentationTime };
+            ApplyCapsuleShape();
+            EliminateServer(attackerId);
+        }
+
         // ---------------------------------------------------------------- Diddy: pick up, carry, drop, sit down
         public bool TryPickUpGuestServer(NetworkPlayerCharacter guest)
         {
             if (!IsServer || Role.Value != PlayerRole.Hunter || !CanActServer || IsCarryingGuest || ActionBusy || IsHidden.Value || IsStunned.Value) return false;
+            // One 360 Deal a match, and only one on offer at a time.
+            var match = MatchStateNetwork.Instance;
+            if (match == null || !match.CanOfferDeal) return false;
             if (guest == null || !guest.IsDowned || guest.IsFalling || !InReach(guest.transform.position, DealRules.PickUpRange)) return false;
             CarriedGuest.Value = guest.NetworkObjectId;
             guest.BeginCarriedServer(this);
@@ -326,25 +361,116 @@ namespace ProjectHollywood.Player
             MatchStateNetwork.Instance?.SyncPlayerStatsServer(this);
         }
 
-        /// <summary>Server: the contract is signed (time ran out, or nobody is left standing to come for them). Out of the game.</summary>
+        /// <summary>
+        /// Server: the contract ran out and they signed. They get up from the table like any guest who got away, but they
+        /// work for Diddy now (the match's one signing). Nobody else is told.
+        /// </summary>
         public void SignDealServer()
         {
-            if (!IsServer || !IsDealt || !IsAlive.Value) return;
+            if (!IsServer || !IsTabled || !IsAlive.Value) return;
             var match = MatchStateNetwork.Instance;
+            if (match == null || match.DealSigned.Value) { FinishDownedServer(match != null ? match.HunterClientId.Value : OwnerClientId); return; }
             int table = DealTable;
-            if (IsCarried) { var carrier = DealCarrier; if (carrier != null) carrier.CarriedGuest.Value = DealRules.NoOne; }
-            Vector3 stand = transform.position; float yaw = transform.eulerAngles.y;
-            if (match != null && table >= 0 && table < match.DealTables.Count)
+            var slot = match.DealTables[table];
+            Vector3 stand = DealRules.ChairPoint(slot.position, slot.yaw) + Quaternion.Euler(0f, slot.yaw, 0f) * Vector3.right * .9f;
+            if (UnityEngine.AI.NavMesh.SamplePosition(stand, out var hit, 1.5f, UnityEngine.AI.NavMesh.AllAreas)) stand = hit.position;
+            match.ReleaseTableServer(table);
+            IsTraitor.Value = true;
+            TraitorOil.Value = DealRules.TraitorOilPours;
+            // Fresh off the table, nothing is ready yet: no tripping the teammate who comes running to check on them.
+            _tripReadyAt = _lockReadyAt = _oilReadyAt = PresentationTime + DealRules.TripCooldownSeconds;
+            RiseFromDealServer(stand, slot.yaw + 180f, false);
+            match.OnGuestSignedServer(this, table);
+        }
+
+        // ---------------------------------------------------------------- the traitor
+        /// <summary>
+        /// Server (the traitor's attack button): the dirty work nearest to hand. A guest right in front gets tripped; a
+        /// closet with a guest hiding in it gets locked from outside; a closed door gets jammed shut against the guests.
+        /// </summary>
+        public bool TryTraitorDirtyWorkServer()
+        {
+            if (!IsServer || !IsTraitor.Value || !CanActServer || IsHidden.Value || ActionBusy || BodyActionLocksInteraction) return false;
+            if (TryTraitorTripServer(false)) return true;
+            if (TryTraitorLockServer()) return true;
+            if (PresentationTime < _tripReadyAt) MechanicsNoticeServer($"TRIP READY IN {Mathf.CeilToInt(TripCooldown)}s");
+            else if (PresentationTime < _lockReadyAt) MechanicsNoticeServer($"LOCK READY IN {Mathf.CeilToInt((float)(_lockReadyAt - PresentationTime))}s");
+            return false;
+        }
+
+        // A closet with somebody else inside, then a closed door: locked or jammed for a few seconds, and Diddy is told where.
+        private bool TryTraitorLockServer()
+        {
+            if (PresentationTime < _lockReadyAt) return false;
+            var match = MatchStateNetwork.Instance;
+            ProjectHollywood.Interaction.HidingSpotInteractable closet = null; float best = DealRules.LockRange;
+            foreach (var spot in FindObjectsByType<ProjectHollywood.Interaction.HidingSpotInteractable>(FindObjectsSortMode.None))
             {
-                var slot = match.DealTables[table];
-                stand = DealRules.ChairPoint(slot.position, slot.yaw);
-                match.ReleaseTableServer(table);
+                if (!spot.IsSpawned || !spot.IsOccupied.Value || spot.OccupantObjectId.Value == NetworkObjectId || spot.Locked) continue;
+                float d = Vector3.Distance(spot.transform.position, transform.position);
+                if (d < best) { best = d; closet = spot; }
             }
-            match?.NoteSigningServer(this, table);
-            Deal.Value = new DealState { stage = DealStage.None, strikes = Deal.Value.strikes, other = DealRules.NoOne, since = PresentationTime };
-            ApplyCapsuleShape();
-            PlaceOnFootServer(stand, yaw);
-            EliminateServer(match != null ? match.HunterClientId.Value : OwnerClientId);
+            if (closet != null && closet.LockServer(DealRules.ClosetLockSeconds))
+            {
+                _lockReadyAt = PresentationTime + DealRules.LockCooldownSeconds;
+                PresentInteractionServer(InteractionKind.Door);
+                match?.OnTraitorLockedServer(this, closet.transform.position, $"{closet.spotDisplayName.ToUpperInvariant()} LOCKED WITH A GUEST INSIDE");
+                return true;
+            }
+            ProjectHollywood.Interaction.DoorInteractable door = null; best = DealRules.LockRange;
+            foreach (var d in FindObjectsByType<ProjectHollywood.Interaction.DoorInteractable>(FindObjectsSortMode.None))
+            {
+                if (!d.IsSpawned || d.IsOpen.Value || d.Jammed) continue;
+                float distance = Vector3.Distance(d.transform.position, transform.position);
+                if (distance < best) { best = distance; door = d; }
+            }
+            if (door == null) return false;
+            door.JamServer(DealRules.DoorJamSeconds);
+            _lockReadyAt = PresentationTime + DealRules.LockCooldownSeconds;
+            PresentInteractionServer(InteractionKind.Door);
+            match?.OnTraitorLockedServer(this, door.transform.position, "DOOR JAMMED SHUT");
+            return true;
+        }
+
+        /// <summary>Server (the traitor's oil button): pour a quiet slick of baby oil at their feet. It trips the next guest to run through.</summary>
+        public bool TryTraitorOilServer()
+        {
+            if (!IsServer || !IsTraitor.Value || !CanActServer || IsHidden.Value || ActionBusy || _vaultTimer > 0) return false;
+            if (TraitorOil.Value == 0) { MechanicsNoticeServer("OUT OF BABY OIL"); return false; }
+            if (PresentationTime < _oilReadyAt) { MechanicsNoticeServer($"BABY OIL READY IN {Mathf.CeilToInt((float)(_oilReadyAt - PresentationTime))}s"); return false; }
+            TraitorOil.Value--;
+            _oilReadyAt = PresentationTime + DealRules.TraitorOilCooldownSeconds;
+            Vector3 spot = transform.position;
+            if (UnityEngine.AI.NavMesh.SamplePosition(spot, out var hit, 1.5f, UnityEngine.AI.NavMesh.AllAreas) && Mathf.Abs(hit.position.y - spot.y) < 1f) spot = hit.position;
+            PourTraitorOilRpc(spot, NetworkObjectId);
+            MechanicsNoticeServer(TraitorOil.Value > 0 ? $"BABY OIL DOWN · {TraitorOil.Value} LEFT" : "BABY OIL DOWN · THAT WAS THE LAST OF IT");
+            return true;
+        }
+
+        /// <summary>
+        /// Server (the traitor's attack): trip the guest right in front of them flat on the floor so Diddy can catch up.
+        /// From any distance it looks like a stumble.
+        /// </summary>
+        public bool TryTraitorTripServer(bool notice = true)
+        {
+            if (!IsServer || !IsTraitor.Value || !CanActServer || IsHidden.Value || ActionBusy || BodyActionLocksInteraction) return false;
+            if (PresentationTime < _tripReadyAt) { if (notice) MechanicsNoticeServer($"TRIP READY IN {Mathf.CeilToInt(TripCooldown)}s"); return false; }
+            NetworkPlayerCharacter best = null; float bestDistance = DealRules.TripRange;
+            foreach (var other in MechanicsActors)
+            {
+                if (other == null || other == this || !other.IsFreeGuest || other.IsHidden.Value) continue;
+                if (PresentationTime - other._trippedAt < DealRules.TripSameGuestSeconds) continue;
+                Vector3 d = other.transform.position - transform.position; d.y = 0f;
+                if (Mathf.Abs(other.transform.position.y - transform.position.y) > 1.2f || d.magnitude > bestDistance) continue;
+                if (d.sqrMagnitude > .01f && Vector3.Dot(transform.forward, d.normalized) < .2f) continue;
+                bestDistance = d.magnitude; best = other;
+            }
+            if (best == null || !best.TryKnockdownServer(MechanicsRules.StumbleKnockdown, "YOU TRIPPED!")) return false;
+            _tripReadyAt = PresentationTime + DealRules.TripCooldownSeconds;
+            best._trippedAt = PresentationTime;
+            PresentInteractionServer(InteractionKind.Door);
+            MatchStateNetwork.Instance?.OnTraitorTripServer(this, best);
+            return true;
         }
 
         // ---------------------------------------------------------------- host tick and movement
@@ -416,7 +542,12 @@ namespace ProjectHollywood.Player
             ApplyCapsuleShape();
         }
 
-        private void ResetDealServer() { ClearDealServer(); _wriggleBonus = 0f; }
+        private void ResetDealServer()
+        {
+            ClearDealServer(); _wriggleBonus = 0f; _tripReadyAt = _lockReadyAt = _oilReadyAt = 0; _trippedAt = double.NegativeInfinity;
+            if (IsTraitor.Value) IsTraitor.Value = false;
+            if (TraitorOil.Value != 0) TraitorOil.Value = 0;
+        }
 
         // Returns true when the deal owns the capsule this physics step (carried, at a table, falling, getting up).
         private bool TickDealMovementServer(float dt)
@@ -522,6 +653,12 @@ namespace ProjectHollywood.Player
             string f = GameControls.InteractLabel;
             if (Role.Value == PlayerRole.Survivor)
             {
+                if (IsTraitor.Value && Deal.Value.stage == DealStage.None && !IsHidden.Value && !DealRising)
+                {
+                    prompt = $"YOU WORK FOR DIDDY NOW — KEEP IT QUIET · [{GameControls.AttackLabel}] trip a guest, lock someone's closet or jam a door" +
+                        (TraitorOil.Value > 0 ? $" · [{GameControls.OilLabel}] baby oil ({TraitorOil.Value})" : "");
+                    return true;
+                }
                 switch (Deal.Value.stage)
                 {
                     case DealStage.Downed:
@@ -533,7 +670,7 @@ namespace ProjectHollywood.Player
                     case DealStage.Tabled:
                         prompt = Deal.Value.strikes >= DealRules.StrikesToSign
                             ? "SECOND TIME AT THE TABLE — SIGNING…"
-                            : $"SIGNING AT {match.TableLabel(DealTable)} — a teammate can tear it up · {Mathf.CeilToInt(DealRemaining)}s";
+                            : $"SIGNING AT {match.TableLabel(DealTable)} — sign and you work for Diddy · a teammate can tear it up · {Mathf.CeilToInt(DealRemaining)}s";
                         return true;
                 }
                 if (IsDealAssisting)
@@ -565,7 +702,14 @@ namespace ProjectHollywood.Player
                 return true;
             }
             var down = NearestDealt(DealStage.Downed, DealRules.PickUpRange);
-            if (down != null) { prompt = $"[{f}] Pick {down.PlayerNameNet.Value} up"; return true; }
+            if (down != null)
+            {
+                string who = down.PlayerNameNet.Value.ToString(), a = GameControls.AttackLabel;
+                prompt = match.CanOfferDeal ? $"[{f}] Offer {who} the 360 Deal (carry them to a table) · [{a}] finish them"
+                    : match.DealSigned.Value ? $"[{a}] Finish {who} — you've already got your signature"
+                    : $"[{a}] Finish {who} — one deal at a time";
+                return true;
+            }
             return false;
         }
     }

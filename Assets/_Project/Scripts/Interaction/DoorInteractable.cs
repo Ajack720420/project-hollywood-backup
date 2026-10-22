@@ -23,6 +23,17 @@ namespace ProjectHollywood.Interaction
             NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Server);
 
+        // Jammed shut by Diddy's traitor (server time it frees up): guests can't open it until then; Diddy can.
+        public NetworkVariable<double> JammedUntil = new NetworkVariable<double>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        public bool Jammed => IsSpawned && NetworkManager.ServerTime.Time < JammedUntil.Value;
+
+        public void JamServer(float seconds)
+        {
+            if (!IsServer) return;
+            if (IsOpen.Value) IsOpen.Value = false;
+            JammedUntil.Value = NetworkManager.ServerTime.Time + seconds;
+        }
+
         private Quaternion _closedLocalRot;
         private Quaternion _openLocalRot;
         private Collider[] _swingColliders;
@@ -76,6 +87,7 @@ namespace ProjectHollywood.Interaction
         public bool RequestOpenServer(NetworkPlayerCharacter player)
         {
             if (!IsServer || !IsSpawned || player == null || !player.CanActServer || !CanInteract(player)) return false;
+            if (!IsOpen.Value && Jammed && player.IsLoyalGuest) return false;
             if (!IsOpen.Value) player.PresentInteractionServer(InteractionKind.Door);
             IsOpen.Value = true;
             return true;
@@ -195,6 +207,7 @@ namespace ProjectHollywood.Interaction
         public string GetPromptText(NetworkPlayerCharacter player)
         {
             bool open = IsSpawned && IsOpen.Value;
+            if (!open && Jammed && player != null && player.IsLoyalGuest) return "THE DOOR WON'T BUDGE — IT'S JAMMED";
             return open ? "[F] Close Door" : "[F] Open Door";
         }
 
@@ -211,6 +224,7 @@ namespace ProjectHollywood.Interaction
         {
             if (!IsServer || player == null || !player.CanActServer || !CanInteract(player)) return;
             if (IsOpen.Value && ClosingBlockedByCharacter(player)) { player.ItemNoticeRpc("SOMEONE IS IN THE DOORWAY"); return; }
+            if (!IsOpen.Value && Jammed && player.IsLoyalGuest) { player.ItemNoticeRpc("IT'S JAMMED — IT WON'T OPEN"); return; }
             IsOpen.Value = !IsOpen.Value;
             player.PresentInteractionServer(InteractionKind.Door);
         }

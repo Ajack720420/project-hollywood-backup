@@ -8,14 +8,16 @@ namespace ProjectHollywood.Gameplay
 {
     /// <summary>
     /// A guest's spilled fryer oil: an amber slick on every peer; on the host, Diddy running through it slips and goes
-    /// down for a moment (UniqueItemRules.OilSlip*). One slip per slick; it stays shiny until it dries.
+    /// down for a moment (UniqueItemRules.OilSlip*). One slip per slick; it stays shiny until it dries. Diddy's traitor
+    /// pours baby oil instead: a pale slick that trips the first loyal guest who runs through it (DealRules).
     /// </summary>
     public sealed class CookingOilSlick : MonoBehaviour
     {
         public static readonly Color Amber = new Color(1f, .68f, .16f, .78f);
+        public static readonly Color BabyOil = new Color(.95f, .93f, .86f, .55f);
         private static readonly List<CookingOilSlick> Live = new List<CookingOilSlick>();
 
-        private bool _server, _tripped;
+        private bool _server, _tripped, _forGuests;
         private ulong _spiller;
         private float _age;
         private readonly Dictionary<NetworkPlayerCharacter, Vector3> _last = new Dictionary<NetworkPlayerCharacter, Vector3>();
@@ -23,18 +25,19 @@ namespace ProjectHollywood.Gameplay
         public bool Tripped => _tripped;
         public static IReadOnlyList<CookingOilSlick> All => Live;
 
-        public static CookingOilSlick Spawn(Vector3 point, bool server, ulong spiller)
+        public static CookingOilSlick Spawn(Vector3 point, bool server, ulong spiller, bool forGuests = false)
         {
-            var go = new GameObject("CookingOilSlick");
+            var go = new GameObject(forGuests ? "TraitorBabyOilSlick" : "CookingOilSlick");
             go.transform.position = point + Vector3.up * .03f;
             if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
             {
-                WeaponFx.Slick(go.transform, UniqueItemRules.OilSlickRadius, Amber, UniqueItemRules.OilSlickSeconds);
-                WeaponFx.Splash(point + Vector3.up * .08f);
+                WeaponFx.Slick(go.transform, UniqueItemRules.OilSlickRadius, forGuests ? BabyOil : Amber, UniqueItemRules.OilSlickSeconds);
+                if (!forGuests) WeaponFx.Splash(point + Vector3.up * .08f);
             }
-            AudioManager.Instance?.Play3D(SoundCue.BabyOilSplash, point, 18f);
+            // The traitor's pour is quiet: a guest has to notice the sheen, not hear it.
+            AudioManager.Instance?.Play3D(SoundCue.BabyOilSplash, point, forGuests ? 4f : 18f);
             var slick = go.AddComponent<CookingOilSlick>();
-            slick._server = server; slick._spiller = spiller;
+            slick._server = server; slick._spiller = spiller; slick._forGuests = forGuests;
             return slick;
         }
 
@@ -49,14 +52,19 @@ namespace ProjectHollywood.Gameplay
             if (!_server || _tripped || Time.deltaTime <= 0f) return;
             foreach (var c in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
             {
-                if (!c.IsSpawned || c.Role.Value != PlayerRole.Hunter || !c.IsAlive.Value || c.IsStunned.Value) continue;
+                if (_forGuests ? !c.IsFreeGuest || c.NetworkObjectId == _spiller || c.IsKnockedDown
+                    : !c.IsSpawned || c.Role.Value != PlayerRole.Hunter || !c.IsAlive.Value || c.IsStunned.Value) continue;
                 Vector3 p = c.transform.position;
                 bool moving = _last.TryGetValue(c, out var before) && SurvivorTacticsRules.Flat(p, before) / Time.deltaTime >= UniqueItemRules.OilSlipSpeed;
                 _last[c] = p;
                 if (!moving || SurvivorTacticsRules.Flat(p, transform.position) > UniqueItemRules.OilSlickRadius || Mathf.Abs(p.y - transform.position.y) > 1f) continue;
-                NetworkPlayerCharacter spiller = null;
-                foreach (var g in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None)) if (g.NetworkObjectId == _spiller) { spiller = g; break; }
-                c.SlipOnCookingOilServer(spiller);
+                if (_forGuests) { if (!c.TryKnockdownServer(MechanicsRules.SlipKnockdown, "SLIPPED! WHO SPILLED BABY OIL HERE?")) continue; }
+                else
+                {
+                    NetworkPlayerCharacter spiller = null;
+                    foreach (var g in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None)) if (g.NetworkObjectId == _spiller) { spiller = g; break; }
+                    c.SlipOnCookingOilServer(spiller);
+                }
                 _tripped = true;
                 break;
             }

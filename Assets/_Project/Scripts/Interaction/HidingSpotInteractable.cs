@@ -38,7 +38,22 @@ namespace ProjectHollywood.Interaction
 
         public NetworkVariable<ulong> OccupantObjectId = new NetworkVariable<ulong>(NoOccupantId);
 
+        // Locked from outside by Diddy's traitor (server time it gives way). The guest inside can shove it open sooner,
+        // and any other guest can open it from outside; Diddy searching it opens it too.
+        public NetworkVariable<double> LockedUntil = new NetworkVariable<double>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        public bool Locked => IsSpawned && IsOccupied.Value && NetworkManager.ServerTime.Time < LockedUntil.Value;
+
+        public bool LockServer(float seconds)
+        {
+            if (!IsServer || !IsOccupied.Value || Locked) return false;
+            LockedUntil.Value = NetworkManager.ServerTime.Time + seconds;
+            FindOccupant()?.ItemNoticeRpc("SOMEONE LOCKED YOU IN! [F] TO FORCE IT OPEN");
+            PlayHideTransitionClientRpc(transform.position);
+            return true;
+        }
+
         private float _noiseTimer;
+        private double _lastShoveAt;
 
         // Ranges match the client sounds below, so bots hear exactly what a player could.
         // Closet doors are quiet enough that ducking in after rounding a corner is a real gamble, not a giveaway.
@@ -101,8 +116,9 @@ namespace ProjectHollywood.Interaction
             {
                 if (OccupantObjectId.Value == player.NetworkObjectId)
                 {
-                    return $"[F] Exit {spotDisplayName}";
+                    return Locked ? $"LOCKED IN! [F] Shove the {spotDisplayName} door" : $"[F] Exit {spotDisplayName}";
                 }
+                if (Locked && !player.IsTraitor.Value) return $"[F] Unlock the {spotDisplayName} — someone's locked in";
                 return $"{spotDisplayName} (Occupied)";
             }
 
@@ -139,7 +155,8 @@ namespace ProjectHollywood.Interaction
                 return true;
             }
 
-            return false;
+            // A teammate outside can let a locked-in guest out.
+            return Locked && !player.IsHidden.Value && !player.IsTraitor.Value && !player.IsDealt;
         }
 
         public void InteractServer(NetworkPlayerCharacter player)
@@ -154,6 +171,13 @@ namespace ProjectHollywood.Interaction
                 return;
             }
 
+            if (Locked && OccupantObjectId.Value != player.NetworkObjectId)
+            {
+                LockedUntil.Value = 0;
+                player.PresentInteractionServer(InteractionKind.Door);
+                FindOccupant()?.ItemNoticeRpc($"{player.PlayerNameNet.Value.ToString().ToUpperInvariant()} GOT THE DOOR OPEN");
+                return;
+            }
             if (!IsOccupied.Value)
             {
                 IsOccupied.Value = true;
@@ -169,8 +193,25 @@ namespace ProjectHollywood.Interaction
             }
             else if (OccupantObjectId.Value == player.NetworkObjectId)
             {
-                ExitOccupantServer(player);
+                LeaveServer(player);
             }
+        }
+
+        /// <summary>The guest inside wants out: straight out, or one shove at a locked door (each takes a second off, loudly).</summary>
+        public void LeaveServer(NetworkPlayerCharacter player)
+        {
+            if (!IsServer || player == null || OccupantObjectId.Value != player.NetworkObjectId) return;
+            if (Locked)
+            {
+                double now = NetworkManager.ServerTime.Time;
+                if (now - _lastShoveAt < ProjectHollywood.Gameplay.DealRules.ShoveInterval) return;
+                _lastShoveAt = now;
+                LockedUntil.Value -= ProjectHollywood.Gameplay.DealRules.LockForceSeconds;
+                SoundServer?.Invoke(this, TransitionSoundRange);
+                PlayHideTransitionClientRpc(transform.position);
+                if (Locked) return;
+            }
+            ExitOccupantServer(player);
         }
 
         /// <summary>
@@ -195,6 +236,7 @@ namespace ProjectHollywood.Interaction
             if (!TryFindSafeExit(player, out Vector3 exitPos)) return false;
             Quaternion exitRot = transform.rotation;
 
+            LockedUntil.Value = 0;
             IsOccupied.Value = false;
             OccupantClientId.Value = NoOccupantId;
             OccupantObjectId.Value = NoOccupantId;
@@ -213,6 +255,7 @@ namespace ProjectHollywood.Interaction
         {
             if (!IsServer) return;
             var occupant = FindOccupant();
+            LockedUntil.Value = 0;
             IsOccupied.Value = false;
             OccupantClientId.Value = NoOccupantId;
             OccupantObjectId.Value = NoOccupantId;

@@ -42,12 +42,14 @@ namespace ProjectHollywood.Gameplay
     }
 
     /// <summary>
-    /// The 360 Deal. Diddy's axe no longer finishes a guest: the hit that would have eliminated them puts them on the
-    /// floor. He has to pick them up, carry them to one of the signing tables around the estate and sit them down, and
-    /// a contract starts counting down. Another guest can tear it up and get them out; a guest brought back to a table a
-    /// second time signs on the spot. Left on the floor, a guest gets back up on their own; a teammate kneeling beside
-    /// them is quicker. Any stun on Diddy while he carries someone drops them back on their feet, and they wriggle free
-    /// if he takes too long. If no guest is left on their feet, every open contract is signed and the night is his.
+    /// The 360 Deal. The axe hit that would have eliminated a guest puts them on the floor instead. Diddy then chooses:
+    /// swing again and finish them, or offer them the deal — pick them up, carry them to one of the signing tables around
+    /// the estate and sit them down, and a contract starts counting down. Another guest can tear it up and get them out
+    /// (brought back a second time, it runs out in seconds). If it runs out they sign: they get up looking like any guest
+    /// who got away, but secretly work for Diddy. He gets one signature a match. Left on the floor, a guest gets back up
+    /// on their own; a teammate kneeling beside them is quicker. Any stun on Diddy while he carries someone drops them
+    /// back on their feet, and they wriggle free if he takes too long. If no loyal guest is left on their feet, everyone
+    /// still down or at a table is finished and the night is his.
     /// </summary>
     public static class DealRules
     {
@@ -67,6 +69,22 @@ namespace ProjectHollywood.Gameplay
         // The tables.
         public const float TableRange = 2.6f, SignSeconds = 45f, LastStrikeSignSeconds = 4f, FreeSeconds = 2.5f, FreeRange = 2.2f;
         public const int StrikesToSign = 2;
+
+        // The traitor: Diddy gets one signature a match, and it stays secret. Guests only learn of a carry or a table by
+        // seeing it (within SpotRange with a clear line, or right beside it).
+        // No trip-locking anyone: the same guest can only be tripped by a traitor once every TripSameGuestSeconds.
+        public const float TripRange = 1.8f, TripCooldownSeconds = 18f, TripSameGuestSeconds = 40f;
+        // Locks: a closet with a guest inside holds for a few seconds (each shove from inside takes a second off, and a
+        // teammate outside can open it); a closed door jams against guests only. Either way Diddy is told where.
+        // Shoving flat out (one shove every ShoveInterval) gets a guest out of a fresh lock in about 3.5 s.
+        public const float LockRange = 3f, ClosetLockSeconds = 8f, LockForceSeconds = .5f, ShoveInterval = .4f, DoorJamSeconds = 10f, LockCooldownSeconds = 35f;
+        public const byte TraitorOilPours = 2;
+        public const float TraitorOilCooldownSeconds = 20f;
+        public const float TraitorPingSeconds = 8f;
+        public const float SpotRange = 40f, HearRange = 12f;
+        public const float SnitchRadius = 14f;          // Diddy sees every guest this close to his traitor
+        public const float BotRescueTableReach = 60f;   // a bot guest goes for a table it could have seen or heard (people call out)
+        public const float BotCarryReach = 38f;          // an AI Diddy only offers the deal with a table about this far by path
         public const int RescuedHealth = 50;
         public const float ChairBack = .55f;             // the chair stands this far behind the desk's centre
 
@@ -109,11 +127,6 @@ namespace ProjectHollywood.Gameplay
             "{0} IS DOWN. DIDDY'S GOING FOR THE PAPERWORK.",
             "{0} HIT THE FLOOR. SOMEBODY GET THEM UP.",
             "{0} IS DOWN AND CRAWLING.",
-        };
-        public static readonly string[] TableLines =
-        {
-            "DIDDY SAT {0} DOWN AT {1}. {2} SECONDS TO TEAR UP THAT CONTRACT.",
-            "{0} IS AT {1} WITH A PEN IN THEIR HAND. {2} SECONDS.",
         };
         public static readonly string[] FreedLines =
         {

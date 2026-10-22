@@ -125,7 +125,8 @@ namespace ProjectHollywood.Editor.Tests
             NetworkPlayerCharacter chaseTarget = null;
             // The 360 Deal: every change of a guest's stage.
             var stage = guests.ToDictionary(g => g, g => DealStage.None);
-            int downs = 0, pickups = 0, tablings = 0, freed = 0, helpedOrCameTo = 0, carryEscapes = 0, signed = 0;
+            int downs = 0, pickups = 0, tablings = 0, freed = 0, helpedOrCameTo = 0, carryEscapes = 0, finished = 0, turned = 0, knockdowns = 0, locks = 0;
+            var knocked = new HashSet<NetworkPlayerCharacter>(); var lockedIn = new HashSet<NetworkPlayerCharacter>();
             float step = .1f, next = Time.time;
             while (match.Phase.Value == MatchPhase.Playing && Time.time - began < 720f)
             {
@@ -179,16 +180,23 @@ namespace ProjectHollywood.Editor.Tests
                     if (!g.IsAlive.Value)
                     {
                         alive[g] = false;
-                        if (!g.HasEscaped.Value && stage[g] != DealStage.None) signed++;
-                        log.Add($"{T()} {(g.HasEscaped.Value ? "ESCAPED" : stage[g] != DealStage.None ? "SIGNED" : "ELIMINATED")} {g.PlayerNameNet.Value}");
+                        if (!g.HasEscaped.Value && stage[g] != DealStage.None) finished++;
+                        log.Add($"{T()} {(g.HasEscaped.Value ? "ESCAPED" : stage[g] != DealStage.None ? "FINISHED" : "ELIMINATED")} {g.PlayerNameNet.Value}");
                         continue;
                     }
+                    // Tripped or slipped (the traitor's dirty work, or Diddy's baby oil), and locked into a closet.
+                    bool flat = g.IsKnockedDown;
+                    if (flat && !knocked.Contains(g)) { knockdowns++; log.Add($"{T()} KNOCKED DOWN {g.PlayerNameNet.Value} at {Place(g.transform.position)}"); }
+                    if (flat) knocked.Add(g); else knocked.Remove(g);
+                    if (g.LockedIn && !lockedIn.Contains(g)) { locks++; log.Add($"{T()} LOCKED IN {g.PlayerNameNet.Value}"); }
+                    if (g.LockedIn) lockedIn.Add(g); else lockedIn.Remove(g);
                     var stageWas = stage[g]; var stageNow = g.DealStage;
                     if (stageNow != stageWas)
                     {
                         if (stageNow == DealStage.Downed && stageWas == DealStage.None) downs++;
                         else if (stageNow == DealStage.Carried) pickups++;
                         else if (stageNow == DealStage.Tabled) tablings++;
+                        else if (stageNow == DealStage.None && stageWas == DealStage.Tabled && g.IsTraitor.Value) { turned++; log.Add($"{T()} TRAITOR {g.PlayerNameNet.Value} signed and works for Diddy"); }
                         else if (stageNow == DealStage.None && stageWas == DealStage.Tabled) freed++;
                         else if (stageNow == DealStage.None && stageWas == DealStage.Downed) helpedOrCameTo++;
                         else if (stageNow == DealStage.None && stageWas == DealStage.Carried) carryEscapes++;
@@ -239,7 +247,7 @@ namespace ProjectHollywood.Editor.Tests
                 $"hits={hits} hidden={hitsHidden} shook={hitsShook} facing={hitsFighting} running={hitsOpen} shouts={shouts}",
                 $"hunterTravel={hunterTravel:F0}m hides={hides} leftOrPulledNearHunter={pulledOut} secondsWithin9mUnhidden={near.Values.Sum():F0}",
                 $"rayFinds={rayFinds} diddyFrozen={freezes} diddySlowed={slows} phoneMoves={phoneMoves} lastCall={lastCall} swings={swings}",
-                $"deal: downs={downs} pickups={pickups} tablings={tablings} freedFromTable={freed} helpedUpOrCameTo={helpedOrCameTo} brokeLooseWhileCarried={carryEscapes} signed={signed}",
+                $"deal: downs={downs} pickups={pickups} tablings={tablings} freedFromTable={freed} helpedUpOrCameTo={helpedOrCameTo} brokeLooseWhileCarried={carryEscapes} finishedOnTheSpot={finished} turnedTraitor={turned} knockdowns={knockdowns} lockedIn={locks}",
                 "guestSecondsByPlace " + string.Join(" ", placeSeconds.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key.Replace(' ', '_')}={kv.Value:F0}")),
                 "receiptsByPlace " + string.Join(" ", receiptPlaces.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key.Replace(' ', '_')}={kv.Value}")),
             };
@@ -360,7 +368,18 @@ namespace ProjectHollywood.Editor.Tests
                     { float d = Vector3.Distance(p.transform.position, Me.transform.position); if (d < best) { best = d; downed = p; } }
                 if (downed)
                 {
-                    if (best <= DealRules.PickUpRange - .2f && Me.TryPickUpGuestServer(downed)) return true;
+                    if (best <= DealRules.PickUpRange - .2f)
+                    {
+                        // A person offers the deal when a table is near enough to carry them to; otherwise finishes them.
+                        bool offer = match.CanOfferDeal && Enumerable.Range(0, match.DealTables.Count).Any(i => match.TableFree(i) &&
+                            BotNavigationWorld.Path(Me.transform.position, match.DealTables[i].position, _path, out _) && BotNavigationWorld.Length(_path) <= DealRules.BotCarryReach);
+                        if (offer && Me.TryPickUpGuestServer(downed)) return true;
+                        Vector3 to = downed.transform.position - Me.transform.position;
+                        float aim = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
+                        Me.SetReviewPredictionInput(Vector2.zero, aim, false, false);
+                        if (Mathf.Abs(Mathf.DeltaAngle(Me.transform.eulerAngles.y, aim)) < 20f) Me.PerformPrimaryAttackServer();
+                        return true;
+                    }
                     // Walk right up to them: Drive stops 2.2 m short of a target it is given a distance to, out of reach.
                     Drive(downed.transform.position, true, float.MaxValue);
                     return true;

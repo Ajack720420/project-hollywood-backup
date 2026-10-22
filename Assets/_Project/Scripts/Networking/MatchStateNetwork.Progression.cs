@@ -18,7 +18,7 @@ namespace ProjectHollywood.Networking
             {
                 if (p.role != PlayerRole.Survivor) continue;
                 guests++;
-                if (!p.isAlive && !IsEscaped(p.clientId)) signed++;
+                if ((!p.isAlive && !IsEscaped(p.clientId)) || IsTraitorSession(p.clientId)) signed++;
             }
 
             foreach (var character in FindObjectsByType<NetworkPlayerCharacter>(UnityEngine.FindObjectsSortMode.None))
@@ -29,7 +29,8 @@ namespace ProjectHollywood.Networking
                 _stats.TryGetValue(player.clientId, out var counts);
                 var summary = new MatchResultSummary
                 {
-                    role = player.role,
+                    // The traitor wins and loses with Diddy.
+                    role = character.IsTraitor.Value ? PlayerRole.Hunter : player.role,
                     reason = reason,
                     alive = player.isAlive,
                     escaped = character.HasEscaped.Value,

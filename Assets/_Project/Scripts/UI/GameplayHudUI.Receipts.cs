@@ -344,16 +344,27 @@ namespace ProjectHollywood.UI
             HideMarkers(used);
         }
 
-        // The 360 Deal: where downed teammates are, who Diddy is carrying, and each contract's countdown (guests); downed
-        // guests close by and, while he carries someone, the free tables (Diddy).
+        // Tables a guest has seen someone sat at (until that contract ends), so the countdown stays up once spotted.
+        private readonly Dictionary<int, double> _spottedTables = new Dictionary<int, double>();
+
+        // The 360 Deal. Guests: downed teammates (everyone hears about those), and a carry or a contract only if they have
+        // spotted it (close by, or in plain sight). Diddy: downed guests close by, the free tables while he carries
+        // someone, his traitor, the guests near his traitor, and the traitor's latest tip-off. The traitor sees Diddy.
         private int DealMarkers(int used, Camera cam, MatchStateNetwork match, NetworkPlayerCharacter local, bool hunter, Vector3 me)
         {
             bool blink = Mathf.Repeat(Time.time, .8f) < .5f;
+            bool traitor = local.IsTraitor.Value;
+            Vector3 eye = cam.transform.position;
             foreach (var guest in NetworkPlayerCharacter.MechanicsActors)
             {
-                if (guest == null || guest == local || !guest.IsSpawned || !guest.IsAlive.Value || !guest.IsDealt) continue;
+                if (guest == null || guest == local || !guest.IsSpawned || !guest.IsAlive.Value) continue;
                 string name = guest.PlayerNameNet.Value.ToString().ToUpperInvariant();
                 float distance = Vector3.Distance(me, guest.transform.position);
+                if (hunter && guest.IsTraitor.Value && !guest.IsHidden.Value)
+                    used = Marker(used, cam, guest.transform.position + Vector3.up * 2.3f, $"YOUR TRAITOR · {name} {distance:0}m", new Color(.95f, .75f, .2f));
+                if (traitor && guest.Role.Value == PlayerRole.Hunter && !guest.IsHidden.Value)
+                    used = Marker(used, cam, guest.transform.position + Vector3.up * 2.5f, $"DIDDY · {distance:0}m", new Color(.95f, .75f, .2f));
+                if (!guest.IsDealt) continue;
                 switch (guest.DealStage)
                 {
                     case DealStage.Downed:
@@ -362,17 +373,42 @@ namespace ProjectHollywood.UI
                         break;
                     case DealStage.Carried:
                         var carrier = guest.DealCarrier;
-                        if (!hunter && carrier != null) used = Marker(used, cam, carrier.transform.position + Vector3.up * 2.5f, $"DIDDY HAS {name}", new Color(1f, .35f, .25f));
+                        if (!hunter && carrier != null && Spotted(eye, me, carrier.transform.position + Vector3.up * 1.3f, carrier.transform))
+                            used = Marker(used, cam, carrier.transform.position + Vector3.up * 2.5f, $"DIDDY HAS {name}", new Color(1f, .35f, .25f));
                         break;
                     case DealStage.Tabled:
                         int table = guest.DealTable;
                         if (table < 0 || table >= match.DealTables.Count) break;
+                        Vector3 desk = match.DealTables[table].position;
+                        if (!hunter)
+                        {
+                            bool seen = _spottedTables.TryGetValue(table, out double since) && since == guest.Deal.Value.since;
+                            if (!seen && Spotted(eye, me, desk + Vector3.up * 1f, guest.transform)) { _spottedTables[table] = guest.Deal.Value.since; seen = true; }
+                            if (!seen) break;
+                        }
                         float left = guest.DealRemaining;
                         Color color = left < 12f && blink ? new Color(1f, .25f, .2f) : new Color(1f, .78f, .25f);
-                        used = Marker(used, cam, match.DealTables[table].position + Vector3.up * 2.3f,
-                            hunter ? $"{name} · {Mathf.CeilToInt(left)}s" : $"{name} IS SIGNING · {Mathf.CeilToInt(left)}s · {Vector3.Distance(me, match.DealTables[table].position):0}m", color);
+                        used = Marker(used, cam, desk + Vector3.up * 2.3f,
+                            hunter ? $"{name} · {Mathf.CeilToInt(left)}s" : $"{name} IS SIGNING · {Mathf.CeilToInt(left)}s · {Vector3.Distance(me, desk):0}m", color);
                         break;
                 }
+            }
+            if (hunter)
+            {
+                // His traitor snitches: every loyal guest near them shows up for him.
+                foreach (var spy in NetworkPlayerCharacter.MechanicsActors)
+                {
+                    if (spy == null || !spy.IsSpawned || !spy.IsTraitor.Value || !spy.IsAlive.Value) continue;
+                    foreach (var guest in NetworkPlayerCharacter.MechanicsActors)
+                    {
+                        if (guest == null || !guest.IsFreeGuest || guest.IsHidden.Value || Vector3.Distance(guest.transform.position, spy.transform.position) > DealRules.SnitchRadius) continue;
+                        used = Marker(used, cam, guest.transform.position + Vector3.up * 2.1f,
+                            $"SNITCHED · {guest.PlayerNameNet.Value.ToString().ToUpperInvariant()} {Vector3.Distance(me, guest.transform.position):0}m", new Color(1f, .45f, .3f));
+                    }
+                }
+                if (match.TraitorTipLive)
+                    used = Marker(used, cam, match.TraitorTipAt.Value + Vector3.up * 2f, $"TIP-OFF · {match.TraitorTipLabel.Value} · {Vector3.Distance(me, match.TraitorTipAt.Value):0}m",
+                        blink ? new Color(1f, .3f, .2f) : new Color(1f, .75f, .2f));
             }
             if (hunter && local.IsCarryingGuest)
                 for (int i = 0; i < match.DealTables.Count; i++)
@@ -382,6 +418,16 @@ namespace ProjectHollywood.UI
                     if (distance < 70f) used = Marker(used, cam, match.DealTables[i].position + Vector3.up * 2.3f, $"SIGNING TABLE · {match.TableLabel(i)} {distance:0}m", new Color(1f, .8f, .3f));
                 }
             return used;
+        }
+
+        // Close enough to hear it, or in plain sight within DealRules.SpotRange (a body in the way doesn't count as cover).
+        private static bool Spotted(Vector3 eye, Vector3 me, Vector3 point, Transform subject)
+        {
+            float distance = Vector3.Distance(me, point);
+            if (distance <= DealRules.HearRange) return true;
+            if (distance > DealRules.SpotRange) return false;
+            return !Physics.Linecast(eye, point, out var hit, ~0, QueryTriggerInteraction.Ignore) ||
+                hit.collider.GetComponentInParent<NetworkPlayerCharacter>() != null || (subject && hit.collider.transform.IsChildOf(subject));
         }
 
         private int Marker(int index, Camera cam, Vector3 world, string label, Color color)

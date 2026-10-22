@@ -70,6 +70,7 @@ namespace ProjectHollywood.Player
 
         public bool PerformCookingOilServer()
         {
+            if (IsTraitor.Value) return TryTraitorOilServer();
             if (!CanActServer || Role.Value != PlayerRole.Survivor || IsHidden.Value || ActionBusy || _vaultTimer > 0 ||
                 GreaseCharges.Value <= 0 || Time.time < _oilSpillReadyAt) return false;
             _oilSpillReadyAt = Time.time + UniqueItemRules.OilSpillCooldown;
@@ -87,6 +88,10 @@ namespace ProjectHollywood.Player
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         private void SpillCookingOilRpc(Vector3 point, ulong spiller) => CookingOilSlick.Spawn(point, IsServer, spiller);
+
+        // The traitor's baby oil: a pale, quiet slick that trips guests instead of Diddy.
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void PourTraitorOilRpc(Vector3 point, ulong spiller) => CookingOilSlick.Spawn(point, IsServer, spiller, true);
 
         /// <summary>Server: Diddy ran into a cooking oil slick spilled by <paramref name="spiller"/>.</summary>
         public void SlipOnCookingOilServer(NetworkPlayerCharacter spiller)

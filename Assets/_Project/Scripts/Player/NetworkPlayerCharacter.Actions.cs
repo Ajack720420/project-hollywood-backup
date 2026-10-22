@@ -70,8 +70,12 @@ namespace ProjectHollywood.Player
             var resolve = _pendingContact; _pendingContact = null; resolve();
         }
 
+        private NetworkPlayerCharacter _finishTarget;
+
         public void PerformPrimaryAttackServer()
         {
+            // Diddy's traitor has dirty work instead of a swing (NetworkPlayerCharacter.Deal).
+            if (IsTraitor.Value) { TryTraitorDirtyWorkServer(); return; }
             if (!CanActServer || IsHidden.Value || ActionBusy || _vaultTimer > 0 || _meleeCooldownTimer > 0 || MechanicsBlocksCombat ||
                 (Role.Value == PlayerRole.Hunter && (SwitchActive.Value || SwitchBursting)) ||
                 (Role.Value == PlayerRole.Survivor && (!HasMeleeWeapon || EquippedSurvivorWeapon.Value != SurvivorWeapon.Bat))) return;
@@ -80,6 +84,14 @@ namespace ProjectHollywood.Player
             float duration = axe ? CombatTimeline.AxeDuration : CombatTimeline.BatDuration;
             _meleeCooldownTimer = Mathf.Max(duration, axe ? cfg.hunterMeleeCooldown : HoldingSpatula ? UniqueItemRules.SpatulaCooldown : cfg.baseballBatSwingCooldown);
             if (axe) { ActiveHunterEquipment.Value = HunterEquipment.Axe; IsCloaked.Value = false; CloakRemaining.Value = 0; }
+            // Swinging over a guest lying in front of him: this one is a finishing blow (ResolveMeleeContactServer).
+            _finishTarget = null;
+            if (axe && DealActive)
+            {
+                var downed = NearestDealt(DealStage.Downed, cfg.hunterMeleeRange);
+                Vector3 toDowned = downed != null ? downed.transform.position - transform.position : Vector3.zero; toDowned.y = 0;
+                if (downed != null && (toDowned.sqrMagnitude < .25f || Vector3.Dot(transform.forward, toDowned.normalized) > .2f)) _finishTarget = downed;
+            }
             BeginCharacterActionServer(axe ? CharacterAction.Axe : CharacterAction.Bat, duration,
                 axe ? CombatTimeline.AxeContact : CombatTimeline.BatContact, () => MeleeContactPassServer(0));
             PlaySoundClientRpc(SoundCue.MeleeSwing, transform.position);
@@ -118,7 +130,10 @@ namespace ProjectHollywood.Player
             foreach (var col in Physics.OverlapSphere(origin, radius))
             {
                 var target = col.GetComponentInParent<NetworkPlayerCharacter>();
-                if (!target || target == this || !target.IsAlive.Value || target.IsHidden.Value || target.IsDealt ||
+                // A guest on the floor can still be finished by the axe; one carried or at a table can't be reached, and
+                // Diddy's own traitor is never hit.
+                if (!target || target == this || !target.IsAlive.Value || target.IsHidden.Value || target.IsTraitor.Value ||
+                    (target.IsDealt && !(axe && target.IsDowned && !target.IsFalling)) ||
                     target.Role.Value != (axe ? PlayerRole.Survivor : PlayerRole.Hunter) || !hitObjects.Add(target.NetworkObjectId)) continue;
                 Vector3 delta = target.transform.position - transform.position; delta.y = 0;
                 if (delta.magnitude > range || (delta.sqrMagnitude > .01f && Vector3.Dot(transform.forward, delta.normalized) < .45f) ||
@@ -163,6 +178,23 @@ namespace ProjectHollywood.Player
                     BatDurability.Value = Mathf.Max(0, BatDurability.Value - 1);
                     PlaySoundClientRpc(SoundCue.BatStunHit, target.transform.position);
                     PlayImpactEffectClientRpc(ImpactEffectKind.BatStun, ImpactPoint(target, swingDirection), swingDirection); return true;
+                }
+            }
+            // A guest on the floor lies under the swing's sweep, and the lunge carries him over them: a swing started over
+            // somebody lying in front of him comes down on them and finishes them.
+            if (axe && !landed && DealActive)
+            {
+                var downed = _finishTarget;
+                Vector3 delta = downed != null ? downed.transform.position - transform.position : Vector3.zero; delta.y = 0;
+                if (downed != null && downed.IsDowned && !downed.IsFalling && delta.magnitude <= range + 1f)
+                {
+                    _finishTarget = null;
+                    Vector3 swingDirection = delta.sqrMagnitude > .01f ? delta.normalized : transform.forward;
+                    downed.TakeAxeHitServer(cfg.hunterMeleeDamage, OwnerClientId);
+                    PresentCombatFeedbackRpc(CombatFeedbackKind.Elimination, downed.transform.position, 0);
+                    PlaySoundClientRpc(SoundCue.MeleeHit, downed.transform.position);
+                    PlayImpactEffectClientRpc(ImpactEffectKind.Elimination, downed.transform.position + Vector3.up * .3f, swingDirection);
+                    return true;
                 }
             }
             if (axe && !landed && final) ReportAxeNearMissServer(range);

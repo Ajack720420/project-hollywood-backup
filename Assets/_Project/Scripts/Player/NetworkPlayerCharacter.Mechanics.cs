@@ -343,7 +343,7 @@ namespace ProjectHollywood.Player
             if (IsOilSlowed.Value) TryKnockdownServer(MechanicsRules.StumbleKnockdown);
         }
 
-        public bool TryKnockdownServer(byte variant)
+        public bool TryKnockdownServer(byte variant, string notice = null)
         {
             double now = PresentationTime;
             if (now < _knockdownImmuneUntil || IsKnockedDown || IsDodging || _vaultTimer > 0 || IsOilSliding.Value || !IsAlive.Value || IsHidden.Value || IsDealt ||
@@ -356,7 +356,7 @@ namespace ProjectHollywood.Player
             BeginBodyActionServer(BodyActionKind.OilKnockdown, variant, seconds);
             ResetMovementEpochServer(); SendMovementSnapshot(true);
             PlaySoundClientRpc(SoundCue.BabyOilSplash, transform.position);
-            MechanicsNoticeServer(variant == MechanicsRules.SlipKnockdown ? "SLIPPED ON THE BABY OIL!" : "KNOCKED FLAT BY THE BABY OIL!");
+            MechanicsNoticeServer(notice ?? (variant == MechanicsRules.SlipKnockdown ? "SLIPPED ON THE BABY OIL!" : "KNOCKED FLAT BY THE BABY OIL!"));
             return true;
         }
 
