@@ -30,6 +30,8 @@ namespace ProjectHollywood.UI
             ;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         public static bool AllowUnfocusedReviewInput { get; set; }
+        /// <summary>Tests: run the build's keep-or-revert display confirmation in the editor too.</summary>
+        public static bool ConfirmDisplayInEditor { get; set; }
 #endif
         private static int _blockThroughFrame = -1;
         private Page _page;
@@ -255,7 +257,7 @@ namespace ProjectHollywood.UI
         {
             Build("VISUAL SETTINGS", Page.Video);
             Label("↑↓ Select a setting    ·    ←→ Adjust    ·    Graphics save automatically", .045f, .81f, .95f, .88f, 16);
-            string[] presets = { "Performance", "Balanced", "Quality", "Custom" };
+            string[] presets = PlayerSettingsData.PresetNames;
             Row("QualitySetting", "Quality preset", 0, 0, () => presets[Settings.preset], d => { Settings.SetPreset(Cycle(Settings.preset == 3 ? 2 : Settings.preset, d, 3)); Changed(false); });
             Row("ResolutionSetting", "Resolution", 0, 1, () => $"{_resolutions[_resolutionIndex].x} × {_resolutions[_resolutionIndex].y}", d => _resolutionIndex = Cycle(_resolutionIndex, d, _resolutions.Count));
             Row("DisplayModeSetting", "Display mode", 0, 2, () => _displayMode == 0 ? "Windowed" : "Borderless", d => _displayMode = 1 - _displayMode);
@@ -272,7 +274,10 @@ namespace ProjectHollywood.UI
             {
                 PlayerPrefs.SetInt(GameFeelRules.ScreenEffectsPreference, 1 - PlayerPrefs.GetInt(GameFeelRules.ScreenEffectsPreference, 1)); PlayerPrefs.Save();
             });
-            Label("Display changes require confirmation within 15 seconds. V-Sync takes priority over the frame limit.", .045f, .19f, .48f, .28f, 13);
+            Label(Application.isEditor
+                ? "Graphics apply as you change them. In the Unity editor the Game view sets the window size; resolution applies in the built game."
+                : "Graphics apply as you change them. Resolution and display mode apply with APPLY DISPLAY. V-Sync overrides the frame limit.",
+                .045f, .19f, .48f, .28f, 13);
             Button("ApplyDisplayButton", "APPLY DISPLAY", .045f, .065f, .34f, .16f, PreviewDisplay);
             Button("OpenControlsButton", "CONTROLS & AUDIO", .365f, .065f, .70f, .16f, ShowControls);
             Button("SettingsBackButton", "BACK", .725f, .065f, .955f, .16f, Back);
@@ -401,9 +406,13 @@ namespace ProjectHollywood.UI
 
         private static int Cycle(int current, int direction, int count) => (current + direction + count) % count;
 
+        // The rows show what the player chose (saved), not the window's size at this instant: in the editor, and for a frame
+        // or two after a change in a build, those differ and the menu looked as if it had thrown the choice away.
         private void ReadDisplayOptions()
         {
+            var chosen = RuntimePlayerSettings.SavedResolution;
             _resolutions.Clear();
+            _resolutions.Add(chosen);
             _resolutions.Add(new Vector2Int(Screen.width, Screen.height));
             foreach (var resolution in Screen.resolutions)
                 if (resolution.width >= 960 && resolution.height >= 540) _resolutions.Add(new Vector2Int(resolution.width, resolution.height));
@@ -411,12 +420,18 @@ namespace ProjectHollywood.UI
                 if (size.x <= Screen.currentResolution.width && size.y <= Screen.currentResolution.height) _resolutions.Add(size);
             var sorted = _resolutions.Distinct().OrderBy(s => s.x).ThenBy(s => s.y).ToArray();
             _resolutions.Clear(); _resolutions.AddRange(sorted);
-            _resolutionIndex = Mathf.Max(0, _resolutions.IndexOf(new Vector2Int(Screen.width, Screen.height)));
-            _displayMode = Screen.fullScreen ? 1 : 0;
+            _resolutionIndex = Mathf.Max(0, _resolutions.IndexOf(chosen));
+            _displayMode = RuntimePlayerSettings.SavedBorderless ? 1 : 0;
         }
 
         private void PreviewDisplay()
         {
+            // The editor can't resize its Game view from here: keep the choice for the built game and say so.
+            if (Application.isEditor
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                && !ConfirmDisplayInEditor
+#endif
+                ) { KeepDisplay(); return; }
             _oldWidth = Screen.width; _oldHeight = Screen.height; _oldMode = Screen.fullScreenMode;
             _displayPending = true;
             _displayDeadline = Time.unscaledTime + 15f;
@@ -427,15 +442,17 @@ namespace ProjectHollywood.UI
             _countdown = Label("Reverting in 15 seconds", .10f, .45f, .95f, .60f, 22);
             Button("KeepDisplayButton", "KEEP CHANGES", .10f, .24f, .48f, .37f, KeepDisplay);
             Button("RevertDisplayButton", "REVERT", .52f, .24f, .90f, .37f, () => RevertDisplay());
-            Finish("RevertDisplayButton");
+            // Confirming is what people press A/Enter for; a display they can't see still reverts on its own in 15 s.
+            Finish("KeepDisplayButton");
         }
 
         private void KeepDisplay()
         {
             var size = _resolutions[_resolutionIndex];
-            PlayerPrefs.SetInt("ProjectHollywood.Display.Width", size.x);
-            PlayerPrefs.SetInt("ProjectHollywood.Display.Height", size.y);
-            PlayerPrefs.SetInt("ProjectHollywood.Display.Mode", _displayMode == 0 ? 3 : 1);
+            PlayerPrefs.SetInt(RuntimePlayerSettings.DisplayWidthKey, size.x);
+            PlayerPrefs.SetInt(RuntimePlayerSettings.DisplayHeightKey, size.y);
+            PlayerPrefs.SetInt(RuntimePlayerSettings.DisplayModeKey, _displayMode == 0 ? 3 : 1);
+            PlayerPrefs.SetInt(RuntimePlayerSettings.DisplayDefaultsKey, PlayerSettingsData.CurrentDefaults);
             PlayerPrefs.Save();
             _displayPending = false;
             ReadDisplayOptions(); ShowVideo();

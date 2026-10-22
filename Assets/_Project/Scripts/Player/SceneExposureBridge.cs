@@ -39,10 +39,10 @@ namespace ProjectHollywood.Player
             if(Time.unscaledTime>=nextSample)
             {
                 nextSample=Time.unscaledTime+Mathf.Max(1,samplingInterval);
-                if(automatic&&!meterFailed&&Camera.main!=null&&SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Null)
+                if(automatic&&!meterFailed&&!metering&&Camera.main!=null&&SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Null)
                 {
-                    try { SetMeterTarget(Camera.main); }
-                    catch(Exception error) { meterFailed=true;Debug.LogWarning("[SourceExposure] Meter unavailable; retaining saved filmic exposure. "+error.Message); }
+                    try { StartMeter(Camera.main); }
+                    catch(Exception error) { meterFailed=true;metering=false;Debug.LogWarning("[SourceExposure] Meter unavailable; retaining saved filmic exposure. "+error.Message); }
                 }
             }
             float speed=lastTargetExposure<settings.postExposure.value?3:1;
@@ -55,6 +55,31 @@ namespace ProjectHollywood.Player
             return Mathf.Clamp(Mathf.Log(.18f/limitedLuminance,2)+sourceBias+sourceCompensationCurve.Evaluate(lastEV100),-12,12);
         }
         void SetMeterTarget(Camera camera) { lastTargetExposure=ExposureForLuminance(MeasureLuminance(camera)); }
+        // The periodic meter: the same tiny render as MeasureLuminance, read back without stalling the frame on the GPU
+        // (ReadPixels waited for the whole queued frame every two seconds, a guaranteed hitch).
+        bool metering;
+        void StartMeter(Camera camera)
+        {
+            var data=camera.GetComponent<UniversalAdditionalCameraData>();if(data==null)data=camera.gameObject.AddComponent<UniversalAdditionalCameraData>();
+            bool oldPost=data.renderPostProcessing;data.renderPostProcessing=false;
+            var rt=RenderTexture.GetTemporary(64,36,0,RenderTextureFormat.ARGBFloat,RenderTextureReadWrite.Linear);
+            try { RenderPipeline.SubmitRenderRequest(camera,new RenderPipeline.StandardRequest { destination=rt }); }
+            catch { RenderTexture.ReleaseTemporary(rt);throw; }
+            finally { data.renderPostProcessing=oldPost; }
+            metering=true;
+            AsyncGPUReadback.Request(rt,0,request=>
+            {
+                metering=false;RenderTexture.ReleaseTemporary(rt);
+                if(this==null||request.hasError)return;
+                double sum=0;int count=0;
+                foreach(var pixel in request.GetData<Vector4>())
+                {
+                    float luminance=pixel.x*.2126f+pixel.y*.7152f+pixel.z*.0722f;if(float.IsNaN(luminance)||float.IsInfinity(luminance))continue;
+                    sum+=Math.Log(Math.Max(1e-5,Math.Min(luminance,1e8)));count++;
+                }
+                if(count>0)lastTargetExposure=ExposureForLuminance((float)Math.Exp(sum/count));
+            });
+        }
         public void AdaptImmediately(Camera camera)
         {
             Ensure();SetMeterTarget(camera);if(settings!=null)settings.postExposure.Override(lastTargetExposure);

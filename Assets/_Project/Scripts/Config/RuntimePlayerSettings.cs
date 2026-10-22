@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -9,11 +10,17 @@ namespace ProjectHollywood.Config
     public static class RuntimePlayerSettings
     {
         public const string PreferenceKey = "ProjectHollywood.PlayerSettings.v1";
+        public const string DisplayWidthKey = "ProjectHollywood.Display.Width", DisplayHeightKey = "ProjectHollywood.Display.Height",
+            DisplayModeKey = "ProjectHollywood.Display.Mode", DisplayDefaultsKey = "ProjectHollywood.Display.Defaults";
+        // The display a fresh install (or one from before these defaults) starts on: 900p, borderless.
+        public static readonly Vector2Int DefaultResolution = new Vector2Int(1600, 900);
         private static PlayerSettingsData _data;
         private static RenderPipelineAsset _previousPipeline;
         private static UniversalRenderPipelineAsset _pipeline;
         private static bool _initialized;
-        private static int _originalVSync, _originalFrameLimit, _originalTextureLimit;
+        private static int _originalVSync, _originalFrameLimit, _originalTextureLimit, _originalQuality;
+        // Quality levels whose pipeline override now points at the runtime clone; put back on shutdown.
+        private static readonly HashSet<int> _overridden = new HashSet<int>();
         public static PlayerSettingsData Data => _data ??= Load();
 
         private static PlayerSettingsData Load()
@@ -23,6 +30,14 @@ namespace ProjectHollywood.Config
             catch (ArgumentException) { }
             result ??= new PlayerSettingsData();
             result.Sanitize();
+            // Settings saved before the current defaults move onto them once (graphics only; controls and FOV stay).
+            if (result.defaultsVersion < PlayerSettingsData.CurrentDefaults)
+            {
+                result.SetPreset(PlayerSettingsData.MediumPreset);
+                result.defaultsVersion = PlayerSettingsData.CurrentDefaults;
+                PlayerPrefs.SetString(PreferenceKey, JsonUtility.ToJson(result));
+                PlayerPrefs.Save();
+            }
             return result;
         }
 
@@ -33,19 +48,46 @@ namespace ProjectHollywood.Config
                 _originalVSync=QualitySettings.vSyncCount;
                 _originalFrameLimit=Application.targetFrameRate;
                 _originalTextureLimit=QualitySettings.globalTextureMipmapLimit;
+                _originalQuality=QualitySettings.GetQualityLevel();
                 _initialized=true;
             }
             Apply();
-            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null || !PlayerPrefs.HasKey("ProjectHollywood.Display.Width")) return;
-            int width = Mathf.Clamp(PlayerPrefs.GetInt("ProjectHollywood.Display.Width", 1280), 960, 7680);
-            int height = Mathf.Clamp(PlayerPrefs.GetInt("ProjectHollywood.Display.Height", 720), 540, 4320);
-            int mode = Mathf.Clamp(PlayerPrefs.GetInt("ProjectHollywood.Display.Mode", 3), 1, 3);
-            Screen.SetResolution(width, height, mode == 1 ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed);
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;
+            EnsureDisplayDefaults();
+            // The editor's Game view sets its own size; Screen.SetResolution only means something in a player build.
+            if (Application.isEditor) return;
+            var size = SavedResolution;
+            int mode = Mathf.Clamp(PlayerPrefs.GetInt(DisplayModeKey, 1), 1, 3);
+            Screen.SetResolution(size.x, size.y, mode == 1 ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed);
+        }
+
+        /// <summary>The resolution the player chose (or the default), as saved.</summary>
+        public static Vector2Int SavedResolution => new Vector2Int(
+            Mathf.Clamp(PlayerPrefs.GetInt(DisplayWidthKey, DefaultResolution.x), 960, 7680),
+            Mathf.Clamp(PlayerPrefs.GetInt(DisplayHeightKey, DefaultResolution.y), 540, 4320));
+
+        /// <summary>The display mode the player chose (or the default): true for borderless fullscreen.</summary>
+        public static bool SavedBorderless => PlayerPrefs.GetInt(DisplayModeKey, 1) == 1;
+
+        // A fresh install, or one from before the 900p default, starts on 1600x900 borderless (720p on a smaller screen).
+        private static void EnsureDisplayDefaults()
+        {
+            if (PlayerPrefs.GetInt(DisplayDefaultsKey, 0) >= PlayerSettingsData.CurrentDefaults) return;
+            var screen = Screen.currentResolution;
+            var size = screen.width >= DefaultResolution.x && screen.height >= DefaultResolution.y ? DefaultResolution : new Vector2Int(1280, 720);
+            PlayerPrefs.SetInt(DisplayWidthKey, size.x);
+            PlayerPrefs.SetInt(DisplayHeightKey, size.y);
+            PlayerPrefs.SetInt(DisplayModeKey, 1);
+            PlayerPrefs.SetInt(DisplayDefaultsKey, PlayerSettingsData.CurrentDefaults);
+            PlayerPrefs.Save();
         }
 
         public static void Apply()
         {
             Data.Sanitize();
+            // The preset's Unity quality level first: switching levels resets v-sync and the level's pipeline override.
+            int level = Mathf.Clamp(Data.QualityLevel, 0, QualitySettings.names.Length - 1);
+            if (QualitySettings.GetQualityLevel() != level) QualitySettings.SetQualityLevel(level, true);
             QualitySettings.vSyncCount = Data.vSync ? 1 : 0;
             Application.targetFrameRate = Data.frameLimit == 0 ? -1 : Data.frameLimit;
             GameplayBrightness.Apply();
@@ -56,7 +98,11 @@ namespace ProjectHollywood.Config
                 _pipeline = UnityEngine.Object.Instantiate(original);
                 _pipeline.name = "Player graphics (runtime)";
                 _pipeline.hideFlags = HideFlags.DontSave;
+            }
+            if (_pipeline != null && QualitySettings.renderPipeline != _pipeline)
+            {
                 QualitySettings.renderPipeline = _pipeline;
+                _overridden.Add(QualitySettings.GetQualityLevel());
             }
             QualitySettings.globalTextureMipmapLimit = Data.textureLimit;
             if (_pipeline != null)
@@ -79,13 +125,21 @@ namespace ProjectHollywood.Config
         {
             if (_pipeline != null)
             {
-                QualitySettings.renderPipeline = _previousPipeline;
+                // Every level that was pointed at the clone goes back to what it had (play mode must not leave the editor
+                // on a destroyed pipeline).
+                foreach (int level in _overridden)
+                {
+                    QualitySettings.SetQualityLevel(level, false);
+                    QualitySettings.renderPipeline = _previousPipeline;
+                }
                 UnityEngine.Object.Destroy(_pipeline);
             }
+            _overridden.Clear();
             _pipeline = null;
             _data = null;
             if (_initialized)
             {
+                QualitySettings.SetQualityLevel(_originalQuality, false);
                 QualitySettings.vSyncCount=_originalVSync;
                 Application.targetFrameRate=_originalFrameLimit;
                 QualitySettings.globalTextureMipmapLimit=_originalTextureLimit;

@@ -6,10 +6,16 @@ namespace ProjectHollywood.Config
     [Serializable]
     public sealed class PlayerSettingsData
     {
-        public int preset = 2;
+        // Graphics presets: Low, Medium (the default), High; Custom once any single graphics option is changed by hand.
+        public static readonly string[] PresetNames = { "Low", "Medium", "High", "Custom" };
+        public const int MediumPreset = 1;
+        // Bumped when the shipped defaults change, so saved settings pick them up once (2 = Medium + 1600x900).
+        public const int CurrentDefaults = 2;
+
+        public int preset = MediumPreset;
         public float renderScale = 1f;
-        public int shadows = 2;
-        public int antiAliasing;
+        public int shadows = 1;
+        public int antiAliasing = 1;
         public int textureLimit;
         public bool vSync;
         public int frameLimit = 60;
@@ -19,6 +25,10 @@ namespace ProjectHollywood.Config
         public float lookSensitivity = 180f;
         public float stickDeadzone = .15f;
         public bool invertLookY;
+        public int defaultsVersion;
+
+        /// <summary>The Unity quality level (LOD distance, skinning, reflection probes, anisotropy) that goes with this setup.</summary>
+        public int QualityLevel => (preset == 3 ? shadows : preset) switch { 0 => 1, 2 => 3, _ => 2 };   // Low, High, else Medium
 
         public void Sanitize()
         {
@@ -40,10 +50,10 @@ namespace ProjectHollywood.Config
         public void SetPreset(int value)
         {
             preset = Mathf.Clamp(value, 0, 2);
-            renderScale = preset == 0 ? .7f : preset == 1 ? .85f : 1f;
+            renderScale = preset == 0 ? .8f : 1f;
             shadows = preset;
             textureLimit = preset == 0 ? 1 : 0;
-            antiAliasing = preset == 0 ? 0 : 1;
+            antiAliasing = preset;   // off, 2x, 4x MSAA
         }
     }
 }

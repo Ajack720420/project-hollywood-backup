@@ -53,13 +53,25 @@ namespace ProjectHollywood.Editor.Tests
             Assert.AreEqual(60, settings.lookSensitivity); Assert.AreEqual(.35f, settings.stickDeadzone);
         }
 
-        [TestCase(0, .7f, 0, 1)]
-        [TestCase(1, .85f, 1, 0)]
+        [TestCase(0, .8f, 0, 1)]
+        [TestCase(1, 1f, 1, 0)]
         [TestCase(2, 1f, 2, 0)]
         public void GraphicsPresetsActuallyChangeRenderCost(int preset, float scale, int shadows, int textures)
         {
             var settings = new PlayerSettingsData(); settings.SetPreset(preset);
             Assert.AreEqual(scale, settings.renderScale); Assert.AreEqual(shadows, settings.shadows); Assert.AreEqual(textures, settings.textureLimit);
+            Assert.AreEqual(new[] { 1, 2, 3 }[preset], settings.QualityLevel, "each preset uses the Unity quality level of the same name");
+        }
+
+        [Test]
+        public void FreshSettingsDefaultToMedium()
+        {
+            var settings = new PlayerSettingsData();
+            Assert.AreEqual(PlayerSettingsData.MediumPreset, settings.preset);
+            var medium = new PlayerSettingsData(); medium.SetPreset(PlayerSettingsData.MediumPreset);
+            Assert.AreEqual(medium.renderScale, settings.renderScale); Assert.AreEqual(medium.shadows, settings.shadows);
+            Assert.AreEqual(medium.antiAliasing, settings.antiAliasing); Assert.AreEqual(medium.textureLimit, settings.textureLimit);
+            Assert.AreEqual("Medium", PlayerSettingsData.PresetNames[settings.preset]);
         }
 
         [Test]

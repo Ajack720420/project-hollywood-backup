@@ -169,8 +169,11 @@ namespace ProjectHollywood.Editor.Tests
 
             yield return Tap(GamepadButton.Start);
             Select("VisualSettingsButton"); yield return Tap(GamepadButton.South);
+            PlayerMenuUI.ConfirmDisplayInEditor = true;
             Select("ApplyDisplayButton"); yield return Tap(GamepadButton.South);
+            PlayerMenuUI.ConfirmDisplayInEditor = false;
             Assert.IsNotNull(GameObject.Find("RevertDisplayButton"));
+            Assert.AreEqual("KeepDisplayButton", EventSystem.current.currentSelectedGameObject.name, "A/Enter on the confirmation keeps the new display");
             typeof(PlayerMenuUI).GetField("_displayDeadline", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(PlayerMenuUI.Instance, Time.unscaledTime - 1);
             yield return Until(()=>GameObject.Find("ApplyDisplayButton")!=null,"Display confirmation did not expire");
             Assert.IsNotNull(GameObject.Find("ApplyDisplayButton"), "Display confirmation must revert when its deadline expires");

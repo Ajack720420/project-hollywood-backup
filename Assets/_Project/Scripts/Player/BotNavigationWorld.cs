@@ -29,11 +29,11 @@ namespace ProjectHollywood.Player
         public static bool EnsureReady()
         {
             if (_instance) return _instance._registration.valid;
+            var watch = System.Diagnostics.Stopwatch.StartNew();
             _instance = new GameObject("Shared bot navigation").AddComponent<BotNavigationWorld>();
             var scene = SceneManager.GetActiveScene();
-            // Editor play checks must exercise current saved collision, not yesterday's
-            // delivery asset. Player builds use the asset baked by the delivery step.
-            var data = Application.isEditor ? null : Resources.Load<NavMeshData>("Navigation/" + scene.name);
+            var data = UseBakedNavigation(scene) ? Resources.Load<NavMeshData>("Navigation/" + scene.name) : null;
+            bool baked = data;
             if (!data)
             {
                 // Development fallback. Unreadable collision meshes become conservative boxes,
@@ -42,7 +42,26 @@ namespace ProjectHollywood.Player
                 _instance._runtimeData = data;
             }
             if (data) _instance._registration = NavMesh.AddNavMeshData(data);
+            Debug.Log($"[Navigation] {scene.name}: {(baked ? "baked asset" : "built from collision")} in {watch.ElapsedMilliseconds} ms");
             return _instance._registration.valid;
+        }
+
+        /// <summary>
+        /// Player builds always use the asset baked by the delivery step. Editor play uses it too while it is at least as
+        /// new as the saved scene (rebuilding the whole estate at this voxel size takes most of the load); a scene saved
+        /// since the last bake, or PH_FRESH_NAV=1, rebuilds from live collision instead.
+        /// </summary>
+        public static bool UseBakedNavigation(Scene scene)
+        {
+            if (!Application.isEditor) return true;
+            if (System.Environment.GetEnvironmentVariable("PH_FRESH_NAV") == "1" || string.IsNullOrEmpty(scene.path)) return false;
+            string asset = "Assets/_Project/Resources/Navigation/" + scene.name + ".asset";
+            try
+            {
+                return System.IO.File.Exists(asset) && System.IO.File.Exists(scene.path) &&
+                    System.IO.File.GetLastWriteTimeUtc(asset) >= System.IO.File.GetLastWriteTimeUtc(scene.path);
+            }
+            catch (System.IO.IOException) { return false; }
         }
 
         public static NavMeshData BuildCollisionData()
