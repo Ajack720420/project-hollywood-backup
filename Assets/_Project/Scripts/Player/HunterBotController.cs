@@ -129,6 +129,11 @@ namespace ProjectHollywood.Player
             if (Time.time >= _senseAt) Sense();
             if (_actor.ActionBusy) { State = HunterBrainState.Attack; _route.Stop(); return; }
             if (DealTick(MatchStateNetwork.Instance)) return;
+            // The Blackout Shades nearby and nobody in sight: go and pick them up.
+            var shadesMatch = MatchStateNetwork.Instance;
+            if (shadesMatch != null && shadesMatch.ShadesOut.Value && !_actor.HasShades.Value && !Sees(_target) &&
+                Vector3.Distance(shadesMatch.ShadesAt.Value, transform.position) < 30f && _route.SetDestination(shadesMatch.ShadesAt.Value))
+            { _route.Tick(true); return; }
             if (_swungAt != null)
             {
                 bool landed = !_swungAt.IsAlive.Value || _swungAt.Health.Value < _swungHealth || _swungAt.HelmetCharges.Value < _swungHelmet;
@@ -157,6 +162,8 @@ namespace ProjectHollywood.Player
                 float facing = distance > .01f ? Vector3.Dot(transform.forward, delta / distance) : 1;
                 if (distance < ReceiptRules.ShoutRange - .5f && _actor.ShoutReady && (_target.CarriedReceipt.Value >= 0 || _target.UploadProgress.Value > 0f || distance > 3f))
                     _actor.PerformShoutServer();
+                // After halftime, a guest pulling away gets the pink cocaine.
+                if (distance > 7f && !_actor.PinkUsed.Value && match != null && match.PastHalfway) _actor.TryPinkServer();
                 // Swing only with a clear line for the axe: a payphone or tree between them eats every swing, so walk round it.
                 // Two whiffs in a row (the lunge stopped short) and he spends a moment closing right in before the next one.
                 if (distance > CombatAimRules.BotSwingDistance + 1.5f) { _whiffs = 0; _closeInUntil = -1f; }

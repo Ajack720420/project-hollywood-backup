@@ -216,6 +216,7 @@ namespace ProjectHollywood.Networking
                     TickDealServer();
                     if (Phase.Value != MatchPhase.Playing) break;
                     TickDecoysServer();
+                    TickPowersServer();
                     TickDaresServer();
                     if (Phase.Value != MatchPhase.Playing) break;
                     PhaseTimer.Value = Mathf.Max(0f, PhaseTimer.Value - dt);
@@ -765,7 +766,7 @@ namespace ProjectHollywood.Networking
             foreach (var closet in FindObjectsByType<BuiltInClosetDoor>(FindObjectsSortMode.None))
                 if (closet != null && closet.IsSpawned) closet.IsOpen.Value = false;
 
-            RefreshPickupsBetweenRoundsServer();
+            RefreshPickupsBetweenRoundsServer(true);
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
@@ -774,12 +775,21 @@ namespace ProjectHollywood.Networking
             BabyOilProjectile.ClearAllForMatch();
         }
 
-        private void RefreshPickupsBetweenRoundsServer()
+        private void RefreshPickupsBetweenRoundsServer(bool newMatch = false)
         {
             var pickups = FindObjectsByType<WorldItemPickup>(FindObjectsSortMode.None);
+            // Bats are scarce: a new match puts a bat on only a few of the bat spots, and a bat that's been taken stays
+            // gone for the rest of the match (no respawn, no refill between rounds).
+            if (newMatch)
+            {
+                var bats = new List<WorldItemPickup>();
+                foreach (var pickup in pickups) if (pickup != null && pickup.IsSpawned && pickup.itemType == PickupItemType.BaseballBat) bats.Add(pickup);
+                for (int i = 0; i < bats.Count; i++) { int j = UnityEngine.Random.Range(i, bats.Count); (bats[i], bats[j]) = (bats[j], bats[i]); }
+                for (int i = 0; i < bats.Count; i++) bats[i].SetLiveThisMatchServer(i < WorldItemPickup.BatsPerMatch);
+            }
             for (int i = 0; i < pickups.Length; i++)
             {
-                if (pickups[i] != null && pickups[i].IsSpawned)
+                if (pickups[i] != null && pickups[i].IsSpawned && pickups[i].itemType != PickupItemType.BaseballBat)
                 {
                     pickups[i].ResetPickupServer();
                 }

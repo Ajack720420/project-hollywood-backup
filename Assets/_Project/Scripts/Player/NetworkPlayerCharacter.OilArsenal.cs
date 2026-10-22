@@ -42,6 +42,18 @@ namespace ProjectHollywood.Player
         [Rpc(SendTo.Server,InvokePermission=RpcInvokePermission.Owner)]
         public void RequestOilGunAtRpc(Vector3 aim,bool wide=false)=>PerformOilGunAtServer(aim,wide);
 
+        // The oil gun's own button: a quick shot that puts the axe straight back in his hand once it's fired, so the next
+        // click after reeling someone in is a swing, not another squirt.
+        [Rpc(SendTo.Server,InvokePermission=RpcInvokePermission.Owner)]
+        public void RequestQuickOilGunAtRpc(Vector3 aim)
+        {
+            var before=ActionState.Value.sequence;
+            PerformOilGunAtServer(aim,false);
+            if(ActionState.Value.sequence!=before&&ActionState.Value.kind==CharacterAction.Fire)_axeAfterShot=true;
+        }
+
+        private bool _axeAfterShot;
+
         public void PerformOilGunAtServer(Vector3 aim,bool wide)
         {
             if(!GameplayPhysics.IsFinite(aim)||IsCarryingGuest)return;

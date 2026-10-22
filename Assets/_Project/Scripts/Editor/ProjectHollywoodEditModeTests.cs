@@ -40,7 +40,7 @@ namespace ProjectHollywood.Editor.Tests
 
             Assert.AreEqual(3, cfg.maxBabyOilCarry);
             Assert.AreEqual(20f, cfg.babyOilSlowDuration, 0.01f);
-            Assert.AreEqual(2, cfg.baseballBatMaxDurability);
+            Assert.AreEqual(1, cfg.baseballBatMaxDurability, "a bat is good for one hit");
             Assert.AreEqual(8f, cfg.baseballBatStunDuration, 0.01f);
 
             Assert.AreEqual(45f, cfg.hidingNoiseIntervalSeconds, 0.01f, "closets give a hidden guest longer between rustles");

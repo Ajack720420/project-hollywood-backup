@@ -134,7 +134,7 @@ namespace ProjectHollywood.Editor.Tests
             Assert.AreEqual(0, calm.redness); Assert.AreEqual(0, calm.distortion);
 
             var hurt = GameFeelRules.Screen(new ScreenFxInput { survivor = true, healthFraction = .8f, sinceDamage = 0, damageWeight = 1 });
-            Assert.Greater(hurt.vignette, .15f); Assert.Greater(hurt.chromatic, .5f); Assert.Greater(hurt.redness, .9f);
+            Assert.Greater(hurt.vignette, .15f); Assert.Greater(hurt.chromatic, .2f); Assert.Greater(hurt.redness, .9f);
             var faded = GameFeelRules.Screen(new ScreenFxInput { survivor = true, healthFraction = .8f, sinceDamage = .6f, damageWeight = 1 });
             Assert.AreEqual(0, faded.chromatic, .001f, "The hurt pulse is gone after 0.6 s");
 
@@ -146,14 +146,14 @@ namespace ProjectHollywood.Editor.Tests
             var stalked = GameFeelRules.Screen(new ScreenFxInput { survivor = true, healthFraction = 1, sinceDamage = 100, threat = 1, hidden = true });
             Assert.Greater(stalked.vignette, .25f, "Hiding with the hunter near is tunnel vision");
             var stunned = GameFeelRules.Screen(new ScreenFxInput { stunned = true, healthFraction = 1, sinceDamage = 100 });
-            Assert.Greater(stunned.chromatic, .4f); Assert.Less(stunned.saturation, -20f);
+            Assert.Greater(stunned.chromatic, .1f); Assert.Less(stunned.saturation, -20f);
             var sprint = GameFeelRules.Screen(new ScreenFxInput { speed = 1, healthFraction = 1, sinceDamage = 100 });
-            Assert.Less(sprint.distortion, 0); Assert.Greater(sprint.chromatic, 0);
+            Assert.Less(sprint.distortion, 0); Assert.AreEqual(0, sprint.chromatic, "Sprinting never splits edges into colour fringes");
 
             var everything = GameFeelRules.Screen(new ScreenFxInput { survivor = true, stunned = true, hidden = true, spectating = true,
                 healthFraction = .01f, sinceDamage = 0, damageWeight = 1, speed = 1, threat = 1 });
             Assert.LessOrEqual(everything.vignette, .38f, "Effects stack but never black out the screen");
-            Assert.LessOrEqual(everything.chromatic, 1f);
+            Assert.LessOrEqual(everything.chromatic, GameFeelRules.MaxChromatic, "Colour fringing stays faint");
             Assert.GreaterOrEqual(everything.saturation, -100f);
         }
 
@@ -271,7 +271,7 @@ namespace ProjectHollywood.Editor.Tests
                 widest = Mathf.Max(widest, cam.fieldOfView - baseFov); strongest = Mathf.Max(strongest, fx.Current.chromatic);
             }
             Assert.IsTrue(fx.Applying || strongest > 0, "Damage should drive the screen effects");
-            Assert.Greater(strongest, .2f, "Hurt pulse aberration");
+            Assert.Greater(strongest, .1f, "Hurt pulse aberration");
             Assert.Greater(widest, .4f, "Taking a hit pops the FOV out");
             volume.sharedProfile.TryGet(out Vignette vignette);
             Assert.IsTrue(vignette.intensity.overrideState);
@@ -280,7 +280,7 @@ namespace ProjectHollywood.Editor.Tests
 
             // Stun: dazed, drained colour while it lasts.
             hunter.ApplyStunServer(2.5f);
-            yield return Until(() => fx.Current.saturation < -15f && fx.Current.chromatic > .25f, "A stun should daze the screen", 4);
+            yield return Until(() => fx.Current.saturation < -15f && fx.Current.chromatic > .08f, "A stun should daze the screen", 4);
             yield return Until(() => !hunter.IsStunned.Value, "Stun did not expire", 6);
             yield return Until(() => !fx.Applying, "Stun effects should clear", 6);
 

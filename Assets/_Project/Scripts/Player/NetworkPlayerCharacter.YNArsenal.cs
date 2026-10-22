@@ -48,6 +48,8 @@ namespace ProjectHollywood.Player
             if (Role.Value == PlayerRole.Survivor && input.cycleWeapon)
                 SelectSurvivorWeaponRpc((SurvivorWeapon)(((int)EquippedSurvivorWeapon.Value + 1) % 3));
             if (input.quickTime) RequestSurvivorRayRpc(true, _localCameraPitch);
+            // Holding the north button: Diddy's pink cocaine (H on the keyboard).
+            if (Role.Value == PlayerRole.Hunter && input.boostHold) RequestPinkRpc();
         }
 
         private void InitializeYNArsenalPresentation()

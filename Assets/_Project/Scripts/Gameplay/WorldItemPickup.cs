@@ -91,7 +91,8 @@ namespace ProjectHollywood.Gameplay
                 visualRoot.Rotate(0f, 65f * Time.deltaTime, 0f, Space.World);
             }
 
-            if (IsServer && IsSpawned && !IsAvailable.Value && respawnSeconds > 0f)
+            // Bats never come back once taken: a handful are out each match (MatchStateNetwork) and that's it.
+            if (IsServer && IsSpawned && !IsAvailable.Value && respawnSeconds > 0f && itemType != PickupItemType.BaseballBat)
             {
                 _respawnTimer += Time.deltaTime;
                 if (_respawnTimer >= respawnSeconds)
@@ -238,7 +239,21 @@ namespace ProjectHollywood.Gameplay
         {
             if (!IsServer) return;
             _respawnTimer = 0f;
-            IsAvailable.Value = true;
+            IsAvailable.Value = LiveThisMatch;
         }
+
+        /// <summary>Server: whether this pickup is out at all this match (only some of the bat spots are).</summary>
+        public bool LiveThisMatch { get; private set; } = true;
+
+        public void SetLiveThisMatchServer(bool live)
+        {
+            if (!IsServer) return;
+            LiveThisMatch = live;
+            _respawnTimer = 0f;
+            IsAvailable.Value = live;
+        }
+
+        /// <summary>How many of the map's bat spots have a bat each match.</summary>
+        public const int BatsPerMatch = 3;
     }
 }

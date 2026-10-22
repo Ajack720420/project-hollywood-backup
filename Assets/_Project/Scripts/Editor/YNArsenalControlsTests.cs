@@ -26,10 +26,31 @@ namespace ProjectHollywood.Editor.Tests
             {
                 InputSystem.QueueStateEvent(pad, new GamepadState()); InputSystem.Update();
                 InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.North)); InputSystem.Update();
-                var arsenal = YNArsenalControls.Read(); var existing = GameControls.Read(new PlayerSettingsData(), .02f, false);
-                Assert.IsTrue(arsenal.cycleWeapon); Assert.IsFalse(arsenal.quickTime); Assert.AreEqual(-1, arsenal.slot);
+                var pressed = YNArsenalControls.Read(10f); var existing = GameControls.Read(new PlayerSettingsData(), .02f, false);
+                Assert.IsFalse(pressed.cycleWeapon, "a tap cycles on release, so a hold can be the boost");
                 Assert.IsFalse(existing.attack); Assert.IsFalse(existing.jump); Assert.IsFalse(existing.interact);
                 Assert.IsFalse(existing.oilGun); Assert.IsFalse(existing.spray); Assert.IsFalse(existing.rush);
+                InputSystem.QueueStateEvent(pad, new GamepadState()); InputSystem.Update();
+                var arsenal = YNArsenalControls.Read(10.1f);
+                Assert.IsTrue(arsenal.cycleWeapon); Assert.IsFalse(arsenal.boostHold); Assert.IsFalse(arsenal.quickTime); Assert.AreEqual(-1, arsenal.slot);
+            }
+            finally { InputSystem.RemoveDevice(pad); }
+        }
+
+        [Test] public void HoldingNorthIsTheBoostNotACycle()
+        {
+            var pad = InputSystem.AddDevice<Gamepad>();
+            try
+            {
+                InputSystem.QueueStateEvent(pad, new GamepadState()); InputSystem.Update();
+                InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.North)); InputSystem.Update();
+                Assert.IsFalse(YNArsenalControls.Read(20f).boostHold);
+                InputSystem.Update();
+                Assert.IsTrue(YNArsenalControls.Read(20f + YNArsenalControls.BoostHoldSeconds + .01f).boostHold, "held long enough");
+                InputSystem.Update();
+                Assert.IsFalse(YNArsenalControls.Read(21f).boostHold, "once per hold");
+                InputSystem.QueueStateEvent(pad, new GamepadState()); InputSystem.Update();
+                Assert.IsFalse(YNArsenalControls.Read(21.1f).cycleWeapon, "letting go of a hold doesn't also cycle");
             }
             finally { InputSystem.RemoveDevice(pad); }
         }

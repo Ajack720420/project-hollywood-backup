@@ -48,7 +48,7 @@ namespace ProjectHollywood.Config
         public float babyOilThrowSpeed = 18f;
         public float babyOilSplashRadius = 2.5f;
         public float babyOilSlowDuration = 20.0f;
-        public int baseballBatMaxDurability = 2;
+        public int baseballBatMaxDurability = 1;
         public float baseballBatRange = 2.5f;
         public float baseballBatStunDuration = 8.0f;
         public float baseballBatSwingCooldown = 0.9f;

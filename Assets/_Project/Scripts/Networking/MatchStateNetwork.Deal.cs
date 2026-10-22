@@ -89,12 +89,14 @@ namespace ProjectHollywood.Networking
                 DealTables.Add(new DealTableSlot { position = hit.position, yaw = spot.yaw, label = (byte)i, occupant = DealRules.NoOne });
             }
             SessionController.Instance?.WriteTelemetry($"DEAL_BEGIN tables={DealTables.Count}");
+            PlaceShadesServer();
         }
 
         private void ClearDealTablesServer()
         {
             if (IsServer && DealTables != null) DealTables.Clear();
             if (IsServer) { DealSigned.Value = false; TraitorTipUntil.Value = 0; }
+            ClearPowersServer();
             _signingLine = null;
         }
 

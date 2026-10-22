@@ -63,6 +63,12 @@ namespace ProjectHollywood.Player
             if (VaultPresentation.Value != vaulting) VaultPresentation.Value = vaulting;
             if (!ActionBusy && ActiveHunterEquipment.Value == HunterEquipment.Throwable && ActionState.Value.kind == CharacterAction.Throw)
                 ActiveHunterEquipment.Value = HunterEquipment.Axe;
+            // A quick oil-gun shot (its own button) hands the axe back the moment the shot is done.
+            if (_axeAfterShot && !ActionBusy)
+            {
+                _axeAfterShot = false;
+                if (ActiveHunterEquipment.Value == HunterEquipment.OilGun && !SwitchActive.Value && !SwitchBursting) ActiveHunterEquipment.Value = HunterEquipment.Axe;
+            }
             if (_pendingContact == null) return;
             if (!CanActServer || IsHidden.Value || Role.Value != _actionRole || _vaultTimer > 0 || SwitchActive.Value || SwitchBursting)
             { CancelCombatServer(); return; }

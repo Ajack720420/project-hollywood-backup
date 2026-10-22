@@ -109,6 +109,8 @@ namespace ProjectHollywood.Networking
                 presenter.AddComponent<DealWorldPresenter>();
                 presenter.AddComponent<DealCarryPresenter>();
                 presenter.AddComponent<CoverShadePresenter>();
+                presenter.AddComponent<ShadesPresenter>();
+                presenter.AddComponent<ProjectHollywood.UI.MinimapHud>();
             }
         }
 

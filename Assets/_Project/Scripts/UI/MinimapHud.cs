@@ -1,0 +1,243 @@
+using System.Collections.Generic;
+using ProjectHollywood.Gameplay;
+using ProjectHollywood.Networking;
+using ProjectHollywood.Player;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.UI;
+
+namespace ProjectHollywood.UI
+{
+    /// <summary>
+    /// A round minimap in the bottom-right corner, turned so the camera's forward is up. The map is one top-down snapshot
+    /// of the estate taken when the match's scene is up (brightened so the night doesn't swallow it), so it costs a
+    /// single render, not a second camera every frame. Icons: the payphones and, once the Feds come, the way out;
+    /// receipts lying about; teammates (guests) — or, for Diddy, the signing tables while he carries someone and his
+    /// traitor; the traitor sees Diddy. Under it, a line for the local player's own kit (decoys, or Diddy's powers).
+    /// Presentation only.
+    /// </summary>
+    [DefaultExecutionOrder(230)]
+    public sealed class MinimapHud : MonoBehaviour
+    {
+        private const float ViewRadius = 45f, FrameSize = 210f;
+        private const int SnapshotSize = 1024, IconPool = 32;
+        private static readonly Color PhoneColor = new Color(1f, .82f, .3f), ReceiptColor = new Color(.95f, .95f, .95f),
+            MateColor = new Color(.35f, .75f, 1f), DownColor = new Color(1f, .55f, .2f), DiddyColor = new Color(1f, .3f, .25f),
+            ExitColor = new Color(.35f, 1f, .45f), TableColor = new Color(.97f, .78f, .34f);
+
+        private Canvas _canvas;
+        private RectTransform _frame, _map, _arrow;
+        private RawImage _mapImage;
+        private Text _status;
+        private readonly List<Image> _icons = new List<Image>();
+        private int _iconsUsed;
+        private RenderTexture _snapshot;
+        private Vector2 _min; private float _span;
+        // The minimap lives in the match scene and goes with it, so one snapshot per instance is one per scene.
+        private bool _snapshotTaken;
+        private float _retryAt;
+        private static Sprite _circle, _triangle;
+
+        private void Awake() => Build();
+
+        private void Build()
+        {
+            var go = new GameObject("Minimap canvas");
+            go.transform.SetParent(transform, false);
+            _canvas = go.AddComponent<Canvas>();
+            _canvas.renderMode = RenderMode.ScreenSpaceOverlay; _canvas.sortingOrder = 4;
+            var scaler = go.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(1920, 1080); scaler.matchWidthOrHeight = .5f;
+
+            _frame = new GameObject("Minimap", typeof(RectTransform), typeof(Image), typeof(Mask)).GetComponent<RectTransform>();
+            _frame.SetParent(go.transform, false);
+            _frame.anchorMin = _frame.anchorMax = new Vector2(1f, 0f); _frame.pivot = new Vector2(1f, 0f);
+            _frame.anchoredPosition = new Vector2(-28f, 64f); _frame.sizeDelta = new Vector2(FrameSize, FrameSize);
+            var back = _frame.GetComponent<Image>(); back.sprite = Circle; back.color = new Color(0f, 0f, 0f, .62f);
+            _frame.GetComponent<Mask>().showMaskGraphic = true;
+
+            _mapImage = new GameObject("Map", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
+            _map = _mapImage.rectTransform; _map.SetParent(_frame, false);
+            _map.anchorMin = _map.anchorMax = new Vector2(.5f, .5f);
+            _mapImage.color = new Color(1f, 1f, 1f, .9f); _mapImage.raycastTarget = false;
+
+            for (int i = 0; i < IconPool; i++)
+            {
+                var icon = new GameObject("Icon", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+                icon.rectTransform.SetParent(_frame, false); icon.sprite = Circle; icon.raycastTarget = false;
+                icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(.5f, .5f);
+                icon.gameObject.SetActive(false); _icons.Add(icon);
+            }
+            var arrow = new GameObject("You", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            _arrow = arrow.rectTransform; _arrow.SetParent(_frame, false);
+            _arrow.anchorMin = _arrow.anchorMax = new Vector2(.5f, .5f); _arrow.sizeDelta = new Vector2(16f, 18f);
+            arrow.sprite = Triangle; arrow.color = Color.white; arrow.raycastTarget = false;
+
+            var ring = new GameObject("Rim", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            ring.rectTransform.SetParent(go.transform, false);
+            ring.rectTransform.anchorMin = ring.rectTransform.anchorMax = new Vector2(1f, 0f); ring.rectTransform.pivot = new Vector2(1f, 0f);
+            ring.rectTransform.anchoredPosition = _frame.anchoredPosition; ring.rectTransform.sizeDelta = _frame.sizeDelta;
+            ring.sprite = Ring; ring.color = new Color(.97f, .78f, .34f, .7f); ring.raycastTarget = false;
+
+            _status = new GameObject("Kit", typeof(RectTransform), typeof(Text)).GetComponent<Text>();
+            _status.rectTransform.SetParent(go.transform, false);
+            _status.rectTransform.anchorMin = _status.rectTransform.anchorMax = new Vector2(1f, 0f); _status.rectTransform.pivot = new Vector2(1f, 0f);
+            _status.rectTransform.anchoredPosition = new Vector2(-28f, 28f); _status.rectTransform.sizeDelta = new Vector2(420f, 32f);
+            _status.font = HollywoodUiTheme.DisplayFont; _status.fontSize = 17; _status.alignment = TextAnchor.LowerRight;
+            _status.color = HollywoodUiTheme.Paper; _status.raycastTarget = false;
+            _canvas.enabled = false;
+        }
+
+        private void LateUpdate()
+        {
+            var local = NetworkPlayerCharacter.LocalPlayer;
+            var match = MatchStateNetwork.Instance;
+            var cam = Camera.main;
+            bool show = local != null && local.IsSpawned && local.IsAlive.Value && local.Role.Value != PlayerRole.Spectator && cam != null &&
+                match != null && match.IsSpawned && (match.Phase.Value == MatchPhase.Playing || match.Phase.Value == MatchPhase.Countdown) &&
+                !PlayerMenuUI.IsOpen && SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null;
+            if (show && !_snapshotTaken && Time.unscaledTime >= _retryAt) TakeSnapshot();
+            show &= _snapshot != null;
+            if (_canvas.enabled != show) _canvas.enabled = show;
+            if (!show) return;
+
+            float ppm = FrameSize * .5f / ViewRadius;
+            Vector3 me = local.transform.position;
+            float camYaw = cam.transform.eulerAngles.y;
+            _map.sizeDelta = Vector2.one * _span * ppm;
+            _map.pivot = new Vector2((me.x - _min.x) / _span, (me.z - _min.y) / _span);
+            _map.anchoredPosition = Vector2.zero;
+            _map.localEulerAngles = new Vector3(0f, 0f, camYaw);
+            _arrow.localEulerAngles = new Vector3(0f, 0f, camYaw - local.transform.eulerAngles.y);
+
+            _iconsUsed = 0;
+            bool hunter = local.Role.Value == PlayerRole.Hunter, traitor = local.IsTraitor.Value;
+            if (match.ReceiptMode.Value)
+            {
+                Icon(match.TipLine(0), PhoneColor, 11f, true, me, camYaw, ppm);
+                Icon(match.TipLine(1), PhoneColor, 11f, true, me, camYaw, ppm);
+                if (match.Raid.Value != RaidStage.None) Icon(match.EscapePoint, ExitColor, 13f, true, me, camYaw, ppm);
+                for (int i = 0; i < match.Receipts.Count; i++)
+                    if (match.Receipts[i].state == ReceiptState.Available) Icon(match.Receipts[i].position, ReceiptColor, 7f, false, me, camYaw, ppm);
+            }
+            foreach (var other in NetworkPlayerCharacter.MechanicsActors)
+            {
+                if (other == null || other == local || !other.IsSpawned || !other.IsAlive.Value || other.HasEscaped.Value) continue;
+                if (other.Role.Value == PlayerRole.Survivor)
+                {
+                    if (hunter) { if (other.IsTraitor.Value) Icon(other.transform.position, TableColor, 9f, true, me, camYaw, ppm); continue; }
+                    if (other.IsHidden.Value) continue;
+                    Icon(other.transform.position, other.IsDowned ? DownColor : MateColor, 9f, other.IsDowned, me, camYaw, ppm);
+                }
+                else if (other.Role.Value == PlayerRole.Hunter && traitor && !other.IsHidden.Value)
+                    Icon(other.transform.position, DiddyColor, 10f, true, me, camYaw, ppm);
+            }
+            if (hunter && local.IsCarryingGuest)
+                for (int i = 0; i < match.DealTables.Count; i++)
+                    if (match.TableFree(i)) Icon(match.DealTables[i].position, TableColor, 9f, true, me, camYaw, ppm);
+            for (int i = _iconsUsed; i < _icons.Count; i++) if (_icons[i].gameObject.activeSelf) _icons[i].gameObject.SetActive(false);
+            _status.text = KitLine(local, match);
+        }
+
+        // A dot at a world position, turned with the map. Past the rim: pinned to the rim (pinned), or not drawn.
+        private void Icon(Vector3 world, Color color, float size, bool pinned, Vector3 me, float camYaw, float ppm)
+        {
+            if (_iconsUsed >= _icons.Count) return;
+            Vector2 offset = new Vector2(world.x - me.x, world.z - me.z) * ppm;
+            offset = Rotate(offset, camYaw);
+            float rim = FrameSize * .5f - size * .5f - 3f;
+            if (offset.magnitude > rim) { if (!pinned) return; offset = offset.normalized * rim; }
+            var icon = _icons[_iconsUsed++];
+            if (!icon.gameObject.activeSelf) icon.gameObject.SetActive(true);
+            icon.color = color; icon.rectTransform.sizeDelta = new Vector2(size, size);
+            icon.rectTransform.anchoredPosition = offset;
+        }
+
+        private static Vector2 Rotate(Vector2 v, float degrees)
+        {
+            float r = degrees * Mathf.Deg2Rad, c = Mathf.Cos(r), s = Mathf.Sin(r);
+            return new Vector2(v.x * c - v.y * s, v.x * s + v.y * c);
+        }
+
+        private static string KitLine(NetworkPlayerCharacter local, MatchStateNetwork match)
+        {
+            if (local.Role.Value == PlayerRole.Hunter)
+            {
+                string pink = local.PinkRemaining.Value > 0f ? $"PINK {local.PinkRemaining.Value:0}s"
+                    : local.PinkUsed.Value ? "PINK USED"
+                    : match.PastHalfway ? $"PINK READY [{GameControls.BoostLabel}{(GameControls.UsingController ? " hold" : "")}]" : "PINK AT HALFTIME";
+                string shades = !local.HasShades.Value ? "SHADES: FIND THEM"
+                    : local.IsCloaked.Value ? $"INVISIBLE {local.CloakRemaining.Value:0}s [{GameControls.CloakLabel}]"
+                    : $"SHADES {local.CloakRemaining.Value:0}/{DiddyPowerRules.CloakMaxSeconds:0}s [{GameControls.CloakLabel}]";
+                return pink + "   ·   " + shades;
+            }
+            return local.Decoys.Value > 0 ? $"DECOYS {local.Decoys.Value} [{GameControls.DecoyLabel}]" : "NO DECOYS LEFT";
+        }
+
+        // ---------------------------------------------------------------- the map snapshot
+        private void TakeSnapshot()
+        {
+            _snapshotTaken = true;
+            var triangulation = NavMesh.CalculateTriangulation();
+            // No navmesh yet (it registers as the match sets up): try again in a moment.
+            if (triangulation.vertices == null || triangulation.vertices.Length == 0) { _snapshotTaken = false; _retryAt = Time.unscaledTime + 1f; return; }
+            var bounds = new Bounds(triangulation.vertices[0], Vector3.zero);
+            foreach (var v in triangulation.vertices) bounds.Encapsulate(v);
+            _span = Mathf.Max(bounds.size.x, bounds.size.z) + 20f;
+            _min = new Vector2(bounds.center.x - _span * .5f, bounds.center.z - _span * .5f);
+
+            var camGo = new GameObject("Minimap snapshot camera");
+            var camera = camGo.AddComponent<Camera>();
+            camera.enabled = false; camera.orthographic = true; camera.orthographicSize = _span * .5f;
+            camera.transform.SetPositionAndRotation(new Vector3(bounds.center.x, bounds.max.y + 80f, bounds.center.z), Quaternion.Euler(90f, 0f, 0f));
+            camera.nearClipPlane = 1f; camera.farClipPlane = bounds.size.y + 200f;
+            camera.clearFlags = CameraClearFlags.SolidColor; camera.backgroundColor = new Color(.05f, .06f, .07f, 1f);
+            var data = camGo.AddComponent<UniversalAdditionalCameraData>();
+            data.renderPostProcessing = false; data.renderShadows = false;
+            if (_snapshot == null) _snapshot = new RenderTexture(SnapshotSize, SnapshotSize, 24, RenderTextureFormat.ARGB32) { name = "Minimap" };
+
+            // Lift the night for the snapshot only, then put everything back.
+            var mode = RenderSettings.ambientMode; var flat = RenderSettings.ambientLight; bool fog = RenderSettings.fog;
+            var sky = RenderSettings.ambientSkyColor; var equator = RenderSettings.ambientEquatorColor; var ground = RenderSettings.ambientGroundColor;
+            try
+            {
+                RenderSettings.ambientMode = AmbientMode.Flat; RenderSettings.ambientLight = new Color(.85f, .85f, .9f); RenderSettings.fog = false;
+                DynamicGI.UpdateEnvironment();
+                RenderPipeline.SubmitRenderRequest(camera, new RenderPipeline.StandardRequest { destination = _snapshot });
+            }
+            catch (System.Exception error) { Debug.LogWarning("[Minimap] snapshot failed: " + error.Message); }
+            finally
+            {
+                RenderSettings.ambientMode = mode; RenderSettings.ambientLight = flat; RenderSettings.fog = fog;
+                RenderSettings.ambientSkyColor = sky; RenderSettings.ambientEquatorColor = equator; RenderSettings.ambientGroundColor = ground;
+                DynamicGI.UpdateEnvironment();
+                Destroy(camGo);
+            }
+            _mapImage.texture = _snapshot;
+        }
+
+        private void OnDestroy() { if (_snapshot != null) { _snapshot.Release(); Destroy(_snapshot); } }
+
+        // ---------------------------------------------------------------- generated sprites
+        private static Sprite Circle => _circle ??= MakeSprite(64, (x, y, r) => Mathf.Clamp01(r * 32f - Mathf.Sqrt(x * x + y * y) * 32f + .5f));
+        private static Sprite Ring => MakeSprite(128, (x, y, r) => { float d = Mathf.Sqrt(x * x + y * y); return Mathf.Clamp01(1f - Mathf.Abs(d - .97f) * 64f); });
+        private static Sprite Triangle => _triangle ??= MakeSprite(32, (x, y, r) => y > -1f && Mathf.Abs(x) < (1f - y) * .5f ? 1f : 0f);
+
+        // Coordinates are -1..1 across the sprite; r is the radius (1).
+        private static Sprite MakeSprite(int size, System.Func<float, float, float, float> alpha)
+        {
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "Minimap sprite" };
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float u = (x + .5f) / size * 2f - 1f, v = (y + .5f) / size * 2f - 1f;
+                    pixels[y * size + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(alpha(u, v, 1f)) * 255));
+                }
+            texture.SetPixels32(pixels); texture.Apply();
+            return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(.5f, .5f), size);
+        }
+    }
+}

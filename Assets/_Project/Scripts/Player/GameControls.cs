@@ -12,6 +12,8 @@ namespace ProjectHollywood.Player
         // Animation mechanics: emote wheel (held), dodge (Left Alt; the left-stick click only counts for guests, whose
         // stick click is not a sprint), and drinking a soda (the guest's spray buttons, R / D-pad left).
         public bool emote, dodge, dodgeStick, drink;
+        // Diddy's one-shot boost (H / Y) and a guest's decoy burner (X / D-pad up, which only Diddy uses otherwise).
+        public bool boost, decoy;
     }
 
     /// <summary>One mapping for gameplay and its prompts. Works without a keyboard or mouse attached.</summary>
@@ -31,7 +33,9 @@ namespace ProjectHollywood.Player
         public static string InteractLabel => UsingController ? West : "F";
         public static string AttackLabel => UsingController ? RT : "Click";
         public static string OilLabel => UsingController ? RB : "B";
-        public static string DecoyLabel => UsingController ? "D-pad down" : "Z";
+        public static string DecoyLabel => UsingController ? "D-pad up" : "X";
+        public static string BoostLabel => UsingController ? (PlayStation ? "Triangle" : "Y") : "H";
+        public static string CloakLabel => UsingController ? "D-pad up" : "I";
         public static string SpectateLabel => UsingController ? (PlayStation ? "Share" : "View") : "Tab";
         public static bool Pressed(ButtonControl button) => button != null && button.wasPressedThisFrame;
         public static bool Held(ButtonControl button) => button != null && button.isPressed;
@@ -98,6 +102,7 @@ namespace ProjectHollywood.Player
                 input.emote = Held(pad.selectButton);
                 input.dodgeStick = Pressed(pad.leftStickButton);
                 input.drink = Pressed(pad.dpad.left);
+                input.decoy = Pressed(pad.dpad.up);
             }
             if (kb != null)
             {
@@ -123,6 +128,8 @@ namespace ProjectHollywood.Player
                 input.emote |= Held(kb.jKey);
                 input.dodge |= Pressed(kb.leftAltKey);
                 input.drink |= Pressed(kb.rKey);
+                input.boost |= Pressed(kb.hKey);
+                input.decoy |= Pressed(kb.xKey);
             }
             if (mouse != null)
             {

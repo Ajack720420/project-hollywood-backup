@@ -155,6 +155,8 @@ namespace ProjectHollywood.Gameplay
             return false;
         }
 
+        public const float MaxChromatic = .3f;
+
         public static ScreenFx Screen(in ScreenFxInput input)
         {
             float hurt = CombatFeedbackRules.FlashAlpha(input.sinceDamage, 1f, .6f) * Mathf.Lerp(.6f, 1f, Mathf.Clamp01(input.damageWeight));
@@ -167,7 +169,9 @@ namespace ProjectHollywood.Gameplay
             {
                 vignette = Mathf.Min(.38f, .22f * hurt + .2f * pulse + .13f * threat + .16f * hidden + .05f * speed),
                 redness = Mathf.Max(hurt, low * .7f),
-                chromatic = Mathf.Min(1f, .6f * hurt + .45f * stun + .16f * speed + .12f * threat * threat),
+                // Kept faint and off when sprinting: strong colour fringing splits every roofline and window into red/green/blue
+                // and reads as broken rendering, not as a hit.
+                chromatic = Mathf.Min(MaxChromatic, .28f * hurt + .15f * stun + .06f * threat * threat),
                 distortion = .14f * hurt - .16f * speed + stun * .09f * Mathf.Sin(input.time * 3.1f),
                 saturation = -Mathf.Min(80f, 45f * low + 30f * stun + 10f * hurt + (input.spectating ? 35f : 0f)),
             };

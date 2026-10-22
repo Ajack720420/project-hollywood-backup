@@ -437,7 +437,7 @@ namespace ProjectHollywood.Player
             // Oil gun and match-unlocked moves; B retains the original oil bottle.
             if (input.oilGun)
             {
-                if (Role.Value == PlayerRole.Hunter) RequestOilGunAtRpc(CrosshairAimPoint());
+                if (Role.Value == PlayerRole.Hunter) RequestQuickOilGunAtRpc(CrosshairAimPoint());
                 else RequestSurvivorRayRpc(false, _localCameraPitch);
             }
             if (input.spray) RequestOilGunAtRpc(CrosshairAimPoint(), true);
@@ -447,8 +447,9 @@ namespace ProjectHollywood.Player
             if (input.reveal) RequestSeeAbilityServerRpc();
             if (input.cloak) RequestCloakAbilityServerRpc();
             if (input.shout && Role.Value == PlayerRole.Hunter) RequestShoutRpc();
-            // A guest's shout button throws a decoy burner where they're aiming.
-            if (input.shout && Role.Value == PlayerRole.Survivor && Decoys.Value > 0) RequestDecoyRpc(CrosshairAimPoint());
+            // A guest's decoy burner (X / D-pad up) goes where they're aiming; Diddy's boost is H / Y.
+            if (input.decoy && Role.Value == PlayerRole.Survivor && Decoys.Value > 0) RequestDecoyRpc(CrosshairAimPoint());
+            if (input.boost && Role.Value == PlayerRole.Hunter) RequestPinkRpc();
             // A guest's item button uses the gadget in hand, or tips out the cooking oil when there isn't one; B always spills.
             if (input.gadget && Role.Value == PlayerRole.Survivor)
             {
@@ -615,6 +616,7 @@ namespace ProjectHollywood.Player
             TickUniqueItemsServer(dt);
             TickDealServer(dt);
             TickCoverServer();
+            TickPowersServer(dt);
             TickMechanicsServer(dt);
             if (_meleeCooldownTimer > 0f) _meleeCooldownTimer -= dt;
             if (_seeCooldownTimer > 0f) _seeCooldownTimer -= dt;
@@ -926,18 +928,7 @@ namespace ProjectHollywood.Player
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
-        public void RequestCloakAbilityServerRpc()
-        {
-            if (!CanActServer || SwitchActive.Value || SwitchBursting || IsHidden.Value || Role.Value != PlayerRole.Hunter || IsCloaked.Value || _cloakCooldownTimer > 0f) return;
-
-            float dur = GameConfig.Instance != null ? GameConfig.Instance.hunterCloakDurationSeconds : 15f;
-            float cd = GameConfig.Instance != null ? GameConfig.Instance.hunterCloakCooldownSeconds : 25f;
-
-            IsCloaked.Value = true;
-            CloakRemaining.Value = dur;
-            _cloakCooldownTimer = cd;
-            PlaySoundClientRpc(SoundCue.AbilityActivate, transform.position);
-        }
+        public void RequestCloakAbilityServerRpc() => ToggleCloakServer();   // the Blackout Shades (NetworkPlayerCharacter.Powers)
 
         // Only the host may publish a confirmed outcome, and only this avatar's human
         // owner receives it. Bots share host ownership but must never drive the host HUD.
@@ -1153,6 +1144,7 @@ namespace ProjectHollywood.Player
             ResetMechanicsServer();
             ResetDealServer();
             ResetStealthServer();
+            ResetPowersServer();
             TeleportServer(spawnPos, spawnYaw);
         }
 
