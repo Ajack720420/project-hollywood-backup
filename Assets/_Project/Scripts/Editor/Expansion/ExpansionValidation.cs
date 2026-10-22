@@ -131,10 +131,14 @@ namespace ProjectHollywood.Editor.Expansion
             Check("Mansion east garden", Floor(new Vector3(48, 0, 96)));
             Check("Mansion west garden", Floor(new Vector3(-38, 0, 100)));
             Check("Mansion rear walk", Floor(new Vector3(10, 0, 135)));
-            // The excluded club must not be reachable through the sealed corridor.
-            var club = Mansion.TransformPoint(new Vector3(-52, -10.2f, 22));
-            if (NavMesh.SamplePosition(club, out var hit, 1.5f, NavMesh.AllAreas) && Reach(_start, hit.position, out _, out _)) Fail("Excluded club corridor reachable");
-            else Line("  ok   sealed club corridor not reachable");
+            // ClubPass restores the basement venue. Its corridor and dance floor must be reachable.
+            if (GameObject.Find(ClubPass.RootName))
+            {
+                Check("Mansion club corridor", MS(-50, -9.85f, 22));
+                Check("Mansion club dance floor", MS(-92, -10.99f, 12.2f));
+                Check("Mansion club north lounge", MS(-80, -10.04f, 32));
+                Check("Mansion club south lounge", MS(-80, -10.04f, -7));
+            }
         }
 
         static float PathLength(Vector3 a, Vector3 b) => Reach(a, b, out float l, out _) ? l : float.PositiveInfinity;

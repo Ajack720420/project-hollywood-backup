@@ -41,7 +41,8 @@ namespace ProjectHollywood.Networking
     public partial class MatchStateNetwork
     {
         public static event Action<AnnouncementKind, string> Announced;
-        public static event Action<Vector3> RingHeard;
+        /// <summary>A burner rang at this spot, audible this far (muffled inside a closet).</summary>
+        public static event Action<Vector3, float> RingHeard;
         /// <summary>Server: a receipt was just leaked at this payphone (the whole block hears the call go through).</summary>
         public static event Action<Vector3> LeakHeard;
         public static event Action<Vector3, string> ShoutHeard;
@@ -175,6 +176,7 @@ namespace ProjectHollywood.Networking
                     }
                 }
 
+                AddLandmarkStashesServer();
                 // Locked gates are the paired steel frames placed on the fence's road ends.
                 _gates = ReceiptWorldPresenter.FindGates().ToArray();
             }
@@ -230,7 +232,7 @@ namespace ProjectHollywood.Networking
             var link = new NavMeshPath();
             for (int attempt = 0; attempt < 40; attempt++)
             {
-                int spot = eligible != null ? eligible[rng.Next(eligible.Count)] : rng.Next(spots.Count);
+                int spot = eligible != null ? (spots == _receiptSpots ? PickWeighted(eligible, rng) : eligible[rng.Next(eligible.Count)]) : rng.Next(spots.Count);
                 if (usedSpots.Contains(spot) && attempt < 30) continue;
                 Vector3 basePos = spots[spot];
                 float angle = (float)rng.NextDouble() * Mathf.PI * 2f;
@@ -241,7 +243,8 @@ namespace ProjectHollywood.Networking
                 // Larger buildings have sealed rooms and roof surfaces next to markers: keep only spots that
                 // connect back to their marker, so nothing lands behind a wall or on a roof.
                 if (NavMesh.SamplePosition(basePos, out var anchor, 1f, NavMesh.AllAreas) &&
-                    (!NavMesh.CalculatePath(anchor.position, hit.position, NavMesh.AllAreas, link) || link.status != NavMeshPathStatus.PathComplete)) continue;
+                    (!NavMesh.CalculatePath(anchor.position, hit.position, NavMesh.AllAreas, link) || link.status != NavMeshPathStatus.PathComplete ||
+                     PathLength(link) > radius * 2.2f + 1f)) continue;
                 if (accept != null && !accept(hit.position)) continue;
                 bool crowded = false;
                 foreach (var pickup in pickups)
@@ -256,6 +259,13 @@ namespace ProjectHollywood.Networking
                 return true;
             }
             return false;
+        }
+
+        private static float PathLength(NavMeshPath path)
+        {
+            float length = 0f; var corners = path.corners;
+            for (int i = 1; i < corners.Length; i++) length += Vector3.Distance(corners[i - 1], corners[i]);
+            return length;
         }
 
         // ---------- Match lifecycle ----------
@@ -296,8 +306,7 @@ namespace ProjectHollywood.Networking
             var used = new HashSet<int>();
             int itemOffset = rng.Next(ReceiptRules.ItemNames.Length);
             // Payphones first: receipts are placed a trip away from them.
-            TipLineA.Value = FindTipLineSpot(new Vector3(-13f, 0f, 0f), 1f);
-            TipLineB.Value = FindTipLineSpot(new Vector3(13f, 0f, 0f), -1f);
+            ChooseTipLinesServer(rng);
             // A couple are out from the start; the rest stay hidden until ReleaseReceiptsServer turns them up.
             int spawned = ReceiptRules.Spawned(required), released = ReceiptRules.ReleasedBy(0f, spawned);
             for (int i = 0; i < spawned; i++)
@@ -402,8 +411,8 @@ namespace ProjectHollywood.Networking
                 if (!_nextRingAt.TryGetValue(character, out float at)) { _nextRingAt[character] = Time.time + 2.5f; continue; }
                 if (Time.time < at) continue;
                 _nextRingAt[character] = Time.time + ReceiptRules.RingInterval + UnityEngine.Random.Range(-1.2f, 1.2f);
-                // Hiding doesn't silence it: a ringing closet is a dead giveaway.
-                RingRpc(character.transform.position);
+                // Hiding muffles it, but a closet that rings when he's close by is a dead giveaway.
+                RingRpc(character.transform.position, character.IsHidden.Value ? ReceiptRules.MuffledRingRange : ReceiptRules.RingHearingRange);
             }
 
             if (Raid.Value == RaidStage.Incoming)
@@ -436,7 +445,7 @@ namespace ProjectHollywood.Networking
             }
         }
 
-        public void RingAtServer(Vector3 position) { if (IsServer) RingRpc(position); }
+        public void RingAtServer(Vector3 position) { if (IsServer) RingRpc(position, ReceiptRules.RingHearingRange); }
 
         private static float HorizontalDistance(Vector3 a, Vector3 b) { a.y = b.y = 0; return Vector3.Distance(a, b); }
 
@@ -502,7 +511,8 @@ namespace ProjectHollywood.Networking
 
         private void CompleteLeakServer(NetworkPlayerCharacter player)
         {
-            Vector3 phone = _uploads.TryGetValue(player, out var upload) ? TipLine(upload.tip) : player.transform.position;
+            int usedTip = _uploads.TryGetValue(player, out var upload) ? upload.tip : -1;
+            Vector3 phone = usedTip >= 0 ? TipLine(usedTip) : player.transform.position;
             _uploads.Remove(player);
             player.UploadProgress.Value = 0f;
             int index = player.CarriedReceipt.Value;
@@ -528,6 +538,7 @@ namespace ProjectHollywood.Networking
             }
             SessionController.Instance?.WriteTelemetry($"RECEIPT_LEAKED by={player.PlayerNameNet.Value} total={ReceiptsLeaked.Value}/{ReceiptsRequired.Value}");
             if (ReceiptsLeaked.Value >= ReceiptsRequired.Value && Raid.Value == RaidStage.None) StartRaidServer();
+            else if (usedTip >= 0) MoveTipLineServer(usedTip, player.transform.position);
         }
 
         public void DropReceiptServer(NetworkPlayerCharacter player)
@@ -599,7 +610,21 @@ namespace ProjectHollywood.Networking
             Announce(AnnouncementKind.Escape, string.Format(ReceiptRules.Pick(ReceiptRules.EscapeLines, _announceSeed++), survivor.PlayerNameNet.Value.ToString()));
             SyncPlayerStatsServer(survivor);
             SessionController.Instance?.WriteTelemetry($"SURVIVOR_ESCAPED name={survivor.PlayerNameNet.Value} total={EscapedCount.Value}");
+            // The guests have the win: whoever is still inside gets a last call instead of the rest of the escape window.
+            if (GuestsGotOut && PhaseTimer.Value > ReceiptRules.LastCallSeconds && LivingGuestsInsideServer() > 0)
+            {
+                PhaseTimer.Value = ReceiptRules.LastCallSeconds;
+                Announce(AnnouncementKind.Raid, $"LAST CALL! {ReceiptRules.LastCallSeconds:0} SECONDS TO GET OUT!");
+            }
             EvaluateMatchContinuationServer();
+        }
+
+        private int LivingGuestsInsideServer()
+        {
+            int inside = 0;
+            foreach (var c in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
+                if (c.IsSpawned && c.Role.Value == PlayerRole.Survivor && c.IsAlive.Value && !c.HasEscaped.Value) inside++;
+            return inside;
         }
 
         private void AnnounceEliminationServer(NetworkPlayerCharacter victim)
@@ -626,9 +651,8 @@ namespace ProjectHollywood.Networking
             if (bot.CarriedReceipt.Value >= 0)
             {
                 tipIndex = HorizontalDistance(bot.transform.position, TipLineA.Value) <= HorizontalDistance(bot.transform.position, TipLineB.Value) ? 0 : 1;
-                // Stand on the street side of the payphone, not inside its collider.
-                Vector3 tip = TipLine(tipIndex);
-                goal = tip + new Vector3(0f, 0f, -Mathf.Sign(tip.z == 0f ? 1f : tip.z) * 1.3f); return true;
+                // Stand at the booth's open side, not inside its collider.
+                goal = TipLineFront(tipIndex); return true;
             }
             float best = float.PositiveInfinity;
             for (int i = 0; i < Receipts.Count; i++)
@@ -660,10 +684,10 @@ namespace ProjectHollywood.Networking
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
-        private void RingRpc(Vector3 position)
+        private void RingRpc(Vector3 position, float range)
         {
-            AudioManager.Instance?.Play3D(SoundCue.Ringtone, position, ReceiptRules.RingHearingRange, .9f);
-            RingHeard?.Invoke(position);
+            AudioManager.Instance?.Play3D(SoundCue.Ringtone, position, range, range < ReceiptRules.RingHearingRange ? .55f : .9f);
+            RingHeard?.Invoke(position, range);
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]

@@ -286,6 +286,10 @@ namespace ProjectHollywood.Gameplay
             var r=Root(parent,"GadgetModel");r.localScale=Vector3.one*scale;
             switch(gadget)
             {
+                case Gadget.FreezeRay:
+                case Gadget.TimeGun:
+                    UtilityGun(r).RayColour(gadget==Gadget.TimeGun);
+                    break;
                 case Gadget.PaparazziCamera:
                     Box(r,"Camera magnesium body",Vector3.zero,new Vector3(.21f,.135f,.095f),"Gunmetal",.018f);
                     Box(r,"Camera rubber grip",new Vector3(.08f,-.005f,.025f),new Vector3(.06f,.13f,.07f),"Rubber",.014f);

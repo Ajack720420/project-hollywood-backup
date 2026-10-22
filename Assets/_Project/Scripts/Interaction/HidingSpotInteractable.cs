@@ -41,7 +41,8 @@ namespace ProjectHollywood.Interaction
         private float _noiseTimer;
 
         // Ranges match the client sounds below, so bots hear exactly what a player could.
-        public const float TransitionSoundRange = 18f, PingSoundRange = 26f;
+        // Closet doors are quiet enough that ducking in after rounding a corner is a real gamble, not a giveaway.
+        public const float TransitionSoundRange = 12f, PingSoundRange = 26f;
 
         /// <summary>Server: this spot made a sound (range in metres) that a hunter bot can hear.</summary>
         public static event System.Action<HidingSpotInteractable, float> SoundServer;

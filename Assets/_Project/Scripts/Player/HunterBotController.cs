@@ -35,9 +35,13 @@ namespace ProjectHollywood.Player
         private Vector3[] _patrolPoints;
         private HidingSpotInteractable[] _patrolSpots;
         private int _watchTip = -1;
-        private Vector3 _watchPost;
+        private Vector3 _watchPost, _watchedPhone;
         private float _watchUntil = -1, _watchStarted, _nextWatchAt;
         private readonly float[] _tipWatchedAt = { -100f, -100f };
+        // The last swing's target as it was when he swung, to tell a hit from a whiff once the swing is over.
+        private NetworkPlayerCharacter _swungAt;
+        private int _swungHealth, _swungHelmet, _whiffs;
+        private float _closeInUntil = -1f;
         public HunterBrainState State { get; private set; }
         public static bool BotMatchRequested => System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-botMatch") >= 0;
         private void Awake()
@@ -61,10 +65,9 @@ namespace ProjectHollywood.Player
         private bool Hunting => _actor != null && _actor.IsSpawned && _actor.IsServer && _actor.Role.Value == PlayerRole.Hunter;
 
         // A ringing burner is the loudest thing on the block: go check it out.
-        private void OnRingHeard(Vector3 position)
+        private void OnRingHeard(Vector3 position, float range)
         {
-            if (!Hunting || Sees(_target) ||
-                Vector3.Distance(position, transform.position) > Gameplay.ReceiptRules.RingHearingRange) return;
+            if (!Hunting || Sees(_target) || Vector3.Distance(position, transform.position) > range) return;
             _memory.Report(position, HunterLeadSource.Ring, 1f, Time.time);
         }
 
@@ -114,6 +117,11 @@ namespace ProjectHollywood.Player
             if (!_actor.CanActServer) { _route.Stop(); return; }
             if (Time.time >= _senseAt) Sense();
             if (_actor.ActionBusy) { State = HunterBrainState.Attack; _route.Stop(); return; }
+            if (_swungAt != null)
+            {
+                bool landed = !_swungAt.IsAlive.Value || _swungAt.Health.Value < _swungHealth || _swungAt.HelmetCharges.Value < _swungHelmet;
+                _whiffs = landed ? 0 : _whiffs + 1; _swungAt = null;
+            }
             var match = MatchStateNetwork.Instance;
             if (match != null && match.ReceiptMode.Value)
                 for (int i = 0; i < match.Receipts.Count; i++)
@@ -137,11 +145,31 @@ namespace ProjectHollywood.Player
                 float facing = distance > .01f ? Vector3.Dot(transform.forward, delta / distance) : 1;
                 if (distance < ReceiptRules.ShoutRange - .5f && _actor.ShoutReady && (_target.CarriedReceipt.Value >= 0 || _target.UploadProgress.Value > 0f || distance > 3f))
                     _actor.PerformShoutServer();
-                if (distance < CombatAimRules.BotSwingDistance && Mathf.Abs(_target.transform.position.y - transform.position.y) < .8f)
+                // Swing only with a clear line for the axe: a payphone or tree between them eats every swing, so walk round it.
+                // Two whiffs in a row (the lunge stopped short) and he spends a moment closing right in before the next one.
+                if (distance > CombatAimRules.BotSwingDistance + 1.5f) { _whiffs = 0; _closeInUntil = -1f; }
+                if (_whiffs >= 2) { _whiffs = 0; _closeInUntil = Time.time + 2.5f; }
+                float swingFrom = Time.time < _closeInUntil ? CombatAimRules.BotCloseSwingDistance : CombatAimRules.BotSwingDistance;
+                bool close = distance < CombatAimRules.BotSwingDistance;
+                if (distance < swingFrom && Mathf.Abs(_target.transform.position.y - transform.position.y) < .8f &&
+                    GameplayPhysics.HasLineOfSight(transform.position + Vector3.up * .9f, _target.transform.position + Vector3.up * .9f, transform, _target.transform))
                 {
-                    float yaw = Quaternion.LookRotation(delta.sqrMagnitude > .01f ? delta : transform.forward).eulerAngles.y;
-                    _actor.SetBotInputServer(Vector2.zero, Mathf.MoveTowardsAngle(transform.eulerAngles.y, yaw, 300 * Time.deltaTime), false);
-                    if (facing > .82f) { State = HunterBrainState.Attack; _actor.PerformPrimaryAttackServer(); }
+                    // Keep running at them while the swing winds up, as a player does: stopping to square up hands a 6 m/s
+                    // guest the gap, and the lunge carries the axe in.
+                    State = HunterBrainState.Attack;
+                    if (distance > 1.3f && _route.SetDestination(_target.transform.position)) _route.Tick(true);
+                    else
+                    {
+                        float yaw = Quaternion.LookRotation(delta.sqrMagnitude > .01f ? delta : transform.forward).eulerAngles.y;
+                        _actor.SetBotInputServer(Vector2.zero, Mathf.MoveTowardsAngle(transform.eulerAngles.y, yaw, 300 * Time.deltaTime), false);
+                    }
+                    if (facing > .7f)
+                    {
+                        State = HunterBrainState.Attack;
+                        _swungAt = _target; _swungHealth = _target.Health.Value; _swungHelmet = _target.HelmetCharges.Value;
+                        _actor.PerformPrimaryAttackServer();
+                        if (!_actor.ActionBusy) _swungAt = null;
+                    }
                     return;
                 }
                 // A guest out of reach but in range of the oil gun: square up and pull them in, as a player would. Only a
@@ -159,8 +187,9 @@ namespace ProjectHollywood.Player
                     }
                 }
                 State = HunterBrainState.Chase;
-                // Cut the corner they are running for (Sense only predicts a walkable point, else their position).
-                if (_route.SetDestination(_chasePoint)) _unreachableAt = -1;
+                // Cut the corner they are running for (Sense only predicts a walkable point, else their position); up close,
+                // go straight for them.
+                if (_route.SetDestination(close ? _target.transform.position : _chasePoint)) _unreachableAt = -1;
                 else if (_unreachableAt < 0) _unreachableAt = Time.time;
                 else if (Time.time - _unreachableAt > 1.2f)
                 {
@@ -435,6 +464,7 @@ namespace ProjectHollywood.Player
             sprint = false; standing = false;
             if (match == null || !match.ReceiptMode.Value || match.Raid.Value != RaidStage.None) { _watchTip = -1; _watchUntil = -1; return false; }
             if (_watchTip >= 0 && Time.time - _watchStarted > 45f) EndWatch();   // never got there: give up
+            if (_watchTip >= 0 && Vector3.Distance(match.TipLine(_watchTip), _watchedPhone) > 2f) EndWatch();   // the Feds moved that line
             if (_watchTip < 0)
             {
                 if (Time.time < _nextWatchAt) return false;
@@ -477,7 +507,7 @@ namespace ProjectHollywood.Player
                     if (length < 0) continue;
                     float score = Mathf.Min(Time.time - _tipWatchedAt[tip], 120f) - length * .3f;
                     if (score <= best) continue;
-                    best = score; _watchPost = hit.position; _watchTip = tip;
+                    best = score; _watchPost = hit.position; _watchTip = tip; _watchedPhone = phone;
                 }
             }
             if (best == float.NegativeInfinity) { _watchTip = -1; return false; }

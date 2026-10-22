@@ -29,6 +29,7 @@ namespace ProjectHollywood.Editor.Tests
             Assert.AreEqual(.25f, normal.hunterSenseInterval); Assert.AreEqual(0f, normal.hunterIntuitionSeconds);
             Assert.IsTrue(normal.hunterUsesOilGun);
             Assert.AreEqual(18f, normal.guestAwareness); Assert.AreEqual(1f, normal.guestDecisionScale);
+            Assert.AreEqual(.5f, normal.guestDodgeSkill, "a guest reads about half of his swings");
             Assert.AreEqual(1f, normal.scoreMultiplier);
             // Outside solo the bots always get Normal, whatever was last chosen on the solo page.
             SoloMatch.Begin(SoloRole.Hunter, SoloDifficulty.Nightmare, 4); SoloMatch.End();
@@ -49,6 +50,7 @@ namespace ProjectHollywood.Editor.Tests
                 Assert.Less(levels[i].hunterSenseInterval, levels[i - 1].hunterSenseInterval);
                 Assert.Greater(levels[i].guestAwareness, levels[i - 1].guestAwareness);
                 Assert.Less(levels[i].guestDecisionScale, levels[i - 1].guestDecisionScale);
+                Assert.Greater(levels[i].guestDodgeSkill, levels[i - 1].guestDodgeSkill);
                 Assert.Greater(levels[i].scoreMultiplier, levels[i - 1].scoreMultiplier);
             }
             Assert.IsFalse(levels[0].hunterUsesOilGun, "Easy Diddy never uses the oil gun");
@@ -149,12 +151,17 @@ namespace ProjectHollywood.Editor.Tests
             string bestKey = SoloRules.BestKey(PlayerRole.Survivor, SoloDifficulty.Hard);
             bool hadBest = PlayerPrefs.HasKey(bestKey); int oldBest = PlayerPrefs.GetInt(bestKey);
             PlayerProgress.UseStore(new MemoryProgressStore());
+            int savedCharacter = SurvivorCharacters.Preferred;
             try
             {
                 Assert.AreEqual("Nav_PLAY SOLO", UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject.name, "PLAY SOLO is the first thing on the menu");
                 GameObject.Find("Nav_PLAY SOLO").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
                 Assert.IsNotNull(GameObject.Find("StartSoloBtn"), "The solo page offers a start button");
                 Assert.IsNotNull(GameObject.Find("SoloDifficultyBtn"));
+                // CHARACTER cycles the four survivors and is remembered; the player then plays Ice Spice.
+                SurvivorCharacters.Preferred = 2;
+                GameObject.Find("SoloCharacterBtn").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                Assert.AreEqual(3, SurvivorCharacters.Preferred);
                 float settle = Time.realtimeSinceStartup + .4f;
                 while (Time.realtimeSinceStartup < settle) yield return null;
                 CaptureMenu("solo_page", "MainMenuCanvas");
@@ -178,6 +185,9 @@ namespace ProjectHollywood.Editor.Tests
                 Assert.IsTrue(hunter.IsBot.Value, "a bot plays Diddy when the player is a guest");
                 Assert.AreEqual(SoloRules.HunterBotName, hunter.PlayerNameNet.Value.ToString());
                 Assert.AreEqual(3, everyone.Count(c => c.Role.Value == PlayerRole.Survivor));
+                Assert.AreEqual(3, local.SurvivorLook.Value, "the player plays the character they picked (Ice Spice)");
+                CollectionAssert.AreEquivalent(new[] { "Aubree", "Jalen" },
+                    everyone.Where(c => c.IsBot.Value && c != hunter).Select(c => c.PlayerNameNet.Value.ToString()), "bot guests are the other characters");
                 yield return Until(() => DiddyDares.Mine != DiddyDare.None, "the player was never dealt a dare", 5);
                 Assert.IsTrue(DiddyDareRules.IsGuestDare(DiddyDares.Mine), $"a guest gets a guest dare, not {DiddyDares.Mine}");
                 Assert.AreEqual(DiddyDares.Mine, match.DareOf(local));
@@ -250,13 +260,15 @@ namespace ProjectHollywood.Editor.Tests
                 foreach (var bot in everyone.Where(c => c.IsBot.Value))
                 {
                     Assert.AreEqual(PlayerRole.Survivor, bot.Role.Value);
-                    CollectionAssert.Contains(SoloRules.GuestBotNames, bot.PlayerNameNet.Value.ToString());
+                    Assert.AreEqual(SurvivorCharacters.Name(bot.SurvivorLook.Value), bot.PlayerNameNet.Value.ToString(), "a bot goes by the character it plays");
                 }
+                CollectionAssert.AllItemsAreUnique(everyone.Where(c => c.IsBot.Value).Select(c => c.PlayerNameNet.Value.ToString()));
             }
             finally
             {
                 PlayerProgress.UseStore(null);
                 if (hadBest) PlayerPrefs.SetInt(bestKey, oldBest); else PlayerPrefs.DeleteKey(bestKey);
+                SurvivorCharacters.Preferred = savedCharacter;
                 SoloMatch.End();
             }
         }

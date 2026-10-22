@@ -50,7 +50,8 @@ namespace ProjectHollywood.Networking
             TriggerRematchServer();
         }
 
-        private string NextBotName() => SoloMatch.Active ? SoloRules.GuestBotName(_spawnedBots.Count) : $"Bot_Guest_{_spawnedBots.Count + 1}";
+        // Placeholder until AssignSurvivorLooksServer names the bot after the character it plays.
+        private string NextBotName() => SoloRules.GuestBotName(_spawnedBots.Count);
 
         /// <summary>The player when they hunt this match (Random re-rolls every match), else a bot.</summary>
         private static NetworkPlayerCharacter PickSoloHunter(NetworkPlayerCharacter[] characters)
@@ -60,18 +61,10 @@ namespace ProjectHollywood.Networking
             return null;
         }
 
-        // A bot cast as Diddy wears his name; bots back on the guest list get a guest name.
-        private void NameSoloBotsServer(NetworkPlayerCharacter[] characters, NetworkPlayerCharacter hunter)
+        // A bot cast as Diddy wears his name; bots on the guest list go by their character (AssignSurvivorLooksServer).
+        private void NameHunterBotServer(NetworkPlayerCharacter hunter)
         {
-            int guest = 0;
-            foreach (var character in characters)
-            {
-                if (!character.IsBot.Value) continue;
-                string name = character == hunter ? SoloRules.HunterBotName : SoloRules.GuestBotName(guest++);
-                character.PlayerNameNet.Value = name;
-                for (int i = 0; i < Players.Count; i++)
-                    if (Players[i].clientId == character.SessionClientId) { var data = Players[i]; data.playerName = name; Players[i] = data; }
-            }
+            if (hunter != null && hunter.IsBot.Value) RenamePlayerServer(hunter, SoloRules.HunterBotName);
         }
 
         private void StartMatchClockServer()

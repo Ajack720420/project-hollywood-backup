@@ -84,6 +84,9 @@ namespace ProjectHollywood.Editor.Tests
             // Bots steer once per frame, so keep a frame under ~0.1 s of game time: a faster clock then just slows down if the
             // machine can't keep up, rather than skewing how far a bot moves per decision.
             Time.maximumDeltaTime = .1f; Time.timeScale = scale;
+            // Netcode's clock runs on real time; at 8x the axe's contact moment came after the swing had ended, so every
+            // AI swing missed. Keep it on game time.
+            var clock = new ShowcaseClock(); Unity.Netcode.NetworkUpdateLoop.RegisterNetworkUpdate(clock, Unity.Netcode.NetworkUpdateStage.Initialization);
             float benchStartedAt = Time.realtimeSinceStartup;
             pilot?.Listen(true);
 
@@ -110,6 +113,15 @@ namespace ProjectHollywood.Editor.Tests
             float aliveSeconds = 0, seenSeconds = 0;
             var wasHidden = guests.ToDictionary(g => g, g => false);
             bool lastChasing = false; float chaseStart = -1; float lastShout = hunter.ShoutCooldown.Value;
+            // Game-flow measures: where the guests spend their time, where receipts turn up, found ray guns, moved phones.
+            var placeSeconds = new Dictionary<string, float>();
+            var receiptPlaces = new Dictionary<string, int>();
+            var receiptSeen = new HashSet<int>();
+            int rayFinds = 0, freezes = 0, slows = 0, phoneMoves = 0; bool lastCall = false;
+            var charges = guests.ToDictionary(g => g, g => g.FreezeCharges.Value + g.TimeCharges.Value);
+            bool wasFrozen = false, wasSlowed = false, wasSwinging = false; int swings = 0;
+            Vector3 phoneA = match.TipLine(0), phoneB = match.TipLine(1);
+            string Place(Vector3 p) => p.y < -3f ? "CLUB" : ShowcasePlaces.Name(p);
             NetworkPlayerCharacter chaseTarget = null;
             float step = .1f, next = Time.time;
             while (match.Phase.Value == MatchPhase.Playing && Time.time - began < 720f)
@@ -129,6 +141,33 @@ namespace ProjectHollywood.Editor.Tests
                         string.Join(" ", guests.Where(g => g.IsAlive.Value).Select(g => { var t = g.GetComponent<SurvivorTactics>(); return $"{g.transform.position:F0}{(g.IsHidden.Value ? "H" : "")} {t.Threat}/{t.Plan} up {match.IsUploading(g)}"; })));
                 }
                 if (match.ReceiptsLeaked.Value != leaked) { leaked = match.ReceiptsLeaked.Value; log.Add($"{T()} LEAKED total {leaked}"); }
+                for (int r = 0; r < match.Receipts.Count; r++)
+                    if (match.Receipts[r].state == ReceiptState.Available && receiptSeen.Add(r))
+                    {
+                        string where = Place(match.Receipts[r].position);
+                        receiptPlaces[where] = receiptPlaces.TryGetValue(where, out int n) ? n + 1 : 1;
+                        log.Add($"{T()} RECEIPT OUT at {match.Receipts[r].position:F0} ({where})");
+                    }
+                if (Vector3.Distance(match.TipLine(0), phoneA) > 2f || Vector3.Distance(match.TipLine(1), phoneB) > 2f)
+                { phoneMoves++; phoneA = match.TipLine(0); phoneB = match.TipLine(1); log.Add($"{T()} PHONES now {match.TipLineLabel(0)} / {match.TipLineLabel(1)}"); }
+                // Every swing: how close the nearest guest was and what they were doing.
+                bool swinging = hunter.ActionBusy && hunter.ActionState.Value.kind == CharacterAction.Axe;
+                if (swinging && !wasSwinging)
+                {
+                    swings++;
+                    var nearestGuest = guests.Where(g => g.IsAlive.Value && !g.IsHidden.Value).OrderBy(g => Vector3.Distance(g.transform.position, hunter.transform.position)).FirstOrDefault();
+                    if (nearestGuest)
+                    {
+                        Vector3 gap = nearestGuest.transform.position - hunter.transform.position; gap.y = 0;
+                        log.Add($"{T()} SWING at {nearestGuest.PlayerNameNet.Value} {gap.magnitude:F1} m facing {Vector3.Dot(hunter.transform.forward, gap.normalized):F2} guest dodging {nearestGuest.IsDodging} stunned {hunter.IsStunned.Value} guestPlan {nearestGuest.GetComponent<SurvivorTactics>()?.Plan}");
+                    }
+                }
+                wasSwinging = swinging;
+                bool frozen = hunter.FrozenRemaining.Value > 0f, slowed = hunter.TimeSlowRemaining.Value > 0f;
+                if (frozen && !wasFrozen) { freezes++; log.Add($"{T()} DIDDY FROZEN"); }
+                if (slowed && !wasSlowed) { slows++; log.Add($"{T()} DIDDY TIME-SLOWED"); }
+                wasFrozen = frozen; wasSlowed = slowed;
+                if (!lastCall && match.Raid.Value == RaidStage.GateOpen && match.GuestsGotOut) { lastCall = true; log.Add($"{T()} LAST CALL"); }
                 hunterTravel += Vector3.Distance(hunter.transform.position, hunterLast); hunterLast = hunter.transform.position;
                 foreach (var g in guests)
                 {
@@ -141,6 +180,11 @@ namespace ProjectHollywood.Editor.Tests
                         continue;
                     }
                     aliveSeconds += dt;
+                    string place = Place(g.transform.position);
+                    placeSeconds[place] = (placeSeconds.TryGetValue(place, out float sofar) ? sofar : 0f) + dt;
+                    int now = g.FreezeCharges.Value + g.TimeCharges.Value;
+                    if (now > charges[g]) { rayFinds++; log.Add($"{T()} RAY FOUND {g.PlayerNameNet.Value} at {Place(g.transform.position)}"); }
+                    charges[g] = now;
                     if (distance < 9f && !g.IsHidden.Value) near[g] += dt;
                     if (g.IsHidden.Value && !wasHidden[g]) { hides++; lastHidden[g] = Time.time; log.Add($"{T()} HIDE {g.PlayerNameNet.Value} hunter {distance:F1} m"); }
                     if (!g.IsHidden.Value && wasHidden[g] && distance < 3f) { pulledOut++; log.Add($"{T()} PULLED OUT/LEFT NEAR HUNTER {g.PlayerNameNet.Value}"); }
@@ -165,6 +209,7 @@ namespace ProjectHollywood.Editor.Tests
                 lastChasing = chasing;
             }
             Time.timeScale = 1f; Time.maximumDeltaTime = oldMaxDelta;
+            Unity.Netcode.NetworkUpdateLoop.UnregisterNetworkUpdate(clock, Unity.Netcode.NetworkUpdateStage.Initialization);
             pilot?.Listen(false);
             float total = Time.time - began;
             var summary = new List<string>
@@ -176,6 +221,9 @@ namespace ProjectHollywood.Editor.Tests
                 $"survivorSecondsAlive={aliveSeconds:F0} hunterChaseSeconds={seenSeconds:F0} chases={chases} chasesLost={escapes}",
                 $"hits={hits} hidden={hitsHidden} shook={hitsShook} facing={hitsFighting} running={hitsOpen} shouts={shouts}",
                 $"hunterTravel={hunterTravel:F0}m hides={hides} leftOrPulledNearHunter={pulledOut} secondsWithin9mUnhidden={near.Values.Sum():F0}",
+                $"rayFinds={rayFinds} diddyFrozen={freezes} diddySlowed={slows} phoneMoves={phoneMoves} lastCall={lastCall} swings={swings}",
+                "guestSecondsByPlace " + string.Join(" ", placeSeconds.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key.Replace(' ', '_')}={kv.Value:F0}")),
+                "receiptsByPlace " + string.Join(" ", receiptPlaces.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key.Replace(' ', '_')}={kv.Value}")),
             };
             foreach (var line in summary) Debug.Log("[SurvivorBench] " + line);
             Directory.CreateDirectory("Recordings/SurvivorAi_2026-10-20");
@@ -203,7 +251,7 @@ namespace ProjectHollywood.Editor.Tests
             else { MatchStateNetwork.RingHeard -= Heard; HidingSpotInteractable.SoundServer -= Rustle; }
         }
 
-        void Heard(Vector3 at) { if (Vector3.Distance(at, Me.transform.position) < ReceiptRules.RingHearingRange) { _lead = at; _leadAt = Time.time; } }
+        void Heard(Vector3 at, float range) { if (Vector3.Distance(at, Me.transform.position) < range) { _lead = at; _leadAt = Time.time; } }
 
         void Rustle(HidingSpotInteractable spot, float range)
         {

@@ -76,8 +76,8 @@ namespace ProjectHollywood.Player
             OilRushCooldown.Value = Mathf.Max(0, state.oilRushCooldown - elapsed);
             _oilRecharge = Mathf.Clamp(state.oilRecharge, 0, Gameplay.OilArsenalRules.RechargeSeconds(OilEliminations.Value));
             bool survivor = state.role == PlayerRole.Survivor;
-            FreezeCharges.Value = survivor ? Mathf.Clamp(state.freezeCharges, 0, YNArsenalRules.StartingFreezeCharges) : 0;
-            TimeCharges.Value = survivor ? Mathf.Clamp(state.timeCharges, 0, YNArsenalRules.StartingTimeCharges) : 0;
+            FreezeCharges.Value = survivor ? Mathf.Clamp(state.freezeCharges, 0, YNArsenalRules.MaxFreezeCharges) : 0;
+            TimeCharges.Value = survivor ? Mathf.Clamp(state.timeCharges, 0, YNArsenalRules.MaxTimeCharges) : 0;
             EquippedSurvivorWeapon.Value = survivor && YNArsenalRules.ValidWeapon(state.survivorWeapon) ? state.survivorWeapon : SurvivorWeapon.Bat;
             FreezeFireCooldown.Value = YNArsenalRules.RecoverTimer(state.freezeCooldown, elapsed);
             TimeFireCooldown.Value = YNArsenalRules.RecoverTimer(state.timeCooldown, elapsed);

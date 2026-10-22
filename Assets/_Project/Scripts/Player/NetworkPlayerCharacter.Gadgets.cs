@@ -17,6 +17,10 @@ namespace ProjectHollywood.Player
 
         public bool GadgetStunImmune => Time.time < _gadgetImmuneUntil;
 
+        /// <summary>Server: the held gadget would go off if used now (a charge left, off cooldown, not shook or hidden).</summary>
+        public bool GadgetReadyServer => HeldGadget.Value != Gadget.None && GadgetCharges.Value > 0 && !IsHidden.Value &&
+            ShookRemaining.Value <= 0f && Time.time >= _gadgetReadyAt;
+
         private void ResetGadgetStateServer()
         {
             HeldGadget.Value = Gadget.None;

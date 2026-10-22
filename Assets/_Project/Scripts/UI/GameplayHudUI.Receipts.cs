@@ -26,7 +26,7 @@ namespace ProjectHollywood.UI
         private readonly List<Text> _markers = new List<Text>();
         private readonly Queue<(string text, Color color)> _bannerQueue = new Queue<(string, Color)>();
         private readonly List<(string text, float at)> _feed = new List<(string, float)>();
-        private readonly List<(Vector3 position, float at)> _rings = new List<(Vector3, float)>();
+        private readonly List<(Vector3 position, float at, float range)> _rings = new List<(Vector3, float, float)>();
         private readonly List<(Vector3 position, float at)> _snitches = new List<(Vector3, float)>();
         private float _bannerUntil, _shoutUntil, _flashUntil, _introUntil;
         private Vector3 _shoutAt;
@@ -135,7 +135,7 @@ namespace ProjectHollywood.UI
             if (kind != AnnouncementKind.Elimination) _bannerQueue.Enqueue((text, color));
         }
 
-        private void OnRingHeard(Vector3 position) => _rings.Add((position, Time.time));
+        private void OnRingHeard(Vector3 position, float range) => _rings.Add((position, Time.time, range));
 
         private void OnSnitchSpotted(Vector3 position) => _snitches.Add((position, Time.time));
 
@@ -295,12 +295,16 @@ namespace ProjectHollywood.UI
             bool hunter = local.Role.Value == PlayerRole.Hunter;
             Vector3 me = local.transform.position;
 
-            if (!hunter && local.HeldGadget.Value == Gadget.None)
+            if (!hunter)
                 for (int i = 0; i < match.Gadgets.Count; i++)
                 {
                     var slot = match.Gadgets[i];
-                    if (!slot.available || Vector3.Distance(me, slot.position) > 18f) continue;
-                    used = Marker(used, cam, slot.position + Vector3.up * 1.3f, GadgetRules.Name(slot.gadget), new Color(.4f, .9f, 1f));
+                    bool arsenal = GadgetRules.IsArsenal(slot.gadget);
+                    bool wanted = slot.gadget == Gadget.FreezeRay ? local.FreezeCharges.Value < YNArsenalRules.MaxFreezeCharges
+                        : slot.gadget == Gadget.TimeGun ? local.TimeCharges.Value < YNArsenalRules.MaxTimeCharges
+                        : local.HeldGadget.Value == Gadget.None;
+                    if (!slot.available || !wanted || Vector3.Distance(me, slot.position) > (arsenal ? 30f : 18f)) continue;
+                    used = Marker(used, cam, slot.position + Vector3.up * 1.3f, GadgetRules.Name(slot.gadget), arsenal ? new Color(.55f, .8f, 1f) : new Color(.4f, .9f, 1f));
                 }
             if (hunter)
                 foreach (var snitch in _snitches)
@@ -315,7 +319,7 @@ namespace ProjectHollywood.UI
                     Vector3 tip = match.TipLine(i);
                     if (tip == Vector3.zero) continue;
                     bool urgent = !hunter && local.CarriedReceipt.Value >= 0;
-                    used = Marker(used, cam, tip + Vector3.up * 2.7f, $"TIP LINE {Vector3.Distance(me, tip):0}m",
+                    used = Marker(used, cam, tip + Vector3.up * 2.7f, $"TIP LINE · {match.TipLineLabel(i)} {Vector3.Distance(me, tip):0}m",
                         urgent ? new Color(1f, .9f, .25f) : new Color(.6f, .75f, 1f, .75f));
                 }
 
@@ -331,7 +335,7 @@ namespace ProjectHollywood.UI
             if (hunter)
                 foreach (var ring in _rings)
                 {
-                    if (Vector3.Distance(me, ring.position) > ReceiptRules.RingHearingRange) continue;
+                    if (Vector3.Distance(me, ring.position) > ring.range) continue;
                     used = Marker(used, cam, ring.position + Vector3.up * 2f, "RING RING", new Color(1f, .3f, .3f));
                 }
             HideMarkers(used);

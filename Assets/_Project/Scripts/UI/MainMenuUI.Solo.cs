@@ -8,7 +8,7 @@ using UnityEngine.UI;
 
 namespace ProjectHollywood.UI
 {
-    /// <summary>PLAY SOLO: an offline match against bots with the player's choice of role, difficulty, guest count and map.</summary>
+    /// <summary>PLAY SOLO: an offline match against bots with the player's choice of role, difficulty, guest count, character and map.</summary>
     public partial class MainMenuUI
     {
         private const string SoloRoleKey = "ph.solo.role", SoloDifficultyKey = "ph.solo.difficulty", SoloGuestsKey = "ph.solo.guests", SoloMapKey = "ph.solo.map";
@@ -16,7 +16,7 @@ namespace ProjectHollywood.UI
         private SoloDifficulty _soloDifficulty = SoloDifficulty.Normal;
         private int _soloGuests = 3;
         private string _soloMap = SoloRules.Maps[0];
-        private Text _soloRoleLabel, _soloDifficultyLabel, _soloDifficultyBlurb, _soloGuestsLabel, _soloMapLabel, _soloBestLabel;
+        private Text _soloRoleLabel, _soloDifficultyLabel, _soloDifficultyBlurb, _soloGuestsLabel, _soloCharacterLabel, _soloMapLabel, _soloBestLabel;
 
         private void LoadSoloPreferences()
         {
@@ -39,15 +39,17 @@ namespace ProjectHollywood.UI
         private void BuildSoloPage()
         {
             Label(_page, $"Offline against bots, no waiting. Every match deals you one of Diddy's Dares, worth +{DiddyDareRules.SoloBonus:N0}.", .07f, .76f, .92f, .82f, 15, new Color(.67f, .69f, .68f));
-            _soloRoleLabel = Label(_page, "", .07f, .66f, .66f, .73f, 17);
-            ActionButton("SoloRoleBtn", "CHANGE ROLE", .68f, .665f, .92f, .725f, () => CycleSolo(() => _soloRole = (SoloRole)(((int)_soloRole + 1) % 3)));
-            _soloDifficultyLabel = Label(_page, "", .07f, .575f, .66f, .645f, 17);
-            ActionButton("SoloDifficultyBtn", "DIFFICULTY", .68f, .58f, .92f, .64f, () => CycleSolo(() => _soloDifficulty = (SoloDifficulty)(((int)_soloDifficulty + 1) % 4)));
-            _soloDifficultyBlurb = Label(_page, "", .07f, .525f, .92f, .575f, 13, new Color(.67f, .69f, .68f));
-            _soloGuestsLabel = Label(_page, "", .07f, .435f, .66f, .505f, 17);
-            ActionButton("SoloGuestsBtn", "GUESTS", .68f, .44f, .92f, .50f, () => CycleSolo(() => _soloGuests = _soloGuests % SoloRules.MaxGuests + 1));
-            _soloMapLabel = Label(_page, "", .07f, .35f, .66f, .42f, 17);
-            ActionButton("SoloMapBtn", "CHANGE MAP", .68f, .355f, .92f, .415f, () => CycleSolo(() =>
+            _soloRoleLabel = Label(_page, "", .07f, .67f, .66f, .73f, 17);
+            ActionButton("SoloRoleBtn", "CHANGE ROLE", .68f, .675f, .92f, .725f, () => CycleSolo(() => _soloRole = (SoloRole)(((int)_soloRole + 1) % 3)));
+            _soloDifficultyLabel = Label(_page, "", .07f, .595f, .66f, .655f, 17);
+            ActionButton("SoloDifficultyBtn", "DIFFICULTY", .68f, .60f, .92f, .65f, () => CycleSolo(() => _soloDifficulty = (SoloDifficulty)(((int)_soloDifficulty + 1) % 4)));
+            _soloDifficultyBlurb = Label(_page, "", .07f, .55f, .92f, .595f, 13, new Color(.67f, .69f, .68f));
+            _soloGuestsLabel = Label(_page, "", .07f, .48f, .66f, .54f, 17);
+            ActionButton("SoloGuestsBtn", "GUESTS", .68f, .485f, .92f, .535f, () => CycleSolo(() => _soloGuests = _soloGuests % SoloRules.MaxGuests + 1));
+            _soloCharacterLabel = Label(_page, "", .07f, .41f, .66f, .47f, 17);
+            ActionButton("SoloCharacterBtn", "CHARACTER", .68f, .415f, .92f, .465f, () => CycleSolo(() => SurvivorCharacters.Preferred++));
+            _soloMapLabel = Label(_page, "", .07f, .34f, .66f, .40f, 17);
+            ActionButton("SoloMapBtn", "CHANGE MAP", .68f, .345f, .92f, .395f, () => CycleSolo(() =>
                 _soloMap = SoloRules.Maps[(Array.IndexOf(SoloRules.Maps, _soloMap) + 1) % SoloRules.Maps.Length]));
             _soloBestLabel = Label(_page, "", .07f, .22f, .92f, .33f, 15, new Color(.96f, .78f, .25f));
             ActionButton("StartSoloBtn", "START SOLO MATCH", .07f, .07f, .92f, .19f, OnClickStartSolo);
@@ -78,6 +80,7 @@ namespace ProjectHollywood.UI
                 SoloRole.Survivor => teammates == 0 ? "Guests: just you" : $"Guests: you + {teammates} AI",
                 _ => $"Guests: {_soloGuests}",
             };
+            _soloCharacterLabel.text = (_soloRole == SoloRole.Hunter ? "As a guest: " : "Survivor: ") + SurvivorCharacters.Name(SurvivorCharacters.Preferred);
             _soloMapLabel.text = "Map: " + SoloRules.MapLabel(_soloMap);
             int hunterBest = SoloMatch.Best(PlayerRole.Hunter, _soloDifficulty), guestBest = SoloMatch.Best(PlayerRole.Survivor, _soloDifficulty);
             _soloBestLabel.text = $"PERSONAL BEST ({_soloDifficulty.ToString().ToUpperInvariant()})\n" +

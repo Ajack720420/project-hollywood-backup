@@ -59,6 +59,12 @@ namespace ProjectHollywood.Gameplay
                 if (n == "hand_r" || n == "cc_base_r_hand") _hand = t;
                 if (n == "head" || n == "cc_base_head" || n == "mixamorig:head") _head = t;
             }
+            // CC4 survivors: sockets turned onto the old bone axes, so the spatula and helmet offsets still fit.
+            foreach (var t in player.survivorVisualRoot.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == "grip_r") _hand = t;
+                else if (t.name == "head_socket") _head = t;
+            }
 
             // Spatula: held like the bat (same socket orientation), blade up along the socket's Y.
             _spatulaGrip = Root("Spatula hand socket", player.survivorVisualRoot.transform);

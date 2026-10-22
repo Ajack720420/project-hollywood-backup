@@ -180,8 +180,10 @@ namespace ProjectHollywood.Editor.Tests
                 string code = session.CopyableJoinCode;
                 StringAssert.EndsWith(":18541", code);
 
-                // Ready → Change role → Copy code → Invite.
+                // Ready → Change role → Change character → Copy code → Invite.
                 yield return Tap(GamepadButton.DpadDown);
+                yield return Tap(GamepadButton.DpadDown);
+                Assert.AreEqual("LobbyCharacterButton", Selected());
                 yield return Tap(GamepadButton.DpadDown);
                 Assert.AreEqual("CopyJoinCodeButton", Selected());
                 GUIUtility.systemCopyBuffer = "";

@@ -8,7 +8,7 @@ namespace ProjectHollywood.Editor.Tests
 {
     public class ReceiptsTests
     {
-        [TestCase(1, 3)] [TestCase(2, 4)] [TestCase(4, 6)] [TestCase(9, 6)]
+        [TestCase(1, 3)] [TestCase(2, 3)] [TestCase(3, 4)] [TestCase(4, 5)] [TestCase(9, 5)]
         public void RequiredReceiptsScaleWithGuests(int survivors, int required)
         {
             Assert.AreEqual(required, ReceiptRules.Required(survivors));

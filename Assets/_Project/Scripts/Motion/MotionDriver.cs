@@ -24,7 +24,8 @@ namespace ProjectHollywood.Motion
         }
 
         private readonly NetworkPlayerCharacter _actor;
-        private readonly Rig _hunter, _survivor;
+        private readonly Rig _hunter;
+        private Rig _survivor;
         private Rig _active;
 
         // Observed movement.
@@ -74,7 +75,17 @@ namespace ProjectHollywood.Motion
         {
             _actor = actor;
             _hunter = BuildRig(actor.hunterVisualRoot, "Hunter");
-            _survivor = BuildRig(actor.survivorVisualRoot, "Survivor");
+            _survivor = BuildRig(actor.survivorVisualRoot,
+                actor.survivorVisualRoot && actor.survivorVisualRoot.TryGetComponent<SurvivorLooks>(out var looks) ? looks.PackName : "Survivor");
+        }
+
+        /// <summary>The survivor body changed character (SurvivorLooks): drive the same bones with that character's pack.</summary>
+        public void UseSurvivorPack(string packName)
+        {
+            var rig = BuildRig(_actor.survivorVisualRoot, packName);
+            if (rig == null) return;
+            if (_active == _survivor) _active = null;
+            _survivor = rig;
         }
 
         private static Rig BuildRig(GameObject root, string packName)
@@ -128,6 +139,69 @@ namespace ProjectHollywood.Motion
                 ApplyInteractionLayer(rig, dt);
                 if (!_actor.IsKnockedDown && !_actor.IsDodging) { ApplyActionLayer(rig); ApplyHitLayer(rig); }
             }
+            if (rig == _hunter) RelaxHunterArms(rig);
+        }
+
+        // Diddy's recovered idle/walk/run hold his arms well out from his sides with the elbows flared. While an arm hangs
+        // down, pull it in toward his side; raised arms (swings, throws, aiming the oil gun) are left as they are.
+        private const float ArmRestOutward = 6f, UpperArmPull = .65f, ForearmPull = .4f;
+        private Transform[] _hunterArm;
+        private readonly Quaternion[] _armWritten = new Quaternion[4];
+
+        private void RelaxHunterArms(Rig rig)
+        {
+            if (_hunterArm == null)
+            {
+                _hunterArm = new Transform[6];
+                string[] names = { "upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r" };
+                foreach (var t in rig.root.GetComponentsInChildren<Transform>(true))
+                {
+                    int i = System.Array.IndexOf(names, t.name);
+                    if (i >= 0 && !_hunterArm[i]) _hunterArm[i] = t;
+                }
+            }
+            for (int side = 0; side < 2; side++)
+            {
+                Transform upper = _hunterArm[side * 3], lower = _hunterArm[side * 3 + 1], hand = _hunterArm[side * 3 + 2];
+                if (!upper || !lower || !hand) continue;
+                // Nothing rewrote the arm since our last correction (an off-screen legacy clip): don't stack another one.
+                if (upper.localRotation == _armWritten[side * 2]) continue;
+                Vector3 outward = side == 0 ? -_actor.transform.right : _actor.transform.right;
+                PullIn(upper, hand.position, outward, UpperArmPull, side * 2);
+                PullIn(lower, hand.position, outward, ForearmPull, side * 2 + 1);
+                SwivelElbow(upper, lower, hand, outward, side * 2);
+            }
+        }
+
+        // Hands resting near the hips (doors, strafing, the shout) left the elbows sticking straight out to the side.
+        // Turn the arm about the shoulder-to-hand line so the elbow points back instead; the hand stays where it was.
+        private const float ElbowSwivel = .6f;
+
+        private void SwivelElbow(Transform upper, Transform lower, Transform hand, Vector3 outward, int slot)
+        {
+            Vector3 s = upper.position, axis = hand.position - s;
+            float length = axis.magnitude;
+            if (length < .1f) return;
+            axis /= length;
+            if (-axis.y < .35f) return;
+            Vector3 elbow = Vector3.ProjectOnPlane(lower.position - s, axis);
+            Vector3 back = Vector3.ProjectOnPlane(-_actor.transform.forward * .9f + outward * .3f, axis);
+            if (elbow.sqrMagnitude < 1e-4f || back.sqrMagnitude < 1e-4f || Vector3.Dot(elbow.normalized, outward) < .35f) return;
+            upper.rotation = Quaternion.AngleAxis(Vector3.SignedAngle(elbow, back, axis) * ElbowSwivel, axis) * upper.rotation;
+            _armWritten[slot] = upper.localRotation;
+        }
+
+        private void PullIn(Transform bone, Vector3 end, Vector3 outward, float pull, int slot)
+        {
+            Vector3 d = end - bone.position; float length = d.magnitude;
+            if (length < .05f) return;
+            d /= length;
+            float hanging = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.55f, .85f, -d.y));
+            float excess = Vector3.Dot(d, outward) - Mathf.Sin(ArmRestOutward * Mathf.Deg2Rad);
+            if (hanging <= 0f || excess <= 0f) { _armWritten[slot] = bone.localRotation; return; }
+            Vector3 target = (d - outward * (excess * pull * hanging)).normalized;
+            bone.rotation = Quaternion.FromToRotation(d, target) * bone.rotation;
+            _armWritten[slot] = bone.localRotation;
         }
 
         private void ResetChannels() { _cur = _prev = null; _blend = 1; _baseWeight = 0; _initialised = false; _hasLast = false; _airTime = 0; _landTimer = 99; }

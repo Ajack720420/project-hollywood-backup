@@ -16,6 +16,9 @@ namespace ProjectHollywood.Gameplay
 
         // Energy drink: drunk on the spot (no auto-pickup), so it is a decision rather than a walk-by.
         public const float SugarRushSeconds = 10f, SugarRushSpeed = 1.3f;
+        // Taking an axe hit and living gives the same burst for a moment (adrenaline), so his second hit has to be earned:
+        // with two-hit kills, a shout and two back-to-back swings used to finish anyone in about a second.
+        public const float HitRushSeconds = 2.5f;
 
         // Helmet: absorbs the next axe hit completely.
         public const int MaxHelmet = 1;

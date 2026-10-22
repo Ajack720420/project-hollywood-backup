@@ -7,7 +7,9 @@ namespace ProjectHollywood.Gameplay
     // Adapted from YN SwitchModeController / WeaponArsenal, tuned for a 1-v-4 chase.
     public static class YNArsenalRules
     {
-        public const int StartingFreezeCharges = 2, StartingTimeCharges = 2, MaxQueuedShots = 3;
+        // Guests start empty-handed: the freeze ray and the time gun are found on the map (MapLandmarks.Arsenal), one
+        // charge per find, up to a small carry limit.
+        public const int StartingFreezeCharges = 0, StartingTimeCharges = 0, MaxFreezeCharges = 2, MaxTimeCharges = 2, MaxQueuedShots = 3;
         public const float RayRange = 14f, RayRadius = .13f;
         public const float FreezeSeconds = 2.75f, ThawImmunity = 7f, FreezeCooldown = 10f;
         public const float TimeSeconds = 4f, TimeImmunity = 6f, TimeCooldown = 12f, TimeSpeed = .55f;

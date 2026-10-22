@@ -69,6 +69,10 @@ namespace ProjectHollywood.Networking
             int offset = rng.Next(3);
             for (int i = 0; i < GadgetRules.FieldCount; i++)
                 Gadgets.Add(new GadgetSlot { gadget = GadgetRules.ForSlot(offset + i), available = true, position = RandomSpotPosition(spots, used, rng) });
+            // One freeze ray and one time gun on the map at a time, at their own spots.
+            Vector3 freeze = ArsenalSpotServer(rng, Vector3.one * 9999f);
+            Gadgets.Add(new GadgetSlot { gadget = Gadget.FreezeRay, available = true, position = freeze });
+            Gadgets.Add(new GadgetSlot { gadget = Gadget.TimeGun, available = true, position = ArsenalSpotServer(rng, freeze) });
         }
 
         private void TickGadgetsServer()
@@ -83,6 +87,8 @@ namespace ProjectHollywood.Networking
             {
                 _gadgetRespawnAt.Remove(index);
                 if (index >= Gadgets.Count || spots.Count == 0) continue;
+                var kind = Gadgets[index].gadget;
+                if (GadgetRules.IsArsenal(kind)) { Gadgets[index] = new GadgetSlot { gadget = kind, available = true, position = ArsenalSpotServer(rng, Gadgets[index].position) }; continue; }
                 Gadgets[index] = new GadgetSlot { gadget = GadgetRules.ForSlot(rng.Next(3)), available = true, position = RandomSpotPosition(spots, new HashSet<int>(), rng) };
             }
         }
@@ -103,6 +109,8 @@ namespace ProjectHollywood.Networking
             if (player == null || index < 0 || index >= Gadgets.Count || !Gadgets[index].available) return false;
             if (Phase.Value != MatchPhase.Playing || player.Role.Value != PlayerRole.Survivor || !player.IsAlive.Value || player.IsHidden.Value) return false;
             if (HorizontalDistance(player.transform.position, Gadgets[index].position) > GadgetRules.PickupRange) return false;
+            if (Gadgets[index].gadget == Gadget.FreezeRay) return player.FreezeCharges.Value < YNArsenalRules.MaxFreezeCharges;
+            if (Gadgets[index].gadget == Gadget.TimeGun) return player.TimeCharges.Value < YNArsenalRules.MaxTimeCharges;
             var held = player.HeldGadget.Value;
             return held == Gadget.None || (held == Gadgets[index].gadget && player.GadgetCharges.Value < GadgetRules.Charges(held));
         }
@@ -111,11 +119,13 @@ namespace ProjectHollywood.Networking
         {
             if (!IsServer || !player.CanActServer || !CanGrabGadget(player, index)) return;
             var slot = Gadgets[index];
-            player.HeldGadget.Value = slot.gadget;
-            player.GadgetCharges.Value = GadgetRules.Charges(slot.gadget);
+            if (slot.gadget == Gadget.FreezeRay) player.FreezeCharges.Value += GadgetRules.Charges(slot.gadget);
+            else if (slot.gadget == Gadget.TimeGun) player.TimeCharges.Value += GadgetRules.Charges(slot.gadget);
+            else { player.HeldGadget.Value = slot.gadget; player.GadgetCharges.Value = GadgetRules.Charges(slot.gadget); }
+            if (GadgetRules.IsArsenal(slot.gadget)) player.EquippedSurvivorWeapon.Value = slot.gadget == Gadget.TimeGun ? SurvivorWeapon.TimeGun : SurvivorWeapon.FreezeRay;
             slot.available = false;
             Gadgets[index] = slot;
-            _gadgetRespawnAt[index] = Time.time + GadgetRules.RespawnSeconds;
+            _gadgetRespawnAt[index] = Time.time + (GadgetRules.IsArsenal(slot.gadget) ? GadgetRules.ArsenalRespawnSeconds : GadgetRules.RespawnSeconds);
             PlaySoundRpc(SoundCue.ItemPickup, slot.position);
             player.PresentInteractionServer(InteractionKind.Pickup);
         }

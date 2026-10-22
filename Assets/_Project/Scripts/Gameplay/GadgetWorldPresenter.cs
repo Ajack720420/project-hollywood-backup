@@ -110,8 +110,8 @@ namespace ProjectHollywood.Gameplay
                     BuildGadgetModel(holder.transform, kind, 1.1f);
                     _held[c] = entry = (holder, kind);
                 }
-                // Carried at the hip on the right side, facing forward.
-                entry.prop.transform.SetPositionAndRotation(c.transform.TransformPoint(new Vector3(.34f, .95f, .18f)), c.transform.rotation);
+                // Carried at the left hip, facing forward, clear of the freeze ray / time gun in the right hand.
+                entry.prop.transform.SetPositionAndRotation(c.transform.TransformPoint(new Vector3(-.34f, .95f, .18f)), c.transform.rotation);
             }
             var stale = new List<NetworkPlayerCharacter>();
             foreach (var pair in _held) if (!seen.Contains(pair.Key)) stale.Add(pair.Key);

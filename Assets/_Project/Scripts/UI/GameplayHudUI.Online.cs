@@ -12,7 +12,7 @@ namespace ProjectHollywood.UI
     {
         private RectTransform _lobbyControls, _hostTools, _lobbyToast;
         private Text _lobbyInfo, _linkInfo, _lobbyToastText;
-        private Button _readyButton, _roleButton, _copyButton, _inviteButton, _advanceButton, _botButton;
+        private Button _readyButton, _roleButton, _characterButton, _copyButton, _inviteButton, _advanceButton, _botButton;
         private readonly Button[] _kickButtons = new Button[4];
         private readonly Text[] _kickLabels = new Text[4];
         private readonly ulong[] _kickTargets = new ulong[4];
@@ -22,18 +22,18 @@ namespace ProjectHollywood.UI
         private bool _lobbyNavigationDirty;
         private void BuildOnlineHud(Transform parent)
         {
-            _lobbyControls = UiFactory.CreatePanel(parent, "LobbyControls", new Vector2(.68f,.02f), new Vector2(.99f,.28f),
+            _lobbyControls = UiFactory.CreatePanel(parent, "LobbyControls", new Vector2(.68f,.02f), new Vector2(.99f,.34f),
                 Vector2.zero, Vector2.zero, new Color(.022f,.031f,.041f,.90f));
             _lobbyInfo = UiFactory.CreateText(_lobbyControls,"LobbyInfo","",14,TextAnchor.UpperLeft,Color.white,
-                new Vector2(.04f,.47f),new Vector2(.96f,.96f),Vector2.zero,Vector2.zero);
-            _readyButton = OnlineButton("ReadyButton","READY",.04f,.05f,.45f,.23f,()=>
+                new Vector2(.04f,.56f),new Vector2(.96f,.97f),Vector2.zero,Vector2.zero);
+            _readyButton = OnlineButton("ReadyButton","READY",.04f,.04f,.45f,.18f,()=>
             {
                 var local=NetworkPlayerCharacter.LocalPlayer;var match=MatchStateNetwork.Instance;
                 if(local==null||match==null)return;
                 foreach(var player in match.Players) if(player.clientId==local.OwnerClientId)
                 {local.SetLobbyReadyRpc(!player.isReady);break;}
             });
-            _roleButton = OnlineButton("LobbyRoleButton","CHANGE ROLE",.51f,.05f,.96f,.23f,()=>
+            _roleButton = OnlineButton("LobbyRoleButton","CHANGE ROLE",.51f,.04f,.96f,.18f,()=>
             {
                 var local=NetworkPlayerCharacter.LocalPlayer;var match=MatchStateNetwork.Instance;
                 if(local==null||match==null)return;
@@ -43,9 +43,17 @@ namespace ProjectHollywood.UI
                     local.SetLobbyRoleRpc(role);SessionController.Instance.preferredRole=role;break;
                 }
             });
-            _copyButton = OnlineButton("CopyJoinCodeButton","COPY CODE",.04f,.27f,.45f,.44f,CopyJoinCode);
-            _inviteButton = OnlineButton("InviteButton","INVITE",.51f,.27f,.96f,.44f,InviteFriend);
-            var link=UiFactory.CreatePanel(parent,"ConnectionDiagnostics",new Vector2(.67f,.31f),new Vector2(.99f,.42f),
+            // Which of the four survivors to play as a guest; a character someone else picked first goes to the next free one.
+            _characterButton = OnlineButton("LobbyCharacterButton","CHANGE CHARACTER",.04f,.21f,.96f,.35f,()=>
+            {
+                var local=NetworkPlayerCharacter.LocalPlayer;
+                if(local==null)return;
+                ProjectHollywood.Gameplay.SurvivorCharacters.Preferred++;
+                local.RequestSurvivorCharacterRpc((byte)ProjectHollywood.Gameplay.SurvivorCharacters.Preferred);
+            });
+            _copyButton = OnlineButton("CopyJoinCodeButton","COPY CODE",.04f,.38f,.45f,.52f,CopyJoinCode);
+            _inviteButton = OnlineButton("InviteButton","INVITE",.51f,.38f,.96f,.52f,InviteFriend);
+            var link=UiFactory.CreatePanel(parent,"ConnectionDiagnostics",new Vector2(.67f,.37f),new Vector2(.99f,.48f),
                 Vector2.zero,Vector2.zero,new Color(.022f,.031f,.041f,.86f));
             _linkInfo=UiFactory.CreateText(link,"ConnectionStatus","",12,TextAnchor.MiddleLeft,Color.white,
                 new Vector2(.03f,.05f),new Vector2(.97f,.95f),Vector2.zero,Vector2.zero);
@@ -104,14 +112,24 @@ namespace ProjectHollywood.UI
             {ready=player.isReady;preference=player.preferredRole;break;}
             _readyButton.GetComponentInChildren<Text>().text=ready?"NOT READY":"READY";
             _roleButton.interactable=match.Phase.Value==MatchPhase.WaitingForPlayers;
+            _characterButton.interactable=match.Phase.Value!=MatchPhase.Playing;
             string role=preference==PlayerRole.None?"Any":preference.ToString();
-            _lobbyInfo.text=$"LOBBY · {match.ReadyHumans} human players ready\nPreferred role: {role}\n"+
+            _lobbyInfo.text=$"LOBBY · {match.ReadyHumans} human players ready\nRole: {role} · Survivor: {LobbyCharacterText(local)}\n"+
                 (SessionController.Instance?.ShareableJoinInfo??"");
             var diagnostics=SessionController.Instance?.Diagnostics;
             _linkInfo.transform.parent.gameObject.SetActive(_developerHud || SessionController.Instance != null && SessionController.Instance.IsReconnecting);
             _linkInfo.text=SessionController.Instance!=null&&SessionController.Instance.IsReconnecting?"Reconnecting to host…"
                 :diagnostics?.Status??"Waiting for connection data";
             _linkInfo.color=diagnostics!=null&&diagnostics.PoorConnection?new Color(1,.62f,.3f):new Color(.7f,.9f,.95f);
+        }
+
+        private static string LobbyCharacterText(NetworkPlayerCharacter local)
+        {
+            int wanted=ProjectHollywood.Gameplay.SurvivorCharacters.Preferred;
+            if(local==null||local.Role.Value!=PlayerRole.Survivor)return ProjectHollywood.Gameplay.SurvivorCharacters.Name(wanted);
+            int got=local.SurvivorLook.Value;
+            return got==wanted?ProjectHollywood.Gameplay.SurvivorCharacters.Name(got)
+                :$"{ProjectHollywood.Gameplay.SurvivorCharacters.Name(got)} ({ProjectHollywood.Gameplay.SurvivorCharacters.Name(wanted)} taken)";
         }
 
         private void UpdateHostTools(MatchStateNetwork match,bool show)

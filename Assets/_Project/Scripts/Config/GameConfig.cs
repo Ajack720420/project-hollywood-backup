@@ -35,11 +35,11 @@ namespace ProjectHollywood.Config
 
         [Header("Combat & Health (Bp_MasterKiller / Bp_Survivor)")]
         public int survivorMaxHealth = 100;
-        public int hunterMeleeDamage = 34;
+        public int hunterMeleeDamage = 50;
         public float hunterMeleeRange = 2.4f;
         public float hunterMeleeRadius = 0.85f;
         public float hunterMeleeCooldown = 0.75f;
-        public int medkitHealAmount = 25;
+        public int medkitHealAmount = 50;
         public int initialMedkits = 1;
 
         [Header("Custom Mechanics: Baby Oil & Baseball Bat")]

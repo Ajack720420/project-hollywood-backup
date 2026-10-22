@@ -16,6 +16,9 @@ namespace ProjectHollywood.Gameplay
         // Runs between patrol points instead of walking them (Easy Diddy strolls).
         public bool hunterPatrolSprint;
         public float guestAwareness, guestDecisionScale;
+        // Chance a bot guest reads one of Diddy's swings and side-steps it (they reacted to every swing before, which no
+        // person does, so AI Diddy almost never landed a hit).
+        public float guestDodgeSkill;
         public float scoreMultiplier;
     }
 
@@ -36,7 +39,8 @@ namespace ProjectHollywood.Gameplay
     {
         public const int MinGuests = 1, MaxGuests = 4;
         public const string HunterBotName = "P. Diddy (AI)";
-        public static readonly string[] GuestBotNames = { "The Intern", "DJ Ricky", "Aunt Pam", "Kevin (Accounting)" };
+        // Bot guests go by the character they play (SurvivorCharacters).
+        public static string[] GuestBotNames => SurvivorCharacters.Names;
         public static readonly string[] Maps = { "DetroitNeighborhood", "Mansion" };
 
         public static string MapLabel(string scene) => scene == "DetroitNeighborhood" ? "Detroit Neighborhood (receipts)" : scene;
@@ -45,13 +49,13 @@ namespace ProjectHollywood.Gameplay
         public static BotTuning Tuning(SoloDifficulty difficulty) => difficulty switch
         {
             SoloDifficulty.Easy => new BotTuning { hunterSight = .7f, hunterHearing = .6f, hunterSenseInterval = .45f, hunterIntuitionSeconds = 0,
-                hunterUsesOilGun = false, hunterPatrolSprint = false, guestAwareness = 12f, guestDecisionScale = 1.5f, scoreMultiplier = .75f },
+                hunterUsesOilGun = false, hunterPatrolSprint = false, guestAwareness = 12f, guestDecisionScale = 1.5f, guestDodgeSkill = .3f, scoreMultiplier = .75f },
             SoloDifficulty.Hard => new BotTuning { hunterSight = 1.15f, hunterHearing = 1.3f, hunterSenseInterval = .2f, hunterIntuitionSeconds = 45f,
-                hunterUsesOilGun = true, hunterPatrolSprint = true, guestAwareness = 22f, guestDecisionScale = .8f, scoreMultiplier = 1.5f },
+                hunterUsesOilGun = true, hunterPatrolSprint = true, guestAwareness = 22f, guestDecisionScale = .8f, guestDodgeSkill = .65f, scoreMultiplier = 1.5f },
             SoloDifficulty.Nightmare => new BotTuning { hunterSight = 1.3f, hunterHearing = 1.6f, hunterSenseInterval = .15f, hunterIntuitionSeconds = 20f,
-                hunterUsesOilGun = true, hunterPatrolSprint = true, guestAwareness = 26f, guestDecisionScale = .6f, scoreMultiplier = 2f },
+                hunterUsesOilGun = true, hunterPatrolSprint = true, guestAwareness = 26f, guestDecisionScale = .6f, guestDodgeSkill = .8f, scoreMultiplier = 2f },
             _ => new BotTuning { hunterSight = 1f, hunterHearing = 1f, hunterSenseInterval = .25f, hunterIntuitionSeconds = 0,
-                hunterUsesOilGun = true, hunterPatrolSprint = true, guestAwareness = 18f, guestDecisionScale = 1f, scoreMultiplier = 1f },
+                hunterUsesOilGun = true, hunterPatrolSprint = true, guestAwareness = 18f, guestDecisionScale = 1f, guestDodgeSkill = .5f, scoreMultiplier = 1f },
         };
 
         public static string DifficultyBlurb(SoloDifficulty difficulty) => difficulty switch

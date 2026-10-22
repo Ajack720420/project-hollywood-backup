@@ -52,8 +52,11 @@ namespace ProjectHollywood.Editor.Tests
             Assert.IsTrue(SurvivorTacticsRules.SafeToHide(30f, true, false, false));
             Assert.IsTrue(SurvivorTacticsRules.SafeToHide(5f, false, false, false), "nobody knows where he is");
             Assert.IsFalse(SurvivorTacticsRules.SafeToHide(10f, true, false, false), "he would hear the door");
+            Assert.IsTrue(SurvivorTacticsRules.SafeToHide(10f, true, false, false, 2f), "out of his sight for a moment: a gamble worth taking");
+            Assert.IsFalse(SurvivorTacticsRules.SafeToHide(5f, true, false, false, 2f), "too close behind to get the door shut");
             Assert.IsFalse(SurvivorTacticsRules.SafeToHide(30f, true, true, false), "he is watching");
-            Assert.IsFalse(SurvivorTacticsRules.SafeToHide(30f, true, false, true), "a receipt's phone rings inside the closet");
+            Assert.IsTrue(SurvivorTacticsRules.SafeToHide(30f, true, false, true), "the closet muffles a receipt's ring when he is far off");
+            Assert.IsFalse(SurvivorTacticsRules.SafeToHide(9f, true, false, true, 3f), "close by, he would hear the receipt ring inside the closet");
         }
 
         [Test]

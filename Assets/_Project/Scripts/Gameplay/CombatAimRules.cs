@@ -17,6 +17,8 @@ namespace ProjectHollywood.Gameplay
         public const int MeleeActiveChecks = 3;
         // Bots start the swing from here and let the lunge carry them in.
         public const float BotSwingDistance = 2.9f;
+        // ...unless his last swings whiffed: then he gets this close first.
+        public const float BotCloseSwingDistance = 1.6f;
 
         public static bool Lunging(CharacterAction kind, float elapsed) => kind == CharacterAction.Axe && elapsed >= 0f && elapsed < AxeLungeEnds;
 

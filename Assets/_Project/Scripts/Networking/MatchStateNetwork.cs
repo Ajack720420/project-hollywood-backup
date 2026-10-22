@@ -239,6 +239,7 @@ namespace ProjectHollywood.Networking
         public void RegisterSpawnedCharacterServer(NetworkPlayerCharacter character)
         {
             if (!IsServer || character == null || character.IsRecoveryProxy.Value) return;
+            AssignSurvivorLooksServer();
             if (TryRestorePlayerServer(character)) return;
 
             ulong id = character.SessionClientId;
@@ -511,7 +512,7 @@ namespace ProjectHollywood.Networking
             }
 
             HunterClientId.Value = chosenHunter.OwnerClientId;
-            if (SoloMatch.Active) NameSoloBotsServer(characters, chosenHunter);
+            NameHunterBotServer(chosenHunter);
 
             // Receipts map: everyone starts somewhere new, guests spread out and Diddy a safe distance from all of them.
             bool randomStarts = PlanRandomStartsServer(characters.Length - 1, out Vector3 hunterStart);
@@ -535,6 +536,7 @@ namespace ProjectHollywood.Networking
                     SessionController.Instance.WriteTelemetry($"ROLE_ASSIGNED owner={c.OwnerClientId} name={c.PlayerNameNet.Value} role={role} isBot={c.IsBot.Value}");
                 }
             }
+            AssignSurvivorLooksServer();
         }
 
         private PlayerRole GetPreferredRole(ulong clientId)
@@ -547,6 +549,34 @@ namespace ProjectHollywood.Networking
                 }
             }
             return PlayerRole.None;
+        }
+
+        // Each guest plays a different survivor character: people get the one they picked (first come, first served, in
+        // join order), bots take the rest and go by that character's name.
+        public void AssignSurvivorLooksServer()
+        {
+            if (!IsServer) return;
+            var everyone = new List<NetworkPlayerCharacter>();
+            foreach (var c in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
+                if (c.IsSpawned && !c.IsRecoveryProxy.Value && c.Role.Value != PlayerRole.Hunter) everyone.Add(c);
+            everyone.Sort((a, b) => a.IsBot.Value != b.IsBot.Value ? (a.IsBot.Value ? 1 : -1)
+                : a.IsBot.Value ? a.NetworkObjectId.CompareTo(b.NetworkObjectId) : a.SessionClientId.CompareTo(b.SessionClientId));
+            var wanted = new List<int>(everyone.Count);
+            foreach (var c in everyone) wanted.Add(c.IsBot.Value ? -1 : c.WantedSurvivorLookServer);
+            var looks = SurvivorCharacters.Assign(wanted);
+            for (int i = 0; i < everyone.Count; i++)
+            {
+                everyone[i].SetSurvivorLookServer(looks[i]);
+                if (everyone[i].IsBot.Value) RenamePlayerServer(everyone[i], SurvivorCharacters.Name(looks[i]));
+            }
+        }
+
+        internal void RenamePlayerServer(NetworkPlayerCharacter character, string name)
+        {
+            if (character.PlayerNameNet.Value.ToString() != name) character.PlayerNameNet.Value = name;
+            for (int i = 0; i < Players.Count; i++)
+                if (Players[i].clientId == character.SessionClientId && Players[i].playerName.ToString() != name)
+                { var data = Players[i]; data.playerName = name; Players[i] = data; }
         }
 
         public Vector3 GetSpawnPositionForRole(PlayerRole role, int index, out float yaw)

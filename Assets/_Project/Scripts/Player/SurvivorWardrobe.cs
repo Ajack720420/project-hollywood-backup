@@ -14,6 +14,8 @@ namespace ProjectHollywood.Player
         }
         private void Build(NetworkPlayerCharacter player)
         {
+            // The CC4 survivors come fully textured; only the old shared rig needs painting.
+            if (player.survivorVisualRoot && player.survivorVisualRoot.GetComponent<SurvivorLooks>()) return;
             Color[] coats = { new Color(.15f,.32f,.43f), new Color(.40f,.20f,.15f), new Color(.24f,.32f,.17f), new Color(.35f,.22f,.38f) };
             Color[] colors = { new Color(.66f,.46f,.33f), coats[player.NetworkObjectId % 4], new Color(.10f,.13f,.18f), new Color(.055f,.045f,.035f) };
             Dress(player.survivorVisualRoot, colors, _owned);

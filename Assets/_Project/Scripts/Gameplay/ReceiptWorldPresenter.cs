@@ -163,16 +163,16 @@ namespace ProjectHollywood.Gameplay
                 Vector3 position = active ? match.TipLine(i) : Vector3.zero;
                 bool show = active && position != Vector3.zero;
                 if (_tipLines[i] != null && (!show || _tipPositions[i] != position)) { Destroy(_tipLines[i]); _tipLines[i] = null; }
-                if (show && _tipLines[i] == null) { _tipLines[i] = BuildTipLine(i, position); _tipPositions[i] = position; }
+                if (show && _tipLines[i] == null) { _tipLines[i] = BuildTipLine(i, position, match.TipYaw(i)); _tipPositions[i] = position; }
             }
         }
 
-        private GameObject BuildTipLine(int tip, Vector3 position)
+        private GameObject BuildTipLine(int tip, Vector3 position, float yaw)
         {
             var root = new GameObject($"FBI_TipLine_{tip}") { layer = IgnoreRaycastLayer };
             root.transform.SetParent(transform, false);
-            Vector3 toStreet = new Vector3(0f, 0f, -Mathf.Sign(position.z == 0f ? 1f : position.z));
-            root.transform.SetPositionAndRotation(position, Quaternion.LookRotation(toStreet));
+            // Open side toward MatchStateNetwork.TipLineFront, where callers stand.
+            root.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
             var body = root.AddComponent<BoxCollider>();
             body.center = new Vector3(0f, 1.2f, 0f); body.size = new Vector3(1f, 2.4f, .66f);
             // The booth goes up after the bots' collision navigation is built: carve it so routes go round it, not into it.

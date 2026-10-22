@@ -13,22 +13,28 @@ namespace ProjectHollywood.Gameplay
         public const int MaxReceipts = 8;
         public const float PickupRange = 2.2f, UploadRange = 2.6f, UploadSeconds = 4.5f;
         public const float RingInterval = 7f, RingHearingRange = 26f, RingPingSeconds = 2.4f;
+        // Shut in a closet, a burner's ring only carries this far: hiding with a receipt is a gamble, not a giveaway.
+        public const float MuffledRingRange = 9f;
         public const float ShredRespawnSeconds = 22f;
         public const float RaidFuseSeconds = 6f, RaidEscapeWindowSeconds = 120f;
         public const float EscapeRadius = 4.2f;
         // Slipping past the Feds' cordon takes a moment at the gate; a hit or his shout sends you back to the start of it.
         public const float EscapeSeconds = 1.5f;
+        // Once enough guests are out to win, whoever's left has this long before the party's over.
+        public const float LastCallSeconds = 20f;
         // Camping the open gate draws the Feds: this long within this distance of it and they tase Diddy for a moment.
-        public const float FedsCampRadius = 9f, FedsCampSeconds = 12f, FedsTaseSeconds = 4f;
+        // Camping the open gate gets him tased quickly and long enough for a waiting guest to make the run.
+        public const float FedsCampRadius = 11f, FedsCampSeconds = 7f, FedsTaseSeconds = 5.5f;
         // During the raid only a guest this close to the way out is worth Diddy leaving the gate for.
         public const float RaidChaseRadius = 14f;
         public const float FrenzySpeedFactor = 1.12f;
-        public const float ShoutRange = 9f, ShoutCooldown = 22f, ShookSeconds = 2.6f, ShookSpeedFactor = .45f;
+        public const float ShoutRange = 9f, ShoutCooldown = 22f, ShookSeconds = 2.6f, ShookSpeedFactor = .6f;
         // Evidence is heavy: a carrier (5.1 m/s) is just slower than Diddy's sprint, so a leak is a run he can stop.
-        public const float CarrySpeedFactor = .85f;
+        // Just above his sprint: a carrier can outrun a straight chase, not his frenzy (or a shout).
+        public const float CarrySpeedFactor = .9f;
 
         // Two receipts more than the starting guest count: a team effort that keeps the party busy long enough for Diddy.
-        public static int Required(int survivorsAtStart) => Mathf.Clamp(survivorsAtStart + 2, 3, 6);
+        public static int Required(int survivorsAtStart) => Mathf.Clamp(survivorsAtStart + 1, 3, 5);
         public static int Spawned(int required) => Mathf.Min(MaxReceipts, required + 2);
 
         // The guests win only if at least half the party gets through the raided gate: one runner slipping out while the

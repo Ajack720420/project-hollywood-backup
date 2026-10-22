@@ -2,7 +2,8 @@ using UnityEngine;
 
 namespace ProjectHollywood.Gameplay
 {
-    public enum Gadget : byte { None = 0, PaparazziCamera = 1, Subpoena = 2, AirHorn = 3 }
+    // FreezeRay and TimeGun are arsenal caches: grabbing one adds a charge to that weapon instead of being held.
+    public enum Gadget : byte { None = 0, PaparazziCamera = 1, Subpoena = 2, AirHorn = 3, FreezeRay = 4, TimeGun = 5 }
 
     // Guest-side stun gadgets found around the map. Each one is a different way to buy an escape:
     // the camera rewards catching Diddy looking at you, the subpoena rewards aim at range,
@@ -18,8 +19,13 @@ namespace ProjectHollywood.Gameplay
         public const float SubpoenaRange = 18f, SubpoenaAimDegrees = 9f;
         public const float HornRadius = 4.6f, HornKnockback = 2.4f;
 
+        public const float ArsenalRespawnSeconds = 50f;
+        public static bool IsArsenal(Gadget gadget) => gadget == Gadget.FreezeRay || gadget == Gadget.TimeGun;
+
         public static int Charges(Gadget gadget) => gadget switch
         {
+            Gadget.FreezeRay => 1,
+            Gadget.TimeGun => 1,
             Gadget.PaparazziCamera => 2,
             Gadget.Subpoena => 1,
             Gadget.AirHorn => 2,
@@ -39,6 +45,8 @@ namespace ProjectHollywood.Gameplay
             Gadget.PaparazziCamera => "PAPARAZZI CAMERA",
             Gadget.Subpoena => "SUBPOENA",
             Gadget.AirHorn => "DJ AIR HORN",
+            Gadget.FreezeRay => "FREEZE RAY",
+            Gadget.TimeGun => "TIME GUN",
             _ => "NOTHING"
         };
 
@@ -47,6 +55,8 @@ namespace ProjectHollywood.Gameplay
             Gadget.PaparazziCamera => "flash him when he's looking at you",
             Gadget.Subpoena => "aim and throw: longest stun",
             Gadget.AirHorn => "close-range blast that knocks him back",
+            Gadget.FreezeRay => "one shot: ices him for a few seconds",
+            Gadget.TimeGun => "one shot: slows him to half speed",
             _ => ""
         };
 

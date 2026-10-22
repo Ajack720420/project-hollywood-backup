@@ -123,6 +123,30 @@ namespace ProjectHollywood.Editor
             File.WriteAllText("Temp/motion_bake_report.txt", log.ToString());
         }
 
+        /// <summary>Bakes only the given rigs (e.g. the CC4 survivors), leaving every other pack as it is.</summary>
+        public static void BakeRigs(IEnumerable<RigSpec> rigs)
+        {
+            var log = new StringBuilder();
+            try
+            {
+                AssetDatabase.Refresh();
+                var manifest = JsonUtility.FromJson<Manifest>(File.ReadAllText(ManifestPath));
+                Directory.CreateDirectory(OutputFolder);
+                foreach (var rig in rigs)
+                {
+                    var pack = BakeRig(rig, manifest, log);
+                    string path = OutputFolder + "/" + rig.name + "Pack.bytes";
+                    File.WriteAllBytes(path, pack.ToBytes());
+                    log.AppendLine($"[MotionBake] wrote {path}: {pack.clips.Count} clips, {pack.bones.Length} bones, {new FileInfo(path).Length / 1024} KB");
+                }
+                AssetDatabase.Refresh();
+                MotionPack.ClearCache();
+            }
+            catch (Exception e) { log.AppendLine("[MotionBake] FAILED: " + e); }
+            Debug.Log(log.ToString());
+            File.WriteAllText("Temp/motion_bake_report_rigs.txt", log.ToString());
+        }
+
         private static MotionPack BakeRig(RigSpec rig, Manifest manifest, StringBuilder log)
         {
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(rig.modelPath) ?? throw new InvalidOperationException("Missing rig model " + rig.modelPath);

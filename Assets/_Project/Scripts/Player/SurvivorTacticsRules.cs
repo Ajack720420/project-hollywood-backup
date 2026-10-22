@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using ProjectHollywood.Audio;
+using ProjectHollywood.Gameplay;
 using ProjectHollywood.Interaction;
 using ProjectHollywood.Networking;
 using UnityEngine;
@@ -20,6 +21,8 @@ namespace ProjectHollywood.Player
         // Getting in or out of a spot rustles (HidingSpotInteractable.TransitionSoundRange); a full spot pings every 30 s.
         public const float SilentHideDistance = HidingSpotInteractable.TransitionSoundRange + 1f;
         public const float MaxHideSeconds = 25f;
+        // Out of his sight this long and this far ahead, a guest may gamble on a closet even though he could hear the door.
+        public const float GambleAfterLosingSight = 1.5f, GambleHideDistance = 7f;
         // Diddy's shout rattles guests within 9 m that he can see; his swing reaches about 2.4 m.
         public const float ShoutDanger = 9.5f, ReachMargin = 2.6f;
 
@@ -62,9 +65,13 @@ namespace ProjectHollywood.Player
             return margin;
         }
 
-        /// <summary>A spot is worth getting into when he is unlikely to hear it and is not watching.</summary>
-        public static bool SafeToHide(float hunterDistance, bool hunterKnown, bool hunterSeesIt, bool carryingReceipt) =>
-            !carryingReceipt && !hunterSeesIt && (!hunterKnown || hunterDistance >= SilentHideDistance);
+        /// <summary>
+        /// A spot is worth getting into when he is unlikely to hear it and is not watching, or as a gamble once he has lost
+        /// sight of us and is a few strides behind.
+        /// </summary>
+        public static bool SafeToHide(float hunterDistance, bool hunterKnown, bool hunterSeesIt, bool carryingReceipt, float lostSightFor = 0f) =>
+            !hunterSeesIt && (!carryingReceipt || !hunterKnown || hunterDistance >= ReceiptRules.MuffledRingRange + 2f) &&
+            (!hunterKnown || hunterDistance >= SilentHideDistance || (lostSightFor >= GambleAfterLosingSight && hunterDistance >= GambleHideDistance));
 
         /// <summary>
         /// Leave a spot once things are quiet (or before its 30 s ping gives it away), unless he is right outside:

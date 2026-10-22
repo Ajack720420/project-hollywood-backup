@@ -35,8 +35,8 @@ namespace ProjectHollywood.Editor.Tests
             Assert.AreEqual(2.0f, cfg.survivorOilSlowSpeed, 0.01f);
 
             Assert.AreEqual(100, cfg.survivorMaxHealth);
-            Assert.AreEqual(34, cfg.hunterMeleeDamage, "three axe hits down a guest");
-            Assert.AreEqual(25, cfg.medkitHealAmount);
+            Assert.AreEqual(50, cfg.hunterMeleeDamage, "two axe hits down a guest");
+            Assert.AreEqual(50, cfg.medkitHealAmount, "a medkit undoes one axe hit");
 
             Assert.AreEqual(3, cfg.maxBabyOilCarry);
             Assert.AreEqual(20f, cfg.babyOilSlowDuration, 0.01f);

@@ -539,7 +539,7 @@ SkinnedMeshRenderer:
   m_Quality: 0
   m_UpdateWhenOffscreen: 1
   m_SkinnedMotionVectors: 1
-  m_Mesh: {fileID: -8670151273213183110, guid: 2789873699b044d4aa10cb477c7f4c23, type: 3}
+  m_Mesh: {fileID: 4300000, guid: 8e2ab9d1d6732a04689cf0380c61db41, type: 2}
   m_Bones:
   - {fileID: 3512107034218291209}
   - {fileID: 6516056488716674742}
@@ -673,6 +673,7 @@ MonoBehaviour:
   idle: {fileID: -4671056281497532287, guid: 7237af7b7452fd54babb1f907fcea1eb, type: 3}
   walk: {fileID: -4671056281497532287, guid: 45693499bb563444f9646c7e93eba868, type: 3}
   run: {fileID: -4671056281497532287, guid: 8b2eaeeab5a2e874196d5055c42810d6, type: 3}
+  axeAttack: {fileID: 0}
   menuPose: 0
 --- !u!111 &1446068970503080707
 Animation:

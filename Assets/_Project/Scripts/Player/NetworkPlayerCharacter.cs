@@ -211,6 +211,7 @@ namespace ProjectHollywood.Player
                 string desiredName = SessionController.Instance != null ? SessionController.Instance.localPlayerName : $"Player_{OwnerClientId}";
                 PlayerRole desiredPref = SessionController.Instance != null ? SessionController.Instance.preferredRole : PlayerRole.None;
                 RegisterPlayerIdentityServerRpc(desiredName, desiredPref);
+                RequestSurvivorCharacterRpc((byte)ProjectHollywood.Gameplay.SurvivorCharacters.Preferred);
             }
 
             if (IsServer)
@@ -223,6 +224,9 @@ namespace ProjectHollywood.Player
                 }
             }
 
+            // The survivor character goes on before anything attaches to the body (motion, held items, sockets).
+            ApplySurvivorLook();
+            SurvivorLook.OnValueChanged += (_, _) => ApplySurvivorLook();
             Role.OnValueChanged += (_, _) => RefreshVisualState();
             IsAlive.OnValueChanged += (_, _) => RefreshVisualState();
             IsHidden.OnValueChanged += (_, _) => RefreshVisualState();
@@ -969,6 +973,9 @@ namespace ProjectHollywood.Player
             {
                 // A hit knocks the evidence out of their hands, like his shout does.
                 if (CarriedReceipt.Value >= 0) MatchStateNetwork.Instance.DropReceiptServer(this);
+                // Adrenaline: shrug off the shout and break away for a moment.
+                ShookRemaining.Value = 0f;
+                if (SugarRushRemaining.Value < UniqueItemRules.HitRushSeconds) SugarRushRemaining.Value = UniqueItemRules.HitRushSeconds;
                 MatchStateNetwork.Instance.SyncPlayerStatsServer(this);
             }
         }

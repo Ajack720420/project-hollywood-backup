@@ -24,7 +24,9 @@ namespace ProjectHollywood.Gameplay
         {
             _player=player;_rig=WeaponModelFactory.UtilityGun(player.survivorVisualRoot.transform);_gun=_rig.root;
             foreach(var hand in player.survivorVisualRoot.GetComponentsInChildren<Transform>(true))
-            {string n=hand.name.ToLowerInvariant();if(n=="hand_r"||n=="cc_base_r_hand")_hand=hand;}
+            {string n=hand.name.ToLowerInvariant();if((n=="hand_r"||n=="cc_base_r_hand")&&!_hand)_hand=hand;}
+            // CC4 survivors carry a grip socket turned onto the old hand axes, so the tuned offsets still fit.
+            foreach(var socket in player.survivorVisualRoot.GetComponentsInChildren<Transform>(true))if(socket.name=="grip_r"){_hand=socket;break;}
             if(player.equippedBatVisual)player.equippedBatVisual.SetActive(false);
             _batGrip=WeaponModelFactory.Bat(player.survivorVisualRoot.transform);player.equippedBatVisual=_batGrip.gameObject;
             _batTrail=WeaponFx.SwingTrail(_batGrip,new Vector3(0,.78f,0),false);
@@ -50,7 +52,7 @@ namespace ProjectHollywood.Gameplay
             if(!_player||!_gun)return;
             bool visible=_player.IsSpawned&&_player.IsAlive.Value&&!_player.IsHidden.Value&&!_player.IsRecoveryProxy.Value;
             bool survivor=visible&&_player.Role.Value==Networking.PlayerRole.Survivor&&_player.survivorVisualRoot.activeInHierarchy&&!_player.HandsOccupiedByMechanics;
-            bool utility=survivor&&_player.EquippedSurvivorWeapon.Value!=SurvivorWeapon.Bat;
+            bool utility=survivor&&_player.EquippedSurvivorWeapon.Value!=SurvivorWeapon.Bat&&(_player.FreezeCharges.Value>0||_player.TimeCharges.Value>0||_shotAge<.5f);
             _gun.gameObject.SetActive(utility);
             WeaponGrip.Follow(_gun,_hand,_player.transform,new Vector3(.32f,1.15f,.3f),new Vector3(.02f,.015f,0),new Vector3(0,90,-90),.8f);
             WeaponGrip.Aim(_gun,_player.transform,_shotAge<.35f?_shotEnd-_gun.position:_player.FlashlightDirection);
