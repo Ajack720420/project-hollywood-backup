@@ -193,6 +193,7 @@ namespace ProjectHollywood.Editor.Tests
         {
             public bool hidden, alive, escaped, vaulting, dodging, knocked, shook, sliding, slowed, uploading, carrying;
             public int health, helmet, bat, freeze, time, grease; public Gadget gadget; public CharacterActionState action;
+            public DealStage deal; public int table;
         }
 
         private readonly MatchStateNetwork _match; private readonly NetworkPlayerCharacter _diddy; private readonly HunterBotController _brain;
@@ -220,7 +221,8 @@ namespace ProjectHollywood.Editor.Tests
         {
             hidden = g.IsHidden.Value, alive = g.IsAlive.Value, escaped = g.HasEscaped.Value, vaulting = g.IsVaulting, dodging = g.IsDodging, knocked = g.IsKnockedDown,
             shook = g.ShookRemaining.Value > 0f, sliding = g.IsOilSliding.Value, slowed = g.IsOilSlowed.Value, uploading = g.UploadProgress.Value > 0f,
-            carrying = g.CarriedReceipt.Value >= 0, freeze = g.FreezeCharges.Value, time = g.TimeCharges.Value, grease = g.GreaseCharges.Value, health = g.Health.Value, helmet = g.HelmetCharges.Value, bat = g.BatDurability.Value, gadget = g.HeldGadget.Value, action = g.ActionState.Value
+            carrying = g.CarriedReceipt.Value >= 0, freeze = g.FreezeCharges.Value, time = g.TimeCharges.Value, grease = g.GreaseCharges.Value, health = g.Health.Value, helmet = g.HelmetCharges.Value, bat = g.BatDurability.Value, gadget = g.HeldGadget.Value, action = g.ActionState.Value,
+            deal = g.DealStage, table = g.DealTable
         };
 
         private static float Flat(Vector3 a, Vector3 b) { a.y = b.y = 0; return Vector3.Distance(a, b); }
@@ -295,9 +297,24 @@ namespace ProjectHollywood.Editor.Tests
             {
                 var g = _guests[i]; var was = _seen[i]; var is_ = Snapshot(g); string who = Name(g);
                 _bonus[i] = Mathf.Max(0f, _bonus[i] - 1f / 30f * 2.5f);
-                if (was.alive && !is_.alive) { Say(now, g, who + " IS ELIMINATED", Red, true, "elim", true); _slowUntil = Mathf.Max(_slowUntil, now + 2f); _bonus[i] += 12f; _diedAt[i] = now; }
+                if (was.alive && !is_.alive)
+                {
+                    Say(now, g, was.deal == DealStage.Tabled ? $"{who} SIGNED THE 360 DEAL" : who + " IS ELIMINATED", Red, true, "elim", true);
+                    _slowUntil = Mathf.Max(_slowUntil, now + 2f); _bonus[i] += 12f; _diedAt[i] = now;
+                }
+                // The 360 Deal: down, carried off, sat at a table, and got out again.
+                if (is_.alive && is_.deal != was.deal)
+                {
+                    if (is_.deal == DealStage.Downed && was.deal == DealStage.None) { Say(now, g, $"{who} IS DOWN", Red, true, "elim", true); _bonus[i] += 12f; }
+                    else if (is_.deal == DealStage.Carried) { Say(now, g, $"DIDDY PICKS {who} UP — OFF TO SIGN", Red, true, "stinger"); _bonus[i] += 10f; }
+                    else if (is_.deal == DealStage.Tabled)
+                    { Say(now, g, $"{who} IS SIGNING AT {_match.TableLabel(is_.table)} — {Mathf.CeilToInt(g.DealRemaining)} SECONDS", Gold, true, "stinger", true); _bonus[i] += 10f; }
+                    else if (is_.deal == DealStage.None && was.deal == DealStage.Tabled) { Say(now, g, $"CONTRACT TORN UP — {who} IS FREE", Green, true, "escape", true); _bonus[i] += 10f; }
+                    else if (is_.deal == DealStage.None && was.deal == DealStage.Carried) { Say(now, g, $"{who} BREAKS LOOSE", Green, true, "escape", true); _bonus[i] += 8f; }
+                    else if (is_.deal == DealStage.None && was.deal == DealStage.Downed) { Say(now, g, $"{who} IS BACK ON THEIR FEET", Green); _bonus[i] += 6f; }
+                }
                 if (!was.escaped && is_.escaped) { Say(now, g, who + " ESCAPES THE PARTY!", Green, true, "escape", true); _bonus[i] += 10f; }
-                if (is_.alive && is_.health < was.health)
+                if (is_.alive && is_.health < was.health && is_.deal == DealStage.None)
                 {
                     Say(now, g, $"AXE HIT — {who} DOWN TO {is_.health} HP", Red, false, "hit", true); _bonus[i] += 8f;
                 }

@@ -123,6 +123,9 @@ namespace ProjectHollywood.Editor.Tests
             Vector3 phoneA = match.TipLine(0), phoneB = match.TipLine(1);
             string Place(Vector3 p) => p.y < -3f ? "CLUB" : ShowcasePlaces.Name(p);
             NetworkPlayerCharacter chaseTarget = null;
+            // The 360 Deal: every change of a guest's stage.
+            var stage = guests.ToDictionary(g => g, g => DealStage.None);
+            int downs = 0, pickups = 0, tablings = 0, freed = 0, helpedOrCameTo = 0, carryEscapes = 0, signed = 0;
             float step = .1f, next = Time.time;
             while (match.Phase.Value == MatchPhase.Playing && Time.time - began < 720f)
             {
@@ -176,8 +179,22 @@ namespace ProjectHollywood.Editor.Tests
                     if (!g.IsAlive.Value)
                     {
                         alive[g] = false;
-                        log.Add($"{T()} {(g.HasEscaped.Value ? "ESCAPED" : "ELIMINATED")} {g.PlayerNameNet.Value}");
+                        if (!g.HasEscaped.Value && stage[g] != DealStage.None) signed++;
+                        log.Add($"{T()} {(g.HasEscaped.Value ? "ESCAPED" : stage[g] != DealStage.None ? "SIGNED" : "ELIMINATED")} {g.PlayerNameNet.Value}");
                         continue;
+                    }
+                    var stageWas = stage[g]; var stageNow = g.DealStage;
+                    if (stageNow != stageWas)
+                    {
+                        if (stageNow == DealStage.Downed && stageWas == DealStage.None) downs++;
+                        else if (stageNow == DealStage.Carried) pickups++;
+                        else if (stageNow == DealStage.Tabled) tablings++;
+                        else if (stageNow == DealStage.None && stageWas == DealStage.Tabled) freed++;
+                        else if (stageNow == DealStage.None && stageWas == DealStage.Downed) helpedOrCameTo++;
+                        else if (stageNow == DealStage.None && stageWas == DealStage.Carried) carryEscapes++;
+                        string at = stageNow == DealStage.Tabled ? $" at {match.TableLabel(g.DealTable)}" : $" at {Place(g.transform.position)}";
+                        log.Add($"{T()} DEAL {g.PlayerNameNet.Value} {stageWas}->{stageNow}{at} strikes {g.Deal.Value.strikes} hunter {distance:F1} m");
+                        stage[g] = stageNow;
                     }
                     aliveSeconds += dt;
                     string place = Place(g.transform.position);
@@ -222,6 +239,7 @@ namespace ProjectHollywood.Editor.Tests
                 $"hits={hits} hidden={hitsHidden} shook={hitsShook} facing={hitsFighting} running={hitsOpen} shouts={shouts}",
                 $"hunterTravel={hunterTravel:F0}m hides={hides} leftOrPulledNearHunter={pulledOut} secondsWithin9mUnhidden={near.Values.Sum():F0}",
                 $"rayFinds={rayFinds} diddyFrozen={freezes} diddySlowed={slows} phoneMoves={phoneMoves} lastCall={lastCall} swings={swings}",
+                $"deal: downs={downs} pickups={pickups} tablings={tablings} freedFromTable={freed} helpedUpOrCameTo={helpedOrCameTo} brokeLooseWhileCarried={carryEscapes} signed={signed}",
                 "guestSecondsByPlace " + string.Join(" ", placeSeconds.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key.Replace(' ', '_')}={kv.Value:F0}")),
                 "receiptsByPlace " + string.Join(" ", receiptPlaces.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key.Replace(' ', '_')}={kv.Value}")),
             };
@@ -270,11 +288,12 @@ namespace ProjectHollywood.Editor.Tests
             NetworkPlayerCharacter target = null; float nearest = float.MaxValue;
             foreach (var p in NetworkPlayerCharacter.MechanicsActors)
             {
-                if (p == null || !p.IsSpawned || p.Role.Value != PlayerRole.Survivor || !p.IsAlive.Value || p.IsHidden.Value || p.IsRecoveryProxy.Value) continue;
+                if (p == null || !p.IsSpawned || p.Role.Value != PlayerRole.Survivor || !p.IsAlive.Value || p.IsHidden.Value || p.IsDealt || p.IsRecoveryProxy.Value) continue;
                 float d = Vector3.Distance(p.transform.position, Me.transform.position);
                 if (d > SightRange || d >= nearest || !GameplayPhysics.HasLineOfSight(eye, p.transform.position + Vector3.up, Me.transform, p.transform)) continue;
                 nearest = d; target = p;
             }
+            if (DealStep(match, target, nearest)) return;
             // Raid: a person runs for the announced gate and holds it, chasing only guests near the way out.
             bool raid = match.ReceiptMode.Value && match.Raid.Value != RaidStage.None;
             if (raid && target && Vector3.Distance(target.transform.position, match.EscapePoint) > ReceiptRules.RaidChaseRadius) { target = null; nearest = float.MaxValue; }
@@ -310,6 +329,44 @@ namespace ProjectHollywood.Editor.Tests
             if (target && nearest < 7f && Me.ShoutReady) Me.PerformShoutServer();
             Drive(goal, sprint, target ? nearest : float.MaxValue);
             if (target && nearest <= CombatAimRules.BotSwingDistance && Time.time >= _attackAt) { Me.PerformPrimaryAttackServer(); _attackAt = Time.time + .75f; }
+        }
+
+        // Carrying someone: to the nearest free table and sit them down, then hang about it a moment. Someone down nearby
+        // (a player sees them on the floor): pick them up, unless a guest on their feet is in swinging range.
+        int _table = -1; float _guardUntil = -1; Vector3 _guardAt;
+        bool DealStep(MatchStateNetwork match, NetworkPlayerCharacter target, float nearest)
+        {
+            if (!match.DealActive) return false;
+            if (Me.IsCarryingGuest)
+            {
+                int close = match.NearestFreeTable(Me.transform.position, DealRules.TableRange - .3f);
+                if (close >= 0 && Me.TryPlaceOnTableServer(close)) { _guardUntil = Time.time + 6f; _guardAt = match.DealTables[close].position; _table = -1; return true; }
+                if (_table < 0 || !match.TableFree(_table))
+                {
+                    _table = -1; float best = float.MaxValue;
+                    for (int i = 0; i < match.DealTables.Count; i++)
+                        if (match.TableFree(i) && BotNavigationWorld.Path(Me.transform.position, match.DealTables[i].position, _path, out _))
+                        { float length = BotNavigationWorld.Length(_path); if (length < best) { best = length; _table = i; } }
+                }
+                if (_table < 0) { Me.DropCarriedGuestServer(false); return false; }
+                Drive(match.DealTables[_table].position, true, float.MaxValue);
+                return true;
+            }
+            if (!(target && nearest < 7f))
+            {
+                NetworkPlayerCharacter downed = null; float best = 25f;
+                foreach (var p in NetworkPlayerCharacter.MechanicsActors)
+                    if (p != null && p.IsSpawned && p.IsDowned && !p.IsFalling)
+                    { float d = Vector3.Distance(p.transform.position, Me.transform.position); if (d < best) { best = d; downed = p; } }
+                if (downed)
+                {
+                    if (best <= DealRules.PickUpRange - .2f && Me.TryPickUpGuestServer(downed)) return true;
+                    Drive(downed.transform.position, true, best);
+                    return true;
+                }
+            }
+            if (!target && Time.time < _guardUntil) { Drive(_guardAt + Vector3.right * 3f * Mathf.Sin(Time.time), false, float.MaxValue); return true; }
+            return false;
         }
 
         void PickPatrol(MatchStateNetwork match)

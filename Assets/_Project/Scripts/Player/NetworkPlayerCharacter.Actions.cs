@@ -118,7 +118,7 @@ namespace ProjectHollywood.Player
             foreach (var col in Physics.OverlapSphere(origin, radius))
             {
                 var target = col.GetComponentInParent<NetworkPlayerCharacter>();
-                if (!target || target == this || !target.IsAlive.Value || target.IsHidden.Value ||
+                if (!target || target == this || !target.IsAlive.Value || target.IsHidden.Value || target.IsDealt ||
                     target.Role.Value != (axe ? PlayerRole.Survivor : PlayerRole.Hunter) || !hitObjects.Add(target.NetworkObjectId)) continue;
                 Vector3 delta = target.transform.position - transform.position; delta.y = 0;
                 if (delta.magnitude > range || (delta.sqrMagnitude > .01f && Vector3.Dot(transform.forward, delta.normalized) < .45f) ||
@@ -134,11 +134,13 @@ namespace ProjectHollywood.Player
                 else if (axe)
                 {
                     int applied = Mathf.Min(cfg.hunterMeleeDamage, target.Health.Value);
-                    target.ApplyDamageServer(cfg.hunterMeleeDamage, OwnerClientId);
-                    PresentCombatFeedbackRpc(target.IsAlive.Value ? CombatFeedbackKind.Hit : CombatFeedbackKind.Elimination, target.transform.position, applied);
+                    // While the 360 Deal is on, the finishing hit puts them on the floor instead (TakeAxeHitServer).
+                    target.TakeAxeHitServer(cfg.hunterMeleeDamage, OwnerClientId);
+                    bool finished = !target.IsAlive.Value || target.IsDowned;
+                    PresentCombatFeedbackRpc(finished ? CombatFeedbackKind.Elimination : CombatFeedbackKind.Hit, target.transform.position, applied);
                     target.PresentCombatFeedbackRpc(CombatFeedbackKind.Damage, transform.position, applied);
                     PlaySoundClientRpc(SoundCue.MeleeHit, target.transform.position);
-                    PlayImpactEffectClientRpc(target.IsAlive.Value ? ImpactEffectKind.AxeHit : ImpactEffectKind.Elimination, ImpactPoint(target, swingDirection), swingDirection);
+                    PlayImpactEffectClientRpc(finished ? ImpactEffectKind.Elimination : ImpactEffectKind.AxeHit, ImpactPoint(target, swingDirection), swingDirection);
                 }
                 else if (spatula)
                 {

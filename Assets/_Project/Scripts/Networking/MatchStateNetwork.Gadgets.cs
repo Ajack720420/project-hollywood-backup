@@ -107,7 +107,7 @@ namespace ProjectHollywood.Networking
         public bool CanGrabGadget(NetworkPlayerCharacter player, int index)
         {
             if (player == null || index < 0 || index >= Gadgets.Count || !Gadgets[index].available) return false;
-            if (Phase.Value != MatchPhase.Playing || player.Role.Value != PlayerRole.Survivor || !player.IsAlive.Value || player.IsHidden.Value) return false;
+            if (Phase.Value != MatchPhase.Playing || player.Role.Value != PlayerRole.Survivor || !player.IsAlive.Value || player.IsHidden.Value || player.IsDealt) return false;
             if (HorizontalDistance(player.transform.position, Gadgets[index].position) > GadgetRules.PickupRange) return false;
             if (Gadgets[index].gadget == Gadget.FreezeRay) return player.FreezeCharges.Value < YNArsenalRules.MaxFreezeCharges;
             if (Gadgets[index].gadget == Gadget.TimeGun) return player.TimeCharges.Value < YNArsenalRules.MaxTimeCharges;

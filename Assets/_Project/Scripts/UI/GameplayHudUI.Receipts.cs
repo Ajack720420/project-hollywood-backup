@@ -10,7 +10,7 @@ namespace ProjectHollywood.UI
     // HUD layer for "Leak the Receipts": objective strip, announcements, feed, shouts and world markers.
     public partial class GameplayHudUI
     {
-        private const int MarkerPool = 14;
+        private const int MarkerPool = 20;
         private Canvas _receiptCanvas;
         private RectTransform _receiptRoot;
         private RectTransform _objectiveStrip;
@@ -123,10 +123,11 @@ namespace ProjectHollywood.UI
                 AnnouncementKind.Shred => new Color(.98f, .8f, .3f),
                 AnnouncementKind.Stun => new Color(.85f, .55f, 1f),
                 AnnouncementKind.Dare => new Color(1f, .82f, .3f),
+                AnnouncementKind.Deal => new Color(1f, .72f, .2f),
                 _ => Color.white
             };
             if (kind == AnnouncementKind.Elimination || kind == AnnouncementKind.Leak || kind == AnnouncementKind.Escape ||
-                kind == AnnouncementKind.Shred || kind == AnnouncementKind.Stun ||
+                kind == AnnouncementKind.Shred || kind == AnnouncementKind.Stun || kind == AnnouncementKind.Deal ||
                 (kind == AnnouncementKind.Dare && text.Contains("PULLED OFF")))
             {
                 _feed.Add(($"<color=#{ColorUtility.ToHtmlStringRGB(color)}>{text}</color>", Time.time));
@@ -323,6 +324,8 @@ namespace ProjectHollywood.UI
                         urgent ? new Color(1f, .9f, .25f) : new Color(.6f, .75f, 1f, .75f));
                 }
 
+            if (match.DealActive) used = DealMarkers(used, cam, match, local, hunter, me);
+
             if (!hunter && match.Raid.Value == RaidStage.None && local.CarriedReceipt.Value < 0)
                 for (int i = 0; i < match.Receipts.Count; i++)
                 {
@@ -339,6 +342,46 @@ namespace ProjectHollywood.UI
                     used = Marker(used, cam, ring.position + Vector3.up * 2f, "RING RING", new Color(1f, .3f, .3f));
                 }
             HideMarkers(used);
+        }
+
+        // The 360 Deal: where downed teammates are, who Diddy is carrying, and each contract's countdown (guests); downed
+        // guests close by and, while he carries someone, the free tables (Diddy).
+        private int DealMarkers(int used, Camera cam, MatchStateNetwork match, NetworkPlayerCharacter local, bool hunter, Vector3 me)
+        {
+            bool blink = Mathf.Repeat(Time.time, .8f) < .5f;
+            foreach (var guest in NetworkPlayerCharacter.MechanicsActors)
+            {
+                if (guest == null || guest == local || !guest.IsSpawned || !guest.IsAlive.Value || !guest.IsDealt) continue;
+                string name = guest.PlayerNameNet.Value.ToString().ToUpperInvariant();
+                float distance = Vector3.Distance(me, guest.transform.position);
+                switch (guest.DealStage)
+                {
+                    case DealStage.Downed:
+                        if (hunter && distance > 25f) break;
+                        used = Marker(used, cam, guest.transform.position + Vector3.up * .9f, $"DOWN · {name} {distance:0}m", new Color(1f, .55f, .2f));
+                        break;
+                    case DealStage.Carried:
+                        var carrier = guest.DealCarrier;
+                        if (!hunter && carrier != null) used = Marker(used, cam, carrier.transform.position + Vector3.up * 2.5f, $"DIDDY HAS {name}", new Color(1f, .35f, .25f));
+                        break;
+                    case DealStage.Tabled:
+                        int table = guest.DealTable;
+                        if (table < 0 || table >= match.DealTables.Count) break;
+                        float left = guest.DealRemaining;
+                        Color color = left < 12f && blink ? new Color(1f, .25f, .2f) : new Color(1f, .78f, .25f);
+                        used = Marker(used, cam, match.DealTables[table].position + Vector3.up * 2.3f,
+                            hunter ? $"{name} · {Mathf.CeilToInt(left)}s" : $"{name} IS SIGNING · {Mathf.CeilToInt(left)}s · {Vector3.Distance(me, match.DealTables[table].position):0}m", color);
+                        break;
+                }
+            }
+            if (hunter && local.IsCarryingGuest)
+                for (int i = 0; i < match.DealTables.Count; i++)
+                {
+                    if (!match.TableFree(i)) continue;
+                    float distance = Vector3.Distance(me, match.DealTables[i].position);
+                    if (distance < 70f) used = Marker(used, cam, match.DealTables[i].position + Vector3.up * 2.3f, $"SIGNING TABLE · {match.TableLabel(i)} {distance:0}m", new Color(1f, .8f, .3f));
+                }
+            return used;
         }
 
         private int Marker(int index, Camera cam, Vector3 world, string label, Color color)

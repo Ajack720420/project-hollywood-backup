@@ -7,7 +7,8 @@ namespace ProjectHollywood.Gameplay
     // Timed full-body actions announced by the host. Like CharacterAction they replicate as (kind, sequence, start,
     // duration), so every peer — including one that joins mid-action — derives the same phase from server time.
     // None of them moves the controller or applies damage by itself: the host does that in NetworkPlayerCharacter.
-    public enum BodyActionKind : byte { None, Emote, Dodge, OilStumble, OilKnockdown, Reaction, Search, Drink, SeatEnter, SeatExit, PushEnter, PushExit }
+    // DealHelp / DealFree: a guest kneeling to help a downed teammate up, or tearing up a teammate's contract (DealRules).
+    public enum BodyActionKind : byte { None, Emote, Dodge, OilStumble, OilKnockdown, Reaction, Search, Drink, SeatEnter, SeatExit, PushEnter, PushExit, DealHelp, DealFree }
     public enum EmoteId : byte { None, SillyDance, Chicken, Point, Clap, Shrug, Taunt, Cheer, Victory, Disappointed }
     public enum DodgeDirection : byte { Forward, Left, Right }
     public enum ReactionKind : byte { Fear, Disappointed }

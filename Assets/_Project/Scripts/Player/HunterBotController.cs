@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace ProjectHollywood.Player
 {
-    public enum HunterBrainState { Patrol, Investigate, Chase, ApproachDoor, Attack, Recover, Search }
+    public enum HunterBrainState { Patrol, Investigate, Chase, ApproachDoor, Attack, Recover, Search, Carry, Guard }
     [RequireComponent(typeof(NetworkPlayerCharacter), typeof(BotPathFollower))]
     public sealed class HunterBotController : MonoBehaviour
     {
@@ -92,7 +92,7 @@ namespace ProjectHollywood.Player
 
         private bool Sees(NetworkPlayerCharacter candidate)
         {
-            if (!candidate || !candidate.IsSpawned || !candidate.IsAlive.Value || candidate.Role.Value != PlayerRole.Survivor || candidate.IsHidden.Value) return false;
+            if (!candidate || !candidate.IsSpawned || !candidate.IsAlive.Value || candidate.Role.Value != PlayerRole.Survivor || candidate.IsHidden.Value || candidate.IsDealt) return false;
             Vector3 delta = candidate.transform.position - transform.position;
             // A lit flashlight carries further in the dark, and shining it on the hunter gives you away even from behind.
             bool lit = candidate.IsFlashlightOn.Value;
@@ -117,6 +117,7 @@ namespace ProjectHollywood.Player
             if (!_actor.CanActServer) { _route.Stop(); return; }
             if (Time.time >= _senseAt) Sense();
             if (_actor.ActionBusy) { State = HunterBrainState.Attack; _route.Stop(); return; }
+            if (DealTick(MatchStateNetwork.Instance)) return;
             if (_swungAt != null)
             {
                 bool landed = !_swungAt.IsAlive.Value || _swungAt.Health.Value < _swungHealth || _swungAt.HelmetCharges.Value < _swungHelmet;
@@ -245,6 +246,79 @@ namespace ProjectHollywood.Player
             else if (_route.CrossingDoor) State = HunterBrainState.ApproachDoor;
         }
 
+        // ---------------------------------------------------------------- the 360 Deal
+        // Carrying a guest: straight to the nearest free table and sit them down, then hang around it a little. A guest down
+        // on the floor gets picked up, unless one on their feet is close enough to swing at first.
+        private const float GuardSeconds = 7f, GuardRadius = 6f, PickUpReach = 40f;
+        private int _dealTable = -1;
+        private float _guardUntil = -1f, _guardMoveAt;
+        private Vector3 _guardPoint;
+
+        private bool DealTick(MatchStateNetwork match)
+        {
+            if (match == null || !match.DealActive) { _dealTable = -1; return false; }
+            if (_actor.IsCarryingGuest)
+            {
+                State = HunterBrainState.Carry;
+                int table = match.NearestFreeTable(transform.position, DealRules.TableRange - .3f);
+                if (table >= 0 && _actor.TryPlaceOnTableServer(table))
+                {
+                    _guardUntil = Time.time + GuardSeconds * SoloMatch.Tuning.hunterDealGuard; _guardPoint = match.DealTables[table].position; _dealTable = -1;
+                    _route.Clear(); return true;
+                }
+                if (_dealTable < 0 || !match.TableFree(_dealTable)) _dealTable = ClosestTable(match);
+                if (_dealTable < 0) { _actor.DropCarriedGuestServer(false); return false; }
+                if (!_route.SetDestination(match.DealTables[_dealTable].position)) { _dealTable = -1; return true; }
+                _route.Tick(true);
+                return true;
+            }
+            _dealTable = -1;
+            bool fight = Sees(_target) && Vector3.Distance(_target.transform.position, transform.position) < 7f;
+            if (!fight)
+            {
+                NetworkPlayerCharacter downed = null; float best = PickUpReach;
+                foreach (var guest in NetworkPlayerCharacter.MechanicsActors)
+                {
+                    if (guest == null || !guest.IsSpawned || !guest.IsDowned || guest.IsFalling) continue;
+                    float d = Vector3.Distance(guest.transform.position, transform.position);
+                    if (d < best) { best = d; downed = guest; }
+                }
+                if (downed != null)
+                {
+                    State = HunterBrainState.Carry;
+                    if (best <= DealRules.PickUpRange - .2f && _actor.TryPickUpGuestServer(downed)) { _route.Clear(); return true; }
+                    if (_route.SetDestination(downed.transform.position)) { _route.Tick(best > 4f); return true; }
+                }
+            }
+            // Just sat someone down: stay near the table a while. Anyone who comes into sight is chased as usual.
+            if (Time.time < _guardUntil && !Sees(_target))
+            {
+                State = HunterBrainState.Guard;
+                if (Time.time >= _guardMoveAt || _route.Reached)
+                {
+                    _guardMoveAt = Time.time + 2.5f;
+                    Vector2 r = Random.insideUnitCircle * GuardRadius;
+                    if (UnityEngine.AI.NavMesh.SamplePosition(_guardPoint + new Vector3(r.x, 0f, r.y), out var hit, 2f, UnityEngine.AI.NavMesh.AllAreas))
+                        _route.SetDestination(hit.position);
+                }
+                _route.Tick(false);
+                return true;
+            }
+            return false;
+        }
+
+        private int ClosestTable(MatchStateNetwork match)
+        {
+            int best = -1; float bestLength = float.PositiveInfinity;
+            for (int i = 0; i < match.DealTables.Count; i++)
+            {
+                if (!match.TableFree(i)) continue;
+                float length = PathLength(match.DealTables[i].position);
+                if (length >= 0f && length < bestLength) { bestLength = length; best = i; }
+            }
+            return best;
+        }
+
         private void Sense()
         {
             var tuning = SoloMatch.Tuning;
@@ -284,7 +358,7 @@ namespace ProjectHollywood.Player
             foreach (var survivor in everyone)
             {
                 if (!survivor || !survivor.IsSpawned || survivor.Role.Value != PlayerRole.Survivor) continue;
-                if (!survivor.IsAlive.Value)
+                if (!survivor.IsAlive.Value || survivor.IsDealt)
                 {
                     _memory.Forget((long)survivor.NetworkObjectId);
                     if (survivor == _target) { _target = null; _investigating = false; }

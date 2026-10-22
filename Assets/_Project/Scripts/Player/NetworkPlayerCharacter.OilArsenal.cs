@@ -44,7 +44,7 @@ namespace ProjectHollywood.Player
 
         public void PerformOilGunAtServer(Vector3 aim,bool wide)
         {
-            if(!GameplayPhysics.IsFinite(aim))return;
+            if(!GameplayPhysics.IsFinite(aim)||IsCarryingGuest)return;
             CombatAimRules.AimAngles(transform.eulerAngles.y,transform.position+Vector3.up*1.35f,aim,out float yawOffset,out float pitch);
             PerformOilGunServer(pitch,wide,yawOffset);
         }
@@ -61,6 +61,7 @@ namespace ProjectHollywood.Player
 
         public void PerformOilGunServer(float pitch,bool wide=false,float yawOffset=0)
         {
+            if (IsCarryingGuest) return;
             if (IsServer && SwitchActive.Value && !wide) { QueueSwitchShotServer(pitch); return; }
             if (SwitchActive.Value || SwitchBursting) return;
             if(!CanActServer||Role.Value!=PlayerRole.Hunter||IsHidden.Value||OilFireCooldown.Value>0||OilRushRemaining.Value>0||!GameplayPhysics.IsFinite(pitch))return;
@@ -108,7 +109,7 @@ namespace ProjectHollywood.Player
             NetworkPlayerCharacter best=null;float bestLateral=float.MaxValue;
             foreach(var other in MechanicsActors)
             {
-                if(other==null||other==this||!other.IsSpawned||!other.IsAlive.Value||other.IsHidden.Value||other.Role.Value!=PlayerRole.Survivor||struck.Contains(other.NetworkObjectId))continue;
+                if(other==null||other==this||!other.IsSpawned||!other.IsAlive.Value||other.IsHidden.Value||other.IsDealt||other.Role.Value!=PlayerRole.Survivor||struck.Contains(other.NetworkObjectId))continue;
                 Vector3 chest=other.transform.position+Vector3.up;
                 if(!CombatAimRules.WithinOilAssist(origin,direction,chest,maxAlong+.5f,out float lateral)||lateral>=bestLateral)continue;
                 if(!GameplayPhysics.HasLineOfSight(origin,chest,transform,other.transform))continue;
@@ -119,7 +120,7 @@ namespace ProjectHollywood.Player
 
         public bool BeginOilSlideServer(NetworkPlayerCharacter source)
         {
-            if(!IsServer||!IsSpawned||!IsAlive.Value||IsHidden.Value||IsRecoveryProxy.Value||Role.Value!=PlayerRole.Survivor||_vaultTimer>0||_oilImmunity>0||IsOilSliding.Value)return false;
+            if(!IsServer||!IsSpawned||!IsAlive.Value||IsHidden.Value||IsDealt||IsRecoveryProxy.Value||Role.Value!=PlayerRole.Survivor||_vaultTimer>0||_oilImmunity>0||IsOilSliding.Value)return false;
             if(source==null||!source.CanActServer||source.Role.Value!=PlayerRole.Hunter||!WithinOilSight(source))return false;
             _oilPullSource=source;_oilBlockedTime=0;_vaultTimer=0;
             IsOilSliding.Value=true;OilSlideRemaining.Value=OilArsenalRules.SlideDuration;
@@ -208,7 +209,7 @@ namespace ProjectHollywood.Player
 
         public void PerformOilRushServer()
         {
-            if(!CanActServer||SwitchActive.Value||SwitchBursting||TimeSlowRemaining.Value>0||Role.Value!=PlayerRole.Hunter||IsHidden.Value||_vaultTimer>0||!OilArsenalRules.RushUnlocked(OilEliminations.Value)||OilRushCooldown.Value>0||OilRushRemaining.Value>0||OilGunPressure.Value<2)return;
+            if(!CanActServer||IsCarryingGuest||SwitchActive.Value||SwitchBursting||TimeSlowRemaining.Value>0||Role.Value!=PlayerRole.Hunter||IsHidden.Value||_vaultTimer>0||!OilArsenalRules.RushUnlocked(OilEliminations.Value)||OilRushCooldown.Value>0||OilRushRemaining.Value>0||OilGunPressure.Value<2)return;
             OilGunPressure.Value-=2;OilRushCooldown.Value=OilArsenalRules.RushCooldown;OilRushRemaining.Value=OilArsenalRules.RushDuration;
             _oilRushDirection=transform.forward;_oilBlockedTime=0;IsCloaked.Value=false;CloakRemaining.Value=0;
             ResetMovementEpochServer();SendMovementSnapshot(true);PresentOilRushRpc();
@@ -218,7 +219,7 @@ namespace ProjectHollywood.Player
         {
             foreach(var other in MechanicsActors)
             {
-                if(other==null||other==this||!other.IsSpawned||!other.IsAlive.Value||other.IsHidden.Value||other.Role.Value!=PlayerRole.Survivor)continue;
+                if(other==null||other==this||!other.IsSpawned||!other.IsAlive.Value||other.IsHidden.Value||other.IsDealt||other.Role.Value!=PlayerRole.Survivor)continue;
                 Vector3 to=other.transform.position-transform.position;to.y=0;
                 if(to.magnitude>OilArsenalRules.RamReach||Vector3.Dot(_oilRushDirection,to.normalized)<.3f||Mathf.Abs(other.transform.position.y-transform.position.y)>1f)continue;
                 if(!other.TryKnockdownServer(MechanicsRules.StumbleKnockdown))continue;

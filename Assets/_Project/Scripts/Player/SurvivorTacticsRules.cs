@@ -8,7 +8,7 @@ using UnityEngine;
 namespace ProjectHollywood.Player
 {
     public enum SurvivorThreat { Calm, Alert, Chased }
-    public enum SurvivorPlan { Wander, Objective, Pickup, Flee, Vault, Hide, Hidden, Fight }
+    public enum SurvivorPlan { Wander, Objective, Pickup, Flee, Vault, Hide, Hidden, Fight, Down, Rescue, Interfere }
 
     /// <summary>
     /// The judgement calls behind a survivor bot, kept free of scene state so they can be tested: how loud Diddy is,

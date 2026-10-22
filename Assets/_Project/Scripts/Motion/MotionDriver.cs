@@ -273,6 +273,8 @@ namespace ProjectHollywood.Motion
                 return _deathKey;
             }
             if (!_actor.IsAlive.Value) { legacy = true; return null; }
+            string deal = SelectDealBase(rig, out bool dealDriven, out float dealTime);
+            if (deal != null) { driven = dealDriven; drivenTime = dealTime; return deal; }
 
             if (_vaultWasActive && rig.pack.Get("vault") != null)
             {
@@ -474,6 +476,41 @@ namespace ProjectHollywood.Motion
         private static float Fit(MotionClipData clip, float elapsed, float duration) =>
             clip == null ? 0 : clip.loop ? elapsed : Mathf.Min(clip.duration, elapsed / Mathf.Max(.01f, duration) * clip.duration);
 
+        // The 360 Deal (DealRules), guests only: the forward fall and then the prone crawl while down (barely moving when
+        // they lie still), sat in Diddy's arms, writing at the signing table, and the get-up once back on their feet.
+        private string SelectDealBase(Rig rig, out bool driven, out float time)
+        {
+            driven = false; time = 0;
+            if (rig != _survivor) return null;
+            var deal = _actor.Deal.Value;
+            switch (deal.stage)
+            {
+                case DealStage.Downed:
+                    var fall = rig.pack.Get("death_fwd");
+                    float since = _actor.DealSince;
+                    if (fall != null && since < DealRules.FallSeconds) { driven = true; time = Mathf.Min(fall.duration, since / DealRules.FallSeconds * fall.duration); return "death_fwd"; }
+                    var crawl = rig.pack.Get("deal_crawl");
+                    if (crawl == null) return null;
+                    _blendOverride = .45f;
+                    _playSpeed = _moving && crawl.nominalSpeed > .05f ? Mathf.Clamp(_speed / crawl.nominalSpeed, .5f, 2f) : .12f;
+                    return "deal_crawl";
+                case DealStage.Carried:
+                    _blendOverride = .3f;
+                    return rig.pack.Get("seat_idle") != null ? "seat_idle" : null;
+                case DealStage.Tabled:
+                    _blendOverride = .3f;
+                    return rig.pack.Get("deal_sign") != null ? "deal_sign" : null;
+            }
+            var up = rig.pack.Get("oil_get_up");
+            if (_actor.DealRising && up != null)
+            {
+                driven = true; _blendOverride = .3f;
+                time = Mathf.Min(up.duration, (float)(_actor.PresentationTime - deal.risen) / DealRules.GetUpSeconds * up.duration);
+                return "oil_get_up";
+            }
+            return null;
+        }
+
         // Full-body mechanic clips from the replicated BodyAction/Hold. Null falls through to airborne/stun/locomotion.
         private string SelectMechanicsBase(Rig rig, out bool driven, out float time)
         {
@@ -513,6 +550,9 @@ namespace ProjectHollywood.Motion
                 // reactions and the stagger can happen on the run and drop to the upper body then.
                 case BodyActionKind.Emote: standing = EmoteClipKey((EmoteId)state.variant); break;
                 case BodyActionKind.Search: if (state.variant == (byte)SearchKind.Shelf) standing = "store_search_high"; break;
+                // Kneeling beside a downed teammate; bent over the desk ripping up a teammate's contract.
+                case BodyActionKind.DealHelp: standing = "deal_kneel"; break;
+                case BodyActionKind.DealFree: standing = "interact_pickup"; break;
                 case BodyActionKind.Reaction: if (!_moving) standing = state.variant == (byte)ReactionKind.Fear ? "react_fear" : "react_disappointed"; break;
                 case BodyActionKind.OilStumble: if (!_moving) { standing = "oil_stumble_back"; span = state.duration * (rig.pack.Get("oil_stumble_back")?.duration ?? 1) / MechanicsRules.StumbleClipSeconds; } break;
             }
@@ -556,7 +596,8 @@ namespace ProjectHollywood.Motion
         {
             var hold = _actor.Hold.Value.kind; var state = _actor.BodyAction.Value; bool busy = _actor.BodyActionBusy; float e = _actor.BodyActionElapsed;
 
-            _carryWeight = Mathf.MoveTowards(_carryWeight, hold == HoldKind.Carton ? 1 : 0, dt / .2f);
+            // A carton, or (Diddy) a guest carried in his arms.
+            _carryWeight = Mathf.MoveTowards(_carryWeight, hold == HoldKind.Carton || _actor.IsCarryingGuest ? 1 : 0, dt / .2f);
             if (_carryWeight > 0.001f) { _carryTime += dt; ApplyUpper(rig, "store_carry", _carryTime, Mathf.SmoothStep(0, 1, _carryWeight)); }
             else _carryTime = 0;
 

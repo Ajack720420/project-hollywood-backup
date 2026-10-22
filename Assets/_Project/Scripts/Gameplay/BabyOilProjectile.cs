@@ -124,7 +124,7 @@ namespace ProjectHollywood.Gameplay
             for (int i = 0; i < players.Length; i++)
             {
                 var p = players[i];
-                if (p != null && p.IsAlive.Value && !p.IsHidden.Value && p.Role.Value == PlayerRole.Survivor)
+                if (p != null && p.IsAlive.Value && !p.IsHidden.Value && !p.IsDealt && p.Role.Value == PlayerRole.Survivor)
                 {
                     if (Vector3.Distance(p.transform.position, center) <= radius &&
                         GameplayPhysics.HasLineOfSight(center + Vector3.up * 0.15f,

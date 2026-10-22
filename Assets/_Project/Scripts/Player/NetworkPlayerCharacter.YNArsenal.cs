@@ -214,7 +214,7 @@ namespace ProjectHollywood.Player
             foreach (var obj in NetworkManager.SpawnManager.SpawnedObjectsList)
             {
                 var target = obj.GetComponent<NetworkPlayerCharacter>();
-                if (target == null || target.Role.Value != PlayerRole.Survivor || !target.IsAlive.Value || target.IsHidden.Value || target.IsRecoveryProxy.Value) continue;
+                if (target == null || target.Role.Value != PlayerRole.Survivor || !target.IsAlive.Value || target.IsHidden.Value || target.IsDealt || target.IsRecoveryProxy.Value) continue;
                 if ((target.transform.position - transform.position).sqrMagnitude > YNArsenalRules.SwitchRadius * YNArsenalRules.SwitchRadius) continue;
                 if (GameplayPhysics.HasLineOfSight(transform.position + Vector3.up, target.transform.position + Vector3.up, transform, target.transform))
                     target.SwitchDragRemaining.Value = .3f;

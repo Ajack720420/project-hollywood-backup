@@ -26,7 +26,7 @@ namespace ProjectHollywood.Player
         {
             var match = MatchStateNetwork.Instance;
             bool playing = match != null && match.IsSpawned && match.Phase.Value == MatchPhase.Playing;
-            if (!playing || !IsAlive.Value || IsRecoveryProxy.Value) { SetChaseHeatServer(0f); return; }
+            if (!playing || !IsAlive.Value || IsRecoveryProxy.Value || IsDealt) { SetChaseHeatServer(0f); return; }
 
             if (Role.Value == PlayerRole.Survivor)
             {
@@ -83,7 +83,7 @@ namespace ProjectHollywood.Player
             for (int i = 0; i < s_ChaseActors.Count; i++)
             {
                 var survivor = s_ChaseActors[i];
-                if (survivor == null || !survivor.IsSpawned || survivor.Role.Value != PlayerRole.Survivor || !survivor.IsAlive.Value ||
+                if (survivor == null || !survivor.IsSpawned || survivor.Role.Value != PlayerRole.Survivor || !survivor.IsAlive.Value || survivor.IsDealt ||
                     survivor.IsHidden.Value || !ChaseRules.NearMiss(transform.position, transform.forward, survivor.transform.position, reach)) continue;
                 float d = (survivor.transform.position - transform.position).sqrMagnitude;
                 if (d >= best || !GameplayPhysics.HasLineOfSight(transform.position + Vector3.up * 1.2f,

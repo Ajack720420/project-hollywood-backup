@@ -163,7 +163,7 @@ namespace ProjectHollywood.Player
         private string _botName;
         private uint _nextOilShotId;
 
-        public bool CanActServer => IsServer && IsSpawned && IsAlive.Value && !IsRecoveryProxy.Value && !IsStunned.Value &&
+        public bool CanActServer => IsServer && IsSpawned && IsAlive.Value && !IsRecoveryProxy.Value && !IsStunned.Value && !IsDealt &&
             Role.Value != PlayerRole.Spectator && MatchStateNetwork.Instance != null &&
             MatchStateNetwork.Instance.IsSpawned && MatchStateNetwork.Instance.Phase.Value == MatchPhase.Playing;
 
@@ -234,14 +234,8 @@ namespace ProjectHollywood.Player
             BatDurability.OnValueChanged += (_, _) => RefreshVisualState();
             BabyOilCount.OnValueChanged += (_, _) => RefreshVisualState();
             IsFlashlightOn.OnValueChanged += (_, _) => RefreshVisualState();
-            IsCrouching.OnValueChanged += (_, crouching) =>
-            {
-                if (_cc != null)
-                {
-                    _cc.height = crouching ? 1.15f : 1.8f;
-                    _cc.center = new Vector3(0f, crouching ? 0.58f : 0.9f, 0f);
-                }
-            };
+            IsCrouching.OnValueChanged += (_, _) => ApplyCapsuleShape();
+            Deal.OnValueChanged += (_, _) => ApplyCapsuleShape();
 
             RefreshVisualState();
             if (IsServer)
@@ -266,6 +260,7 @@ namespace ProjectHollywood.Player
         public override void OnNetworkDespawn()
         {
             ResetOrbitPresentation();
+            if (IsServer) ClearDealServer();
             ShutdownMechanics();
             StealthAudioDirector.Unregister(this);
             UnregisterChaseActor();
@@ -530,6 +525,7 @@ namespace ProjectHollywood.Player
         public void PerformInteractServer()
         {
             if (!CanActServer) return;
+            if (TryDealInteractServer()) return;
             if (TryMechanicsInteractServer()) return;
 
             // If currently inside a hiding spot, pressing F exits that hiding spot
@@ -599,6 +595,7 @@ namespace ProjectHollywood.Player
                 return;
             }
 
+            if (TryDealPrompt(out string dealPrompt)) { CurrentInteractionPrompt = dealPrompt; return; }
             if (TryMechanicsPrompt(out string mechanicsPrompt)) { CurrentInteractionPrompt = mechanicsPrompt; return; }
 
             IInteractable best = FindBestInteractable(out _);
@@ -613,6 +610,7 @@ namespace ProjectHollywood.Player
             TickOilArsenalServer(dt);
             TickReceiptServer(dt);
             TickUniqueItemsServer(dt);
+            TickDealServer(dt);
             TickMechanicsServer(dt);
             if (_meleeCooldownTimer > 0f) _meleeCooldownTimer -= dt;
             if (_seeCooldownTimer > 0f) _seeCooldownTimer -= dt;
@@ -671,6 +669,7 @@ namespace ProjectHollywood.Player
                 return;
             }
 
+            if (TickDealMovementServer(dt)) return;
             if (TickOilMovementServer(dt)) return;
             if (TickMechanicsMovementServer(dt)) return;
 
@@ -799,7 +798,7 @@ namespace ProjectHollywood.Player
                 CombatTimeline.ThrowContact, () => ReleaseBabyOilServer(pitchDegrees));
         }
 
-        private bool CanThrowBabyOilServer => CanActServer && Role.Value == PlayerRole.Hunter && !IsHidden.Value && BabyOilCount.Value > 0 &&
+        private bool CanThrowBabyOilServer => CanActServer && Role.Value == PlayerRole.Hunter && !IsHidden.Value && !IsCarryingGuest && BabyOilCount.Value > 0 &&
             !ActionBusy && _vaultTimer <= 0 && !SwitchActive.Value && !SwitchBursting;
 
         // Owner aim: the bottle is lobbed to land where the crosshair is (CombatAimRules.BottleLaunch), the arc the
@@ -953,28 +952,7 @@ namespace ProjectHollywood.Player
 
             HitReactionAt.Value = PresentationTime;
             Health.Value = Mathf.Max(0, Health.Value - damage);
-            if (Health.Value <= 0)
-            {
-                BeginCharacterActionServer(CharacterAction.Eliminate, 1.4f, 0, null);
-                IsAlive.Value = false;
-                EndOilSlideServer();
-                CreditOilEliminationServer(attackerId);
-                IsCrouching.Value = false;
-                IsOilSlowed.Value = false;
-
-                if (_currentHidingSpot != null)
-                {
-                    _currentHidingSpot.ForceReleaseServer();
-                    _currentHidingSpot = null;
-                }
-
-                PlaySoundClientRpc(SoundCue.PlayerEliminated, transform.position);
-
-                if (MatchStateNetwork.Instance != null)
-                {
-                    MatchStateNetwork.Instance.OnSurvivorEliminatedServer(this, attackerId);
-                }
-            }
+            if (Health.Value <= 0) EliminateServer(attackerId);
             else if (MatchStateNetwork.Instance != null)
             {
                 // A hit knocks the evidence out of their hands, like his shout does.
@@ -983,6 +961,31 @@ namespace ProjectHollywood.Player
                 ShookRemaining.Value = 0f;
                 if (SugarRushRemaining.Value < UniqueItemRules.HitRushSeconds) SugarRushRemaining.Value = UniqueItemRules.HitRushSeconds;
                 MatchStateNetwork.Instance.SyncPlayerStatsServer(this);
+            }
+        }
+
+        /// <summary>Server: out of the game (the last hit outside the 360 Deal, or a signed contract).</summary>
+        private void EliminateServer(ulong attackerId)
+        {
+            Health.Value = 0;
+            BeginCharacterActionServer(CharacterAction.Eliminate, 1.4f, 0, null);
+            IsAlive.Value = false;
+            EndOilSlideServer();
+            CreditOilEliminationServer(attackerId);
+            IsCrouching.Value = false;
+            IsOilSlowed.Value = false;
+
+            if (_currentHidingSpot != null)
+            {
+                _currentHidingSpot.ForceReleaseServer();
+                _currentHidingSpot = null;
+            }
+
+            PlaySoundClientRpc(SoundCue.PlayerEliminated, transform.position);
+
+            if (MatchStateNetwork.Instance != null)
+            {
+                MatchStateNetwork.Instance.OnSurvivorEliminatedServer(this, attackerId);
             }
         }
 
@@ -1000,7 +1003,7 @@ namespace ProjectHollywood.Player
 
         public void ApplyOilSlowServer(float duration)
         {
-            if (!IsServer || !IsAlive.Value || Role.Value != PlayerRole.Survivor) return;
+            if (!IsServer || !IsAlive.Value || Role.Value != PlayerRole.Survivor || IsDealt) return;
             ApplyOilSlowCoreServer(duration);
         }
 
@@ -1012,6 +1015,7 @@ namespace ProjectHollywood.Player
 
         public bool TryCollectItemServer(PickupItemType itemType)
         {
+            if (IsDealt) return false;
             bool collected = CollectItemCore(itemType);
             if (collected) PresentInteractionServer(InteractionKind.Pickup);
             return collected;
@@ -1143,6 +1147,7 @@ namespace ProjectHollywood.Player
             ResetReceiptStateServer();
             ResetUniqueItemsServer();
             ResetMechanicsServer();
+            ResetDealServer();
             TeleportServer(spawnPos, spawnYaw);
         }
 

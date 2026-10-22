@@ -36,7 +36,7 @@ namespace ProjectHollywood.Player
         public bool IsKnockedDown => IsBodyAction(BodyActionKind.OilKnockdown);
         public bool IsDodging => IsBodyAction(BodyActionKind.Dodge);
         // Both hands on a carton or the cart, or the right hand lifting the seated cup: weapon presenters stow held items.
-        public bool HandsOccupiedByMechanics => IsCarryingCarton || IsPushingCart || (IsBodyAction(BodyActionKind.Drink) && BodyAction.Value.variant == 1);
+        public bool HandsOccupiedByMechanics => IsCarryingCarton || IsPushingCart || (IsBodyAction(BodyActionKind.Drink) && BodyAction.Value.variant == 1) || DealHandsBusy;
         public bool HoldsProp(int index) => (Hold.Value.kind == HoldKind.Carton || Hold.Value.kind == HoldKind.Cart) && Hold.Value.id == index;
         // Emotes, reactions, the oil stagger and the pocket pat give way to any new request.
         private bool IsSoftBodyAction => BodyActionBusy && (BodyAction.Value.kind == BodyActionKind.Emote || BodyAction.Value.kind == BodyActionKind.Reaction ||
@@ -44,9 +44,9 @@ namespace ProjectHollywood.Player
         // While these run the body is committed: no interactions, no attacks.
         public bool BodyActionLocksInteraction => IsDodging || IsKnockedDown || IsBodyAction(BodyActionKind.SeatEnter) || IsBodyAction(BodyActionKind.SeatExit) ||
             IsBodyAction(BodyActionKind.PushEnter) || IsBodyAction(BodyActionKind.PushExit);
-        public bool MechanicsBlocksCombat => BodyActionLocksInteraction;
+        public bool MechanicsBlocksCombat => BodyActionLocksInteraction || IsCarryingGuest;
         // The host owns the capsule while any of these run, so the owner stops predicting (movement mode 5).
-        public bool MechanicsMovementLocked => IsDodging || IsKnockedDown || Hold.Value.kind == HoldKind.Seat || Hold.Value.kind == HoldKind.Cart ||
+        public bool MechanicsMovementLocked => IsDodging || IsKnockedDown || Hold.Value.kind == HoldKind.Seat || Hold.Value.kind == HoldKind.Cart || DealLocksMovement ||
             (IsBodyAction(BodyActionKind.Search) && BodyAction.Value.variant == (byte)SearchKind.Shelf);
         private float MechanicsSpeedFactor() => Hold.Value.kind == HoldKind.Carton ? MechanicsTuning.Instance.carrySpeedFactor : 1f;
 
@@ -173,6 +173,7 @@ namespace ProjectHollywood.Player
             switch (state.kind)
             {
                 case BodyActionKind.SeatExit: FinishStandingUpServer(); break;
+                case BodyActionKind.DealHelp: case BodyActionKind.DealFree: FinishDealAssistServer(); break;
                 case BodyActionKind.PushExit: FinishCartReleaseServer(); break;
                 case BodyActionKind.Search:
                     if (state.variant == (byte)SearchKind.Shelf && state.sequence == _searchSequence) CompleteShelfSearchServer();
@@ -195,6 +196,8 @@ namespace ProjectHollywood.Player
                 {
                     case BodyActionKind.Emote: case BodyActionKind.Reaction: case BodyActionKind.Search: case BodyActionKind.Drink:
                         CancelBodyActionServer(); break;
+                    case BodyActionKind.DealHelp: case BodyActionKind.DealFree:
+                        _dealAssistTarget = null; CancelBodyActionServer(); ResetMovementEpochServer(); SendMovementSnapshot(true); break;
                     case BodyActionKind.OilStumble:
                         if (reason != MechanicsInterrupt.Damage) CancelBodyActionServer(); break;
                     case BodyActionKind.Dodge:
@@ -267,6 +270,8 @@ namespace ProjectHollywood.Player
 
         private string EmoteBlockReason()
         {
+            if (IsDealt || IsDealAssisting) return "";
+            if (IsCarryingGuest) return "YOUR HANDS ARE FULL";
             if (Hold.Value.kind == HoldKind.Seat) return "STAND UP TO EMOTE";
             if (Hold.Value.kind != HoldKind.None) return "YOUR HANDS ARE FULL";
             if (ActionBusy || _vaultTimer > 0 || IsOilSliding.Value || OilRushRemaining.Value > 0 || SwitchActive.Value) return "";
@@ -290,7 +295,7 @@ namespace ProjectHollywood.Player
         // Guests flinch when the hunter steps into view nearby (after being away a while) or a teammate drops beside them.
         private void TickReactionsServer(float dt)
         {
-            if (Role.Value != PlayerRole.Survivor || !IsAlive.Value || IsHidden.Value) return;
+            if (Role.Value != PlayerRole.Survivor || !IsAlive.Value || IsHidden.Value || IsDealt) return;
             _reactionScanTimer -= dt;
             if (_reactionScanTimer > 0) return;
             float step = .3f + (_reactionScanTimer + dt); _reactionScanTimer = .3f;
@@ -341,7 +346,7 @@ namespace ProjectHollywood.Player
         public bool TryKnockdownServer(byte variant)
         {
             double now = PresentationTime;
-            if (now < _knockdownImmuneUntil || IsKnockedDown || IsDodging || _vaultTimer > 0 || IsOilSliding.Value || !IsAlive.Value || IsHidden.Value ||
+            if (now < _knockdownImmuneUntil || IsKnockedDown || IsDodging || _vaultTimer > 0 || IsOilSliding.Value || !IsAlive.Value || IsHidden.Value || IsDealt ||
                 Role.Value != PlayerRole.Survivor || Hold.Value.kind == HoldKind.Seat || IsRecoveryProxy.Value) return false;
             InterruptMechanicsServer(MechanicsInterrupt.Knockdown);
             float seconds = MechanicsRules.KnockdownSeconds(variant);
@@ -389,6 +394,17 @@ namespace ProjectHollywood.Player
                     return true;
                 }
                 CancelBodyActionServer(); ResetMovementEpochServer(); SendMovementSnapshot(true);
+            }
+            // Kneeling to help or tearing up a contract: stand still for it; moving off gives up.
+            if (IsDealAssisting)
+            {
+                if (!moving)
+                {
+                    SimulateOnFoot(Vector2.zero, transform.eulerAngles.y, false, false, ref _verticalVelocity, dt, true);
+                    SyncedPosition.Value = transform.position; SyncedYaw.Value = transform.eulerAngles.y;
+                    return true;
+                }
+                CancelDealAssistServer();
             }
             // Moving cancels an emote: they never grant movement and never root anyone in place.
             if (moving && IsBodyAction(BodyActionKind.Emote)) EndBodyActionServer();

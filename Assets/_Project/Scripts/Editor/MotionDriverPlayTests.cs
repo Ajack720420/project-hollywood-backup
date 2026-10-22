@@ -119,23 +119,34 @@ namespace ProjectHollywood.Editor.Tests
 
         private static string Settle(ProjectHollywood.Motion.MotionDriver driver, out float weight) { weight = driver.BaseWeight; return driver.CurrentKey; }
 
-        // Moves an actor like the network would, one step per game frame (the editor test loop ticks far faster than the game),
-        // so observed velocity relative to its facing selects the locomotion clip. The CharacterController is parked meanwhile
-        // because it would otherwise snap the transform back to its cached position.
+        // Moves an actor like the network would, so observed velocity relative to its facing selects the locomotion clip.
+        // A component steps it in Update, in the same frame whose LateUpdate the motion driver observes. Stepping from this
+        // editor-driven coroutine instead lands one frame late, so a long frame (Time.deltaTime at its 0.333 s cap, as when the
+        // PC throttles a batch run) reads as a stop and the frame after it as a 100 m/s burst. Steps use the driver's own dt
+        // clamp, so a long frame still reads as the requested speed. The CharacterController is parked meanwhile because it
+        // would otherwise snap the transform back to its cached position.
         private static IEnumerator MoveSurvivor(NetworkPlayerCharacter actor, Vector3 localDirection, float speed, float seconds)
         {
             var controller = actor.GetComponent<CharacterController>(); bool wasEnabled = controller && controller.enabled;
             if (controller) controller.enabled = false;
-            float elapsed = 0; int frame = Time.frameCount;
-            while (elapsed < seconds)
-            {
-                while (Time.frameCount == frame) yield return null;
-                frame = Time.frameCount;
-                actor.transform.position += actor.transform.rotation * localDirection * speed * Time.deltaTime;
-                elapsed += Time.deltaTime;
-            }
-            while (Time.frameCount == frame) yield return null;   // let one LateUpdate observe the final step
+            var mover = actor.gameObject.AddComponent<FrameStepMover>();
+            mover.velocity = localDirection * speed; mover.seconds = seconds;
+            while (mover && mover.elapsed < seconds) yield return null;   // the final step's LateUpdate has run by now
+            if (mover) Object.Destroy(mover);
             if (controller) controller.enabled = wasEnabled;
+        }
+
+        private sealed class FrameStepMover : MonoBehaviour
+        {
+            private const float DriverMaxDt = 0.1f;   // MotionDriver.Apply clamps dt to this
+            public Vector3 velocity; public float seconds, elapsed;
+            private void Update()
+            {
+                if (elapsed >= seconds) return;
+                float dt = Mathf.Min(Time.deltaTime, DriverMaxDt);
+                transform.position += transform.rotation * velocity * dt;
+                elapsed += dt;
+            }
         }
     }
 }

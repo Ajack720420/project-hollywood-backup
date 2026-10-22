@@ -197,8 +197,7 @@ namespace ProjectHollywood.Player
         private void EnsurePredictedController()
         {
             if (_cc == null) return;
-            _cc.height = IsCrouching.Value ? 1.15f : 1.8f;
-            _cc.center = new Vector3(0, IsCrouching.Value ? .58f : .9f, 0);
+            ApplyCapsuleShape();
             _cc.enabled = true;
         }
 
@@ -228,7 +227,7 @@ namespace ProjectHollywood.Player
             if (server) IsSprinting.Value = sprinting;
             float speed = Role.Value == PlayerRole.Hunter ? (sprinting ? cfg.hunterSprintSpeed : cfg.hunterWalkSpeed)
                 : IsOilSlowed.Value ? cfg.survivorOilSlowSpeed : IsCrouching.Value ? cfg.survivorCrouchSpeed : cfg.survivorMoveSpeed;
-            speed *= ArsenalSpeedFactor() * ReceiptSpeedFactor() * ItemSpeedFactor() * MechanicsSpeedFactor();
+            speed *= ArsenalSpeedFactor() * ReceiptSpeedFactor() * ItemSpeedFactor() * MechanicsSpeedFactor() * DealSpeedFactor();
             Vector3 velocity = (transform.right * move.x + transform.forward * move.y) * speed;
             // Axe wind-up: a committed lunge forward (replicated ActionState, so the owner predicts it too).
             if (Role.Value == PlayerRole.Hunter && ActionBusy && Gameplay.CombatAimRules.Lunging(ActionState.Value.kind, ActionElapsed))
@@ -244,7 +243,7 @@ namespace ProjectHollywood.Player
                 if (_cc.isGrounded)
                 {
                     vertical = -2;
-                    if (jump)
+                    if (jump && !IsDowned)
                     {
                         if (server && Role.Value == PlayerRole.Survivor && TryTriggerForwardVaultServer()) return;
                         vertical = Mathf.Sqrt(cfg.jumpHeight * -2 * cfg.gravity);

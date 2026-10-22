@@ -59,6 +59,7 @@ namespace ProjectHollywood.Networking
             Instance = this;
             Players = new NetworkList<PlayerSessionData>();
             InitReceipts();
+            InitDeal();
         }
 
         // Random per hosted match: every peer derives the same Vivox channel names from it (VoiceChatDirector).
@@ -211,6 +212,8 @@ namespace ProjectHollywood.Networking
 
                 case MatchPhase.Playing:
                     TickReceiptsServer(dt);
+                    if (Phase.Value != MatchPhase.Playing) break;
+                    TickDealServer();
                     if (Phase.Value != MatchPhase.Playing) break;
                     TickDaresServer();
                     if (Phase.Value != MatchPhase.Playing) break;

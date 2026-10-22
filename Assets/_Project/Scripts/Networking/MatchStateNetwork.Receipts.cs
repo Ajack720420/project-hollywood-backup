@@ -11,7 +11,7 @@ using ProjectHollywood.Player;
 namespace ProjectHollywood.Networking
 {
     public enum RaidStage : byte { None = 0, Incoming = 1, GateOpen = 2 }
-    public enum AnnouncementKind : byte { Info = 0, Leak = 1, Elimination = 2, Escape = 3, Raid = 4, Shred = 5, Stun = 6, Dare = 7 }
+    public enum AnnouncementKind : byte { Info = 0, Leak = 1, Elimination = 2, Escape = 3, Raid = 4, Shred = 5, Stun = 6, Dare = 7, Deal = 8 }
 
     [Serializable]
     public struct ReceiptSlot : INetworkSerializable, IEquatable<ReceiptSlot>
@@ -106,6 +106,7 @@ namespace ProjectHollywood.Networking
                 var presenter = new GameObject("ReceiptWorldPresenter");
                 presenter.AddComponent<ReceiptWorldPresenter>();
                 presenter.AddComponent<GadgetWorldPresenter>();
+                presenter.AddComponent<DealWorldPresenter>();
             }
         }
 
@@ -323,6 +324,7 @@ namespace ProjectHollywood.Networking
 
             ReceiptsRequired.Value = required;
             ReceiptMode.Value = true;
+            BeginDealServer();
             Announce(AnnouncementKind.Info, $"DIDDY LOCKED THE GATES. FIND {required} RECEIPTS AND LEAK THEM TO THE FEDS!");
             SessionController.Instance?.WriteTelemetry($"RECEIPTS_BEGIN required={required} spawned={Receipts.Count} gates={_gates.Length}");
         }
@@ -353,6 +355,7 @@ namespace ProjectHollywood.Networking
         {
             _uploads.Clear(); _escaping.Clear(); _gateCampTime = 0f; _shredRespawnAt.Clear(); _nextRingAt.Clear();
             ClearGadgetsServer();
+            ClearDealTablesServer();
             if (Receipts != null) Receipts.Clear();
             ReceiptMode.Value = false;
             ReceiptsRequired.Value = 0;
@@ -427,7 +430,11 @@ namespace ProjectHollywood.Networking
                 Vector3 escape = EscapePoint;
                 foreach (var character in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
                 {
-                    if (!character.IsSpawned || !character.IsAlive.Value || character.Role.Value != PlayerRole.Survivor || character.IsHidden.Value) continue;
+                    if (!character.IsSpawned || !character.IsAlive.Value || character.Role.Value != PlayerRole.Survivor || character.IsHidden.Value || character.IsDealt)
+                    {
+                        if (_escaping.Remove(character)) character.UploadProgress.Value = 0f;
+                        continue;
+                    }
                     bool atGate = HorizontalDistance(character.transform.position, escape) <= ReceiptRules.EscapeRadius ||
                         HorizontalDistance(character.transform.position, RaidGate.Value) <= ReceiptRules.EscapeRadius;
                     _escaping.TryGetValue(character, out var squeeze);
@@ -455,7 +462,7 @@ namespace ProjectHollywood.Networking
         {
             if (!ReceiptMode.Value || player == null || index < 0 || index >= Receipts.Count) return false;
             var slot = Receipts[index];
-            if (slot.state != ReceiptState.Available || !player.IsAlive.Value || player.IsHidden.Value) return false;
+            if (slot.state != ReceiptState.Available || !player.IsAlive.Value || player.IsHidden.Value || player.IsDealt) return false;
             if (Phase.Value != MatchPhase.Playing || HorizontalDistance(player.transform.position, slot.position) > ReceiptRules.PickupRange) return false;
             if (player.Role.Value == PlayerRole.Hunter) return Raid.Value == RaidStage.None;
             return player.Role.Value == PlayerRole.Survivor && player.CarriedReceipt.Value < 0;
@@ -488,7 +495,7 @@ namespace ProjectHollywood.Networking
         public bool CanUseTipLine(NetworkPlayerCharacter player, int tip)
         {
             return ReceiptMode.Value && player != null && player.Role.Value == PlayerRole.Survivor && player.IsAlive.Value &&
-                   !player.IsHidden.Value && player.CarriedReceipt.Value >= 0 && Raid.Value == RaidStage.None &&
+                   !player.IsHidden.Value && !player.IsDealt && player.CarriedReceipt.Value >= 0 && Raid.Value == RaidStage.None &&
                    Phase.Value == MatchPhase.Playing &&
                    HorizontalDistance(player.transform.position, TipLine(tip)) <= ReceiptRules.UploadRange;
         }
@@ -630,8 +637,9 @@ namespace ProjectHollywood.Networking
         private void AnnounceEliminationServer(NetworkPlayerCharacter victim)
         {
             DropReceiptServer(victim);
-            Announce(AnnouncementKind.Elimination,
-                string.Format(ReceiptRules.Pick(ReceiptRules.EliminationLines, _announceSeed++), victim.PlayerNameNet.Value.ToString()));
+            string line = _signingLine ?? string.Format(ReceiptRules.Pick(ReceiptRules.EliminationLines, _announceSeed++), victim.PlayerNameNet.Value.ToString());
+            _signingLine = null;
+            Announce(AnnouncementKind.Elimination, line);
         }
 
         public bool IsEscaped(ulong sessionClientId)

@@ -825,6 +825,39 @@
    "trimStart": 4.0,
    "trimEnd": 12.0,
    "contact": 0
+  },
+  {
+   "key": "deal_crawl",
+   "source": "mixamo-all/locomotion/Mixamo_zombie_crawl_mixamo_Motion.Fbx",
+   "category": "locomotion",
+   "loop": true,
+   "rootMode": "loop",
+   "yMode": "ground",
+   "trimStart": 0.75,
+   "trimEnd": 3.55,
+   "contact": 0
+  },
+  {
+   "key": "deal_sign",
+   "source": "mixamo-all/interaction-props/Mixamo_writing_mixamo_Motion.Fbx",
+   "category": "interaction-props",
+   "loop": true,
+   "rootMode": "loop",
+   "yMode": "keep",
+   "trimStart": 0,
+   "trimEnd": 0,
+   "contact": 0
+  },
+  {
+   "key": "deal_kneel",
+   "source": "mixamo-all/emotes-gestures/Mixamo_kneeling_idle_mixamo_Motion.Fbx",
+   "category": "emotes-gestures",
+   "loop": true,
+   "rootMode": "loop",
+   "yMode": "keep",
+   "trimStart": 0,
+   "trimEnd": 0,
+   "contact": 0
   }
  ]
 }

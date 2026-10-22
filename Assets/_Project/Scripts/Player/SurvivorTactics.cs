@@ -52,13 +52,24 @@ namespace ProjectHollywood.Player
         {
             if (!_actor.IsSpawned || !_actor.IsServer || !_actor.IsBot.Value || _actor.Role.Value != PlayerRole.Survivor) return;
             if (SoloMatch.Paused) return;
-            if (!_actor.CanActServer) { _route.Stop(); return; }
             var tuning = SoloMatch.Tuning;
+            if (_actor.IsDealt && _actor.IsAlive.Value) { if (Time.time >= _senseAt) { _senseAt = Time.time + .2f; Sense(tuning); } DealtTick(); return; }
+            if (!_actor.CanActServer) { _route.Stop(); return; }
             if (Time.time >= _senseAt) { _senseAt = Time.time + .2f; Sense(tuning); }
             Threat = SurvivorTacticsRules.Classify(SinceSeen, Time.time - _heardAt, Known(SurvivorTacticsRules.AlertMemory) ? ThreatDistance : float.PositiveInfinity);
+            // Carrying someone, his hands are full: he can't swing, so he's no reason to run. He is a reason to fight.
+            if (_hunter && _hunter.IsCarryingGuest && Threat == SurvivorThreat.Chased) Threat = SurvivorThreat.Alert;
             bool chased = Threat == SurvivorThreat.Chased;
 
             if (_actor.IsHidden.Value) { HiddenTick(); return; }
+            if (_actor.IsDealAssisting)
+            {
+                // Kneeling over a teammate or ripping up their contract: keep at it unless he is on top of us.
+                if (_visible && ThreatDistance < 6f && !_visible.IsCarryingGuest) { _actor.PerformInteractServer(); _decisionAt = 0; }
+                else { _route.Stop(); Plan = SurvivorPlan.Rescue; return; }
+            }
+            var dealMatch = MatchStateNetwork.Instance;
+            if (dealMatch != null && dealMatch.DealActive && !chased && (InterfereTick() || RescueTick(dealMatch))) return;
             if (!chased && _actor.Health.Value <= 75 && _actor.MedkitCount.Value > 0) _actor.PerformHealServer();
             // Only stop to aim a gadget that will actually go off: a shook guest, or one out of charges, keeps running.
             if (_visible && !_visible.IsStunned.Value && !_visible.GadgetStunImmune && _actor.GadgetReadyServer &&
@@ -537,6 +548,95 @@ namespace ProjectHollywood.Player
                 float rise = (_visible.transform.position.y + 1.1f) - (transform.position.y + 1.35f);
                 _actor.PerformSurvivorRayServer(time, -Mathf.Atan2(rise, Mathf.Max(.1f, distance)) * Mathf.Rad2Deg);
             }
+            return true;
+        }
+
+        // ------------------------------------------------------------------ the 360 Deal
+
+        // Down, carried or at a table. Down: crawl away from him, or toward someone who can help once he has gone. Carried:
+        // kick and struggle the whole way. At the table: nothing to do but wait.
+        private void DealtTick()
+        {
+            if (_actor.IsCarried)
+            {
+                _route.Clear();
+                _actor.SetBotInputServer(new Vector2(Mathf.Sin(Time.time * 7f), 1f), transform.eulerAngles.y, false);
+                Plan = SurvivorPlan.Down; return;
+            }
+            if (!_actor.IsDowned || _actor.IsFalling) { _route.Clear(); Plan = SurvivorPlan.Down; return; }
+            Plan = SurvivorPlan.Down;
+            if (Time.time < _decisionAt && _route.HasRoute && !_route.Reached) { _route.Tick(false); return; }
+            _decisionAt = Time.time + 1.5f;
+            Vector3 here = transform.position, goal = here;
+            bool hunterNear = Known(6f) && ThreatDistance < 14f;
+            if (hunterNear)
+            {
+                Vector3 away = here - _threat; away.y = 0;
+                if (away.sqrMagnitude > .01f && NavMesh.SamplePosition(here + away.normalized * 4f, out var hit, 2f, NavMesh.AllAreas)) goal = hit.position;
+            }
+            else
+            {
+                float best = 30f;
+                foreach (var other in NetworkPlayerCharacter.MechanicsActors)
+                {
+                    if (other == null || other == _actor || !other.IsFreeGuest || other.IsHidden.Value) continue;
+                    float d = SurvivorTacticsRules.Flat(other.transform.position, here);
+                    if (d < best) { best = d; goal = other.transform.position; }
+                }
+            }
+            if (SurvivorTacticsRules.Flat(goal, here) < 1f || !_route.SetDestination(goal)) { _route.Stop(); return; }
+            _route.Tick(false);
+        }
+
+        // He has a guest over his shoulder and can't swing: close in with a bat, a ray gun or the air horn and knock them
+        // loose. Anything else (no weapon, too far) leaves it to the rest of the brain.
+        private bool InterfereTick()
+        {
+            if (!_visible || !_visible.IsCarryingGuest || _visible.IsStunned.Value) return false;
+            bool armed = _actor.HasMeleeWeapon || _actor.FreezeCharges.Value > 0 || (_actor.HeldGadget.Value == Gadget.AirHorn && _actor.GadgetReadyServer);
+            float distance = SurvivorTacticsRules.Flat(_visible.transform.position, transform.position);
+            if (!armed || distance > 18f) return false;
+            Plan = SurvivorPlan.Interfere;
+            if (_actor.ActionBusy) { _route.Stop(); return true; }
+            if (_actor.GadgetReadyServer && AimGadget()) return true;
+            if (_actor.FreezeCharges.Value > 0 && AimRay()) return true;
+            if (CloseQuarters()) return true;
+            if (_route.SetDestination(_visible.transform.position)) _route.Tick(false);
+            return true;
+        }
+
+        // A teammate at a table or on the floor: go and get them, if we're the nearest one on our feet and he isn't standing
+        // over them. A contract about to run out is worth more of a risk.
+        private bool RescueTick(MatchStateNetwork match)
+        {
+            NetworkPlayerCharacter target = null; Vector3 at = default; float bestScore = float.NegativeInfinity;
+            foreach (var other in NetworkPlayerCharacter.MechanicsActors)
+            {
+                if (other == null || other == _actor || !other.IsSpawned || !other.IsAlive.Value || !(other.IsTabled || (other.IsDowned && !other.IsFalling))) continue;
+                Vector3 spot = other.IsTabled ? match.DealTables[Mathf.Clamp(other.DealTable, 0, match.DealTables.Count - 1)].position : other.transform.position;
+                float mine = SurvivorTacticsRules.Flat(spot, transform.position);
+                // A contract runs 45 s and a guest covers 6 m a second: anyone on the estate can make it to a table.
+                if (mine > (other.IsTabled ? 130f : 40f)) continue;
+                float left = other.DealRemaining;
+                bool urgent = other.IsTabled && left < 18f;
+                // He is right there (and not carrying anyone): only worth it at the last moment.
+                bool guarded = _hunter && _hunter.IsAlive.Value && !_hunter.IsCarryingGuest && Known(5f) && SurvivorTacticsRules.Flat(_threat, spot) < (urgent ? 5f : 11f);
+                if (guarded) continue;
+                // Leave it to whoever is closer, unless time is running out.
+                bool closer = false;
+                foreach (var mate in NetworkPlayerCharacter.MechanicsActors)
+                    if (mate != null && mate != _actor && mate != other && mate.IsFreeGuest && mate.IsBot.Value &&
+                        SurvivorTacticsRules.Flat(spot, mate.transform.position) + 4f < mine) { closer = true; break; }
+                if (closer && !urgent) continue;
+                float score = (other.IsTabled ? 40f : 30f) - mine * .5f + (urgent ? 25f : 0f);
+                if (score > bestScore) { bestScore = score; target = other; at = spot; }
+            }
+            if (target == null) return false;
+            Plan = SurvivorPlan.Rescue;
+            _actor.SetCrouchServer(false);
+            if (target.IsTabled ? _actor.TryFreeFromTableServer(target) : _actor.TryHelpUpServer(target)) { _route.Stop(); return true; }
+            if (!_route.SetDestination(at)) return false;
+            _route.Tick(false);
             return true;
         }
 
