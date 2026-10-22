@@ -31,6 +31,9 @@ namespace ProjectHollywood.Player
         /// <summary>Getting back up off the floor (the get-up animation): no moving for a moment.</summary>
         public bool DealRising => Role.Value == PlayerRole.Survivor && Deal.Value.stage == DealStage.None && Deal.Value.risen > 0 &&
             PresentationTime - Deal.Value.risen < DealRules.GetUpSeconds;
+        /// <summary>Got up off the floor a moment ago (the get-up and a beat after it): Diddy's axe can't down them again yet.</summary>
+        public bool JustRose => Role.Value == PlayerRole.Survivor && Deal.Value.stage == DealStage.None && Deal.Value.risen > 0 &&
+            PresentationTime - Deal.Value.risen < DealRules.RiseGraceSeconds;
         public bool IsFalling => IsDowned && DealSince < DealRules.FallSeconds;
         public bool IsDealAssisting => IsBodyAction(BodyActionKind.DealHelp) || IsBodyAction(BodyActionKind.DealFree);
         public NetworkPlayerCharacter DealAssistTarget => IsDealAssisting ? _dealAssistTarget : null;
@@ -76,7 +79,12 @@ namespace ProjectHollywood.Player
         public void TakeAxeHitServer(int damage, ulong attackerId)
         {
             if (!IsServer || !IsAlive.Value || Role.Value != PlayerRole.Survivor || IsDealt) return;
-            if (DealActive && Health.Value - damage <= 0) { DownServer(attackerId); return; }
+            if (DealActive && Health.Value - damage <= 0)
+            {
+                // Just back up off the floor: the swing lands, but he can't put them straight back down while they rise.
+                if (JustRose) { ApplyDamageServer(Mathf.Max(0, Health.Value - 1), attackerId); return; }
+                DownServer(attackerId); return;
+            }
             ApplyDamageServer(damage, attackerId);
         }
 
@@ -156,6 +164,34 @@ namespace ProjectHollywood.Player
             if (!GameplayPhysics.CanOccupy(spot, 1.8f, radius, guest.transform) && !GameplayPhysics.CanOccupy(spot, 1.8f, radius, guest.transform, transform))
                 spot = transform.position;
             return spot;
+        }
+
+        // Somewhere to stand up: right here if there is headroom, otherwise the nearest clear floor close by. Down on the
+        // floor a guest is a low capsule and can crawl under a desk, a booth table or a parked car.
+        private Vector3 StandingSpot(Vector3 at)
+        {
+            float radius = _cc != null ? _cc.radius : .38f;
+            if (GameplayPhysics.CanOccupy(at, 1.8f, radius, transform)) return at;
+            for (float r = .5f; r <= 3f; r += .5f)
+                for (int i = 0; i < 12; i++)
+                {
+                    float a = i * Mathf.PI / 6f;
+                    Vector3 wanted = at + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * r;
+                    if (!UnityEngine.AI.NavMesh.SamplePosition(wanted, out var hit, .6f, UnityEngine.AI.NavMesh.AllAreas) || Mathf.Abs(hit.position.y - at.y) > .9f) continue;
+                    if (GameplayPhysics.CanOccupy(hit.position, 1.8f, radius, transform) && OpenFloorBetween(at, hit.position)) return hit.position;
+                }
+            return at;
+        }
+
+        // Nothing solid at knee height between two floor points (they'd come up on the far side of a wall otherwise).
+        private bool OpenFloorBetween(Vector3 from, Vector3 to)
+        {
+            Vector3 a = from + Vector3.up * .3f, d = to + Vector3.up * .3f - a;
+            float length = d.magnitude;
+            if (length < .01f) return true;
+            foreach (var hit in Physics.RaycastAll(a, d / length, length, ~0, QueryTriggerInteraction.Ignore))
+                if (!hit.collider.transform.IsChildOf(transform) && !hit.collider.GetComponentInParent<NetworkPlayerCharacter>()) return false;
+            return true;
         }
 
         private void LieDownServer(Vector3 at, float yaw)
@@ -286,7 +322,7 @@ namespace ProjectHollywood.Player
             Health.Value = Mathf.Clamp(Mathf.Max(Health.Value, DealRules.RescuedHealth), 1, max);
             if (SugarRushRemaining.Value < UniqueItemRules.HitRushSeconds) SugarRushRemaining.Value = UniqueItemRules.HitRushSeconds;
             ApplyCapsuleShape();
-            PlaceOnFootServer(at, yaw);
+            PlaceOnFootServer(StandingSpot(at), yaw);
             MatchStateNetwork.Instance?.SyncPlayerStatsServer(this);
         }
 

@@ -76,6 +76,9 @@ namespace ProjectHollywood.Editor.Tests
             diddy.TeleportServer(court + Vector3.right * 5f, 90f); yield return GameFrames(4);
             float carried = Vector3.Distance(guest.transform.position, diddy.transform.TransformPoint(DealRules.CarryOffset));
             Assert.Less(carried, .6f, $"the guest stays in his arms ({carried:F2} m off)");
+            // Once the lift is over, his hands are under their back and knees, not hovering in a box-carry pose.
+            yield return GameSeconds(1f);
+            Assert.Less(DealCarryPresenter.HandGap, .2f, $"Diddy's hands are {DealCarryPresenter.HandGap:F2} m off the guest");
 
             // Sat down at the nearest table: a contract starts.
             int table = match.NearestFreeTable(court, float.PositiveInfinity);
@@ -120,6 +123,13 @@ namespace ProjectHollywood.Editor.Tests
             guest.DownServer(diddy.OwnerClientId); yield return GameSeconds(DealRules.FallSeconds + .1f);
             SetDealDeadline(guest, .3f); yield return GameSeconds(.6f);
             Assert.IsFalse(guest.IsDealt, "came to on their own");
+            // Still getting up: a finishing swing lands but can't put them straight back down; it leaves them on 1 health.
+            Assert.IsTrue(guest.JustRose, "just rose");
+            guest.Health.Value = 1; double hitBefore = guest.HitReactionAt.Value;
+            diddy.TeleportServer(guest.transform.position - guest.transform.forward * 1.3f, guest.transform.eulerAngles.y); yield return GameFrames(2);
+            diddy.PerformPrimaryAttackServer(); yield return GameSeconds(.6f);
+            log.Add($"swing while rising: hit {guest.HitReactionAt.Value > hitBefore} dealt {guest.IsDealt} alive {guest.IsAlive.Value} health {guest.Health.Value}");
+            Assert.IsTrue(guest.HitReactionAt.Value > hitBefore && !guest.IsDealt && guest.IsAlive.Value && guest.Health.Value == 1, log[log.Count - 1]);
             yield return GameSeconds(DealRules.GetUpSeconds);
 
             // The second time at a table, they sign.

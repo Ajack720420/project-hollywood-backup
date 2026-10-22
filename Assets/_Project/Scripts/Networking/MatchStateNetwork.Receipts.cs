@@ -107,6 +107,7 @@ namespace ProjectHollywood.Networking
                 presenter.AddComponent<ReceiptWorldPresenter>();
                 presenter.AddComponent<GadgetWorldPresenter>();
                 presenter.AddComponent<DealWorldPresenter>();
+                presenter.AddComponent<DealCarryPresenter>();
             }
         }
 

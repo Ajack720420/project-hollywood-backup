@@ -19,6 +19,37 @@ namespace ProjectHollywood.Editor.Tests
     // contract, Diddy's own camera while carrying). Written to $DEAL_CAPTURE_DIR (default Recordings/Deal_2026-10-22/capture).
     public sealed partial class ControllerMenuPlayTests
     {
+        static Camera DealCaptureCamera(out GameObject camGo, out RenderTexture rt)
+        {
+            camGo = new GameObject("Deal capture camera"); var cam = camGo.AddComponent<Camera>();
+            cam.fieldOfView = 50f; cam.nearClipPlane = .05f; cam.enabled = false;
+            camGo.AddComponent<UniversalAdditionalCameraData>().renderPostProcessing = true;
+            rt = new RenderTexture(480, 360, 24) { antiAliasing = 4 }; cam.targetTexture = rt;
+            return cam;
+        }
+
+        static Texture2D DealShot(Camera cam, Vector3 from, Vector3 at, Camera use = null)
+        {
+            use ??= cam;
+            if (use == cam) { cam.transform.position = from; cam.transform.LookAt(at); }
+            var target = use.targetTexture; var temp = target ?? RenderTexture.GetTemporary(480, 360, 24);
+            use.targetTexture = temp; use.Render(); use.targetTexture = target;
+            RenderTexture.active = temp;
+            var tex = new Texture2D(temp.width, temp.height, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, temp.width, temp.height), 0, 0); tex.Apply();
+            RenderTexture.active = null;
+            if (target == null) RenderTexture.ReleaseTemporary(temp);
+            return tex;
+        }
+
+        static void DealSheet(string dir, string name, List<Texture2D> tiles, int cols)
+        {
+            int w = tiles[0].width, h = tiles[0].height, rows = (tiles.Count + cols - 1) / cols;
+            var page = new Texture2D(w * cols, h * rows, TextureFormat.RGB24, false);
+            for (int i = 0; i < tiles.Count; i++) page.SetPixels((i % cols) * w, (rows - 1 - i / cols) * h, w, h, tiles[i].GetPixels());
+            page.Apply(); File.WriteAllBytes(Path.Combine(dir, name), page.EncodeToPNG());
+        }
+
         [UnityTest, Explicit, Timeout(900000)]
         public IEnumerator DealCapture()
         {
@@ -33,30 +64,9 @@ namespace ProjectHollywood.Editor.Tests
             if (string.IsNullOrEmpty(dir)) dir = "Recordings/Deal_2026-10-22/capture";
             Directory.CreateDirectory(dir);
             var log = new List<string>();
-            var camGo = new GameObject("Deal capture camera"); var cam = camGo.AddComponent<Camera>();
-            cam.fieldOfView = 50f; cam.nearClipPlane = .05f; cam.enabled = false;
-            camGo.AddComponent<UniversalAdditionalCameraData>().renderPostProcessing = true;
-            var rt = new RenderTexture(480, 360, 24) { antiAliasing = 4 }; cam.targetTexture = rt;
-            Texture2D Shot(Vector3 from, Vector3 at, Camera use = null)
-            {
-                use ??= cam;
-                if (use == cam) { camGo.transform.position = from; camGo.transform.LookAt(at); }
-                var target = use.targetTexture; var temp = target ?? RenderTexture.GetTemporary(480, 360, 24);
-                use.targetTexture = temp; use.Render(); use.targetTexture = target;
-                RenderTexture.active = temp;
-                var tex = new Texture2D(temp.width, temp.height, TextureFormat.RGB24, false);
-                tex.ReadPixels(new Rect(0, 0, temp.width, temp.height), 0, 0); tex.Apply();
-                RenderTexture.active = null;
-                if (target == null) RenderTexture.ReleaseTemporary(temp);
-                return tex;
-            }
-            void Sheet(string name, List<Texture2D> tiles, int cols)
-            {
-                int w = tiles[0].width, h = tiles[0].height, rows = (tiles.Count + cols - 1) / cols;
-                var page = new Texture2D(w * cols, h * rows, TextureFormat.RGB24, false);
-                for (int i = 0; i < tiles.Count; i++) page.SetPixels((i % cols) * w, (rows - 1 - i / cols) * h, w, h, tiles[i].GetPixels());
-                page.Apply(); File.WriteAllBytes(Path.Combine(dir, name), page.EncodeToPNG());
-            }
+            var cam = DealCaptureCamera(out var camGo, out var rt);
+            Texture2D Shot(Vector3 from, Vector3 at, Camera use = null) => DealShot(cam, from, at, use);
+            void Sheet(string name, List<Texture2D> tiles, int cols) => DealSheet(dir, name, tiles, cols);
 
             // Every candidate spot: is it on the navmesh, and where is the nearest open floor if not.
             for (int i = 0; i < DealRules.Tables.Length; i++)

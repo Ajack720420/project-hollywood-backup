@@ -56,6 +56,7 @@ namespace ProjectHollywood.Gameplay
         // Down: they fall (the forward death fall, cut short), then crawl.
         public const float FallSeconds = 1.6f, CrawlSpeed = .55f, DownedHeight = .6f;
         public const float SelfRecoverSeconds = 35f, HelpUpSeconds = 3f, HelpRange = 1.7f, GetUpSeconds = 1.2f;
+        public const float RiseGraceSeconds = GetUpSeconds + 1f;   // after getting up, a lethal swing leaves them on 1 health instead
 
         // Diddy picking them up and carrying them.
         public const float PickUpRange = 1.9f, PickUpSeconds = .9f, CarrySpeedFactor = .88f, WriggleFreeSeconds = 16f;

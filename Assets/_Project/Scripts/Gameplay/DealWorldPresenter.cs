@@ -7,13 +7,11 @@ namespace ProjectHollywood.Gameplay
 {
     /// <summary>
     /// Local rendering of the 360 Deal on every peer: the signing tables (desk, chair, the contract and a gold pen under a
-    /// warm lamp, a "360" plaque) and a guest carried in Diddy's arms, snapped to him every frame before the skeletons are
-    /// posed so they never trail behind. Never writes gameplay state.
+    /// warm lamp, a "360" plaque). The carry itself is DealCarryPresenter. Never writes gameplay state.
     /// </summary>
     [DefaultExecutionOrder(140)]
     public sealed class DealWorldPresenter : MonoBehaviour
     {
-        private const float Recline = -28f;
         private readonly List<GameObject> _tables = new List<GameObject>();
         private readonly List<Vector3> _built = new List<Vector3>();
         private readonly List<Renderer> _contracts = new List<Renderer>();
@@ -24,16 +22,6 @@ namespace ProjectHollywood.Gameplay
             var match = MatchStateNetwork.Instance;
             bool active = match != null && match.IsSpawned && match.ReceiptMode.Value && match.DealTables != null;
             SyncTables(match, active);
-            foreach (var guest in NetworkPlayerCharacter.MechanicsActors)
-            {
-                if (guest == null || !guest.IsSpawned || !guest.IsCarried) continue;
-                var carrier = guest.DealCarrier;
-                if (carrier == null) continue;
-                // In his arms: facing across him to his right, sitting back into the crook of his left arm.
-                var t = carrier.transform;
-                guest.transform.SetPositionAndRotation(t.TransformPoint(DealRules.CarryOffset),
-                    Quaternion.Euler(0f, t.eulerAngles.y + 90f, 0f) * Quaternion.Euler(Recline, 0f, 0f));
-            }
         }
 
         private void SyncTables(MatchStateNetwork match, bool active)

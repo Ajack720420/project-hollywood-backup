@@ -361,7 +361,8 @@ namespace ProjectHollywood.Editor.Tests
                 if (downed)
                 {
                     if (best <= DealRules.PickUpRange - .2f && Me.TryPickUpGuestServer(downed)) return true;
-                    Drive(downed.transform.position, true, best);
+                    // Walk right up to them: Drive stops 2.2 m short of a target it is given a distance to, out of reach.
+                    Drive(downed.transform.position, true, float.MaxValue);
                     return true;
                 }
             }
