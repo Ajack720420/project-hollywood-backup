@@ -129,15 +129,19 @@ namespace ProjectHollywood.Motion
                 SampleBase(rig, out var pelvis);
                 rig.binding.Apply(rig.poseA, pelvis, _baseWeight);
                 AlignPelvisToSeat(rig);
+                SinkIntoWater(rig, dt);
             }
+            else _swimSink = 0;
 
             InteractionKey = "none";
             MechanicsLayerKey = "none";
             if (_actor.IsAlive.Value && !_vaultWasActive)
             {
-                ApplyMechanicsLayers(rig, dt);
-                ApplyInteractionLayer(rig, dt);
-                if (!_actor.IsKnockedDown && !_actor.IsDodging) { ApplyActionLayer(rig); ApplyHitLayer(rig); }
+                // Afloat, the upper-body layers (carrying, reactions, hand interactions) would fold a swimmer's body; only
+                // combat (swings, flinches) still shows, and only while treading upright.
+                bool afloat = _cur != null && (_cur.key == "swim" || _cur.key == "swim_idle");
+                if (!afloat) { ApplyMechanicsLayers(rig, dt); ApplyInteractionLayer(rig, dt); }
+                if (!_actor.IsKnockedDown && !_actor.IsDodging && !(afloat && _cur.key == "swim")) { ApplyActionLayer(rig); ApplyHitLayer(rig); }
             }
             if (rig == _hunter) RelaxHunterArms(rig);
         }
@@ -288,6 +292,14 @@ namespace ProjectHollywood.Motion
                 // Dragged along the floor by the oil gun: drop into the slide pose and hold it for the whole pull.
                 driven = true; drivenTime = _slideTime;
                 return "oil_slide";
+            }
+            // Afloat, the swim clips win over reactions, emotes and the like (they are all standing poses).
+            if (_actor.IsSwimming && rig.pack.Get("swim_idle") != null)
+            {
+                var stroke = rig.pack.Get("swim");
+                if (!_moving || stroke == null) return "swim_idle";
+                if (stroke.nominalSpeed > 0.2f) _playSpeed = Mathf.Clamp(_speed / stroke.nominalSpeed, 0.8f, 2.2f);
+                return "swim";
             }
             string mechanic = SelectMechanicsBase(rig, out bool mechanicDriven, out float mechanicTime);
             if (mechanic != null) { driven = mechanicDriven; drivenTime = mechanicTime; return mechanic; }
@@ -560,6 +572,40 @@ namespace ProjectHollywood.Motion
             _blendOverride = .2f;
             time = Fit(rig.pack.Get(standing), e, span);
             return standing;
+        }
+
+        // Swimming: sinks the posed body into the pool (presentation only) so a treading head, or a stroking back, sits at
+        // the waterline. The sink follows its target slowly so the clips keep their own bob, and the feet never go
+        // through the sloping pool floor. Sinking in and climbing out blend over SwimRules.BlendSeconds.
+        private float _swimWeight, _swimSink, _swimStroke;
+        private Transform _swimHead;
+        public float SwimSink => _swimSink * Mathf.SmoothStep(0, 1, _swimWeight);
+
+        private void SinkIntoWater(Rig rig, float dt)
+        {
+            var water = _actor.IsSwimming ? SwimWater.At(_actor.transform.position) : null;
+            _swimWeight = Mathf.MoveTowards(_swimWeight, water != null ? 1f : 0f, dt / SwimRules.BlendSeconds);
+            if (_swimWeight <= 0f) { _swimSink = 0; return; }
+            var pelvis = rig.binding.pelvis;
+            if (water != null)
+            {
+                if (_swimHead == null || !_swimHead.IsChildOf(rig.root.transform))
+                    foreach (var bone in rig.binding.bones) if (bone != null && bone.name == "head") { _swimHead = bone; break; }
+                bool stroking = _cur != null && _cur.key == "swim";
+                _swimStroke = Mathf.MoveTowards(_swimStroke, stroking ? 1f : 0f, dt / .25f);
+                if (_swimHead != null && _swimStroke > 0f)
+                {
+                    // Level the stroke: turn the whole posed body about the pelvis so the head rides just above it.
+                    float level = SwimRules.LevelCorrection(_swimHead.position - pelvis.position, _actor.transform.forward) * _swimStroke * _swimWeight;
+                    pelvis.rotation = Quaternion.AngleAxis(-level, _actor.transform.right) * pelvis.rotation;
+                }
+                float headY = _swimHead != null ? _swimHead.position.y : pelvis.position.y + .5f;
+                float wanted = Mathf.Lerp(SwimRules.WantedSink(false, pelvis.position.y, headY, water.waterline),
+                    SwimRules.WantedSink(true, pelvis.position.y, headY, water.waterline), _swimStroke);
+                wanted = SwimRules.ClampToFloor(wanted, pelvis.position.y, water.FloorAt(_actor.transform.position));
+                _swimSink = _swimSink <= 0f ? wanted : Mathf.Lerp(_swimSink, wanted, 1 - Mathf.Exp(-SwimRules.SinkFollow * dt));
+            }
+            pelvis.position += Vector3.down * SwimSink;
         }
 
         // Moves the posed pelvis onto the seat's authored pelvis target (presentation only): fully while seated or

@@ -140,7 +140,7 @@ namespace ProjectHollywood.Audio
                 if (track.epoch != actor.MovementEpoch.Value)
                 { track.epoch = actor.MovementEpoch.Value; track.cadence.Reset(feet, now); track.landing.Reset(); continue; }
                 var profile = StealthAudioRules.StepProfile(actor.Role.Value, actor.IsCrouching.Value, actor.IsSprinting.Value, actor.IsCloaked.Value);
-                bool active = actor.IsAlive.Value && !actor.IsHidden.Value && !actor.IsRecoveryProxy.Value && !actor.IsStunned.Value &&
+                bool active = actor.IsAlive.Value && !actor.IsHidden.Value && !actor.IsRecoveryProxy.Value && !actor.IsStunned.Value && !actor.IsSwimming &&
                     (actor.Role.Value == PlayerRole.Hunter || actor.Role.Value == PlayerRole.Survivor);
                 bool inRange = (feet - body).sqrMagnitude <= profile.Range * profile.Range;
                 Collider ground = null;

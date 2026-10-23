@@ -223,11 +223,12 @@ namespace ProjectHollywood.Player
         {
             transform.rotation = Quaternion.Euler(0, yaw, 0);
             var cfg = GameConfig.Instance;
-            bool sprinting = Role.Value == PlayerRole.Hunter && sprint && move.sqrMagnitude > .01f;
+            bool swimming = IsSwimming;
+            bool sprinting = Role.Value == PlayerRole.Hunter && sprint && move.sqrMagnitude > .01f && !swimming;
             if (server) IsSprinting.Value = sprinting;
             float speed = Role.Value == PlayerRole.Hunter ? (sprinting ? cfg.hunterSprintSpeed : cfg.hunterWalkSpeed)
                 : IsOilSlowed.Value ? cfg.survivorOilSlowSpeed : IsCrouching.Value ? cfg.survivorCrouchSpeed : cfg.survivorMoveSpeed;
-            speed *= ArsenalSpeedFactor() * ReceiptSpeedFactor() * ItemSpeedFactor() * MechanicsSpeedFactor() * DealSpeedFactor() * PowerSpeedFactor();
+            speed *= ArsenalSpeedFactor() * ReceiptSpeedFactor() * ItemSpeedFactor() * MechanicsSpeedFactor() * DealSpeedFactor() * PowerSpeedFactor() * SwimSpeedFactor();
             Vector3 velocity = (transform.right * move.x + transform.forward * move.y) * speed;
             // Axe wind-up: a committed lunge forward (replicated ActionState, so the owner predicts it too).
             if (Role.Value == PlayerRole.Hunter && ActionBusy && Gameplay.CombatAimRules.Lunging(ActionState.Value.kind, ActionElapsed))
@@ -243,7 +244,7 @@ namespace ProjectHollywood.Player
                 if (_cc.isGrounded)
                 {
                     vertical = -2;
-                    if (jump && !IsDowned)
+                    if (jump && !IsDowned && !swimming)
                     {
                         if (server && Role.Value == PlayerRole.Survivor && TryTriggerForwardVaultServer()) return;
                         vertical = Mathf.Sqrt(cfg.jumpHeight * -2 * cfg.gravity);

@@ -21,6 +21,9 @@ namespace ProjectHollywood.Config
         private static int _originalVSync, _originalFrameLimit, _originalTextureLimit, _originalQuality;
         // Quality levels whose pipeline override now points at the runtime clone; put back on shutdown.
         private static readonly HashSet<int> _overridden = new HashSet<int>();
+        // The renderer asset is shared with the saved pipeline, so ambient occlusion is switched on it and put back.
+        private static ScreenSpaceAmbientOcclusion _ambientOcclusion;
+        private static bool _ambientOcclusionWasActive;
         public static PlayerSettingsData Data => _data ??= Load();
 
         private static PlayerSettingsData Load()
@@ -111,6 +114,13 @@ namespace ProjectHollywood.Config
                 _pipeline.shadowDistance = Data.shadows == 0 ? 18 : Data.shadows == 1 ? 32 : 50;
                 _pipeline.mainLightShadowmapResolution = Data.shadows == 0 ? 512 : Data.shadows == 1 ? 1024 : 2048;
                 _pipeline.msaaSampleCount = Data.antiAliasing == 0 ? 1 : Data.antiAliasing == 1 ? 2 : 4;
+                // Shadow cascades sharpen the near shadows: one on Low, two on Medium, four on High.
+                _pipeline.shadowCascadeCount = Data.shadows == 0 ? 1 : Data.shadows == 1 ? 2 : 4;
+                if (_ambientOcclusion == null && _pipeline.rendererDataList.Length > 0 && _pipeline.rendererDataList[0] != null &&
+                    _pipeline.rendererDataList[0].TryGetRendererFeature(out _ambientOcclusion))
+                    _ambientOcclusionWasActive = _ambientOcclusion.isActive;
+                // Ambient occlusion (contact shading under furniture, in corners) from Medium up.
+                if (_ambientOcclusion != null) _ambientOcclusion.SetActive(_ambientOcclusionWasActive && Data.shadows > 0);
             }
         }
 
@@ -134,6 +144,8 @@ namespace ProjectHollywood.Config
                 }
                 UnityEngine.Object.Destroy(_pipeline);
             }
+            if (_ambientOcclusion != null) _ambientOcclusion.SetActive(_ambientOcclusionWasActive);
+            _ambientOcclusion = null;
             _overridden.Clear();
             _pipeline = null;
             _data = null;

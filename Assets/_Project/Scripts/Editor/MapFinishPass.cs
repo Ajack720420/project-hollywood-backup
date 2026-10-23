@@ -1,0 +1,564 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using Object = UnityEngine.Object;
+
+namespace ProjectHollywood.Editor
+{
+    // 2026-10-23 "nothing on the map may look primitive" pass, in place on the live DetroitNeighborhood scene. Everything
+    // it builds is render-only under root 20 (no colliders, so gameplay and the bots' navigation are untouched); the
+    // placeholder pieces it replaces keep their colliders and only lose their renderers.
+    //   - Woodland boulders: the 24 smooth "Mossy boulder cover" blobs become craggy layered stone with moss on top.
+    //   - Commercial dumpsters, stacked pallets, shopfront bollards and the dock trailer: modelled.
+    //   - Wal-Debt: precast wall panels, pilasters, base course, brand band, coping, downspouts, a textured roof and
+    //     rooftop units; Combover Burger gets a textured roof, rooftop units and a kitchen exhaust.
+    //   - The bare hills outside the security fence get woodland (copies of the map's own trees, no collision).
+    // Re-running rebuilds root 20. Backup: Recordings/MapPolish_2026-10-23/DetroitNeighborhood.before-map-finish.unity.
+    // Batch: -executeMethod ProjectHollywood.Editor.MapFinishPass.Run
+    public static class MapFinishPass
+    {
+        const string ScenePath = "Assets/_Project/Scenes/DetroitNeighborhood.unity";
+        const string Backup = "Recordings/MapPolish_2026-10-23/DetroitNeighborhood.before-map-finish.unity";
+        const string Root = "20 Map finish 2026-10-23 — modelled props, commercial exteriors and hills";
+        const string Folder = "Assets/_Project/MapFinish20261023";
+        static Transform root;
+        static StringBuilder log;
+        static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
+
+        public static void Run()
+        {
+            log = new StringBuilder(); mats.Clear();
+            try
+            {
+                if (!File.Exists(Backup)) { Directory.CreateDirectory(Path.GetDirectoryName(Backup)); File.Copy(ScenePath, Backup); log.AppendLine("Backed up the scene to " + Backup); }
+                var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+                var old = scene.GetRootGameObjects().FirstOrDefault(g => g.name == Root);
+                if (old) Object.DestroyImmediate(old);
+                root = new GameObject(Root).transform;
+                foreach (var f in new[] { Folder + "/Materials", Folder + "/Meshes" }) Directory.CreateDirectory(f);
+                AssetDatabase.Refresh();
+                Physics.SyncTransforms();
+                var all = scene.GetRootGameObjects().Where(g => g != root.gameObject).SelectMany(g => g.GetComponentsInChildren<Transform>(true)).ToArray();
+
+                Boulders(all);
+                Dumpsters(all);
+                Pallets(all);
+                Bollards(all);
+                Trailer(all);
+                WalDebt(all);
+                Combover(all);
+                Hills(all);
+                Fences(all);
+
+                foreach (var r in root.GetComponentsInChildren<Renderer>()) r.gameObject.isStatic = true;
+                EditorSceneManager.MarkSceneDirty(scene);
+                EditorSceneManager.SaveScene(scene);
+                AssetDatabase.SaveAssets();
+                log.AppendLine("Scene saved. Root 20 renderers: " + root.GetComponentsInChildren<Renderer>().Length + ", colliders: " + root.GetComponentsInChildren<Collider>().Length);
+            }
+            catch (Exception e) { log.AppendLine("[MapFinishPass] FAILED: " + e); }
+            Debug.Log("[MapFinishPass]\n" + log);
+            Directory.CreateDirectory("Recordings/MapPolish_2026-10-23");
+            File.WriteAllText("Recordings/MapPolish_2026-10-23/pass_report.txt", log.ToString());
+        }
+
+        // ------------------------------------------------------------------ shared
+        static Transform Group(string name) { var g = new GameObject(name).transform; g.SetParent(root, false); return g; }
+
+        // A placeholder's world-space axis-aligned box from its mesh (works for disabled renderers too; placeholders are
+        // often pre-sized blocks turned 90 degrees, so the local size is no use).
+        static (Vector3 centre, Vector3 size, Quaternion rotation) Box(Transform t)
+        {
+            var mesh = t.TryGetComponent<MeshFilter>(out var filter) ? filter.sharedMesh : null;
+            var b = mesh ? mesh.bounds : new Bounds(Vector3.zero, Vector3.one);
+            var world = new Bounds(t.TransformPoint(b.center), Vector3.zero);
+            for (int i = 0; i < 8; i++)
+                world.Encapsulate(t.TransformPoint(b.center + Vector3.Scale(b.extents, new Vector3((i & 1) * 2 - 1, (i >> 1 & 1) * 2 - 1, (i >> 2 & 1) * 2 - 1))));
+            return (world.center, world.size, t.rotation);
+        }
+
+        static void Hide(Transform t) { foreach (var r in t.GetComponentsInChildren<Renderer>(true)) r.enabled = false; }
+
+        static Texture2D Tex(string set, string kind, bool normal = false)
+        {
+            string path = Folder + "/Textures/" + set + "_" + kind + ".png";
+            var ti = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (ti == null) return null;
+            bool dirty = false;
+            if (normal && ti.textureType != TextureImporterType.NormalMap) { ti.textureType = TextureImporterType.NormalMap; dirty = true; }
+            if (kind == "MetallicSmoothness" && ti.sRGBTexture) { ti.sRGBTexture = false; dirty = true; }
+            if (ti.anisoLevel != 4 || ti.wrapMode != TextureWrapMode.Repeat) { ti.anisoLevel = 4; ti.wrapMode = TextureWrapMode.Repeat; dirty = true; }
+            if (dirty) ti.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        // Lit material from a Flint set in this pass's texture folder; tile = metres per texture repeat on metre-UV meshes.
+        static Material Pbr(string name, string set, Color tint, float tile, float bump = 1f, float smoothScale = 1f, float metal = 0f)
+        {
+            if (mats.TryGetValue(name, out var cached)) return cached;
+            string path = Folder + "/Materials/" + name + ".mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (!m) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, path); }
+            m.SetTexture("_BaseMap", set != null ? Tex(set, "Color") : null); m.SetColor("_BaseColor", tint);
+            m.SetTextureScale("_BaseMap", Vector2.one / Mathf.Max(.01f, tile));
+            var n = set != null ? Tex(set, "NormalGL", true) : null;
+            m.SetTexture("_BumpMap", n); m.SetFloat("_BumpScale", bump); if (n) m.EnableKeyword("_NORMALMAP"); else m.DisableKeyword("_NORMALMAP");
+            var ms = set != null ? Tex(set, "MetallicSmoothness") : null;
+            m.SetTexture("_MetallicGlossMap", ms); if (ms) m.EnableKeyword("_METALLICSPECGLOSSMAP"); else m.DisableKeyword("_METALLICSPECGLOSSMAP");
+            m.SetFloat("_Smoothness", ms ? smoothScale : .3f * smoothScale); m.SetFloat("_GlossMapScale", smoothScale); m.SetFloat("_Metallic", metal);
+            m.DisableKeyword("_EMISSION"); m.SetColor("_EmissionColor", Color.black); m.enableInstancing = true;
+            EditorUtility.SetDirty(m); mats[name] = m; return m;
+        }
+
+        static Material Solid(string name, Color color, float smooth, float metal = 0f, Color? emission = null) =>
+            mats.TryGetValue(name, out var c) ? c : (mats[name] = ModelKit.Mat("MapFinish " + name, color, smooth, metal, null, null, emission));
+
+        static GameObject Part(Transform parent, string name, Mesh mesh, Material mat, Vector3 local, Vector3? euler = null) =>
+            ModelKit.Part(parent, name, mesh, mat, local, euler);
+
+        static Mesh RBox(string key, Vector3 size, float r, int seg = 2) =>
+            ModelKit.RoundedBox("MapFinish_" + key + $"_{size.x:F2}x{size.y:F2}x{size.z:F2}_{r:F3}", size, r, seg);
+
+        static Transform Anchor(Transform parent, string name, Vector3 position, Quaternion rotation)
+        {
+            var a = new GameObject(name).transform; a.SetParent(parent, false); a.SetPositionAndRotation(position, rotation); return a;
+        }
+
+        static Mesh SaveMesh(Mesh mesh, string name)
+        {
+            string path = Folder + "/Meshes/" + name + ".asset";
+            var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (existing) { existing.Clear(); EditorUtility.CopySerialized(mesh, existing); Object.DestroyImmediate(mesh); return existing; }
+            AssetDatabase.CreateAsset(mesh, path); return mesh;
+        }
+
+        // ------------------------------------------------------------------ woodland boulders
+        static void Boulders(Transform[] all)
+        {
+            var g = Group("Woodland boulders — layered stone with moss");
+            var stone = Pbr("Woodland boulder stone", "Rock022", new Color(.66f, .66f, .6f), 2.2f, 1.2f, .7f);
+            var moss = Pbr("Woodland boulder moss", "Grass001", new Color(.42f, .5f, .3f), 1.1f, .8f, .5f);
+            int n = 0;
+            foreach (var t in all.Where(t => t.name == "Mossy boulder cover" && t.GetComponent<MeshFilter>()))
+            {
+                var (c, size, rot) = Box(t);
+                int seed = n * 7919 + 13;
+                Vector3 r = size * .5f;
+                Vector3 off = new Vector3(SdfMesher.Hash(seed, 1, 2) - .5f, 0, SdfMesher.Hash(seed, 3, 4) - .5f) * .6f;
+                float Sdf(Vector3 p)
+                {
+                    float d = SdfMesher.Ellipsoid(p, new Vector3(0, -r.y * .15f, 0), new Vector3(r.x * .95f, r.y * 1.05f, r.z * .95f));
+                    d = SdfMesher.SmoothMin(d, SdfMesher.Ellipsoid(p, new Vector3(off.x * r.x, r.y * .25f, off.z * r.z), r * .62f), .35f);
+                    var q = p + new Vector3(seed % 97, seed % 31, seed % 53);
+                    float lumps = SdfMesher.Fbm(q * .55f, 2) - .5f;
+                    float ridged = 1f - Mathf.Abs(SdfMesher.Fbm(q * 1.1f, 3) * 2f - 1f);
+                    float strata = Mathf.Sin((p.y + .3f * SdfMesher.Fbm(q * .4f, 2)) * (Mathf.PI * 2f / .38f));
+                    d -= lumps * .5f * Mathf.Min(1f, r.y) + ridged * .16f - .08f + strata * .03f;
+                    return Mathf.Max(d, -(p.y + r.y * .55f));   // sits in the ground
+                }
+                float cell = Mathf.Clamp(size.magnitude / 34f, .06f, .14f);
+                var mesh = SdfMesher.Build("Woodland boulder " + n, Sdf, -r * 1.6f - Vector3.one * .2f, r * 1.6f + Vector3.one * .2f, cell, c, 1.6f,
+                    (p, normal) => normal.y > .62f + .2f * SdfMesher.Value(p * 2f) ? 1 : 0, 2);
+                mesh = SaveMesh(mesh, "WoodlandBoulder_" + n);
+                var go = new GameObject("Woodland boulder " + n);
+                go.transform.SetParent(g, false); go.transform.SetPositionAndRotation(c, Quaternion.Euler(0, rot.eulerAngles.y, 0));
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                go.AddComponent<MeshRenderer>().sharedMaterials = new[] { stone, moss };
+                Hide(t); n++;
+            }
+            log.AppendLine($"Boulders: {n} re-sculpted (collision unchanged).");
+        }
+
+        // ------------------------------------------------------------------ dumpsters
+        static void Dumpsters(Transform[] all)
+        {
+            var g = Group("Commercial dumpsters — modelled");
+            var green = Solid("Dumpster green paint", new Color(.13f, .26f, .17f), .32f, .15f);
+            var rusty = Pbr("Dumpster rusted steel", "Rust001", new Color(.75f, .6f, .5f), 1.2f, 1f, .6f);
+            var lid = Solid("Dumpster HDPE lid", new Color(.05f, .05f, .055f), .35f);
+            var steel = Solid("Dumpster bare steel", new Color(.32f, .32f, .31f), .4f, .5f);
+            int n = 0;
+            foreach (var body in all.Where(t => t.name == "Dumpster body"))
+            {
+                var (c, size, rot) = Box(body);
+                bool alongX = size.x >= size.z;
+                float L = Mathf.Max(size.x, size.z), W = Mathf.Min(size.x, size.z), H = size.y;
+                var paint = body.GetComponent<Renderer>()?.sharedMaterial?.name.Contains("Rust") == true ? rusty : green;
+                var a = Anchor(g, "Commercial dumpster " + n, new Vector3(c.x, c.y - H * .5f - .1f, c.z), Quaternion.Euler(0, alongX ? 0 : 90, 0));
+                float y0 = .1f;
+                Part(a, "Body", RBox("DumpsterBody", new Vector3(L - .1f, H - .05f, W - .08f), .04f), paint, new Vector3(0, y0 + H * .5f, 0));
+                Part(a, "Top rim", RBox("DumpsterRim", new Vector3(L, .07f, W), .025f), paint, new Vector3(0, y0 + H - .02f, 0));
+                foreach (float x in new[] { -L * .5f + .06f, -L * .17f, L * .17f, L * .5f - .06f })
+                    foreach (float z in new[] { -W * .5f, W * .5f })
+                        Part(a, "Rib", RBox("DumpsterRib", new Vector3(.06f, H - .12f, .05f), .015f), paint, new Vector3(x, y0 + H * .5f - .02f, z));
+                foreach (float x in new[] { -L * .28f, L * .28f })
+                    foreach (float z in new[] { -W * .5f - .04f, W * .5f + .04f })
+                        Part(a, "Fork pocket", RBox("DumpsterPocket", new Vector3(.32f, .14f, .1f), .02f), steel, new Vector3(x, y0 + H * .52f, z));
+                // Two lids, one propped a little open.
+                for (int i = 0; i < 2; i++)
+                {
+                    float x = (i == 0 ? -1 : 1) * L * .25f;
+                    var hinge = Anchor(a, "Lid hinge", a.TransformPoint(new Vector3(x, y0 + H + .02f, W * .5f - .02f)), a.rotation * Quaternion.Euler(i == 1 && n % 2 == 0 ? -14f : 0f, 0, 0));
+                    Part(hinge, "Lid", RBox("DumpsterLid", new Vector3(L * .49f, .05f, W + .04f), .02f), lid, new Vector3(0, .02f, -W * .5f));
+                    Part(hinge, "Lid ridge", RBox("DumpsterLidRidge", new Vector3(L * .44f, .035f, .05f), .015f), lid, new Vector3(0, .055f, -W * .5f));
+                }
+                Part(a, "Skid", RBox("DumpsterSkid", new Vector3(L * .9f, .1f, .12f), .02f), steel, new Vector3(0, .05f, -W * .32f));
+                Part(a, "Skid", RBox("DumpsterSkid", new Vector3(L * .9f, .1f, .12f), .02f), steel, new Vector3(0, .05f, W * .32f));
+                foreach (var t in body.parent.Cast<Transform>().Where(t => (t.name == "Dumpster lid" || t.name == "Dumpster skid" || t == body) && (Box(t).centre - c).sqrMagnitude < 2f)) Hide(t);
+                n++;
+            }
+            log.AppendLine($"Dumpsters: {n} modelled.");
+        }
+
+        // ------------------------------------------------------------------ pallets
+        static void Pallets(Transform[] all)
+        {
+            var g = Group("Stacked pallets — modelled");
+            var wood = Pbr("Pallet pine", null, new Color(.55f, .45f, .32f), 1f);
+            var lib = ModelKit.LibraryTexture("Wood_Weathered_V0");
+            if (lib) { wood.SetTexture("_BaseMap", lib); wood.SetTextureScale("_BaseMap", Vector2.one * .8f); wood.SetColor("_BaseColor", new Color(.85f, .78f, .66f)); }
+            int n = 0, pallets = 0;
+            foreach (var t in all.Where(t => t.name == "Pallet stack"))
+            {
+                var (c, size, rot) = Box(t);
+                int count = Mathf.Max(1, Mathf.RoundToInt(size.y / .144f));
+                bool alongX = size.x >= size.z;
+                var a = Anchor(g, "Pallet stack " + n, new Vector3(c.x, c.y - size.y * .5f, c.z), Quaternion.Euler(0, (alongX ? 0 : 90) + (n % 3 - 1) * 2f, 0));
+                for (int k = 0; k < count; k++)
+                {
+                    var p = Anchor(a, "Pallet", a.TransformPoint(new Vector3((SdfMesher.Hash(n, k, 1) - .5f) * .05f, k * .144f, (SdfMesher.Hash(n, k, 2) - .5f) * .05f)), a.rotation * Quaternion.Euler(0, (SdfMesher.Hash(n, k, 3) - .5f) * 4f, 0));
+                    foreach (float z in new[] { -.45f, 0f, .45f }) Part(p, "Bottom board", RBox("PalletBoard", new Vector3(1.2f, .022f, .1f), .004f, 1), wood, new Vector3(0, .011f, z));
+                    foreach (float z in new[] { -.45f, 0f, .45f }) Part(p, "Stringer", RBox("PalletStringer", new Vector3(1.2f, .078f, .1f), .006f, 1), wood, new Vector3(0, .061f, z));
+                    for (int b = 0; b < 7; b++) Part(p, "Deck board", RBox("PalletDeck", new Vector3(.1f, .022f, 1.0f), .004f, 1), wood, new Vector3(-.55f + b * (1.1f / 6f), .111f, 0));
+                    pallets++;
+                }
+                Hide(t); n++;
+            }
+            log.AppendLine($"Pallets: {n} stacks, {pallets} pallets.");
+        }
+
+        // ------------------------------------------------------------------ bollards
+        static void Bollards(Transform[] all)
+        {
+            var g = Group("Shopfront bollards — steel pipe");
+            var yellow = Solid("Safety yellow enamel", new Color(.95f, .72f, .08f), .55f);
+            var band = Solid("Reflective band", new Color(.85f, .85f, .85f), .8f, .2f);
+            var pipe = ModelKit.Lathe("MapFinish_BollardPipe", new[] { new Vector2(.11f, 0f), new Vector2(.11f, .92f), new Vector2(.1f, .97f), new Vector2(.06f, 1.01f), new Vector2(0f, 1.02f) }, 24);
+            var ring = ModelKit.Lathe("MapFinish_BollardBand", new[] { new Vector2(.113f, 0f), new Vector2(.113f, .07f) }, 24);
+            var foot = ModelKit.Lathe("MapFinish_BollardFoot", new[] { new Vector2(.16f, 0f), new Vector2(.16f, .02f), new Vector2(.12f, .05f) }, 24);
+            int n = 0;
+            foreach (var t in all.Where(t => t.name == "Shopfront bollard"))
+            {
+                var (c, size, _) = Box(t);
+                var a = Anchor(g, "Bollard " + n, new Vector3(c.x, c.y - size.y * .5f, c.z), Quaternion.identity);
+                Part(a, "Pipe", pipe, yellow, Vector3.zero); Part(a, "Band", ring, band, new Vector3(0, .78f, 0)); Part(a, "Foot", foot, yellow, Vector3.zero);
+                Hide(t); n++;
+            }
+            log.AppendLine($"Bollards: {n}.");
+        }
+
+        // ------------------------------------------------------------------ dock trailer
+        static void Trailer(Transform[] all)
+        {
+            var src = all.FirstOrDefault(t => t.name == "Parked box trailer at the dock");
+            if (!src) { log.AppendLine("Trailer: not found"); return; }
+            var boxT = src.Cast<Transform>().First(t => t.name == "Trailer box");
+            var (c, size, rot) = Box(boxT);
+            bool alongZ = size.z >= size.x;
+            float L = Mathf.Max(size.x, size.z), W = Mathf.Min(size.x, size.z), H = size.y, bottom = c.y - H * .5f;
+            // Front = the landing-gear end.
+            var gear = src.Cast<Transform>().FirstOrDefault(t => t.name == "Landing gear");
+            float frontSign = gear ? Mathf.Sign(alongZ ? Box(gear).centre.z - c.z : Box(gear).centre.x - c.x) : 1f;
+            var a = Anchor(Group("Dock trailer — modelled 53 ft dry van"), "Dry van trailer", new Vector3(c.x, 0, c.z),
+                Quaternion.LookRotation(alongZ ? Vector3.forward * frontSign : Vector3.right * frontSign));
+            var panel = Solid("Trailer white panel", new Color(.82f, .83f, .82f), .45f, .05f);
+            var alu = Solid("Trailer aluminium", new Color(.7f, .71f, .72f), .55f, .6f);
+            var blue = Solid("Wal-Debt blue", new Color(.06f, .2f, .55f), .45f);
+            var dark = Solid("Trailer black chassis", new Color(.06f, .06f, .065f), .3f, .2f);
+            var rubber = Solid("Tyre rubber", new Color(.025f, .025f, .025f), .18f);
+            var hub = Solid("Wheel hub steel", new Color(.55f, .56f, .57f), .6f, .7f);
+            var amber = Solid("Amber marker lens", new Color(.9f, .45f, .05f), .7f, 0f, new Color(1.2f, .45f, .05f));
+            var red = Solid("Red tail lens", new Color(.6f, .03f, .03f), .7f, 0f, new Color(1.0f, .05f, .03f));
+            float yC = bottom + H * .5f;
+            Part(a, "Van body", RBox("TrailerBody", new Vector3(W, H, L - .1f), .05f, 3), panel, new Vector3(0, yC, 0));
+            Part(a, "Front nose cap", RBox("TrailerNose", new Vector3(W + .02f, H + .02f, .14f), .07f, 3), alu, new Vector3(0, yC, L * .5f - .05f));
+            Part(a, "Top rail", RBox("TrailerTopRail", new Vector3(W + .04f, .14f, L - .1f), .03f), alu, new Vector3(0, bottom + H - .05f, 0));
+            Part(a, "Bottom rail", RBox("TrailerBottomRail", new Vector3(W + .04f, .2f, L - .1f), .03f), alu, new Vector3(0, bottom + .08f, 0));
+            int posts = Mathf.RoundToInt(L / 1.2f);
+            for (int i = 1; i < posts; i++)
+            {
+                float z = -L * .5f + i * L / posts;
+                foreach (float s in new[] { -1f, 1f }) Part(a, "Logistic post", RBox("TrailerPost", new Vector3(.025f, H - .3f, .08f), .008f, 1), alu, new Vector3(s * (W * .5f + .008f), yC, z));
+            }
+            foreach (float s in new[] { -1f, 1f })
+            {
+                Part(a, "Brand stripe", RBox("TrailerStripe", new Vector3(.012f, .38f, L - .6f), .004f, 1), blue, new Vector3(s * (W * .5f + .02f), bottom + H * .62f, 0));
+                Part(a, "Side skirt", RBox("TrailerSkirt", new Vector3(.03f, .62f, L * .42f), .01f, 1), dark, new Vector3(s * (W * .5f - .06f), bottom - .33f, L * .02f));
+                for (int i = 0; i < 4; i++) Part(a, "Marker light", RBox("TrailerMarker", new Vector3(.03f, .05f, .09f), .01f, 1), amber, new Vector3(s * (W * .5f + .03f), bottom + H - .22f, -L * .45f + i * L * .3f));
+            }
+            // Rear frame, swing doors and lock rods.
+            float back = -L * .5f + .02f;
+            Part(a, "Rear frame", RBox("TrailerRearFrame", new Vector3(W + .04f, H + .04f, .12f), .03f), alu, new Vector3(0, yC, back - .02f));
+            foreach (float s in new[] { -1f, 1f })
+            {
+                Part(a, "Swing door", RBox("TrailerDoor", new Vector3(W * .5f - .1f, H - .3f, .04f), .01f), panel, new Vector3(s * W * .25f, yC, back - .1f));
+                foreach (float x in new[] { .18f, .42f })
+                    Part(a, "Lock rod", ModelKit.Rod("MapFinish_TrailerLockRod", .018f, H - .25f, 10), hub, new Vector3(s * x * W * .5f * 1.6f, yC, back - .14f));
+                Part(a, "Tail light", RBox("TrailerTail", new Vector3(.18f, .12f, .05f), .02f, 1), red, new Vector3(s * (W * .5f - .2f), bottom - .1f, back - .05f));
+            }
+            Part(a, "Rear impact guard", RBox("TrailerICC", new Vector3(W - .2f, .12f, .12f), .02f), dark, new Vector3(0, bottom - .42f, back - .1f));
+            // Chassis, landing gear, tandem axles with dual wheels, mud flaps.
+            foreach (float s in new[] { -1f, 1f }) Part(a, "Main beam", RBox("TrailerBeam", new Vector3(.12f, .32f, L - .4f), .01f, 1), dark, new Vector3(s * .5f, bottom - .16f, 0));
+            foreach (float s in new[] { -1f, 1f })
+            {
+                Part(a, "Landing leg", RBox("TrailerLeg", new Vector3(.13f, bottom - .1f, .13f), .02f, 1), hub, new Vector3(s * .62f, (bottom - .1f) * .5f + .1f, L * .5f - 2.3f));
+                Part(a, "Sand shoe", RBox("TrailerShoe", new Vector3(.3f, .06f, .3f), .02f, 1), dark, new Vector3(s * .62f, .03f, L * .5f - 2.3f));
+            }
+            var tyre = ModelKit.Lathe("MapFinish_TrailerTyre", new[] { new Vector2(.3f, -.13f), new Vector2(.47f, -.13f), new Vector2(.5f, -.1f), new Vector2(.51f, 0f), new Vector2(.5f, .1f), new Vector2(.47f, .13f), new Vector2(.3f, .13f) }, 28);
+            var wheel = ModelKit.Lathe("MapFinish_TrailerHub", new[] { new Vector2(0f, .14f), new Vector2(.12f, .14f), new Vector2(.16f, .12f), new Vector2(.3f, .12f), new Vector2(.3f, -.1f) }, 24);
+            foreach (float zAxle in new[] { -L * .5f + 2.1f, -L * .5f + 3.35f })
+            {
+                Part(a, "Axle", ModelKit.Rod("MapFinish_TrailerAxle", .06f, W - .2f, 10), dark, new Vector3(0, .5f, zAxle), new Vector3(0, 0, 90));
+                foreach (float s in new[] { -1f, 1f })
+                    foreach (float inner in new[] { 0f, .29f })
+                    {
+                        float x = s * (W * .5f - .17f - inner);
+                        Part(a, "Tyre", tyre, rubber, new Vector3(x, .5f, zAxle), new Vector3(0, 0, s * 90));
+                        Part(a, "Wheel", wheel, hub, new Vector3(x, .5f, zAxle), new Vector3(0, 0, s * 90));
+                    }
+            }
+            foreach (float s in new[] { -1f, 1f }) Part(a, "Mud flap", RBox("TrailerMudFlap", new Vector3(.55f, .6f, .02f), .01f, 1), rubber, new Vector3(s * (W * .5f - .45f), .45f, -L * .5f + 1.4f));
+            Hide(src);
+            log.AppendLine($"Trailer: modelled {L:F1} x {W:F1} x {H:F1} m dry van, front {(frontSign > 0 ? "+" : "-")}{(alongZ ? "z" : "x")}.");
+        }
+
+        // ------------------------------------------------------------------ Wal-Debt exterior
+        static void WalDebt(Transform[] all)
+        {
+            var shell = all.FirstOrDefault(t => t.name == "Shell — floor, walls, roof and storefront" && t.parent && t.parent.name.StartsWith("12 Wal-Debt"));
+            if (!shell) { log.AppendLine("Wal-Debt shell not found"); return; }
+            var g = Group("Wal-Debt exterior — precast panels, pilasters, roof plant");
+            var precast = Pbr("Wal-Debt precast panel", "Concrete035", new Color(.78f, .76f, .72f), 3.2f, .8f, .45f);
+            var plinth = Pbr("Wal-Debt split-face base", "Concrete035", new Color(.45f, .44f, .42f), 1.2f, 1.6f, .35f);
+            var pier = Pbr("Wal-Debt pilaster", "Concrete035", new Color(.86f, .84f, .8f), 2.4f, .7f, .45f);
+            var coping = Solid("Prefinished metal coping", new Color(.2f, .21f, .23f), .45f, .4f);
+            var blue = Solid("Wal-Debt blue", new Color(.06f, .2f, .55f), .45f);
+            var bronze = Solid("Dark bronze downspout", new Color(.12f, .1f, .08f), .5f, .4f);
+            var roofMat = Pbr("TPO roof membrane", "Concrete001", new Color(.62f, .63f, .64f), 4f, .35f, .25f);
+            var unit = Solid("Rooftop unit galvanised", new Color(.58f, .59f, .58f), .45f, .45f);
+            var grille = Solid("Fan grille black", new Color(.04f, .04f, .045f), .3f, .4f);
+
+            // Swap the exterior wall and roof materials (render only; colliders and meshes stay).
+            int swapped = 0;
+            foreach (var t in shell.GetComponentsInChildren<Transform>(true))
+            {
+                var r = t.GetComponent<MeshRenderer>(); if (!r) continue;
+                if ((t.name == "West wall" || t.name == "East wall" || t.name.StartsWith("Rear wall (")) && !t.name.Contains("interior")) { r.sharedMaterial = precast; swapped++; }
+                else if (t.name == "Roof deck") { r.sharedMaterial = roofMat; swapped++; }
+            }
+            var roof = shell.GetComponentsInChildren<Transform>(true).First(t => t.name == "Roof deck");
+            var (rc, rs, _) = Box(roof);
+            float x0 = rc.x - rs.x * .5f, x1 = rc.x + rs.x * .5f, z0 = rc.z - rs.z * .5f, z1 = rc.z + rs.z * .5f, top = rc.y + rs.y * .5f;
+            // Walls: west (+z side, at z1), east (-z side, at z0), rear (+x side, at x1). The storefront is at x0.
+            var runs = new (string name, Vector3 a, Vector3 b, Vector3 outward)[]
+            {
+                ("North side", new Vector3(x0 + .4f, 0, z1 - .2f), new Vector3(x1 - .2f, 0, z1 - .2f), Vector3.forward),
+                ("South side", new Vector3(x0 + .4f, 0, z0 + .2f), new Vector3(x1 - .2f, 0, z0 + .2f), Vector3.back),
+                ("Rear", new Vector3(x1 - .2f, 0, z0 + .2f), new Vector3(x1 - .2f, 0, z1 - .2f), Vector3.right),
+            };
+            int piers = 0, spouts = 0;
+            foreach (var run in runs)
+            {
+                Vector3 along = (run.b - run.a); float len = along.magnitude; along /= len;
+                var rotation = Quaternion.LookRotation(run.outward);
+                int bays = Mathf.Max(1, Mathf.RoundToInt(len / 6.2f));
+                for (int i = 0; i <= bays; i++)
+                {
+                    Vector3 p = run.a + along * (len * i / bays) + run.outward * .3f;
+                    if (Blocked(p, 1.2f, run.outward)) continue;
+                    Part(g, run.name + " pilaster", RBox("WDPier", new Vector3(.8f, top + .25f, .34f), .03f), pier, new Vector3(p.x, (top + .25f) * .5f, p.z), rotation.eulerAngles);
+                    piers++;
+                    if (i % 2 == 1 && !Blocked(p + along * .8f, .6f, run.outward))
+                    {
+                        Vector3 sp = p + along * .62f + run.outward * .02f;
+                        Part(g, "Downspout", ModelKit.Rod("MapFinish_Downspout", .055f, top - .4f, 10), bronze, new Vector3(sp.x, (top - .4f) * .5f + .15f, sp.z));
+                        Part(g, "Leader head", RBox("WDLeader", new Vector3(.3f, .32f, .22f), .02f, 1), bronze, new Vector3(sp.x, top - .2f, sp.z), rotation.eulerAngles);
+                        Part(g, "Splash block", RBox("WDSplash", new Vector3(.3f, .05f, .6f), .02f, 1), plinth, new Vector3(sp.x, .03f, sp.z) + run.outward * .3f, rotation.eulerAngles);
+                        spouts++;
+                    }
+                    if (i == bays) break;
+                    // Bay between this pilaster and the next: base course and the brand band (skipped across doors).
+                    Vector3 mid = run.a + along * (len * (i + .5f) / bays) + run.outward * .19f;
+                    float bay = len / bays - .8f;
+                    var bayRot = Quaternion.LookRotation(run.outward);
+                    if (!Blocked(mid, bay * .5f, run.outward)) Part(g, run.name + " base course", RBox("WDPlinth" + Mathf.RoundToInt(bay * 10), new Vector3(bay, .75f, .12f), .015f, 1), plinth, new Vector3(mid.x, .375f, mid.z), bayRot.eulerAngles);
+                    Part(g, run.name + " brand band", RBox("WDBand" + Mathf.RoundToInt(bay * 10), new Vector3(bay, .42f, .07f), .01f, 1), blue, new Vector3(mid.x, top - 1.25f, mid.z), bayRot.eulerAngles);
+                }
+            }
+            // Coping all round the parapet.
+            foreach (var (a, b) in new[] { (new Vector3(x0, 0, z0), new Vector3(x1, 0, z0)), (new Vector3(x0, 0, z1), new Vector3(x1, 0, z1)), (new Vector3(x1, 0, z0), new Vector3(x1, 0, z1)), (new Vector3(x0, 0, z0), new Vector3(x0, 0, z1)) })
+            {
+                Vector3 d = b - a; var rotation = Quaternion.LookRotation(Vector3.Cross(Vector3.up, d.normalized));
+                Part(g, "Parapet coping", RBox("WDCoping" + Mathf.RoundToInt(d.magnitude * 10), new Vector3(d.magnitude + .5f, .12f, .48f), .02f, 1), coping, (a + b) * .5f + Vector3.up * (top + .06f), rotation.eulerAngles);
+            }
+            // Roof plant: packaged units with fans, vent stacks, a roof hatch.
+            int units = 0;
+            foreach (var (fx, fz) in new[] { (.22f, .25f), (.22f, .7f), (.5f, .45f), (.75f, .25f), (.75f, .72f) })
+            {
+                var p = new Vector3(Mathf.Lerp(x0, x1, fx), top, Mathf.Lerp(z0, z1, fz));
+                RooftopUnit(g, p, units % 2 == 0 ? 0f : 90f, unit, grille, coping); units++;
+            }
+            foreach (var (fx, fz) in new[] { (.35f, .15f), (.62f, .85f), (.9f, .5f) })
+                Part(g, "Vent stack", ModelKit.Lathe("MapFinish_VentStack", new[] { new Vector2(.09f, 0f), new Vector2(.09f, .7f), new Vector2(.2f, .74f), new Vector2(.2f, .8f), new Vector2(0f, .86f) }, 16), unit, new Vector3(Mathf.Lerp(x0, x1, fx), top, Mathf.Lerp(z0, z1, fz)));
+            Part(g, "Roof hatch", RBox("WDHatch", new Vector3(.95f, .35f, .95f), .03f), unit, new Vector3(Mathf.Lerp(x0, x1, .85f), top + .17f, Mathf.Lerp(z0, z1, .15f)));
+            log.AppendLine("  blocked by: " + string.Join("; ", blockedBy));
+            log.AppendLine($"Wal-Debt: {swapped} materials swapped, {piers} pilasters, {spouts} downspouts, {units} rooftop units.");
+        }
+
+        // Is a wall spot taken by a door, a light or a sign on the outside of the wall?
+        static readonly HashSet<string> blockedBy = new HashSet<string>();
+        static bool Blocked(Vector3 p, float halfWidth, Vector3 outward)
+        {
+            foreach (var c in Physics.OverlapBox(p + Vector3.up * 1.2f, new Vector3(halfWidth, 1.1f, halfWidth), Quaternion.identity, ~0, QueryTriggerInteraction.Collide))
+            {
+                if (Vector3.Dot(c.bounds.center - p, outward) < -.35f) continue;   // inside the store, behind the wall
+                string n = c.name.ToLowerInvariant() + " " + (c.transform.parent ? c.transform.parent.name.ToLowerInvariant() : "");
+                if (n.Contains("door") || n.Contains("dock") || n.Contains("shutter") || n.Contains("exit") || n.Contains("light") || n.Contains("sign")) { blockedBy.Add(c.name + " @" + c.bounds.center.ToString("F1")); return true; }
+            }
+            return false;
+        }
+
+        static void RooftopUnit(Transform g, Vector3 p, float yaw, Material body, Material grille, Material curb)
+        {
+            var a = Anchor(g, "Rooftop unit", p, Quaternion.Euler(0, yaw, 0));
+            Part(a, "Curb", RBox("RTUCurb", new Vector3(2.3f, .3f, 1.5f), .02f, 1), curb, new Vector3(0, .15f, 0));
+            Part(a, "Cabinet", RBox("RTUCabinet", new Vector3(2.2f, 1.15f, 1.4f), .04f), body, new Vector3(0, .3f + .575f, 0));
+            foreach (float x in new[] { -.5f, .5f })
+            {
+                Part(a, "Fan shroud", ModelKit.Lathe("MapFinish_RTUFan", new[] { new Vector2(.36f, 0f), new Vector2(.36f, .08f), new Vector2(.33f, .1f), new Vector2(0f, .1f) }, 28), grille, new Vector3(x, 1.45f, .1f));
+            }
+            foreach (float z in new[] { -.3f, -.15f, 0f, .15f, .3f })
+                Part(a, "Coil louvre", RBox("RTULouvre", new Vector3(.9f, .03f, .02f), .005f, 1), grille, new Vector3(-.5f, .75f + z * .9f, -.71f));
+            Part(a, "Service panel", RBox("RTUPanel", new Vector3(.6f, .8f, .02f), .01f, 1), curb, new Vector3(.6f, .85f, -.71f));
+        }
+
+        // ------------------------------------------------------------------ Combover roof
+        static void Combover(Transform[] all)
+        {
+            var shell = all.FirstOrDefault(t => t.name == "Exterior shell, roof and signage");
+            if (!shell) { log.AppendLine("Combover shell not found"); return; }
+            var g = Group("Combover Burger roof — membrane and kitchen plant");
+            var roofMat = Pbr("TPO roof membrane", "Concrete001", new Color(.62f, .63f, .64f), 4f, .35f, .25f);
+            var unit = Solid("Rooftop unit galvanised", new Color(.58f, .59f, .58f), .45f, .45f);
+            var grille = Solid("Fan grille black", new Color(.04f, .04f, .045f), .3f, .4f);
+            var coping = Solid("Prefinished metal coping", new Color(.2f, .21f, .23f), .45f, .4f);
+            var roof = shell.GetComponentsInChildren<Transform>(true).First(t => t.name == "Roof deck");
+            roof.GetComponent<MeshRenderer>().sharedMaterial = roofMat;
+            var (rc, rs, _) = Box(roof);
+            float top = rc.y + rs.y * .5f;
+            RooftopUnit(g, new Vector3(rc.x - rs.x * .2f, top, rc.z + rs.z * .22f), 0f, unit, grille, coping);
+            RooftopUnit(g, new Vector3(rc.x + rs.x * .18f, top, rc.z - rs.z * .2f), 90f, unit, grille, coping);
+            // Kitchen exhaust: a mushroom fan on a curb, and a grease duct.
+            var e = new Vector3(rc.x + rs.x * .28f, top, rc.z + rs.z * .25f);
+            Part(g, "Exhaust curb", RBox("ExhaustCurb", new Vector3(1f, .4f, 1f), .02f, 1), coping, e + Vector3.up * .2f);
+            Part(g, "Upblast exhaust fan", ModelKit.Lathe("MapFinish_ExhaustFan", new[] { new Vector2(.35f, 0f), new Vector2(.35f, .2f), new Vector2(.42f, .28f), new Vector2(.6f, .42f), new Vector2(.6f, .48f), new Vector2(.25f, .62f), new Vector2(0f, .64f) }, 28), unit, e + Vector3.up * .4f);
+            log.AppendLine("Combover: roof membrane, 2 rooftop units, kitchen exhaust.");
+        }
+
+        // ------------------------------------------------------------------ wood privacy fences
+        // The kit's fence stain read as raw orange. The fence pieces (and only they) get weathered-cedar copies of their
+        // wood materials: weathered grey boards with a light cedar tint and a low sheen.
+        static void Fences(Transform[] all)
+        {
+            var copies = new Dictionary<Material, Material>();
+            int renderers = 0;
+            foreach (var r in all.Select(t => t.GetComponent<MeshRenderer>()).Where(r => r))
+            {
+                var mesh = r.TryGetComponent<MeshFilter>(out var filter) ? filter.sharedMesh : null;
+                if (!mesh || !(mesh.name.Contains("WoodPriv") || mesh.name.Contains("Fence_Wood") || mesh.name.Contains("Gate_Wood"))) continue;
+                var list = r.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < list.Length; i++)
+                {
+                    var m = list[i];
+                    if (!m || !(m.name.Contains("Wood") || m.name.Contains("Cedar") || m.name.Contains("Fence"))) continue;
+                    if (!copies.TryGetValue(m, out var copy))
+                    {
+                        // A previous run already swapped in the copy: refresh it in place.
+                        bool already = m.name.StartsWith("Weathered cedar ");
+                        string path = Folder + "/Materials/" + (already ? m.name : "Weathered cedar " + m.name) + ".mat";
+                        copy = AssetDatabase.LoadAssetAtPath<Material>(path);
+                        if (!copy) { copy = new Material(m); AssetDatabase.CreateAsset(copy, path); }
+                        else if (!already) copy.CopyPropertiesFromMaterial(m);
+                        copy.name = already ? m.name : "Weathered cedar " + m.name;
+                        // The orange is in the texture itself, so a tint cannot fix it: use the kit's weathered-board albedo.
+                        var weathered = ModelKit.LibraryTexture("Wood_Weathered_V0");
+                        if (weathered) copy.SetTexture("_BaseMap", weathered);
+                        copy.SetColor("_BaseColor", new Color(.9f, .8f, .68f));
+                        if (copy.HasProperty("_Smoothness")) copy.SetFloat("_Smoothness", .18f);
+                        if (copy.HasProperty("_GlossMapScale")) copy.SetFloat("_GlossMapScale", .25f);
+                        EditorUtility.SetDirty(copy);
+                        copies[m] = copy;
+                    }
+                    list[i] = copy; changed = true;
+                }
+                if (changed) { r.sharedMaterials = list; renderers++; }
+            }
+            log.AppendLine($"Fences: {renderers} wood fence renderers re-stained ({string.Join(", ", copies.Keys.Select(k => k.name))}).");
+        }
+
+        // ------------------------------------------------------------------ hills outside the fence
+        static void Hills(Transform[] all)
+        {
+            var g = Group("Hill woodland outside the fence — no collision");
+            // Source trees: the distant woodland's own tree models (single renderers, no collision). It was laid out around
+            // the original square map, so the expansion's hills (east of the store, north of the estate) stand bare.
+            var existing = all.Where(t => t.parent && t.parent.name == "Distant woodland beyond the fence" && t.GetComponent<Renderer>()).ToArray();
+            var sources = existing.GroupBy(t => t.GetComponent<MeshFilter>()?.sharedMesh).Select(k => k.First()).ToArray();
+            var taken = existing.Select(t => new Vector2(t.position.x, t.position.z)).ToList();
+            if (sources.Length == 0) { log.AppendLine("Hills: no source trees found"); return; }
+            var fence = all.Where(t => t.GetComponent<Collider>() && (PathOf(t).Contains("Security fence") || PathOf(t).Contains("Estate wall"))).Select(t => t.GetComponent<Collider>()).Where(c => c).ToHashSet();
+            Vector3 centre = new Vector3(20f, 1.2f, 40f);
+            int planted = 0, tried = 0;
+            for (float x = -110f; x <= 150f; x += 7f)
+                for (float z = -110f; z <= 230f; z += 7f)
+                {
+                    float jx = (SdfMesher.Hash((int)x, (int)z, 5) - .5f) * 5f, jz = (SdfMesher.Hash((int)x, (int)z, 6) - .5f) * 5f;
+                    var top = new Vector3(x + jx, 80f, z + jz);
+                    if (!Physics.Raycast(top, Vector3.down, out var hit, 160f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                    if (!hit.collider.name.Contains("ground") && !hit.collider.name.Contains("Ground")) continue;
+                    if (hit.normal.y < .8f) continue;
+                    tried++;
+                    // Outside: the line to the map centre crosses the perimeter an odd number of times, and well clear of it.
+                    var from = hit.point + Vector3.up * 1.2f; var dir = centre - from;
+                    int crossings = Physics.RaycastAll(from, dir.normalized, dir.magnitude, ~0, QueryTriggerInteraction.Ignore).Count(h => fence.Contains(h.collider));
+                    if (crossings % 2 == 0) continue;
+                    if (Physics.OverlapSphere(hit.point + Vector3.up * 1.5f, 6f, ~0, QueryTriggerInteraction.Ignore).Any(c => fence.Contains(c))) continue;
+                    if (SdfMesher.Hash((int)x, (int)z, 7) < .3f) continue;   // clearings
+                    var flat = new Vector2(hit.point.x, hit.point.z);
+                    if (taken.Any(q => (q - flat).sqrMagnitude < 36f)) continue;   // the woodland that is already there
+                    taken.Add(flat);
+                    var src = sources[(int)(SdfMesher.Hash((int)x, (int)z, 8) * sources.Length) % sources.Length];
+                    var copy = Object.Instantiate(src.gameObject, g);
+                    copy.name = "Hill tree " + planted;
+                    foreach (var comp in copy.GetComponentsInChildren<Component>(true).Where(k => !(k is Transform) && !(k is Renderer) && !(k is MeshFilter) && !(k is LODGroup)).ToArray()) Object.DestroyImmediate(comp);
+                    var srcBottom = src.GetComponentsInChildren<Renderer>().Min(r => r.bounds.min.y) - src.position.y;
+                    float scale = .85f + SdfMesher.Hash((int)x, (int)z, 9) * .4f;
+                    copy.transform.SetPositionAndRotation(hit.point - Vector3.up * (srcBottom * scale + .05f), Quaternion.Euler(0, SdfMesher.Hash((int)x, (int)z, 10) * 360f, 0));
+                    copy.transform.localScale = src.lossyScale * scale;
+                    planted++;
+                }
+            log.AppendLine($"Hills: {sources.Length} source trees, {tried} open-ground spots, {planted} trees planted outside the fence.");
+        }
+
+        static string PathOf(Transform t) { var s = t.name; for (var p = t.parent; p; p = p.parent) s = p.name + "/" + s; return s; }
+    }
+}
+#endif

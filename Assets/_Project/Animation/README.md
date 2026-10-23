@@ -44,6 +44,7 @@ animation, so nothing breaks.
 | Shelf search / pocket pat | `store_search_high` (full body) / `store_search_pockets` (upper body) |
 | Dodge | `dodge_forward` (dive roll), `dodge_left` / `dodge_right` (standing evades) |
 | Fear / disappointment | `react_fear`, `react_disappointed` (full body standing, upper body moving) |
+| In the estate pool (`SwimWater`) | `swim_idle` (treading water) / `swim` (strokes, levelled and sunk to the waterline by `MotionDriver.SinkIntoWater`; see `Gameplay/SwimRules.cs`) |
 | Ambient staff and customers | `ambient_talk`, `ambient_phone`, `ambient_seated_talk`, `idle`, `react_fear` (AmbientNpc) |
 
 Playback speed is matched to real movement speed using each clip's measured travel speed. The mechanics driven by

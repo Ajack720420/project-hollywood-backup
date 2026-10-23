@@ -45,6 +45,7 @@ MonoBehaviour:
   - {fileID: 5241947600921417153}
   - {fileID: -2310174187927399880}
   - {fileID: 1400223064729299223}
+  - {fileID: 6620913850127394011}
 --- !u!114 &1400223064729299223
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -63,13 +64,13 @@ MonoBehaviour:
     m_Value: 1
   threshold:
     m_OverrideState: 1
-    m_Value: 1.2
+    m_Value: 0.95
   intensity:
     m_OverrideState: 1
-    m_Value: 0.12
+    m_Value: 0.28
   scatter:
     m_OverrideState: 1
-    m_Value: 0.6
+    m_Value: 0.68
   clamp:
     m_OverrideState: 1
     m_Value: 65472
@@ -78,7 +79,7 @@ MonoBehaviour:
     m_Value: {r: 1, g: 1, b: 1, a: 1}
   highQualityFiltering:
     m_OverrideState: 1
-    m_Value: 0
+    m_Value: 1
   filter:
     m_OverrideState: 1
     m_Value: 0
@@ -153,7 +154,7 @@ MonoBehaviour:
     m_Value: 0.7
   contrast:
     m_OverrideState: 1
-    m_Value: 8
+    m_Value: 12
   colorFilter:
     m_OverrideState: 1
     m_Value: {r: 1, g: 1, b: 1, a: 1}
@@ -162,4 +163,26 @@ MonoBehaviour:
     m_Value: 0
   saturation:
     m_OverrideState: 1
-    m_Value: -18
+    m_Value: -12
+--- !u!114 &6620913850127394011
+MonoBehaviour:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70afe9e12c7a7ed47911bb608a23a8ff, type: 3}
+  m_Name: SplitToning
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.SplitToning
+  active: 1
+  shadows:
+    m_OverrideState: 1
+    m_Value: {r: 0.44, g: 0.5, b: 0.58, a: 1}
+  highlights:
+    m_OverrideState: 1
+    m_Value: {r: 0.58, g: 0.5, b: 0.42, a: 1}
+  balance:
+    m_OverrideState: 1
+    m_Value: -15

@@ -312,6 +312,7 @@ namespace ProjectHollywood.Player
             if (IsServer)
             {
                 TickServerTimers(Time.deltaTime);
+                TickSwimmingServer();
             }
             else if (IsOwner && !IsBot.Value && !IsRecoveryProxy.Value)
             {
@@ -515,6 +516,7 @@ namespace ProjectHollywood.Player
         {
             if (!IsServer || IsCrouching.Value == crouch) return;
             if (!CanActServer || IsHidden.Value || Role.Value != PlayerRole.Survivor || MechanicsMovementLocked) return;
+            if (crouch && IsSwimming) return;
             if (!crouch && !GameplayPhysics.CanOccupy(transform.position, 1.8f, _cc.radius, transform)) return;
             IsCrouching.Value = crouch;
         }

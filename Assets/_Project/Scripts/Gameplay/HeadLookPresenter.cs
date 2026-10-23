@@ -62,10 +62,10 @@ namespace ProjectHollywood.Gameplay
                 var look = Find(actor, visual);
                 if (look.neck == null || look.head == null) continue;
 
-                // A clip that is doing something with the whole body (a fear reaction, an emote, a dodge, a search...) keeps
-                // its own head.
+                // A clip that is doing something with the whole body (a fear reaction, an emote, a dodge, a search, a swim
+                // stroke...) keeps its own head.
                 bool free = actor.IsAlive.Value && !actor.IsHidden.Value && !actor.IsDealt && !actor.ActionBusy && !actor.IsVaulting &&
-                    !actor.IsSeated && !actor.BodyActionBusy && actor.Role.Value != PlayerRole.Spectator;
+                    !actor.IsSeated && !actor.BodyActionBusy && !actor.IsSwimming && actor.Role.Value != PlayerRole.Spectator;
                 Vector3 point = default;
                 bool has = free && Aim(actor, look, local, cam, out point);
                 if (has)

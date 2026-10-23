@@ -10,6 +10,7 @@ namespace ProjectHollywood.Player
         private NetworkPlayerCharacter _orbitActor;
         private CloseCameraBodyVisibility _cameraBodyVisibility;
         private Vector3 _orbitPivot, _pivotVelocity;
+        private float _cameraSwim;
         private float _orbitYaw, _orbitPitch, _yawVelocity, _pitchVelocity, _boomLength = 3.8f, _boomVelocity;
         private float _shakeTrauma, _fovKick, _fovKickVelocity;
         private Vector3 _fovLastPosition;
@@ -103,7 +104,10 @@ namespace ProjectHollywood.Player
             bool crouching = _orbitActor != null && _orbitActor.IsCrouching.Value;
             if (_feelTarget != target) ResetCameraFeel(target);
             float landing = StepLandingDip(target, dt);
-            Vector3 pivot = target.position + Vector3.up * ((crouching ? 1.05f : 1.50f) + landing) +
+            // Afloat, the view drops to just over the water.
+            var followed = target == transform ? this : target.GetComponentInParent<NetworkPlayerCharacter>();
+            _cameraSwim = Mathf.MoveTowards(_cameraSwim, followed != null && followed.IsSwimming ? 1f : 0f, dt / Gameplay.SwimRules.BlendSeconds);
+            Vector3 pivot = target.position + Vector3.up * ((crouching ? 1.05f : 1.50f) + landing - _cameraSwim * Gameplay.SwimRules.CameraDrop) +
                 (target == transform ? _predictionCameraOffset : Vector3.zero);
             if (!_orbitInitialized || _orbitTarget != target || Vector3.Distance(pivot, _orbitPivot) > 5)
             {

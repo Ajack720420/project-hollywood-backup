@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ProjectHollywood.Config;
 using ProjectHollywood.Networking;
 using ProjectHollywood.Player;
 using ProjectHollywood.UI;
@@ -47,8 +48,7 @@ namespace ProjectHollywood.Gameplay
         // Blackout state: every light it dimmed with its own intensity, and the scene's ambient as it was.
         private readonly List<(Light light, float intensity, bool directional)> _lights = new List<(Light, float, bool)>();
         private SphericalHarmonicsL2 _ambient;
-        private Color _sky, _equator, _ground, _flat;
-        private float _reflections, _ambientIntensity, _dark;
+        private float _ambientIntensity, _dark;
         private bool _blackout, _holdingExposure, _exposureWasAuto;
         private Scene _blackoutScene;
         private SceneExposureBridge _exposure;
@@ -226,9 +226,7 @@ namespace ProjectHollywood.Gameplay
             foreach (var light in FindObjectsByType<Light>(FindObjectsSortMode.None))
                 if (light.enabled && RunsOnMains(light)) _lights.Add((light, light.intensity, light.type == LightType.Directional));
             _ambient = RenderSettings.ambientProbe;
-            _sky = RenderSettings.ambientSkyColor; _equator = RenderSettings.ambientEquatorColor; _ground = RenderSettings.ambientGroundColor;
-            _flat = RenderSettings.ambientLight; _ambientIntensity = RenderSettings.ambientIntensity;
-            _reflections = RenderSettings.reflectionIntensity;
+            _ambientIntensity = RenderSettings.ambientIntensity;
             _exposure = FindFirstObjectByType<SceneExposureBridge>();
             if (_exposure != null) { _exposureWasAuto = _exposure.automatic; _exposure.automatic = false; _holdingExposure = true; }
         }
@@ -261,14 +259,15 @@ namespace ProjectHollywood.Gameplay
         }
 
         // Detroit's ambient is a trilight sky colour, and Unity derives the ambient probe from the colours, so the colours
-        // are what has to go down (the probe is set too, for skybox-lit scenes).
+        // are what has to go down. GameplayBrightness owns them (it also blends them indoors), so the blackout dims through
+        // it; the probe is set directly only for skybox-lit scenes.
         private void SetAmbient(float k)
         {
-            RenderSettings.ambientSkyColor = _sky * k; RenderSettings.ambientEquatorColor = _equator * k; RenderSettings.ambientGroundColor = _ground * k;
-            RenderSettings.ambientLight = _flat * k;
-            if (RenderSettings.ambientMode == AmbientMode.Skybox) RenderSettings.ambientIntensity = _ambientIntensity * k;
+            GameplayBrightness.Dimmer = k;
+            GameplayBrightness.Apply();
+            if (RenderSettings.ambientMode != AmbientMode.Skybox) return;
+            RenderSettings.ambientIntensity = _ambientIntensity * k;
             RenderSettings.ambientProbe = _ambient * k;
-            RenderSettings.reflectionIntensity = _reflections * k;
         }
 
         private void Restore()

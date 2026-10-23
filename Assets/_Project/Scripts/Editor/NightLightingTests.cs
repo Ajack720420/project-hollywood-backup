@@ -1,0 +1,140 @@
+#if UNITY_EDITOR
+using System.Collections;
+using NUnit.Framework;
+using ProjectHollywood.Config;
+using ProjectHollywood.Editor.Expansion;
+using ProjectHollywood.Gameplay;
+using ProjectHollywood.Networking;
+using ProjectHollywood.Player;
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.TestTools;
+
+namespace ProjectHollywood.Editor.Tests
+{
+    // Night lighting (NightLightingRules): what counts as indoors, which lamps glow, and how a glow follows its lamp.
+    public sealed class NightLightingRulesTests
+    {
+        [Test]
+        public void IndoorsNeedsACeilingAroundTheViewAndWallsOnMostSides()
+        {
+            Assert.IsTrue(NightLightingRules.IsIndoors(5, 8));
+            Assert.IsTrue(NightLightingRules.IsIndoors(NightLightingRules.CeilingsForIndoors, NightLightingRules.WallsForIndoors));
+            Assert.IsFalse(NightLightingRules.IsIndoors(NightLightingRules.CeilingsForIndoors - 1, 8), "an eave or a porch roof is not a room");
+            Assert.IsFalse(NightLightingRules.IsIndoors(5, NightLightingRules.WallsForIndoors - 1), "a carport is not a room");
+            Assert.IsFalse(NightLightingRules.IsIndoors(0, 8), "a street between houses is outdoors");
+        }
+
+        [Test]
+        public void OutdoorFixturesGlowAndOnlyStreetLampsGetShafts()
+        {
+            Assert.IsTrue(NightLightingRules.GlowFor("Light source") is { shaft: true }, "street lamps glow and get a shaft");
+            Assert.IsTrue(NightLightingRules.GlowFor("Lot_03_CraftsmanFrame porch practical") is { shaft: false }, "porch lights glow");
+            Assert.IsNotNull(NightLightingRules.GlowFor("Estate wall lantern"));
+            Assert.IsNull(NightLightingRules.GlowFor("Great hall opal pendant illumination"), "interior pendants do not");
+            Assert.IsNull(NightLightingRules.GlowFor("Soft indirect room fill A"));
+            Assert.IsNull(NightLightingRules.GlowFor(null));
+        }
+
+        [Test]
+        public void StreetLampsAreStrongerAndOtherFixturesAreNot()
+        {
+            var street = NightLightingRules.GlowFor("Light source").Value;
+            Assert.AreEqual(12f * 1.8f, NightLightingRules.DressedIntensity(street, 12f), 1e-4f);
+            var porch = NightLightingRules.GlowFor("Lot_03_CraftsmanFrame porch practical").Value;
+            Assert.AreEqual(.85f, NightLightingRules.DressedIntensity(porch, .85f), 1e-6f, "porch lights keep their authored light");
+        }
+
+        [Test]
+        public void AGlowFollowsItsLamp()
+        {
+            Assert.AreEqual(1f, NightLightingRules.Level(true, 12f, 12f), 1e-5f);
+            Assert.AreEqual(.05f, NightLightingRules.Level(true, .6f, 12f), 1e-5f, "dimmed with the blackout");
+            Assert.AreEqual(0f, NightLightingRules.Level(false, 12f, 12f), "switched off");
+            Assert.AreEqual(1.5f, NightLightingRules.Level(true, 100f, 12f), "capped when a lamp is driven brighter");
+        }
+
+        [Test]
+        public void TheIndoorPaletteIsWarmerAndDimmerThanTheMoonlitSky()
+        {
+            var indoor = NightLightingRules.Indoor;
+            Assert.Greater(indoor.sky.r, indoor.sky.b, "warm, not sky blue");
+            Assert.Less(indoor.sky.grayscale, new Color(.16f, .21f, .31f).grayscale, "dimmer than the street's sky ambient");
+            Assert.Less(indoor.fogDensity, .026f * .5f, "little haze indoors");
+        }
+    }
+
+    // Night lighting in a hosted Detroit match: the director dresses the lamps, tells rooms from streets, blends the
+    // ambient and fog indoors and back exactly, and its glow dies with the blackout. The graphics presets drive the new
+    // shadow cascades and ambient occlusion.
+    public sealed partial class ControllerMenuPlayTests
+    {
+        [UnityTest, Timeout(900000)]
+        public IEnumerator NightLightingDressesTheLevelAndFollowsTheBlackout()
+        {
+            yield return StartExpandedMatch(7931);
+            var match = MatchStateNetwork.Instance;
+            var diddy = NetworkPlayerCharacter.LocalPlayer;
+            diddy.GetComponent<HunterBotController>().enabled = false;
+            var director = NightLightingDirector.Instance;
+            Assert.IsNotNull(director, "the night lighting director is up in Detroit");
+            Assert.GreaterOrEqual(director.HaloCount, 40, "street, porch and estate lamps glow");
+            Assert.GreaterOrEqual(director.ShaftCount, 12, "street lamps cast shafts");
+            Assert.AreEqual(1f, director.MeanHaloLevel, .02f, "every glow is lit");
+
+            // Rooms and streets.
+            var m = GameObject.Find(ExpansionMansion.RootName).transform;
+            Vector3 street = new Vector3(0f, 1.7f, -14f), foyer = m.TransformPoint(new Vector3(-14.5f, -1.95f, 33f));
+            Vector3 dining = ExpansionRestaurant.Local(-6.5f, -1.2f, 1.65f), store = ExpansionStore.Local(13.5f, 2.5f, 1.75f);
+            Assert.IsFalse(NightLightingDirector.ProbeIndoors(street), "the street is outdoors");
+            Assert.IsTrue(NightLightingDirector.ProbeIndoors(foyer), "the mansion foyer is indoors");
+            Assert.IsTrue(NightLightingDirector.ProbeIndoors(dining), "the Combover dining room is indoors");
+            Assert.IsTrue(NightLightingDirector.ProbeIndoors(store), "the Wal-Debt sales floor is indoors");
+
+            // Outdoors as authored (times Brightness); indoors the palette; back out exactly.
+            var view = new GameObject("Night lighting test view").transform;
+            director.viewOverride = view;
+            view.position = street; yield return GameSeconds(1.2f);
+            Color outdoorSky = RenderSettings.ambientSkyColor; float outdoorFog = RenderSettings.fogDensity;
+            float gain = RuntimePlayerSettings.Data.brightness;
+            view.position = foyer; yield return GameSeconds(1.2f);
+            Assert.AreEqual(1f, GameplayBrightness.IndoorWeight, 1e-4f, "settled indoors");
+            AssertColor(NightLightingRules.Indoor.sky * gain, RenderSettings.ambientSkyColor, "the indoor ambient");
+            Assert.AreEqual(NightLightingRules.Indoor.fogDensity, RenderSettings.fogDensity, 1e-5f, "the indoor haze");
+            view.position = street; yield return GameSeconds(1.2f);
+            Assert.AreEqual(0f, GameplayBrightness.IndoorWeight, 1e-4f, "settled outdoors");
+            AssertColor(outdoorSky, RenderSettings.ambientSkyColor, "the street ambient is back exactly");
+            Assert.AreEqual(outdoorFog, RenderSettings.fogDensity, 1e-6f, "the street mist is back exactly");
+
+            // The blackout takes the glow and the ambient down with the lamps, and brings them back.
+            match.StartPartyEventServer(PartyEvent.Blackout);
+            yield return GameSeconds(1.5f);
+            Assert.Less(director.MeanHaloLevel, .2f, "the glow dies with the lamps");
+            Assert.Less(RenderSettings.ambientSkyColor.grayscale, outdoorSky.grayscale * .6f, "the ambient is down");
+            match.PartyEventLeft.Value = .05f;
+            yield return Within(() => match.PartyEventNow.Value == PartyEvent.None, 1f);
+            yield return GameSeconds(2f);
+            Assert.AreEqual(1f, director.MeanHaloLevel, .02f, "the glow is back");
+            AssertColor(outdoorSky, RenderSettings.ambientSkyColor, "the ambient is back exactly");
+            director.viewOverride = null; Object.Destroy(view.gameObject);
+
+            // Graphics presets: Medium (the default) runs two shadow cascades and ambient occlusion.
+            var pipeline = QualitySettings.renderPipeline as UniversalRenderPipelineAsset;
+            Assert.IsNotNull(pipeline, "the runtime pipeline clone is in use");
+            int shadows = RuntimePlayerSettings.Data.shadows;
+            Assert.AreEqual(shadows == 0 ? 1 : shadows == 1 ? 2 : 4, pipeline.shadowCascadeCount, "cascades follow the preset");
+            Assert.IsTrue(pipeline.supportsSoftShadows, "soft shadows");
+            Assert.IsTrue(pipeline.rendererDataList[0].TryGetRendererFeature(out ScreenSpaceAmbientOcclusion ao), "the renderer has ambient occlusion");
+            Assert.AreEqual(shadows > 0, ao.isActive, "ambient occlusion follows the preset");
+            Assert.AreEqual(RenderingMode.ForwardPlus, ((UniversalRendererData)pipeline.rendererDataList[0]).renderingMode, "Forward+: no per-object light cap");
+        }
+
+        static void AssertColor(Color expected, Color actual, string what)
+        {
+            Assert.AreEqual(expected.r, actual.r, 2e-3f, what + " (r)");
+            Assert.AreEqual(expected.g, actual.g, 2e-3f, what + " (g)");
+            Assert.AreEqual(expected.b, actual.b, 2e-3f, what + " (b)");
+        }
+    }
+}
+#endif

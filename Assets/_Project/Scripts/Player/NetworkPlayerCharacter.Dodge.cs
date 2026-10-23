@@ -26,6 +26,7 @@ namespace ProjectHollywood.Player
             if (!IsServer || direction > DodgeDirection.Right) return false;
             var tuning = MechanicsTuning.Instance;
             if (!MechanicsRules.CanRoleDodge(Role.Value, tuning) || !CanActServer || IsHidden.Value) return false;
+            if (IsSwimming) return false;
             if (Hold.Value.kind == HoldKind.Seat) { MechanicsNoticeServer("STAND UP FIRST"); return false; }
             if (Hold.Value.kind != HoldKind.None) { MechanicsNoticeServer("YOUR HANDS ARE FULL"); return false; }
             // Attacks, vaults, oil pulls and rushes keep their own motion; a dodge never interrupts them.
