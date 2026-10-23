@@ -6,6 +6,12 @@ namespace ProjectHollywood.Player
     public class NetworkPlayerCharacter : UnityEngine.Component { }
 }
 
+namespace ProjectHollywood.Config
+{
+    /// <summary>Compile-only: GameConfig names it for its two character fields (the real one holds colours and a prefab).</summary>
+    public class CharacterDefinition : UnityEngine.ScriptableObject { }
+}
+
 namespace ProjectHollywood.Gameplay
 {
     // Mirror of the enum in Gameplay/WorldItemPickup.cs.
@@ -18,6 +24,19 @@ namespace ProjectHollywood.Gameplay
         CookingOil = 4,
         EnergyDrink = 5,
         Helmet = 6
+    }
+}
+
+namespace ProjectHollywood.Gameplay
+{
+    // Mirror of the enum in Gameplay/DiddyDares.cs (the dare tracker beside it needs the match and player objects).
+    public enum DiddyDare : byte
+    {
+        None = 0,
+        // Guests
+        Ghost, LightsOff, DoubleLeak, BatterUp, Untouched, ShoppingSpree, Served, GateCrasher,
+        // Hunter
+        Speedrun, Unshakeable, InTheDark, PaperShredder, ClosetRaid, BigBrother,
     }
 }
 

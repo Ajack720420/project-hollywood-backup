@@ -615,6 +615,8 @@ namespace ProjectHollywood.Networking
         {
             // Controllers have no spare button yet, so controller players get an open mic.
             if (ProjectHollywood.Player.GameControls.UsingController) return true;
+            // Touch screens hold the on-screen TALK button.
+            if (ProjectHollywood.Player.TouchControls.TalkHeld) return true;
             var keyboard = Keyboard.current;
             return keyboard != null && keyboard.nKey.isPressed;
         }

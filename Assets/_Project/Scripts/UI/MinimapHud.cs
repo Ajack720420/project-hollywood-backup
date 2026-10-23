@@ -36,6 +36,8 @@ namespace ProjectHollywood.UI
         // sat on its last cell): a guest's map clears that bar with its kit line above it; Diddy's sits above his
         // oil-gun panel (OilArsenalHud, up to 25% of the screen height) with the kit line under it.
         private const float GuestLift = 134f, DiddyLift = 300f;
+        // Touch screens: down from the top edge, clear of the objective strip.
+        private const float TouchTop = 124f;
         private bool _diddyLayout, _placed;
         private readonly List<Image> _icons = new List<Image>();
         private int _iconsUsed;
@@ -158,9 +160,20 @@ namespace ProjectHollywood.UI
             // was never applied.)
             if (_placed && _diddyLayout == diddy) return;
             _placed = true; _diddyLayout = diddy;
+            if (TouchControls.Enabled) { PlaceForTouch(); return; }
             float lift = diddy ? DiddyLift : GuestLift;
             _frame.anchoredPosition = _rim.anchoredPosition = new Vector2(-28f, lift);
             _status.rectTransform.anchoredPosition = new Vector2(-28f, diddy ? lift - 36f : lift + FrameSize + 6f);
+        }
+
+        // The right thumb's corner belongs to the on-screen controls (TouchControlsHud), so on touch screens the map sits at the
+        // top right for both roles, with its kit line under it.
+        private void PlaceForTouch()
+        {
+            foreach (var rect in new[] { _frame, _rim, _status.rectTransform }) rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one;
+            _frame.anchoredPosition = _rim.anchoredPosition = new Vector2(-28f, -TouchTop);
+            _status.rectTransform.anchoredPosition = new Vector2(-28f, -TouchTop - FrameSize - 6f);
+            _status.alignment = TextAnchor.UpperRight;
         }
 
         // A dot at a world position, turned with the map. Past the rim: pinned to the rim (pinned), or not drawn.

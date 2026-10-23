@@ -1,0 +1,164 @@
+using System.IO;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
+using NUnit.Framework;
+using ProjectHollywood.Networking;
+using ProjectHollywood.Player;
+using UnityEngine;
+
+namespace ProjectHollywood.Headless.Tests
+{
+    /// <summary>The on-screen controls' rules: the move stick, look drags, one-frame presses and the HUD cells' buttons.</summary>
+    public sealed class TouchControlRulesTests
+    {
+        private const float Radius = 96f;
+
+        // ------------------------------------------------------------------ move stick
+
+        [Test]
+        public void StickStandsStillInsideTheDeadzone()
+        {
+            Assert.AreEqual(Vector2.zero, TouchControlRules.Stick(new Vector2(Radius * TouchControlRules.StickDeadzone * .9f, 0f), Radius));
+            Assert.AreEqual(Vector2.zero, TouchControlRules.Stick(Vector2.zero, Radius));
+        }
+
+        [Test]
+        public void StickIsFullSpeedAtTheRimAndNeverMore([Values(0f, 37f, 90f, 135f, 270f)] float degrees, [Values(1f, 1.6f, 5f)] float pushed)
+        {
+            float rad = degrees * Mathf.Deg2Rad;
+            var direction = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));
+            var move = TouchControlRules.Stick(direction * (Radius * pushed), Radius);
+            Assert.AreEqual(1f, move.magnitude, 1e-4f);
+            Assert.AreEqual(direction.x, move.x, 1e-4f);
+            Assert.AreEqual(direction.y, move.y, 1e-4f);
+        }
+
+        [Test]
+        public void StickSpeedGrowsSteadilyFromTheDeadzoneToTheRim()
+        {
+            float previous = 0f;
+            for (int i = 1; i <= 50; i++)
+            {
+                float speed = TouchControlRules.Stick(new Vector2(0f, Radius * i / 50f), Radius).magnitude;
+                Assert.GreaterOrEqual(speed, previous);
+                Assert.LessOrEqual(speed, 1f);
+                previous = speed;
+            }
+        }
+
+        [Test]
+        public void StickIgnoresBadInput()
+        {
+            Assert.AreEqual(Vector2.zero, TouchControlRules.Stick(new Vector2(40f, 0f), 0f));
+            Assert.AreEqual(Vector2.zero, TouchControlRules.Stick(new Vector2(float.NaN, 0f), Radius));
+            Assert.AreEqual(Vector2.zero, TouchControlRules.Stick(new Vector2(float.PositiveInfinity, 1f), Radius));
+        }
+
+        [Test]
+        public void PushingToTheRimSprints()
+        {
+            Assert.IsFalse(TouchControlRules.Sprinting(new Vector2(Radius * .5f, 0f), Radius));
+            Assert.IsFalse(TouchControlRules.Sprinting(new Vector2(0f, Radius * (TouchControlRules.SprintFraction - .01f)), Radius));
+            Assert.IsTrue(TouchControlRules.Sprinting(new Vector2(0f, Radius * TouchControlRules.SprintFraction), Radius));
+            Assert.IsTrue(TouchControlRules.Sprinting(new Vector2(-Radius * 3f, 0f), Radius));
+            Assert.IsFalse(TouchControlRules.Sprinting(new Vector2(Radius, 0f), 0f));
+        }
+
+        // ------------------------------------------------------------------ look drags
+
+        [Test]
+        public void LookTurnsTheSameForTheSameShareOfAnyScreen([Values(720f, 1080f, 1440f)] float screenHeight)
+        {
+            // A drag across a tenth of the screen height turns the camera the same on a small phone and a large tablet.
+            var turn = TouchControlRules.LookDegrees(new Vector2(screenHeight * .1f, screenHeight * .1f), screenHeight, 180f, false);
+            float expected = .1f * 180f * TouchControlRules.LookScale;
+            Assert.AreEqual(expected, turn.x, 1e-3f);
+            Assert.AreEqual(expected, turn.y, 1e-3f);
+        }
+
+        [Test]
+        public void LookFollowsSensitivityAndInvert()
+        {
+            var slow = TouchControlRules.LookDegrees(new Vector2(100f, 50f), 1080f, 60f, false);
+            var fast = TouchControlRules.LookDegrees(new Vector2(100f, 50f), 1080f, 300f, false);
+            Assert.AreEqual(5f, fast.x / slow.x, 1e-3f);
+            var inverted = TouchControlRules.LookDegrees(new Vector2(100f, 50f), 1080f, 60f, true);
+            Assert.AreEqual(slow.x, inverted.x, 1e-5f);
+            Assert.AreEqual(-slow.y, inverted.y, 1e-5f);
+        }
+
+        [Test]
+        public void LookIgnoresBadInput()
+        {
+            Assert.AreEqual(Vector2.zero, TouchControlRules.LookDegrees(new Vector2(10f, 10f), 0f, 180f, false));
+            Assert.AreEqual(Vector2.zero, TouchControlRules.LookDegrees(new Vector2(float.NaN, 10f), 1080f, 180f, false));
+        }
+
+        // ------------------------------------------------------------------ one-frame presses
+
+        [Test]
+        public void APressCountsThisFrameOrTheNextOnly()
+        {
+            Assert.IsTrue(TouchControlRules.IsFresh(100, 100));
+            Assert.IsTrue(TouchControlRules.IsFresh(100, 101));
+            Assert.IsFalse(TouchControlRules.IsFresh(100, 102), "a tap made while a menu was open must not fire later");
+            Assert.IsFalse(TouchControlRules.IsFresh(-1, 100), "never pressed");
+            Assert.IsFalse(TouchControlRules.IsFresh(101, 100), "a press from the future (frame counter reset)");
+        }
+
+        // ------------------------------------------------------------------ buttons
+
+        [Test]
+        public void EveryHudAbilityCellHasAButton()
+        {
+            // The ability tray's cells are the touch ability buttons, matched by the names GameplayHudUI shows.
+            string source = File.ReadAllText(Path.Combine(ScriptsRoot(), "UI", "GameplayHudUI.RoleHud.cs"));
+            foreach (string array in new[] { "hunterNames", "survivorNames" })
+            {
+                var match = Regex.Match(source, array + @"\s*=\s*\{(?<body>[^}]*)\}");
+                Assert.IsTrue(match.Success, $"could not find {array} in GameplayHudUI.RoleHud.cs");
+                var names = Regex.Matches(match.Groups["body"].Value, "\"([^\"]+)\"").Cast<Match>().Select(m => m.Groups[1].Value).ToArray();
+                Assert.IsNotEmpty(names);
+                foreach (string name in names)
+                    Assert.AreNotEqual(TouchButton.None, TouchControlRules.ForAbility(name), $"HUD cell \"{name}\" has no touch button");
+            }
+            Assert.AreEqual(TouchButton.None, TouchControlRules.ForAbility("SOMETHING NEW"));
+        }
+
+        [Test]
+        public void ContextButtonsFollowTheRole()
+        {
+            CollectionAssert.AreEqual(new[] { TouchButton.Boost, TouchButton.Flashlight }, TouchControlRules.ContextButtons(PlayerRole.Hunter, true));
+            CollectionAssert.AreEqual(new[] { TouchButton.Decoy }, TouchControlRules.ContextButtons(PlayerRole.Survivor, true));
+            foreach (var role in new[] { PlayerRole.Hunter, PlayerRole.Survivor, PlayerRole.None })
+                CollectionAssert.AreEqual(new[] { TouchButton.Spectate }, TouchControlRules.ContextButtons(role, false));
+            CollectionAssert.AreEqual(new[] { TouchButton.Spectate }, TouchControlRules.ContextButtons(PlayerRole.Spectator, true));
+            CollectionAssert.IsEmpty(TouchControlRules.ContextButtons(PlayerRole.None, true));
+        }
+
+        // ------------------------------------------------------------------ safe area
+
+        [Test]
+        public void SafeAreaBecomesAnchorFractions()
+        {
+            TouchControlRules.SafeAnchors(0f, 0f, 2400f, 1080f, 2400f, 1080f, out var min, out var max);
+            Assert.AreEqual(Vector2.zero, min);
+            Assert.AreEqual(Vector2.one, max);
+
+            // A landscape camera cutout on the left and a gesture bar along the bottom.
+            TouchControlRules.SafeAnchors(120f, 54f, 2280f, 1026f, 2400f, 1080f, out min, out max);
+            Assert.AreEqual(.05f, min.x, 1e-5f);
+            Assert.AreEqual(.05f, min.y, 1e-5f);
+            Assert.AreEqual(1f, max.x, 1e-5f);
+            Assert.AreEqual(1f, max.y, 1e-5f);
+
+            TouchControlRules.SafeAnchors(0f, 0f, 0f, 0f, 0f, 0f, out min, out max);
+            Assert.AreEqual(Vector2.zero, min, "an unknown screen keeps the whole area");
+            Assert.AreEqual(Vector2.one, max);
+        }
+
+        private static string ScriptsRoot([CallerFilePath] string here = "") =>
+            Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here), "..", "..", "..", "Assets", "_Project", "Scripts"));
+    }
+}

@@ -97,7 +97,7 @@ namespace ProjectHollywood.UI
             if (playing && !_compactWasPlaying) _hudEnteredAt = Time.unscaledTime;
             _compactWasPlaying = playing;
             _hudHintFade.alpha = IsGameplayHudVisible ? Mathf.Clamp01(9 - (Time.unscaledTime - _hudEnteredAt)) : .85f;
-            _hudToggleLabel.text = GameControls.UsingController ? "PAUSE MENU · CONTROLS & HUD"
+            _hudToggleLabel.text = GameControls.UsingController || TouchControls.Active ? "PAUSE MENU · CONTROLS & HUD"
                 : IsGameplayHudVisible ? "F1 HELP   ·   F2 ROSTER   ·   F3 HIDE HUD" : "F3 SHOW HUD";
             if (local == null || !playing) { _conditionPanel.gameObject.SetActive(false); return; }
             if (!local.IsAlive.Value || (local.Role.Value != PlayerRole.Hunter && local.Role.Value != PlayerRole.Survivor))

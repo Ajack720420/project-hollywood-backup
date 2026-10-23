@@ -34,6 +34,9 @@ namespace ProjectHollywood.Player
                 input.switchMode = kb.xKey.wasPressedThisFrame;
                 input.quickTime = kb.yKey.wasPressedThisFrame;
             }
+            // The HUD tray's SWITCH and TIME cells on touch screens.
+            input.switchMode |= TouchControls.Consume(TouchButton.Switch);
+            input.quickTime |= TouchControls.Consume(TouchButton.QuickTime);
             var pad = Gamepad.current;
             if (pad == null) { _northDownAt = -1f; return input; }
             var north = pad.buttonNorth;

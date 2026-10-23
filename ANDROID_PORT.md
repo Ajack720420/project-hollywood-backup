@@ -37,12 +37,12 @@ The table lists Android settings the project already sets, which stay as they ar
 
 ## Blockers and risks
 
-1. **Touch controls (blocks play without a controller).** There is no on-screen input. Gameplay uses about 20 actions: move, look, sprint, jump, crouch, interact, attack, oil gun and bottle, spray, rush, heal, reveal, cloak, flashlight, shout or gadget, decoy, boost, emote wheel, dodge, drink and spectate. With no gamepad attached, prompts fall back to keyboard labels, and push-to-talk listens only for the N key. A Bluetooth gamepad should already work through `GameControls`.
+1. **Touch controls (mostly done; see the second pass).** Touch v1 covers movement, look, sprint, jump, crouch, use, attack, every role ability on the HUD tray, pink, decoy, light, pause, next camera and hold-to-talk. Still missing: the emote wheel, dodge, drinking a soda, reveal, the oil bottle and weapon cycling, plus touch wording in some hard-coded HUD hints. A Bluetooth gamepad works as before and hides the touch controls while in use.
 2. **Display handling (fixed in this pass).** Every player build forced `Screen.SetResolution(1600×900 or 1280×720, borderless)` at startup. The Visual Settings page offered Resolution, Windowed/Borderless and APPLY DISPLAY. On a phone this would down-res and distort the surface.
 3. **Graphics cost.** DetroitNeighborhood has **471 realtime lights, 88 of them shadow-casting**, and Mansion has 83. Forward+, SSAO, soft shadows and HDR are all expensive on mobile GPUs. The Medium quality level turns on realtime reflection probes. The 8 custom shaders are URP, target 3.5 or lower and use no compute or geometry stages, so they should compile for GLES3 and Vulkan; this is unconfirmed. Building for both Vulkan and GLES3, the default, doubles shader compile time.
 4. **Host load.** A phone that hosts runs the NGO server, the hunter bot AI and NavMesh on top of rendering.
 5. **Build size and memory.** `Assets` is about 3.9 GB, including 1,825 textures (2.4 GB source, mostly 2048 max, 19 at 4096) and 671 FBX files. No texture has an Android override enabled. The first ASTC import will be long, and an AAB over 200 MB needs Play Asset Delivery. Low-RAM devices will need the texture limit and LOD tuning.
-6. **UI layout.** Every canvas is built in code against a landscape 1280×720 reference, and nothing handles the safe area. With "render outside safe area" on, HUD corners can sit under camera cutouts. Portrait would break the layout.
+6. **UI layout.** Every canvas is built in code against a landscape 1280×720 reference; the app is now locked to landscape. The touch controls stay inside `Screen.safeArea`, but the existing HUD canvases don't, and "render outside safe area" is on, so HUD corners can still sit under camera cutouts.
 7. **Permissions and voice.** No permissions were added. Vivox's Android library is expected to merge a microphone (`RECORD_AUDIO`) and network permissions into the manifest; check the merged manifest of the first build. The mic also needs a runtime prompt. Because Vivox is reached only by reflection, raising managed stripping above Minimal could strip it; a `link.xml` would be the fix if that happens.
 8. **App lifecycle.** Android ignores `runInBackground`, so a host that switches apps pauses and its clients will time out. Predictive back is on (`androidPredictiveBackSupport: 1`); confirm on a device that Back still reaches the pause menu, which reads the Escape key.
 9. **Not blockers:** Steam (guarded), storage (`PlayerPrefs`), and editor code (no runtime file uses `UnityEditor` unguarded). The Android compile check below confirms these.
@@ -54,12 +54,10 @@ These were left untouched because each is yours to make.
 - **Package name.** Left unset, Unity derives one from the company and product names. Options:
   - Choose the final reverse-domain ID now. It is permanent once the app is published.
   - Use a throwaway ID for sideloaded dev builds and pick the real one before release.
-- **Orientation.** Options:
-  - Landscape only, left and right. This matches the 1280×720 UI and needs no layout work.
-  - Keep portrait allowed. Every HUD and menu would need a portrait layout.
+- **Orientation: decided, landscape only.** Player Settings now allow landscape left and right only.
 - **Signing.** The debug keystore is enough for sideloading. A release keystore, and optionally Play App Signing, is needed before any store upload. Keep the keystore out of the repo.
 - **Mobile scope.**
-  - Touch: full action parity on touch, or a reduced or contextual set.
+  - Touch: decided for v1 (core controls plus role abilities). Still open: whether the remaining actions get their own buttons or a contextual set.
   - Hosting: whether phones may host matches or only join.
   - Voice on Android: keep Vivox and add a mic prompt, or turn voice off on mobile.
 - **Distribution.** A sideloaded APK only, or Google Play (AAB plus Play Asset Delivery for the size).
@@ -73,17 +71,45 @@ All changes are platform checks. Desktop and editor behavior is unchanged.
 - `UI/PlayerMenuUI.cs`: on mobile only, Visual Settings drops the Resolution and Display mode rows and the APPLY DISPLAY button, and the left column closes up. The desktop rows, positions and text are unchanged.
 - `Tools/CompileCheck/check.sh --android`, now run in CI: type-checks the scripts an Android player compiles, as both a release and a development build. Editor folders, `UNITY_EDITOR`, Steamworks.NET and NUnit are left out, so editor-only or Windows-only code that reaches the Android build breaks CI instead of the device build.
 
+## Changed in the second pass: touch controls v1
+
+These only switch on where `Application.isMobilePlatform` is true (phones, tablets, and the editor's Device Simulator), and they hide while a gamepad is in use. Desktop is unchanged.
+
+- **Layout (landscape):**
+  - A floating move stick on the left third: it appears where the thumb lands, and pushing to the rim sprints.
+  - Drag anywhere on the right to look.
+  - ATTACK, JUMP, CROUCH and USE sit above the HUD's ability tray, plus PINK and LIGHT for Diddy or DECOY for a guest. NEXT cycles the camera once out.
+  - PAUSE and hold-to-TALK (with push-to-talk on) sit beside the round timer.
+- **Role abilities:** the HUD's ability tray cells are the buttons. Tap OIL GUN, WIDE SPRAY, OIL RUSH, SWITCH, CLOAK or TAKE THAT!; for a guest, FREEZE, TIME, MEDKIT, GADGET or LIGHT. Each cell keeps showing its cooldown and status.
+- **Other changes:** on touch the minimap moves to the top right, and prompts say USE, ATTACK, NEXT and so on instead of keys.
+- **Code:**
+  - `Player/TouchControlRules.cs` holds the pure rules, tested in `Tools/HeadlessTests`.
+  - `Player/TouchControls.cs` holds the state that `GameControls`, `YNArsenalControls` and push-to-talk read.
+  - `UI/TouchControlsHud.cs` is the overlay.
+- **Player Settings:** portrait autorotation is off. If the editor was open when you pulled this, check Player Settings › Resolution and Presentation and save the project, so Unity doesn't write the old values back.
+- **HeadlessTests compile again.** They had stopped compiling when `ProgressionRules` started naming `DiddyDare` and `UniqueItemTests` started using `GameConfig`. The harness now mirrors the enum, with a drift test, and its shim runs `GameConfig` defaults.
+
+### Try touch controls without the Android module
+
+1. Open the project in Unity and go to Window › General › Device Simulator.
+2. Pick a phone and rotate it to landscape.
+3. Press Play and start a solo match. Mouse clicks in the simulator count as touches.
+4. Check movement, look, sprint, every ability cell, pause, and spectating after being caught.
+
+Button positions are first guesses tuned in canvas units. Say which ones feel off and they can be moved in `TouchControlsHud.Build`.
+
 ## Milestones
 
-1. **Installable dev build, played with a gamepad** (needs the package name and orientation decisions).
+1. **Installable dev build, played with a gamepad or touch** (needs the package name decision).
    - Install the Unity Android module and switch a build profile to Android.
    - Build a Development APK (IL2CPP, ARM64, debug keystore) and sideload it.
    - On the device, check: boot to MainMenu, a solo match with a Bluetooth gamepad, joining a Relay match from desktop, the merged-manifest permissions and the Back button.
    - Take a first profiler capture of DetroitNeighborhood at night.
-2. **Touch play.**
-   - Agree the on-screen layout and action set.
-   - Add a touch source to `GameControls.Read` next to the gamepad and keyboard sources.
-   - Make touch-aware prompts, safe-area fitting for the HUD canvases, and a touch push-to-talk control.
+2. **Touch play.** v1 is done (above). Remaining:
+   - The emote wheel, dodge, soda, reveal, oil bottle and weapon cycling.
+   - Safe-area fitting for the existing HUD canvases.
+   - Touch wording in the remaining hard-coded HUD hints.
+   - Layout tuning from playtests.
 3. **Mobile graphics and performance.**
    - A mobile preset with a light budget, and Forward vs Forward+.
    - SSAO, shadows and reflection probes on mobile, and Android texture overrides.

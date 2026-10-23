@@ -2,10 +2,10 @@ using UnityEngine;
 
 namespace ProjectHollywood.UI
 {
-    /// <summary>Small generated HUD shapes (no art assets): a diamond pin and an edge chevron, made once, antialiased.</summary>
+    /// <summary>Small generated HUD shapes (no art assets): a diamond pin, an edge chevron and a disc, made once, antialiased.</summary>
     public static class HudSprites
     {
-        private static Sprite _diamond, _arrow;
+        private static Sprite _diamond, _arrow, _disc;
 
         /// <summary>A white diamond with a dark rim, for world marker pins (tint it with the marker colour).</summary>
         public static Sprite Diamond => _diamond ??= Make(48, (x, y) =>
@@ -21,6 +21,14 @@ namespace ProjectHollywood.UI
             var tip = new Vector2(.9f, 0f); var top = new Vector2(-.7f, .75f); var notch = new Vector2(-.25f, 0f); var bottom = new Vector2(-.7f, -.75f);
             var p = new Vector2(x, y);
             return InTriangle(p, tip, top, notch) || InTriangle(p, tip, notch, bottom) ? (1f, 1f) : (0f, 0f);
+        });
+
+        /// <summary>A see-through white disc with a solid rim, for on-screen touch buttons (tint it).</summary>
+        public static Sprite Disc => _disc ??= Make(96, (x, y) =>
+        {
+            float r = Mathf.Sqrt(x * x + y * y);
+            if (r > .97f) return (0f, 0f);
+            return r > .88f ? (1f, 1f) : (1f, .5f);
         });
 
         private static bool InTriangle(Vector2 p, Vector2 a, Vector2 b, Vector2 c)

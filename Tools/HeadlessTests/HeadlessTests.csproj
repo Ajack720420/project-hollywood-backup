@@ -27,6 +27,7 @@
   <!-- Game source under test: rule/protocol files that do not need the running engine. -->
   <ItemGroup>
     <Compile Include="$(ScriptsRoot)Audio/StealthAudioRules.cs" />
+    <Compile Include="$(ScriptsRoot)Config/GameConfig.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/CharacterAction.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/CombatFeedback.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/GadgetRules.cs" />
@@ -48,6 +49,7 @@
     <Compile Include="$(ScriptsRoot)Networking/NetVoiceRules.cs" />
     <Compile Include="$(ScriptsRoot)Networking/PlayerRole.cs" />
     <Compile Include="$(ScriptsRoot)Networking/RecoveryLedger.cs" />
+    <Compile Include="$(ScriptsRoot)Player/TouchControlRules.cs" />
     <Compile Include="$(ScriptsRoot)Platform/IPlatformServices.cs" />
     <Compile Include="$(ScriptsRoot)Platform/PcPlatformServices.cs" />
     <Compile Include="$(ScriptsRoot)Platform/PlatformServices.cs" />

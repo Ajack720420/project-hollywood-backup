@@ -159,6 +159,8 @@ namespace ProjectHollywood.UI
                 new Vector2(.04f, .04f), new Vector2(.96f, .39f));
             status.alignment = TextAnchor.MiddleCenter;
             var selection = Panel(panel, "EquippedAccent", Vector2.zero, new Vector2(1f, .035f), Color.clear).GetComponent<Image>();
+            // On touch screens a tap on the cell uses the ability; TouchControlsHud has the rest of the on-screen controls.
+            if (TouchControls.Enabled) TouchPressButton.Attach(panel.gameObject, TouchControlRules.ForAbility(name));
             return new RoleAbilityCell { Input = input, Status = status, Title = title, Background = panel.GetComponent<Image>(), Selection = selection };
         }
 
@@ -185,7 +187,7 @@ namespace ProjectHollywood.UI
             Color accent = hunter ? new Color(.98f, .40f, .23f) : new Color(.28f, .82f, .92f);
             _identityAccent.color = accent;
             _statusFill.color = accent;
-            _hudToggleLabel.text = GameControls.UsingController
+            _hudToggleLabel.text = GameControls.UsingController || TouchControls.Active
                 ? IsGameplayHudVisible ? "PAUSE MENU · HUD ON" : "PAUSE MENU · HUD OFF"
                 : IsGameplayHudVisible ? "F3 · HIDE HUD" : "F3 · SHOW HUD";
             _hudToggleLabel.color = accent;
@@ -315,7 +317,8 @@ namespace ProjectHollywood.UI
 
         private static void SetAbility(RoleAbilityCell cell, string input, string status)
         {
-            cell.Input.text = input;
+            // A touch player taps the cell itself, so it shows no key.
+            cell.Input.text = TouchControls.Active ? "" : input;
             cell.Status.text = status;
             cell.Status.color = status.Contains("READY") || status == "READY" ? new Color(.73f, .91f, .78f) :
                 status.Contains("UNLOCK") || status.Contains("NO ") || status.Contains("EMPTY") ? new Color(.9f, .64f, .54f) : new Color(.87f, .87f, .84f);
