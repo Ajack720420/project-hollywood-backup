@@ -235,6 +235,8 @@ namespace ProjectHollywood.UI
             var camGo = new GameObject("Minimap snapshot camera");
             var camera = camGo.AddComponent<Camera>();
             camera.enabled = false; camera.orthographic = true; camera.orthographicSize = _span * .5f;
+            // From above the map, outside the occlusion bake's view volume: draw everything, as the bake can't speak for this view.
+            camera.useOcclusionCulling = false;
             camera.transform.SetPositionAndRotation(new Vector3(bounds.center.x, bounds.max.y + 80f, bounds.center.z), Quaternion.Euler(90f, 0f, 0f));
             camera.nearClipPlane = 1f; camera.farClipPlane = bounds.size.y + 200f;
             camera.clearFlags = CameraClearFlags.SolidColor; camera.backgroundColor = new Color(.05f, .06f, .07f, 1f);

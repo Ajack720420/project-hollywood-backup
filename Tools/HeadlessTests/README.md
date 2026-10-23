@@ -33,6 +33,8 @@ You need the .NET 8 SDK. Unity never sees this folder, because it is outside `As
 | `NetworkingRulesTests` | Attempt limiter, kick bans, disconnect classification, lobby proofs, quick-play ranking, Steam connect strings, voice routing and mutes, movement sequence wraparound. |
 | `GameplayRulesTests` | Footstep cadence at 30 to 240 fps and 30 Hz network rates, heartbeat, oil slide (no overshoot), arsenal timers, receipts, announcements, combat feedback curves. |
 | `TouchControlRulesTests` | Phone and tablet touch controls: move stick deadzone, rim and sprint; look turns that are the same at any resolution; one-frame presses; every HUD ability cell has a touch button. |
+| `PhoneGraphicsTests` | Phone graphics tier: 900p render cap, phone presets (half-size textures at Medium), ambient occlusion and bloom tiers, and the phone light budget (nearest lights, no flicker at the edge, never over what a phone shades). |
+| `OcclusionBakeRulesTests` | The occlusion bake's sorting: moving parts stay out, see-through, small and switched-off pieces never occlude, the view volume fits the walkable area; drift guards against the bots' movers and the receipt gates' fence. |
 | `CrossplayInviteTests` | PC and Android invites: a whole pasted invite or lobby line still yields its join code or LAN address and port. |
 | `HarnessIntegrityTests` | Shims behave like Unity; mirrors still match their source. |
 | *(the project's own)* | `OnlineFoundationTests`, `NetBuildStampEditModeTests`, `UniqueItemTests` from `Assets/_Project/Scripts/Editor`, unchanged. |

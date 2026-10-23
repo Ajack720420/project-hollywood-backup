@@ -39,7 +39,7 @@ The table lists Android settings the project already sets, which stay as they ar
 
 1. **Touch controls (done; see the second and third passes).** Every action has a touch control. The only exception is weapon cycling, which touch doesn't need because each weapon has its own button. A Bluetooth gamepad works as before and hides the touch controls while in use.
 2. **Display handling (fixed in this pass).** Every player build forced `Screen.SetResolution(1600×900 or 1280×720, borderless)` at startup. The Visual Settings page offered Resolution, Windowed/Borderless and APPLY DISPLAY. On a phone this would down-res and distort the surface.
-3. **Graphics cost.** DetroitNeighborhood has **471 realtime lights, 88 of them shadow-casting**, and Mansion has 83. Forward+, SSAO, soft shadows and HDR are all expensive on mobile GPUs. The Medium quality level turns on realtime reflection probes. The 8 custom shaders are URP, target 3.5 or lower and use no compute or geometry stages, so they should compile for GLES3 and Vulkan; this is unconfirmed. Building for both Vulkan and GLES3, the default, doubles shader compile time. The fifth pass makes resolution, SSAO, bloom and textures lighter on phones. Occlusion culling and the light budget are still to do.
+3. **Graphics cost.** DetroitNeighborhood has **471 realtime lights, 88 of them shadow-casting**, and Mansion has 83. Forward+, SSAO, soft shadows and HDR are all expensive on mobile GPUs. The Medium quality level turns on realtime reflection probes. The 8 custom shaders are URP, target 3.5 or lower and use no compute or geometry stages, so they should compile for GLES3 and Vulkan; this is unconfirmed. Building for both Vulkan and GLES3, the default, doubles shader compile time. The fifth pass makes resolution, SSAO, bloom and textures lighter on phones. The sixth adds a phone light budget and an occlusion culling bake, which still has to be run in the editor.
 4. **Host load.** A phone that hosts runs the NGO server, the hunter bot AI and NavMesh on top of rendering.
 5. **Build size and memory.** `Assets` is about 3.9 GB, including 1,825 textures (2.4 GB source, mostly 2048 max, 19 at 4096) and 671 FBX files. No texture has an Android override enabled. The first ASTC import will be long, and an AAB over 200 MB needs Play Asset Delivery. Low-RAM devices will need the texture limit and LOD tuning.
 6. **UI layout.** Every canvas is built in code against a landscape 1280×720 reference; the app is now locked to landscape. The touch controls stay inside `Screen.safeArea`, but the existing HUD canvases don't, and "render outside safe area" is on, so HUD corners can still sit under camera cutouts.
@@ -62,7 +62,7 @@ These were left untouched because each is yours to make.
   - Voice on Android: **decided, ask for the mic.** The prompt comes before going online; declining means listen-only.
   - Vibration: **decided, none for now.** It would add Android's VIBRATE permission.
 - **Distribution.** A sideloaded APK only, or Google Play (AAB plus Play Asset Delivery for the size).
-- **Mobile graphics tier.** A first phone tier is in (fifth pass). After profiling on a target device, decide Forward vs Forward+, the night light budget, soft shadows, and whether to bake occlusion culling.
+- **Mobile graphics tier.** A first phone tier, a phone light budget and an occlusion bake are in (fifth and sixth passes). After profiling on a target device, decide Forward vs Forward+, soft shadows, and the budget's size.
 
 ## Changed in the first pass
 
@@ -182,11 +182,37 @@ Desktop graphics, presets and frame pacing are unchanged. Nothing here has been 
   - The main menu no longer looks up its canvas by name every frame.
 
 Still expensive. Each of these needs the editor or a device:
-- **Occlusion culling.** Neither map has baked occlusion data, so house interiors are drawn whenever they're in view, even behind walls. Baking it (Window › Rendering › Occlusion Culling) is probably the biggest remaining win, but it's an editor bake that writes scene data.
+- **Occlusion culling.** The bake tool is in (sixth pass); the bake itself has to run in the editor.
 - **GPU Resident Drawer** (URP asset; Vulkan) could cut the CPU cost of 14,000 renderers. It needs BatchRendererGroup variants kept and testing alongside static batching.
-- **Lights.** URP's Forward+ shades at most 32 lights per camera on phones (16 on OpenGL ES 3.0), against 256 on desktop. Detroit has 470 realtime lights, so check at night that nearby lights stay lit.
+- **Lights.** URP's Forward+ shades at most 32 lights per camera on phones (16 on OpenGL ES 3.0), against 256 on desktop. Detroit has 470 realtime lights. Addressed by the sixth pass's light budget.
 - **Exposure metering** on the Mansion and main menu renders the scene again at 64×36 every two seconds. Look for a hitch at that interval in the profiler.
 - **Builds.** Android texture import overrides (ASTC), and whether to build Vulkan only.
+
+## Changed in the sixth pass: phone light budget and occlusion culling
+
+**Phones keep at most 12, 18 or 24 map lights on** (Low, Medium and High): the ones nearest the camera, re-ranked five times a second. Desktop keeps every light.
+- Detroit has 470 realtime lights and the Mansion 83. URP shades at most 32 per camera on a phone and drops the rest without regard to where the player is, so a lamp right beside you could go dark. Now the nearest lights are always the lit ones, with room to spare for flashlights, gadget flashes and the match's own markers, which the budget never touches.
+- A light ranks by how far the camera is from the edge of its reach, so a street lamp's pool outranks a closer desk lamp. A light at the edge of the budget stays on until three more outrank it, so lamps don't flicker as you walk.
+- A switched-off ("parked") lamp keeps its halo, so distant streets still look lit. Blackouts and the party light show still take parked lamps along, so none comes back at full brightness in a blackout.
+- Lights are presentation only: no gameplay rule reads them, so a phone host plays the same match as a PC host.
+
+**Occlusion culling is ready to bake**, from ProjectHollywood › Performance › Bake occlusion culling (Detroit + Mansion), or in batch mode:
+`Unity -batchmode -projectPath . -executeMethod ProjectHollywood.Editor.OcclusionCullingBake.BakeMaps -quit`.
+It needs the Unity editor (not the Android module), so it couldn't run here. Run "Preview occlusion culling setup" first: it logs what the bake would do and changes nothing.
+- **What the bake changes:** only the occlusion flags on mesh renderers. Batching, navigation and the other static flags stay as they are.
+- **Left out entirely, because they move:**
+  - Door leaves (everything under a door's hinge, not the frame) and closet door leaves.
+  - Pickups, carts and cartons, flames and water, NPCs, and anything animated, physical or moved by the network.
+  - They're still culled behind walls at runtime, by their live bounds.
+- **Hidden behind walls but never hiding anything:**
+  - Glass and other transparent or cutout materials, and pieces under 1 m across.
+  - Anything switched off when the bake runs.
+  - The woodland perimeter, whose fence pieces receipt mode hides where a gate opens.
+- **Everything else static hides what's behind it.** A read of the scene files estimates about 10,000 occluders in Detroit, against 1,400 see-through, 750 moving and 2,000 perimeter pieces, and about 2,200 in the Mansion. The preview gives the real counts.
+- **View volume:** the bake covers the bots' saved navmesh, plus 4 m around it and 8 m up for the orbit camera, so it skips views nobody has (treetops, sky). Without a saved navmesh it bakes the whole map.
+- **Resolution:** the smallest occluder is 3 m in Detroit and 1.5 m in the Mansion, and gaps under 25 cm count as closed. The report gives bake time and data size.
+- **PC benefits too:** the baked data applies on every platform. "Clear occlusion culling data" removes it again. The minimap's top-down snapshot ignores occlusion.
+- **Checking it:** after baking, walk both maps; the Scene view's Occlusion Culling visualization helps. Look for things popping in and out round corners and through open doors, windows and the receipt gates. Then commit the scenes with the new data beside them.
 
 ## Milestones
 
@@ -200,7 +226,7 @@ Still expensive. Each of these needs the editor or a device:
    - Safe area for the few HUD pieces outside the role HUD: the HUD-toggle hint, the receipt objective strip and the roster.
 3. **Mobile graphics and performance.** A first phone tier is in (fifth pass). Remaining:
    - A profiler capture of Detroit at night on a target device, to confirm what's GPU-bound and what's CPU-bound.
-   - Occlusion culling bake, a light budget, and Forward vs Forward+.
+   - Run the occlusion bake (sixth pass) and check both maps; tune the light budget on a device; Forward vs Forward+.
    - Android texture overrides, and memory on a low-end target device.
    - Host behavior when the app is backgrounded.
 4. **Release.**

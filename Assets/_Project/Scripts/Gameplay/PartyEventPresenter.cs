@@ -223,8 +223,9 @@ namespace ProjectHollywood.Gameplay
             _blackoutScene = SceneManager.GetActiveScene();
             _lights.Clear();
             _fires = null;
+            // Lights the phone light budget has parked go dark too, so none comes back at full strength mid-blackout.
             foreach (var light in FindObjectsByType<Light>(FindObjectsSortMode.None))
-                if (light.enabled && RunsOnMains(light)) _lights.Add((light, light.intensity, light.type == LightType.Directional));
+                if ((light.enabled || PhoneLightBudget.IsParked(light)) && RunsOnMains(light)) _lights.Add((light, light.intensity, light.type == LightType.Directional));
             _ambient = RenderSettings.ambientProbe;
             _ambientIntensity = RenderSettings.ambientIntensity;
             _exposure = FindFirstObjectByType<SceneExposureBridge>();
@@ -307,7 +308,7 @@ namespace ProjectHollywood.Gameplay
                 _partyLights.Clear();
                 foreach (var light in FindObjectsByType<Light>(FindObjectsSortMode.None))
                 {
-                    if (!light.enabled || light.type == LightType.Directional || !RunsOnMains(light)) continue;
+                    if (!light.enabled && !PhoneLightBudget.IsParked(light) || light.type == LightType.Directional || !RunsOnMains(light)) continue;
                     foreach (var spot in ProjectHollywood.Audio.PartyMusicDirector.PartySpots)
                         if ((light.transform.position - spot).sqrMagnitude < PartyLightReach * PartyLightReach) { _partyLights.Add((light, light.intensity, light.color)); break; }
                 }
