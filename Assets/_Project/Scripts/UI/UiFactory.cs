@@ -130,6 +130,7 @@ namespace ProjectHollywood.UI
             }
 
             CreateText(go.transform, "Label", label, fontSize, TextAnchor.MiddleCenter, textColor, Vector2.zero, Vector2.one, new Vector2(6f, 2f), new Vector2(-6f, -2f));
+            go.AddComponent<ButtonFeel>();
             return btn;
         }
 
