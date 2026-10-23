@@ -38,6 +38,7 @@ namespace ProjectHollywood.UI
             public Text Title;
             public Image Background;
             public Image Selection;
+            public float WaitingSince = -1f, ReadyFlashAt = -10f;
         }
 
         public static bool IsGameplayHudVisible

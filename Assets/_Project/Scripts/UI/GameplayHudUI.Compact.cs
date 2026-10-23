@@ -105,6 +105,7 @@ namespace ProjectHollywood.UI
             LayoutCompactHud();
             if (playing && !_compactWasPlaying) _hudEnteredAt = Time.unscaledTime;
             _compactWasPlaying = playing;
+            UpdateTimerHeartbeat(playing);
             _hudHintFade.alpha = IsGameplayHudVisible ? Mathf.Clamp01(9 - (Time.unscaledTime - _hudEnteredAt)) : .85f;
             _hudToggleLabel.text = GameControls.UsingController || TouchControls.Active ? "PAUSE MENU · CONTROLS & HUD"
                 : IsGameplayHudVisible ? "F1 HELP   ·   F2 ROSTER   ·   F3 HIDE HUD" : "F3 SHOW HUD";
@@ -151,7 +152,7 @@ namespace ProjectHollywood.UI
                 _identityObjective.text = MatchStateNetwork.Instance.ReceiptMode.Value ? "Stay quiet · search for receipts" : "Hide · heal · outlast the hunter";
             }
             if (cells[0].Status.text.StartsWith("NO ") || cells[0].Status.text.Contains("EMPTY")) cells[0].Status.color = new Color(.95f, .62f, .47f);
-            _timerLabel.color = MatchStateNetwork.Instance.PhaseTimer.Value <= 30 ? new Color(1, .52f, .36f) : HudPaper;
+            foreach (var cell in cells) FlashWhenReady(cell, accent);
             string condition = local.FrozenRemaining.Value > 0 ? $"FROZEN  {local.FrozenRemaining.Value:0.0}s" :
                 local.IsStunned.Value ? $"STUNNED  {local.StunRemaining.Value:0.0}s" :
                 local.IsOilSlowed.Value ? $"OIL SLOWED  {local.OilSlowRemaining.Value:0.0}s" :
@@ -160,6 +161,59 @@ namespace ProjectHollywood.UI
             _conditionPanel.gameObject.SetActive(condition.Length > 0); _conditionText.text = condition;
             _conditionText.color = local.IsHidden.Value || local.IsCloaked.Value ? new Color(.65f, .87f, .79f) : new Color(1, .68f, .43f);
         }
+        // An ability that comes back from a real wait (a cooldown, a recharge, an unlock, a refill) flashes its cell in the
+        // role colour, so it reads as ready out of the corner of an eye. Quick waits like the oil gun's refire stay quiet.
+        private const float ReadyFlashMinWait = 1.5f, ReadyFlashSeconds = .5f;
+
+        private static bool AbilityWaiting(string status) =>
+            status.Contains("LOCK") || status.Contains("RECHARGING") || status.StartsWith("NEED ") || status.StartsWith("NO ") ||
+            (status.Length > 1 && char.IsDigit(status[0]) && status.EndsWith("s"));
+
+        private void FlashWhenReady(RoleAbilityCell cell, Color accent)
+        {
+            float now = Time.unscaledTime;
+            string status = cell.Status.text;
+            if (AbilityWaiting(status)) { if (cell.WaitingSince < 0) cell.WaitingSince = now; }
+            else
+            {
+                // Not on the HUD's first second, so a wait left over from the last match doesn't flash the new one.
+                if (cell.WaitingSince >= 0 && status.Contains("READY") && now - cell.WaitingSince >= ReadyFlashMinWait && now - _hudEnteredAt > 1f)
+                    cell.ReadyFlashAt = now;
+                cell.WaitingSince = -1f;
+            }
+            float flash = 1f - Mathf.Clamp01((now - cell.ReadyFlashAt) / ReadyFlashSeconds);
+            float punch = flash * flash;
+            cell.Background.color = Color.Lerp(cell.Background.color, new Color(accent.r, accent.g, accent.b, .85f), .55f * punch);
+            cell.Status.color = Color.Lerp(cell.Status.color, Color.white, punch);
+            cell.Title.rectTransform.localScale = Vector3.one * (1f + .14f * punch);
+        }
+
+        // The round timer warms to orange in the last thirty seconds. In the final round's last ten (when the clock beeps)
+        // each second lands as a white flash and a thump that settles back to red, so the end is felt without reading it.
+        private static readonly Color TimerWarm = new Color(1, .52f, .36f), TimerRed = new Color(1, .25f, .2f);
+        private int _timerBeatSecond = int.MaxValue;
+        private float _timerBeatAt = -10f;
+
+        private void UpdateTimerHeartbeat(bool playing)
+        {
+            var match = MatchStateNetwork.Instance;
+            playing &= match != null;
+            float remaining = playing ? Mathf.Max(0f, match.PhaseTimer.Value) : 999f;
+            int left = Mathf.CeilToInt(remaining);
+            if (!playing || match.CurrentRound.Value != RoundStage.Round3 || left < 1 || left > 10)
+            {
+                _timerBeatSecond = int.MaxValue;
+                _timerLabel.rectTransform.localScale = Vector3.one;
+                _timerLabel.color = remaining <= 30 ? TimerWarm : HudPaper;
+                return;
+            }
+            if (left < _timerBeatSecond) { _timerBeatSecond = left; _timerBeatAt = Time.unscaledTime; }
+            float settle = Mathf.Clamp01((Time.unscaledTime - _timerBeatAt) / .35f);
+            float punch = (1f - settle) * (1f - settle);
+            _timerLabel.rectTransform.localScale = Vector3.one * (1f + .22f * punch);
+            _timerLabel.color = Color.Lerp(TimerRed, Color.white, punch);
+        }
+
         // The prompt pops in (a quick scale and fade) whenever it appears or says something new.
         private string _promptShown = "";
         private float _promptShownAt = -10f;
