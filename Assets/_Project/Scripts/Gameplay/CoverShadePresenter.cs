@@ -48,7 +48,7 @@ namespace ProjectHollywood.Gameplay
             }
             _gone.Clear();
             foreach (var pair in _shades) if (pair.Key == null || pair.Value.weight <= 0f) _gone.Add(pair.Key);
-            foreach (var guest in _gone) _shades.Remove(guest);
+            foreach (var guest in _gone) { if (_shades.TryGetValue(guest, out var done)) Clear(done); _shades.Remove(guest); }
         }
 
         private void Apply(NetworkPlayerCharacter guest, Shade shade)
@@ -81,9 +81,17 @@ namespace ProjectHollywood.Gameplay
             }
         }
 
+        // Fully shaded back out: drop the override, so the body batches with the SRP Batcher again (a renderer carrying a
+        // property block can't). Nothing else puts a block on a guest's body.
+        private static void Clear(Shade shade)
+        {
+            if (shade.renderers == null) return;
+            foreach (var r in shade.renderers) if (r) r.SetPropertyBlock(null);
+        }
+
         private void OnDestroy()
         {
-            foreach (var pair in _shades) { if (pair.Key == null) continue; pair.Value.weight = 0f; Apply(pair.Key, pair.Value); }
+            foreach (var pair in _shades) Clear(pair.Value);
         }
     }
 }

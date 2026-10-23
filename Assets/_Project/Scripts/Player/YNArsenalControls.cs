@@ -12,6 +12,7 @@ namespace ProjectHollywood.Player
         public const float BoostHoldSeconds = .5f;
         private static float _northDownAt = -1f;
         private static bool _northWithTrigger, _northHeldOut;
+        private static int _lastReadFrame = -1;
 
         public static string NorthLabel(bool playStation) => playStation ? "Triangle" : "Y";
         public static YNArsenalInput Read() => Read(UnityEngine.Time.unscaledTime);
@@ -19,6 +20,11 @@ namespace ProjectHollywood.Player
         public static YNArsenalInput Read(float now)
         {
             var input = new YNArsenalInput { slot = -1 };
+            // Frames went by unread (a menu was open): forget any press from before, so holding Y through the pause menu
+            // can't come back as the boost.
+            int frame = UnityEngine.Time.frameCount;
+            if (_lastReadFrame >= 0 && frame - _lastReadFrame > 1) _northDownAt = -1f;
+            _lastReadFrame = frame;
             var kb = Keyboard.current;
             if (kb != null)
             {

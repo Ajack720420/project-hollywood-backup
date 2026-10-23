@@ -782,6 +782,7 @@ namespace ProjectHollywood.Networking
             // gone for the rest of the match (no respawn, no refill between rounds).
             if (newMatch)
             {
+                ShelfBatGiven.Value = false;
                 var bats = new List<WorldItemPickup>();
                 foreach (var pickup in pickups) if (pickup != null && pickup.IsSpawned && pickup.itemType == PickupItemType.BaseballBat) bats.Add(pickup);
                 for (int i = 0; i < bats.Count; i++) { int j = UnityEngine.Random.Range(i, bats.Count); (bats[i], bats[j]) = (bats[j], bats[i]); }

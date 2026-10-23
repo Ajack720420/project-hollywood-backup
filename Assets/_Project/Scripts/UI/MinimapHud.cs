@@ -31,6 +31,11 @@ namespace ProjectHollywood.UI
         private RectTransform _frame, _map, _arrow;
         private RawImage _mapImage;
         private Text _status;
+        private RectTransform _rim;
+        // Diddy's oil-gun panel fills the bottom-right corner (OilArsenalHud, up to 25% of the screen height): his
+        // minimap sits above it; a guest's sits down in the corner.
+        private const float GuestLift = 64f, DiddyLift = 300f;
+        private bool _diddyLayout;
         private readonly List<Image> _icons = new List<Image>();
         private int _iconsUsed;
         private RenderTexture _snapshot;
@@ -76,6 +81,7 @@ namespace ProjectHollywood.UI
             arrow.sprite = Triangle; arrow.color = Color.white; arrow.raycastTarget = false;
 
             var ring = new GameObject("Rim", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            _rim = ring.rectTransform;
             ring.rectTransform.SetParent(go.transform, false);
             ring.rectTransform.anchorMin = ring.rectTransform.anchorMax = new Vector2(1f, 0f); ring.rectTransform.pivot = new Vector2(1f, 0f);
             ring.rectTransform.anchoredPosition = _frame.anchoredPosition; ring.rectTransform.sizeDelta = _frame.sizeDelta;
@@ -102,6 +108,7 @@ namespace ProjectHollywood.UI
             show &= _snapshot != null;
             if (_canvas.enabled != show) _canvas.enabled = show;
             if (!show) return;
+            Place(local.Role.Value == PlayerRole.Hunter);
 
             float ppm = FrameSize * .5f / ViewRadius;
             Vector3 me = local.transform.position;
@@ -116,8 +123,9 @@ namespace ProjectHollywood.UI
             bool hunter = local.Role.Value == PlayerRole.Hunter, traitor = local.IsTraitor.Value;
             if (match.ReceiptMode.Value)
             {
-                Icon(match.TipLine(0), PhoneColor, 11f, true, me, camYaw, ppm);
-                Icon(match.TipLine(1), PhoneColor, 11f, true, me, camYaw, ppm);
+                // Phones sit at the origin until the match places them.
+                if (match.TipLine(0) != Vector3.zero) Icon(match.TipLine(0), PhoneColor, 11f, true, me, camYaw, ppm);
+                if (match.TipLine(1) != Vector3.zero) Icon(match.TipLine(1), PhoneColor, 11f, true, me, camYaw, ppm);
                 if (match.Raid.Value != RaidStage.None) Icon(match.EscapePoint, ExitColor, 13f, true, me, camYaw, ppm);
                 for (int i = 0; i < match.Receipts.Count; i++)
                     if (match.Receipts[i].state == ReceiptState.Available) Icon(match.Receipts[i].position, ReceiptColor, 7f, false, me, camYaw, ppm);
@@ -139,6 +147,15 @@ namespace ProjectHollywood.UI
                     if (match.TableFree(i)) Icon(match.DealTables[i].position, TableColor, 9f, true, me, camYaw, ppm);
             for (int i = _iconsUsed; i < _icons.Count; i++) if (_icons[i].gameObject.activeSelf) _icons[i].gameObject.SetActive(false);
             _status.text = KitLine(local, match);
+        }
+
+        private void Place(bool diddy)
+        {
+            if (_diddyLayout == diddy && _frame.anchoredPosition.y != 0f) return;
+            _diddyLayout = diddy;
+            float lift = diddy ? DiddyLift : GuestLift;
+            _frame.anchoredPosition = _rim.anchoredPosition = new Vector2(-28f, lift);
+            _status.rectTransform.anchoredPosition = new Vector2(-28f, lift - 36f);
         }
 
         // A dot at a world position, turned with the map. Past the rim: pinned to the rim (pinned), or not drawn.

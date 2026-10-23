@@ -58,6 +58,8 @@ namespace ProjectHollywood.Player
                 var hunter = s_ChaseActors[i];
                 if (hunter == null || !hunter.IsSpawned || hunter.Role.Value != PlayerRole.Hunter || !hunter.IsAlive.Value ||
                     hunter.IsHidden.Value || hunter.IsStunned.Value || hunter.IsRecoveryProxy.Value) continue;
+                // Invisible (the Blackout Shades): his gaze gives nothing away.
+                if (hunter.IsCloaked.Value) continue;
                 Vector3 eye = hunter.transform.position + Vector3.up * 1.6f;
                 if (!ChaseRules.InView(eye, hunter.transform.forward, chest, lit)) continue;
                 if (!GameplayPhysics.HasLineOfSight(eye, chest, hunter.transform, transform)) continue;

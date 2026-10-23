@@ -42,7 +42,7 @@ namespace ProjectHollywood.Player
             HasShades.Value = true;
             CloakRemaining.Value = DiddyPowerRules.CloakMaxSeconds;
             PlaySoundClientRpc(SoundCue.ItemPickup, transform.position);
-            ItemNoticeRpc(new Unity.Collections.FixedString128Bytes($"BLACKOUT SHADES — [{GameControls.CloakLabel}] TOGGLES INVISIBILITY ({DiddyPowerRules.CloakMaxSeconds:0}s METER)"));
+            ItemNoticeRpc(new Unity.Collections.FixedString128Bytes($"BLACKOUT SHADES — [I / D-PAD UP] TOGGLES INVISIBILITY ({DiddyPowerRules.CloakMaxSeconds:0}s METER)"));
         }
 
         // Invisibility (the shades): toggled on and off; on drains the meter, off refills it.
@@ -51,6 +51,7 @@ namespace ProjectHollywood.Player
             if (!CanActServer || SwitchActive.Value || SwitchBursting || IsHidden.Value || Role.Value != PlayerRole.Hunter) return;
             if (!HasShades.Value) { MechanicsNoticeServer("FIND THE BLACKOUT SHADES TO GO INVISIBLE"); return; }
             if (IsCloaked.Value) { IsCloaked.Value = false; PlaySoundClientRpc(SoundCue.AbilityActivate, transform.position); return; }
+            if (IsCarryingGuest) { MechanicsNoticeServer("NOT WITH SOMEONE IN YOUR ARMS"); return; }
             if (CloakRemaining.Value < DiddyPowerRules.CloakMinimumCharge) { MechanicsNoticeServer($"SHADES RECHARGING ({CloakRemaining.Value:0}/{DiddyPowerRules.CloakMaxSeconds:0}s)"); return; }
             IsCloaked.Value = true;
             PlaySoundClientRpc(SoundCue.AbilityActivate, transform.position);

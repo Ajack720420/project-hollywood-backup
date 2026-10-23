@@ -154,6 +154,8 @@ namespace ProjectHollywood.Player
             if (match == null || !match.CanOfferDeal) return false;
             if (guest == null || !guest.IsDowned || guest.IsFalling || !InReach(guest.transform.position, DealRules.PickUpRange)) return false;
             CarriedGuest.Value = guest.NetworkObjectId;
+            // A body in his arms can't be hidden: picking someone up drops the shades' invisibility.
+            if (IsCloaked.Value) IsCloaked.Value = false;
             guest.BeginCarriedServer(this);
             PresentInteractionServer(InteractionKind.Pickup);
             PlaySoundClientRpc(SoundCue.ItemPickup, transform.position);

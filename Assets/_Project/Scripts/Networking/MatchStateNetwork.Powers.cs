@@ -15,6 +15,9 @@ namespace ProjectHollywood.Networking
         public NetworkVariable<bool> ShadesOut = new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         public NetworkVariable<Vector3> ShadesAt = new NetworkVariable<Vector3>(Vector3.zero, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private bool _halftimeTold;
+        /// <summary>The bat shelf has handed out its one bat this match.</summary>
+        public NetworkVariable<bool> ShelfBatGiven = new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        public void NoteShelfBatGivenServer() { if (IsServer) ShelfBatGiven.Value = true; }
 
         /// <summary>The match is halfway through: Diddy's pink cocaine is available.</summary>
         public bool PastHalfway
@@ -58,7 +61,7 @@ namespace ProjectHollywood.Networking
             if (!_halftimeTold && PastHalfway)
             {
                 _halftimeTold = true;
-                TellDiddy($"HALFTIME — YOUR PINK COCAINE IS READY ([H] / HOLD {ProjectHollywood.Player.YNArsenalControls.NorthLabel(false)})");
+                TellDiddy("HALFTIME — YOUR PINK COCAINE IS READY (H / HOLD Y·TRIANGLE)");
             }
             if (!ShadesOut.Value) return;
             foreach (var c in NetworkPlayerCharacter.MechanicsActors)

@@ -105,7 +105,7 @@ namespace ProjectHollywood.Player
             switch (type)
             {
                 case PickupItemType.Medkit: return MedkitCount.Value < 3;
-                case PickupItemType.BaseballBat: return BatDurability.Value <= 0 && !HoldingSpatula;
+                case PickupItemType.BaseballBat: return BatDurability.Value <= 0 && !HoldingSpatula && !IsTraitor.Value;
                 case PickupItemType.EnergyDrink: return SugarRushRemaining.Value <= 0;
                 case PickupItemType.CookingOil: return GreaseCharges.Value < UniqueItemRules.MaxGrease;
                 case PickupItemType.Helmet: return HelmetCharges.Value < UniqueItemRules.MaxHelmet;
@@ -125,7 +125,7 @@ namespace ProjectHollywood.Player
                 MechanicsNoticeServer($"PICKED CLEAN — RESTOCKS IN {Mathf.CeilToInt(world.ShelfRestockIn(spot.spotIndex))}s, OR BRING A SUPPLY CARTON");
                 return false;
             }
-            if (!CanHoldReward(spot.reward)) { MechanicsNoticeServer("YOU CAN'T CARRY ANY MORE OF THAT"); return false; }
+            if (!CanHoldReward(spot.Reward)) { MechanicsNoticeServer("YOU CAN'T CARRY ANY MORE OF THAT"); return false; }
             if (!ShelfSearchSpot.TryReserveServer(spot, this)) { MechanicsNoticeServer("SOMEONE IS ALREADY SEARCHING THERE"); return false; }
             if (BodyActionBusy) CancelBodyActionServer();
             Vector3 toShelf = spot.transform.position - transform.position; toShelf.y = 0;
@@ -146,10 +146,12 @@ namespace ProjectHollywood.Player
             ResetMovementEpochServer(); SendMovementSnapshot(true);
             var world = MechanicsWorldDirector.Instance;
             if (spot == null || world == null || !world.ShelfReady(spot.spotIndex)) return;
-            if (TryCollectItemServer(spot.reward))
+            var reward = spot.Reward;
+            if (TryCollectItemServer(reward))
             {
                 world.MarkShelfSearchedServer(spot.spotIndex, MechanicsTuning.Instance.shelfRestockSeconds);
-                MechanicsNoticeServer("FOUND " + ShelfSearchSpot.RewardName(spot.reward).ToUpperInvariant());
+                if (reward == PickupItemType.BaseballBat) MatchStateNetwork.Instance?.NoteShelfBatGivenServer();
+                MechanicsNoticeServer("FOUND " + ShelfSearchSpot.RewardName(reward).ToUpperInvariant());
             }
             else MechanicsNoticeServer("NOTHING YOU CAN CARRY");
         }

@@ -39,6 +39,8 @@ namespace ProjectHollywood.Player
             if(Time.unscaledTime>=nextSample)
             {
                 nextSample=Time.unscaledTime+Mathf.Max(1,samplingInterval);
+                // A readback that never came back (device reset): give up on it rather than freezing the exposure for good.
+                if(metering&&Time.unscaledTime-meterStartedAt>5)metering=false;
                 if(automatic&&!meterFailed&&!metering&&Camera.main!=null&&SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Null)
                 {
                     try { StartMeter(Camera.main); }
@@ -58,6 +60,7 @@ namespace ProjectHollywood.Player
         // The periodic meter: the same tiny render as MeasureLuminance, read back without stalling the frame on the GPU
         // (ReadPixels waited for the whole queued frame every two seconds, a guaranteed hitch).
         bool metering;
+        float meterStartedAt;
         void StartMeter(Camera camera)
         {
             var data=camera.GetComponent<UniversalAdditionalCameraData>();if(data==null)data=camera.gameObject.AddComponent<UniversalAdditionalCameraData>();
@@ -66,7 +69,7 @@ namespace ProjectHollywood.Player
             try { RenderPipeline.SubmitRenderRequest(camera,new RenderPipeline.StandardRequest { destination=rt }); }
             catch { RenderTexture.ReleaseTemporary(rt);throw; }
             finally { data.renderPostProcessing=oldPost; }
-            metering=true;
+            metering=true;meterStartedAt=Time.unscaledTime;
             AsyncGPUReadback.Request(rt,0,request=>
             {
                 metering=false;RenderTexture.ReleaseTemporary(rt);

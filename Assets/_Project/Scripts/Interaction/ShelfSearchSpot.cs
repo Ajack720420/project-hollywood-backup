@@ -22,6 +22,9 @@ namespace ProjectHollywood.Interaction
         private static readonly Dictionary<int, NetworkPlayerCharacter> Searchers = new Dictionary<int, NetworkPlayerCharacter>();
 
         public Vector3 StandPoint => standPoint ? standPoint.position : transform.position;
+        /// <summary>What a search finds now: a bat shelf gives its bat once a match, then medkits (bats are scarce).</summary>
+        public PickupItemType Reward => reward == PickupItemType.BaseballBat && MatchStateNetwork.Instance != null && MatchStateNetwork.Instance.ShelfBatGiven.Value
+            ? PickupItemType.Medkit : reward;
         public float FacingYaw => standPoint ? standPoint.eulerAngles.y : transform.eulerAngles.y;
 
         public static string RewardName(PickupItemType type) => type switch
@@ -39,7 +42,7 @@ namespace ProjectHollywood.Interaction
             bool ready = world == null || world.ShelfReady(spotIndex);
             if (player.Hold.Value.kind == HoldKind.Carton)
                 return ready ? $"The {label} is fully stocked" : $"[F] Restock the {label}";
-            if (ready) return $"[F] Search the {label} ({RewardName(reward)})";
+            if (ready) return $"[F] Search the {label} ({RewardName(Reward)})";
             return $"The {label} is picked clean ({Mathf.CeilToInt(world.ShelfRestockIn(spotIndex))}s) — bring a supply carton";
         }
 

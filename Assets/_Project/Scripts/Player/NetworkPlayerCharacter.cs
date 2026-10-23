@@ -800,6 +800,7 @@ namespace ProjectHollywood.Player
         {
             if (!GameplayPhysics.IsFinite(pitchDegrees) || !CanThrowBabyOilServer) return;
             ActiveHunterEquipment.Value = HunterEquipment.Throwable;
+            IsCloaked.Value = false; CloakRemaining.Value = 0f;   // attacking out of invisibility empties the shades
             BeginCharacterActionServer(CharacterAction.Throw, CombatTimeline.ThrowDuration,
                 CombatTimeline.ThrowContact, () => ReleaseBabyOilServer(pitchDegrees));
         }
@@ -816,6 +817,7 @@ namespace ProjectHollywood.Player
         {
             if (!GameplayPhysics.IsFinite(aim) || !CanThrowBabyOilServer) return;
             ActiveHunterEquipment.Value = HunterEquipment.Throwable;
+            IsCloaked.Value = false; CloakRemaining.Value = 0f;   // attacking out of invisibility empties the shades
             BeginCharacterActionServer(CharacterAction.Throw, CombatTimeline.ThrowDuration,
                 CombatTimeline.ThrowContact, () => ReleaseBabyOilAtServer(aim));
         }
@@ -1011,6 +1013,8 @@ namespace ProjectHollywood.Player
         public bool TryCollectItemServer(PickupItemType itemType)
         {
             if (IsDealt) return false;
+            // A bat is no use to Diddy's traitor (their attack is dirty work), and with so few about they'd only be denying the guests.
+            if (IsTraitor.Value && itemType == PickupItemType.BaseballBat) return false;
             bool collected = CollectItemCore(itemType);
             if (collected) PresentInteractionServer(InteractionKind.Pickup);
             return collected;
