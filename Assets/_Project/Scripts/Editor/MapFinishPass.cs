@@ -56,6 +56,8 @@ namespace ProjectHollywood.Editor
                 Combover(all);
                 Hills(all);
                 TreeBark();
+                DampStreets();
+                LitWindows(all);
                 Fences(all);
                 GroundHoles(all);
 
@@ -97,7 +99,7 @@ namespace ProjectHollywood.Editor
             if (ti == null) return null;
             bool dirty = false;
             if (normal && ti.textureType != TextureImporterType.NormalMap) { ti.textureType = TextureImporterType.NormalMap; dirty = true; }
-            if (kind == "MetallicSmoothness" && ti.sRGBTexture) { ti.sRGBTexture = false; dirty = true; }
+            if ((kind == "MetallicSmoothness" || kind == "DampSmoothness") && ti.sRGBTexture) { ti.sRGBTexture = false; dirty = true; }
             if (ti.anisoLevel != 4 || ti.wrapMode != TextureWrapMode.Repeat) { ti.anisoLevel = 4; ti.wrapMode = TextureWrapMode.Repeat; dirty = true; }
             if (dirty) ti.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
@@ -476,6 +478,82 @@ namespace ProjectHollywood.Editor
             log.AppendLine("Combover: roof membrane, 2 rooftop units, kitchen exhaust.");
         }
 
+        // ------------------------------------------------------------------ lit windows
+        // At night every upstairs window was the same dark glass, so the street looked empty. About two in five
+        // upstairs windows (the floor nobody can walk into) get a lit room behind drawn curtains: warm lamplight, a
+        // softer white, now and then the blue of a TV. Emissive only, no lights, and the glass swap replaces a
+        // transparent pane with an opaque one, so it costs less than before. Ground-floor windows keep their real
+        // rooms behind clear glass.
+        static void LitWindows(Transform[] all)
+        {
+            var lots = all.FirstOrDefault(t => t.name == "02 Modular Detroit lots");
+            if (!lots) { log.AppendLine("Lit windows: lots missing"); return; }
+            var curtain = Tex("WindowCurtain", "Emission");
+            Material Lit(string name, Color glow)
+            {
+                if (mats.TryGetValue(name, out var c)) return c;
+                string path = Folder + "/Materials/" + name + ".mat";
+                var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (!m) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, path); }
+                m.SetColor("_BaseColor", new Color(.05f, .045f, .04f)); m.SetFloat("_Smoothness", .9f); m.SetFloat("_Metallic", 0f);
+                m.SetTexture("_EmissionMap", curtain); m.SetColor("_EmissionColor", glow); m.EnableKeyword("_EMISSION");
+                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+                m.enableInstancing = true; EditorUtility.SetDirty(m);
+                return mats[name] = m;
+            }
+            var looks = new[]
+            {
+                Lit("Window lit — warm lamp", new Color(1f, .58f, .28f) * .95f),
+                Lit("Window lit — warm lamp dim", new Color(.85f, .5f, .26f) * .55f),
+                Lit("Window lit — soft white", new Color(.95f, .86f, .7f) * .7f),
+                Lit("Window lit — TV", new Color(.32f, .48f, 1f) * .6f),
+            };
+            // Re-runs see the windows a previous run lit (their glass is a "Window lit" material) and decide again.
+            var clear = AssetDatabase.LoadAssetAtPath<Material>("Assets/DetroitHouseBuilder/Generated/Materials/Glass_Clear_V0.mat");
+            bool Glass(Material m) => m && (m.name.StartsWith("Glass_Clear") || m.name.StartsWith("Window lit"));
+            int windows = 0, lit = 0;
+            foreach (var group in lots.GetComponentsInChildren<MeshRenderer>(true)
+                .Where(r => r.sharedMaterials.Any(Glass) && r.bounds.center.y > 3.8f && r.transform.parent && !r.transform.parent.name.StartsWith("DOOR"))
+                .GroupBy(r => r.transform.parent))
+            {
+                windows++;
+                var p = group.Key.position;
+                float pick = SdfMesher.Hash(Mathf.RoundToInt(p.x * 7), Mathf.RoundToInt(p.y * 7), Mathf.RoundToInt(p.z * 7));
+                var look = pick > .42f ? clear : looks[pick < .2f ? 0 : pick < .29f ? 1 : pick < .36f ? 2 : 3];
+                if (!look) continue;
+                foreach (var r in group)
+                {
+                    var list = r.sharedMaterials;
+                    for (int i = 0; i < list.Length; i++) if (Glass(list[i])) list[i] = look;
+                    r.sharedMaterials = list;
+                }
+                if (look != clear) lit++;
+            }
+            log.AppendLine($"Lit windows: {lit} of {windows} upstairs windows lit.");
+        }
+
+        // ------------------------------------------------------------------ damp streets
+        // The street asphalt was almost matte (smoothness about 0.1), so the street lamps lit it as flat grey gravel. A
+        // damp night street: the binder between the stones shines (smoothness about 0.55, patchy), the colour a touch
+        // darker, so every lamp throws a glossy streak down the road. Only the asphalt materials change.
+        static void DampStreets()
+        {
+            var gloss = Tex("WeatheredAsphalt", "DampSmoothness");
+            if (!gloss) { log.AppendLine("Damp streets: texture missing"); return; }
+            int n = 0;
+            foreach (var name in new[] { "ImgGenFlint_WeatheredAsphalt_Asphalt_Street_V0_4mUV", "ImgGenFlint_WeatheredAsphalt_Asphalt_Drive_V0_4mUV" })
+            {
+                var path = "Assets/_Project/EnvironmentTextures20261019/Materials/" + name + ".mat";
+                var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (!m) { log.AppendLine("Damp streets: missing " + name); continue; }
+                m.SetTexture("_MetallicGlossMap", gloss); m.EnableKeyword("_METALLICSPECGLOSSMAP");
+                m.SetFloat("_Smoothness", .85f); m.SetFloat("_Metallic", 0f);
+                m.SetColor("_BaseColor", new Color(.82f, .82f, .84f));
+                EditorUtility.SetDirty(m); n++;
+            }
+            log.AppendLine($"Damp streets: {n} asphalt materials.");
+        }
+
         // ------------------------------------------------------------------ tree bark
         // The house kit's bark is a flat grey-brown noise, so at night every trunk read as a smooth black cone. All kit
         // trees (and the hill copies) get the mansion's own photographed bark, with its normal map (Unreal's, green
@@ -525,7 +603,9 @@ namespace ProjectHollywood.Editor
                 go.transform.SetPositionAndRotation(t.position, Quaternion.Euler(0f, yaw, 0f));
                 go.transform.localScale = new Vector3(t.lossyScale.x, t.lossyScale.y, t.lossyScale.z);
                 go.AddComponent<MeshFilter>().sharedMesh = entry.mesh;
-                go.AddComponent<MeshRenderer>().sharedMaterial = bark;
+                var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = bark;
+                // A small detail: not drawn once it is under 3.5% of the screen's height (about 50 m away).
+                var lod = go.AddComponent<LODGroup>(); lod.SetLODs(new[] { new LOD(.035f, new Renderer[] { mr }) }); lod.RecalculateBounds();
                 n++;
             }
             log.AppendLine($"Root flares: {n} trees, kinds " + string.Join(", ", flare.Select(k => $"{k.Key.name} r={k.Value.radius:F2}")));
@@ -555,7 +635,7 @@ namespace ProjectHollywood.Editor
                 return Mathf.Max(d, -(p.y + R * .25f));
             }
             float ext = R * 4.2f;
-            var mesh = SdfMesher.Build("Root flare " + kind, Sdf, new Vector3(-ext, -R * .4f, -ext), new Vector3(ext, R * 3.4f, ext), Mathf.Max(.025f, R / 9f), Vector3.zero, .9f);
+            var mesh = SdfMesher.Build("Root flare " + kind, Sdf, new Vector3(-ext, -R * .4f, -ext), new Vector3(ext, R * 3.4f, ext), Mathf.Max(.03f, R / 6f), Vector3.zero, .9f);
             return SaveMesh(mesh, "RootFlare_" + kind);
         }
 

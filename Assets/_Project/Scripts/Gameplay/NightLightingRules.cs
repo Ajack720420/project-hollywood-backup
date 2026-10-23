@@ -82,6 +82,13 @@ namespace ProjectHollywood.Gameplay
             return null;
         }
 
+        /// <summary>Draw distance under the mist: exp2 fog is opaque (99.96%) at OpaqueFog / density metres, so nothing past it
+        /// shows; the camera stops drawing there (never nearer than MinFar, never past the scene's own far plane).</summary>
+        public const float OpaqueFog = 2.8f, MinFar = 120f;
+
+        public static float FarClip(float fogDensity, float authoredFar) =>
+            fogDensity <= 1e-5f ? authoredFar : Mathf.Clamp(OpaqueFog / fogDensity, Mathf.Min(MinFar, authoredFar), authoredFar);
+
         /// <summary>A lamp's glow level now: its intensity against what it had when dressed (0 when switched off).</summary>
         public static float Level(bool on, float intensity, float baseIntensity) =>
             !on || baseIntensity <= 0f ? 0f : Mathf.Clamp(intensity / baseIntensity, 0f, 1.5f);

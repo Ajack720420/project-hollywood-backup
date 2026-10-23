@@ -20,7 +20,8 @@ namespace ProjectHollywood.Gameplay
     {
         private static readonly int GlowFogId = Shader.PropertyToID("_LampGlowFog");
 
-        private Camera _camera;
+        private Camera _camera, _farCamera;
+        private float _authoredFar;
         private float _nextProbe, _nextCamera, _nextLevels, _weight, _applied = -1f;
         private bool _indoors;
 
@@ -83,6 +84,7 @@ namespace ProjectHollywood.Gameplay
         {
             if (Instance == this) Instance = null;
             if (_haloMesh) Destroy(_haloMesh);
+            if (_farCamera) _farCamera.farClipPlane = _authoredFar;
             if (_shaftMesh) Destroy(_shaftMesh);
         }
 
@@ -113,6 +115,13 @@ namespace ProjectHollywood.Gameplay
                 GameplayBrightness.Apply();
             }
             Shader.SetGlobalFloat(GlowFogId, RenderSettings.fog ? RenderSettings.fogDensity * NightLightingRules.GlowFogShare : 0f);
+            // Draw distance follows the mist: past where it is opaque nothing shows, so nothing is drawn there (a large
+            // saving on a phone, and invisible). Indoors the haze thins and the view reaches the scene's full distance again.
+            if (_camera != null)
+            {
+                if (_camera != _farCamera) { _farCamera = _camera; _authoredFar = _camera.farClipPlane; }
+                _camera.farClipPlane = NightLightingRules.FarClip(RenderSettings.fog ? RenderSettings.fogDensity : 0f, _authoredFar);
+            }
             if (now >= _nextLevels) { _nextLevels = now + NightLightingRules.LevelInterval; UpdateLevels(); }
         }
 

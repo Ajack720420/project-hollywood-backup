@@ -46,6 +46,16 @@ namespace ProjectHollywood.Editor.Tests
         }
 
         [Test]
+        public void TheDrawDistanceEndsWhereTheMistIsOpaque()
+        {
+            Assert.AreEqual(NightLightingRules.MinFar, NightLightingRules.FarClip(.026f, 320f), 1e-3f, "street mist: never nearer than MinFar");
+            Assert.AreEqual(NightLightingRules.OpaqueFog / .015f, NightLightingRules.FarClip(.015f, 320f), 1e-3f);
+            Assert.AreEqual(320f, NightLightingRules.FarClip(.006f, 320f), 1e-3f, "indoor haze reaches the scene's own distance");
+            Assert.AreEqual(320f, NightLightingRules.FarClip(0f, 320f), "no fog, no change");
+            Assert.Less(Mathf.Exp(-Mathf.Pow(.026f * NightLightingRules.MinFar, 2f)), .001f, "at MinFar the street mist is opaque");
+        }
+
+        [Test]
         public void AGlowFollowsItsLamp()
         {
             Assert.AreEqual(1f, NightLightingRules.Level(true, 12f, 12f), 1e-5f);

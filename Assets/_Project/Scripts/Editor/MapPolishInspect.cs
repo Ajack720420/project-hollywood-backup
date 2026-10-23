@@ -156,6 +156,30 @@ namespace ProjectHollywood.Editor.Tests
             File.WriteAllText(System.IO.Path.Combine(folder, "trees.txt"), sb.ToString());
         }
 
+        [Test, Explicit]
+        public void ListHouseGlass()
+        {
+            var scene = EditorSceneManager.OpenScene("Assets/_Project/Scenes/DetroitNeighborhood.unity", OpenSceneMode.Single);
+            var sb = new StringBuilder();
+            var lots = scene.GetRootGameObjects().First(g => g.name.StartsWith("Detroit Neighborhood")).transform.Find("02 Modular Detroit lots");
+            var rows = new System.Collections.Generic.Dictionary<string, int>();
+            foreach (var r in lots.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    if (!mats[i] || !mats[i].name.StartsWith("Glass")) continue;
+                    var mesh = r.TryGetComponent<MeshFilter>(out var f) ? f.sharedMesh : null;
+                    string lod = r.transform.name;
+                    string key = $"{mats[i].name} | mesh {mesh?.name} | go {lod} | parent {r.transform.parent?.name} | y {(r.bounds.center.y > 3.8f ? "upper" : "ground")} | slot {i}/{mats.Length} | lodgroup {(r.GetComponentInParent<LODGroup>() ? "y" : "n")}";
+                    rows[key] = rows.TryGetValue(key, out var n) ? n + 1 : 1;
+                }
+            }
+            foreach (var kv in rows.OrderByDescending(k => k.Value).Take(60)) sb.AppendLine($"{kv.Value,4} x {kv.Key}");
+            Directory.CreateDirectory(MapPolishSurvey.Folder("inspect"));
+            File.WriteAllText(System.IO.Path.Combine(MapPolishSurvey.Folder("inspect"), "glass.txt"), sb.ToString());
+        }
+
         static string Path(Transform t) { var s = t.name; for (var p = t.parent; p; p = p.parent) s = p.name + "/" + s; return s; }
 
         static void Shoot(string folder, string name, Transform target)
