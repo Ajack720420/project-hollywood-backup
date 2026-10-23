@@ -444,10 +444,12 @@ namespace ProjectHollywood.Player
             _mechanicsSwallowsClick = _mechanicsSwallowsDigits = false;
             bool canEmote = IsAlive.Value && Role.Value != PlayerRole.Spectator && !IsHidden.Value;
             bool held = canEmote && input.emote;
-            if (held && !_emoteWheelOpen) { _emoteWheelOpen = true; _emoteCursor = Vector2.zero; _emoteChoice = -1; }
+            if (held && !_emoteWheelOpen) { _emoteWheelOpen = true; _emoteCursor = Vector2.zero; _emoteChoice = -1; TouchControls.ConsumeWheelDrag(); }
             if (!_emoteWheelOpen) return;
             var mouse = Mouse.current; var pad = Gamepad.current; var kb = Keyboard.current;
             if (mouse != null) _emoteCursor += mouse.delta.ReadValue() * .012f;
+            // Touch: the finger sliding off the held EMOTE button (TouchWheelButton).
+            _emoteCursor += TouchControls.ConsumeWheelDrag();
             if (pad != null) { var stick = pad.rightStick.ReadValue(); if (stick.sqrMagnitude > .25f) _emoteCursor = stick; }
             _emoteCursor = Vector2.ClampMagnitude(_emoteCursor, 1.2f);
             if (_emoteCursor.magnitude > .35f) _emoteChoice = WheelSlot(_emoteCursor, MechanicsRules.Emotes.Length);
@@ -487,7 +489,7 @@ namespace ProjectHollywood.Player
             if (IsKnockedDown) { prompt = "SLIPPED ON BABY OIL — getting up…"; return true; }
             if (IsBodyAction(BodyActionKind.SeatEnter) || IsBodyAction(BodyActionKind.SeatExit) || IsBodyAction(BodyActionKind.PushEnter) || IsBodyAction(BodyActionKind.PushExit))
             { prompt = string.Empty; return true; }
-            string f = GameControls.InteractLabel, drink = GameControls.UsingController ? "D-pad Left" : "R";
+            string f = GameControls.InteractLabel, drink = GameControls.Hint("D-pad Left", "SODA", "R");
             switch (Hold.Value.kind)
             {
                 case HoldKind.Seat:

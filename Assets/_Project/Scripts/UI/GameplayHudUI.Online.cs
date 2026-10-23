@@ -19,7 +19,7 @@ namespace ProjectHollywood.UI
         private int _kickShown;
         private ulong _kickArmed = ulong.MaxValue;
         private float _kickArmedUntil, _toastUntil;
-        private bool _lobbyNavigationDirty;
+        private bool _lobbyNavigationDirty, _phoneHostWarned;
         private void BuildOnlineHud(Transform parent)
         {
             _lobbyControls = UiFactory.CreatePanel(parent, "LobbyControls", new Vector2(.68f,.02f), new Vector2(.99f,.34f),
@@ -106,6 +106,9 @@ namespace ProjectHollywood.UI
             _lobbyControls.gameObject.SetActive(lobby);
             UpdateHostTools(match,host&&lobby);
             if(_lobbyToast.gameObject.activeSelf&&(!lobby||Time.unscaledTime>=_toastUntil))_lobbyToast.gameObject.SetActive(false);
+            // A phone that hosts stops the lobby for everyone when it goes to the background: say so once per lobby.
+            if(!lobby)_phoneHostWarned=false;
+            else if(host&&Application.isMobilePlatform&&!_phoneHostWarned){_phoneHostWarned=true;ShowLobbyToast(NetDisconnectRules.PhoneHostWarning,7f);}
             var local=NetworkPlayerCharacter.LocalPlayer;
             bool ready=false;PlayerRole preference=PlayerRole.None;
             foreach(var player in match.Players) if(local!=null&&player.clientId==local.OwnerClientId)
@@ -114,8 +117,10 @@ namespace ProjectHollywood.UI
             _roleButton.interactable=match.Phase.Value==MatchPhase.WaitingForPlayers;
             _characterButton.interactable=match.Phase.Value!=MatchPhase.Playing;
             string role=preference==PlayerRole.None?"Any":preference.ToString();
+            // The build goes with the code: a friend on PC or phone needs the same one to see and join this lobby.
+            string share=SessionController.Instance?.ShareableJoinInfo??"";
             _lobbyInfo.text=$"LOBBY · {match.ReadyHumans} human players ready\nRole: {role} · Survivor: {LobbyCharacterText(local)}\n"+
-                (SessionController.Instance?.ShareableJoinInfo??"");
+                (share.Length>0?share+"  ·  ":"")+NetBuildIdentity.DisplayLabel;
             var diagnostics=SessionController.Instance?.Diagnostics;
             _linkInfo.transform.parent.gameObject.SetActive(_developerHud || SessionController.Instance != null && SessionController.Instance.IsReconnecting);
             _linkInfo.text=SessionController.Instance!=null&&SessionController.Instance.IsReconnecting?"Reconnecting to host…"
@@ -182,9 +187,9 @@ namespace ProjectHollywood.UI
             ShowLobbyToast(PlatformServices.Current.InviteFriend(new PlatformInvite(session.CopyableJoinCode,internet)).Message);
         }
 
-        private void ShowLobbyToast(string message)
+        private void ShowLobbyToast(string message,float seconds=3f)
         {
-            _lobbyToastText.text=message;_toastUntil=Time.unscaledTime+3f;
+            _lobbyToastText.text=message;_toastUntil=Time.unscaledTime+seconds;
             _lobbyToast.gameObject.SetActive(true);
         }
 

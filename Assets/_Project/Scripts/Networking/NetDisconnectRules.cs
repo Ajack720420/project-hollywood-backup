@@ -34,6 +34,13 @@ namespace ProjectHollywood.Networking
         public const string AlreadyConnectedReason = "That player is already connected. Wait for the previous connection to close.";
         public static string SessionFullReason(int capacity) => $"Mansion session is full ({capacity}/{capacity} players).";
 
+        // A host's own lobby ending because its connection died (SessionController.HandleTransportFailure). A phone
+        // stops running whenever the game is in the background, which is by far the usual cause there.
+        public static string HostConnectionLostReason(bool phone) => phone
+            ? "Your lobby closed: the game lost its connection while it was in the background. Host again for a new code."
+            : "Your lobby closed: the connection to the internet was lost. Host again for a new code.";
+        public const string PhoneHostWarning = "Hosting on a phone: keep the game open, or the lobby closes for everyone.";
+
         // Matched loosely and case-blind: the host may run another build with other wording. NGO's own timeout
         // and transport reasons ("[ProtocolTimeout] Connection closed due to timed out.") contain none of these.
         private static readonly string[] FinalRefusalMarkers =

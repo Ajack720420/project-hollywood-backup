@@ -44,6 +44,17 @@ namespace ProjectHollywood.Config
             stickDeadzone = FiniteClamp(stickDeadzone, .05f, .35f, .15f);
         }
 
+        /// <summary>
+        /// Application.targetFrameRate for a frame limit. Unlimited (0) is -1, as fast as it goes, on desktop; on phones -1
+        /// means the platform default of 30 FPS, so there unlimited is the display's own refresh rate (60 if it isn't known).
+        /// </summary>
+        public static int TargetFrameRate(int frameLimit, bool mobile, double displayHz)
+        {
+            if (frameLimit != 0) return frameLimit;
+            if (!mobile) return -1;
+            return displayHz >= 30 && displayHz <= 1000 ? (int)Math.Round(displayHz) : 60;
+        }
+
         private static float FiniteClamp(float value, float min, float max, float fallback)
             => float.IsNaN(value) || float.IsInfinity(value) ? fallback : Mathf.Clamp(value, min, max);
 

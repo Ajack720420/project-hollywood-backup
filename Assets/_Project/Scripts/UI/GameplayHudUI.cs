@@ -309,6 +309,17 @@ namespace ProjectHollywood.UI
             StringBuilder sb = new StringBuilder();
             sb.AppendLine($"{MapLabel} ROSTER ({match.Players.Count}/{maxCap}):");
 
+            // Only a lobby that mixes PC and phone players tags names with their platform.
+            var firstPlatform = PlayerPlatform.Unknown;
+            bool mixedPlatforms = false;
+            for (int i = 0; i < match.Players.Count; i++)
+            {
+                var platform = match.Players[i].platform;
+                if (platform == PlayerPlatform.Unknown) continue;
+                if (firstPlatform == PlayerPlatform.Unknown) firstPlatform = platform;
+                else if (platform != firstPlatform) { mixedPlatforms = true; break; }
+            }
+
             for (int i = 0; i < match.Players.Count; i++)
             {
                 var p = match.Players[i];
@@ -326,7 +337,8 @@ namespace ProjectHollywood.UI
                     ? (match.IsEscaped(p.clientId) ? "ESCAPED" : "ELIMINATED")
                     : (p.isHidden ? "HIDDEN" : $"{p.health} HP");
 
-                sb.AppendLine($"• {p.playerName} {roleTag} - {stateTag}");
+                string platformTag = mixedPlatforms && p.platform != PlayerPlatform.Unknown ? $" ({PlayerPlatforms.Tag(p.platform)})" : "";
+                sb.AppendLine($"• {p.playerName}{platformTag} {roleTag} - {stateTag}");
             }
 
             _rosterText.text = sb.ToString();

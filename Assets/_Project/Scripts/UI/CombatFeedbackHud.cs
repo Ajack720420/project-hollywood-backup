@@ -172,7 +172,7 @@ namespace ProjectHollywood.UI
             float flash = CombatFeedbackRules.FlashAlpha(_flashAge, _flashColor.g > .5f ? .28f : .42f, .45f);
             _edges.color = flash > alpha ? new Color(_flashColor.r, _flashColor.g, _flashColor.b, flash)
                 : new Color(.75f, .025f, .025f, alpha);
-            string healKey=GameControls.UsingController?"↓":"H";
+            string healKey=GameControls.Hint("↓","MEDKIT","H");
             _warning.rectTransform.anchoredPosition = new Vector2(Mathf.Clamp(((RectTransform)transform).rect.width * .02f, 18, 30), 122);
             _warning.text = survivor && _player.Health.Value < maxHp * CombatFeedbackRules.LowHealthThreshold
                 ? _player.MedkitCount.Value > 0 ? $"LOW HEALTH  ·  [{healKey}] HEAL" : "LOW HEALTH  ·  FIND A MEDKIT" : "";

@@ -95,7 +95,7 @@ namespace ProjectHollywood.Networking
         {
             bool show = active && GameplayHudUI.IsGameplayHudVisible && !PlayerMenuUI.IsOpen;
             // In proximity mode the line never names speakers: who is talking far away is not yours to know.
-            string mic = Voice.IsMicMuted ? (Voice.PushToTalk ? "Hold N to talk" : "Mic muted") : "Mic live";
+            string mic = !VoiceMicrophone.CanTalk ? "Listening only" : Voice.IsMicMuted ? (Voice.PushToTalk ? NetVivoxVoiceService.TalkHint + " to talk" : "Mic muted") : "Mic live";
             string line = !show ? "" : Time.unscaledTime < _toastUntil ? _toast : !Voice.DesiredEnabled ? ""
                 : Voice.RoutingProximity ? mic + "  ·  PROXIMITY VOICE" : Voice.DescribeHudText();
             _status.text = line;

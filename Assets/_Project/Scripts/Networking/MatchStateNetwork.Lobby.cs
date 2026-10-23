@@ -59,11 +59,15 @@ namespace ProjectHollywood.Networking
             character.RestoreRecoveryStateServer(state);
             for (int i = Players.Count - 1; i >= 0; i--)
                 if (Players[i].clientId == state.previousClientId) Players.RemoveAt(i);
+            // The rejoining copy's own ticket says what it is on now (a player may come back on another device).
+            var platform = SessionController.Instance.TryGetAdmission(character.OwnerClientId, out var ticket)
+                ? PlayerPlatforms.Parse(ticket.platform) : PlayerPlatform.Unknown;
             Players.Add(new PlayerSessionData
             {
                 clientId = character.OwnerClientId, playerName = JoinTicket.CleanName(state.name), role = state.role,
                 preferredRole = state.preference, health = state.health, isAlive = state.alive, isConnected = true,
-                isReady = true, medkitCount = state.medkits, babyOilCount = state.oil, batDurability = state.bat
+                isReady = true, medkitCount = state.medkits, babyOilCount = state.oil, batDurability = state.bat,
+                platform = platform
             });
             if (state.role == PlayerRole.Hunter) HunterClientId.Value = character.OwnerClientId;
             SessionController.Instance.CacheRecoveryState(character);

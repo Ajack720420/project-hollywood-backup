@@ -174,8 +174,8 @@ namespace ProjectHollywood.UI
             _introCard.gameObject.SetActive(show);
             if (!show) return;
             bool hunter = local.Role.Value == PlayerRole.Hunter;
-            string shout = GameControls.UsingController ? "D-PAD DOWN" : "Z";
-            string gadgetKey = GameControls.UsingController ? GameControls.RB : "Z";
+            string shout = GameControls.Hint("D-PAD DOWN", "TAKE THAT!", "Z");
+            string gadgetKey = GameControls.Hint(GameControls.RB, "GADGET", "Z");
             if (match.ReceiptMode.Value)
             {
                 _introTitle.text = hunter ? "YOU'RE DIDDY. NOBODY LEAVES." : "YOU'RE AT DIDDY'S PARTY. GET OUT.";

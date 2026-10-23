@@ -96,6 +96,15 @@ namespace ProjectHollywood.UI
             _status.rectTransform.anchoredPosition = new Vector2(-28f, 28f); _status.rectTransform.sizeDelta = new Vector2(420f, 32f);
             _status.font = HollywoodUiTheme.DisplayFont; _status.fontSize = 17; _status.alignment = TextAnchor.LowerRight;
             _status.color = HollywoodUiTheme.Paper; _status.raycastTarget = false;
+            // Phones: the map and its kit line sit inside the safe area, clear of a camera cutout on the right edge.
+            if (TouchControls.Enabled)
+            {
+                var safe = new GameObject("Safe area", typeof(RectTransform)).GetComponent<RectTransform>();
+                safe.SetParent(go.transform, false);
+                safe.anchorMin = Vector2.zero; safe.anchorMax = Vector2.one; safe.offsetMin = safe.offsetMax = Vector2.zero;
+                safe.gameObject.AddComponent<SafeAreaFitter>();
+                _frame.SetParent(safe, false); _rim.SetParent(safe, false); _status.rectTransform.SetParent(safe, false);
+            }
             _canvas.enabled = false;
         }
 

@@ -38,7 +38,7 @@ namespace ProjectHollywood.UI
             ActionButton("BackToJoinButton","BACK",.07f,.04f,.92f,.13f,()=>ShowPage("join"));
             var entries=SessionController.Instance?.PublicSessions;
             if(entries==null||entries.Count==0)
-                Label(_page,"Find open lobbies running this game version.\n\nInternet services must be configured by the host.\nLocal / LAN and join-code entry are on the Join page.",.07f,.27f,.92f,.65f,16);
+                Label(_page,$"Find open lobbies running this game version.\nPC and phone players see each other's lobbies on the same build ({NetBuildIdentity.DisplayLabel}).\n\nInternet services must be configured by the host.\nLocal / LAN and join-code entry are on the Join page.",.07f,.27f,.92f,.65f,16);
             else for(int i=0;i<Mathf.Min(5,entries.Count);i++)
             {
                 var entry=entries[i];float y=.57f-i*.09f;

@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using ProjectHollywood.Networking;
 using ProjectHollywood.Platform;
 
 namespace ProjectHollywood.Headless.Tests
@@ -34,6 +35,31 @@ namespace ProjectHollywood.Headless.Tests
             Assert.IsTrue(PlatformServices.TryLanEndpointFrom(message, out string host, out ushort port));
             Assert.AreEqual("192.168.1.20", host);
             Assert.AreEqual(7777, port);
+        }
+
+        [Test]
+        public void TheBuildLabelIsShortAndMatchesExactlyWhenBuildsMatch()
+        {
+            // Two copies share lobbies only on the same compatibility key, so the label people compare must follow the id.
+            string pc = NetBuildIdentity.ComposeDisplayLabel("0.2.0", "content:1a2b3c4d5e6f7a8b");
+            Assert.AreEqual("v0.2.0 · 1a2b3c4d", pc);
+            Assert.AreEqual(pc, NetBuildIdentity.ComposeDisplayLabel("0.2.0", "content:1a2b3c4d5e6f7a8b"));
+            Assert.AreNotEqual(pc, NetBuildIdentity.ComposeDisplayLabel("0.2.0", "content:9f9f9f9f5e6f7a8b"));
+            Assert.AreNotEqual(pc, NetBuildIdentity.ComposeDisplayLabel("0.3.0", "content:1a2b3c4d5e6f7a8b"));
+
+            Assert.AreEqual("v0.2.0 · dev", NetBuildIdentity.ComposeDisplayLabel("0.2.0", "0.2.0|6000.5.3f1|dev"));
+            Assert.AreEqual("v0.2.0 · 0123abcd", NetBuildIdentity.ComposeDisplayLabel("0.2.0", "build-guid:0123abcdef"));
+            Assert.AreEqual("v0", NetBuildIdentity.ComposeDisplayLabel(null, null));
+            Assert.LessOrEqual(NetBuildIdentity.ComposeDisplayLabel("0.2.0", "some-very-long-custom-override-id").Length, 20);
+        }
+
+        [Test]
+        public void AHostThatLostItsConnectionIsToldWhyAndWhatToDo()
+        {
+            StringAssert.Contains("background", NetDisconnectRules.HostConnectionLostReason(phone: true));
+            StringAssert.DoesNotContain("background", NetDisconnectRules.HostConnectionLostReason(phone: false));
+            foreach (bool phone in new[] { true, false })
+                StringAssert.Contains("Host again", NetDisconnectRules.HostConnectionLostReason(phone));
         }
 
         [Test]

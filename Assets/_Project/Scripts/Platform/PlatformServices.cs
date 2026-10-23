@@ -17,6 +17,12 @@ namespace ProjectHollywood.Platform
 
         public static IPlatformServices Current => _current ??= new PcPlatformServices();
 
+        /// <summary>
+        /// A system sheet the game opened (the Android share sheet) has focus. The pause menu leaves it be instead of opening
+        /// as if the player stepped away; it clears when the game has focus again (PlayerMenuUI.OnApplicationFocus).
+        /// </summary>
+        public static bool SystemSheetOpen { get; set; }
+
         /// <summary>Null puts plain PC back.</summary>
         public static void Install(IPlatformServices services) => _current = services;
 

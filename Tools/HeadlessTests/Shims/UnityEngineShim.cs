@@ -389,6 +389,7 @@ namespace UnityEngine
         public static string unityVersion = "6000.5.3f1";
         public static string buildGUID = "";
         public static bool isEditor = false;
+        public static bool isMobilePlatform = false;
         public static string persistentDataPath = System.IO.Path.GetTempPath();
     }
 

@@ -98,6 +98,8 @@ namespace ProjectHollywood.UI
             UiFactory.CreateButton(_page,"ClosePage","×",24,new Color(0,0,0,0),_paper,new Vector2(.88f,.87f),new Vector2(.98f,.97f),Vector2.zero,Vector2.zero,ClosePage);
             if(page=="host"||page=="join")
             {
+                // Android asks for the mic here, before going online: the prompt pauses the game, which a lobby can't wait out.
+                VoiceMicrophone.AskIfNeeded(NetVivoxVoiceService.VoiceEnabledSetting);
                 Label(_page,"YOUR NAME",.07f,.74f,.8f,.79f,11);
                 string initial=PlayerPrefs.GetString("PlayerName",PlatformServices.DefaultPlayerName(SessionController.Instance!=null?SessionController.Instance.localPlayerName:"Player"));
                 _playerNameInput=Field("PlayerNameInput",initial,"Name",.66f);_playerNameInput.characterLimit=16;
@@ -127,6 +129,8 @@ namespace ProjectHollywood.UI
                     if(paste)ActionButton("PasteCodeBtn","PASTE",.42f,.10f,.56f,.19f,PasteJoinCode);
                     ActionButton("JoinRelayBtn","JOIN CODE",.59f,.10f,.92f,.19f,OnClickJoinRelay);
                 }
+                // PC and phone players only see and join each other's lobbies on the same build, so it is shown where they compare.
+                Label(_page,$"Your build: {NetBuildIdentity.DisplayLabel}  ·  friends on PC or phone need the same build",.07f,.015f,.92f,.065f,11,HollywoodUiTheme.Muted);
             }
             else if(page=="solo") BuildSoloPage();
             else Label(_page,"FREAK OFF: THE GAME\n\nOriginal Unreal project: RedUmbrella Games\n\nCharacter meshes, environments, textures and fonts\nrecovered from the supplied project.\nUnity gameplay and presentation adapted for this port.",.07f,.12f,.92f,.78f,18);

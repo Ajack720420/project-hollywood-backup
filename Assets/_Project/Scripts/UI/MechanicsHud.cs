@@ -72,7 +72,7 @@ namespace ProjectHollywood.UI
                 int choice = _player.EmoteWheelChoice;
                 for (int i = 0; i < _slots.Length; i++) _slotBacks[i].color = i == choice ? Lit : Idle;
                 _centre.text = choice >= 0 ? MechanicsRules.Emotes[choice].label + "\nrelease to play" :
-                    GameControls.UsingController ? "EMOTES\nright stick to pick" : "EMOTES\nmove the mouse or press 1-9";
+                    GameControls.Hint("EMOTES\nright stick to pick", "EMOTES\nslide to pick, let go", "EMOTES\nmove the mouse or press 1-9");
             }
 
             // Stamina only matters for dodging, so the bar shows while it is below full and for a moment after.
@@ -89,7 +89,7 @@ namespace ProjectHollywood.UI
             }
 
             bool soda = visible && _player.SodaCount.Value > 0 && _player.Role.Value == PlayerRole.Survivor;
-            _soda.text = soda ? (GameControls.UsingController ? "SODA IN HAND  [D-pad Left] DRINK" : "SODA IN HAND  [R] DRINK") : string.Empty;
+            _soda.text = soda ? $"SODA IN HAND  [{GameControls.Hint("D-pad Left", "SODA", "R")}] DRINK" : string.Empty;
         }
     }
 }

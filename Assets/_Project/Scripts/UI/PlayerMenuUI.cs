@@ -113,7 +113,10 @@ namespace ProjectHollywood.UI
 
         private void OnApplicationFocus(bool focused)
         {
-            if (!focused && !HasInputFocus && _page == Page.Closed && NetworkPlayerCharacter.LocalPlayer != null) OpenPause();
+            // The system's own sheets (sharing an invite, the mic prompt) take focus for a moment; that isn't stepping away.
+            if (focused) { ProjectHollywood.Platform.PlatformServices.SystemSheetOpen = false; return; }
+            if (ProjectHollywood.Platform.PlatformServices.SystemSheetOpen || VoiceMicrophone.Asking) return;
+            if (!HasInputFocus && _page == Page.Closed && NetworkPlayerCharacter.LocalPlayer != null) OpenPause();
         }
 
         private void Begin(bool fromPause)
@@ -271,13 +274,16 @@ namespace ProjectHollywood.UI
             Row("RenderScaleSetting", "Render scale", 0, left++, () => $"{Settings.renderScale * 100:0}%", d => { Settings.renderScale = Mathf.Clamp(Settings.renderScale + d * .05f, .7f, 1); Changed(); });
             Row("ShadowsSetting", "Shadows", 0, left++, () => new[] { "Low", "Medium", "High" }[Settings.shadows], d => { Settings.shadows = Cycle(Settings.shadows, d, 3); Changed(); });
             Row("BrightnessSetting", "Brightness", 0, left++, () => $"{Settings.brightness * 100:0}%", d => { Settings.brightness = Mathf.Clamp(Mathf.Round((Settings.brightness + d * .1f) * 10) / 10, .6f, 3.5f); Changed(false); });
-            Row("AntiAliasingSetting", "Anti-aliasing", 1, 0, () => new[] { "Off", "2× MSAA", "4× MSAA" }[Settings.antiAliasing], d => { Settings.antiAliasing = Cycle(Settings.antiAliasing, d, 3); Changed(); });
-            Row("TextureSetting", "Textures", 1, 1, () => new[] { "Full", "Half", "Quarter" }[Settings.textureLimit], d => { Settings.textureLimit = Cycle(Settings.textureLimit, d, 3); Changed(); });
-            Row("VSyncSetting", "V-Sync", 1, 2, () => Settings.vSync ? "On" : "Off", d => { Settings.vSync = !Settings.vSync; Changed(false); });
+            // Phones take the freed row for the on-screen buttons' size (TouchControlsHud), and drop V-Sync, which Android ignores.
+            if (!desktop) Row("TouchButtonsSetting", "Touch buttons", 0, left++, () => TouchControlRules.ButtonSizeNames[TouchControls.ButtonSize], d => TouchControls.ButtonSize = Cycle(TouchControls.ButtonSize, d, 3));
+            int right = 0;
+            Row("AntiAliasingSetting", "Anti-aliasing", 1, right++, () => new[] { "Off", "2× MSAA", "4× MSAA" }[Settings.antiAliasing], d => { Settings.antiAliasing = Cycle(Settings.antiAliasing, d, 3); Changed(); });
+            Row("TextureSetting", "Textures", 1, right++, () => new[] { "Full", "Half", "Quarter" }[Settings.textureLimit], d => { Settings.textureLimit = Cycle(Settings.textureLimit, d, 3); Changed(); });
+            if (desktop) Row("VSyncSetting", "V-Sync", 1, right++, () => Settings.vSync ? "On" : "Off", d => { Settings.vSync = !Settings.vSync; Changed(false); });
             int[] caps = { 30, 60, 90, 120, 144, 0 };
-            Row("FrameLimitSetting", "Frame limit", 1, 3, () => Settings.vSync ? "V-Sync active" : Settings.frameLimit == 0 ? "Unlimited" : $"{Settings.frameLimit} FPS", d => { Settings.frameLimit = caps[Cycle(Array.IndexOf(caps, Settings.frameLimit), d, caps.Length)]; Changed(false); });
-            Row("FieldOfViewSetting", "Field of view", 1, 4, () => $"{Settings.fieldOfView:0}°", d => { Settings.fieldOfView = Mathf.Clamp(Settings.fieldOfView + d * 5, 50, 90); Changed(false); });
-            Row("ScreenEffectsSetting", "Screen effects", 1, 5, () => PlayerPrefs.GetInt(GameFeelRules.ScreenEffectsPreference, 1) == 1 ? "On" : "Off", d =>
+            Row("FrameLimitSetting", "Frame limit", 1, right++, () => Settings.vSync && desktop ? "V-Sync active" : Settings.frameLimit == 0 ? "Unlimited" : $"{Settings.frameLimit} FPS", d => { Settings.frameLimit = caps[Cycle(Array.IndexOf(caps, Settings.frameLimit), d, caps.Length)]; Changed(false); });
+            Row("FieldOfViewSetting", "Field of view", 1, right++, () => $"{Settings.fieldOfView:0}°", d => { Settings.fieldOfView = Mathf.Clamp(Settings.fieldOfView + d * 5, 50, 90); Changed(false); });
+            Row("ScreenEffectsSetting", "Screen effects", 1, right++, () => PlayerPrefs.GetInt(GameFeelRules.ScreenEffectsPreference, 1) == 1 ? "On" : "Off", d =>
             {
                 PlayerPrefs.SetInt(GameFeelRules.ScreenEffectsPreference, 1 - PlayerPrefs.GetInt(GameFeelRules.ScreenEffectsPreference, 1)); PlayerPrefs.Save();
             });
@@ -318,14 +324,14 @@ namespace ProjectHollywood.UI
             bool inMatch = NetworkPlayerCharacter.LocalPlayer != null && NetworkPlayerCharacter.LocalPlayer.IsSpawned;
             bool diddy = inMatch ? LocalIsDiddy : _guideDiddy;
             var pad = Label(ControllerGuide(diddy), .53f, .40f, .955f, .80f, 15);
-            var keys = Label(KeyboardGuide(diddy), .53f, .18f, .955f, .40f, 14);
+            var keys = Label(SecondGuide(diddy), .53f, .18f, .955f, .40f, 14);
             if (!inMatch)
             {
                 Button flip = null;
                 flip = Button("ControlsSideButton", diddy ? "SHOWING DIDDY · SWITCH" : "SHOWING GUEST · SWITCH", .53f, .81f, .955f, .88f, () =>
                 {
                     _guideDiddy = !_guideDiddy;
-                    pad.text = ControllerGuide(_guideDiddy); keys.text = KeyboardGuide(_guideDiddy);
+                    pad.text = ControllerGuide(_guideDiddy); keys.text = SecondGuide(_guideDiddy);
                     flip.GetComponentInChildren<Text>().text = _guideDiddy ? "SHOWING DIDDY · SWITCH" : "SHOWING GUEST · SWITCH";
                 });
             }
@@ -357,7 +363,10 @@ namespace ProjectHollywood.UI
                 if (voice != null) voice.ToggleOutputMuted();
                 else { PlayerPrefs.SetInt("ph.voice.output_muted", PlayerPrefs.GetInt("ph.voice.output_muted", 0) != 0 ? 0 : 1); PlayerPrefs.Save(); }
             });
-            Label("Lobby and results: everyone hears everyone.\nIn a round: only players within about 30 m hear you.\nOnce you're out, you talk with the other ghosts.\nKeyboard: hold N to talk. Controller: open mic.",
+            // Phones: the on-screen TALK button, or a line saying how to allow the mic if the player declined it.
+            string talk = !VoiceMicrophone.CanTalk ? VoiceMicrophone.ListeningOnly
+                : TouchControls.Enabled ? "Touch: hold TALK to talk. Controller: open mic." : "Keyboard: hold N to talk. Controller: open mic.";
+            Label("Lobby and results: everyone hears everyone.\nIn a round: only players within about 30 m hear you.\nOnce you're out, you talk with the other ghosts.\n" + talk,
                 .045f, .19f, .48f, .48f, 14);
             var others = VoiceRosterNames();
             if (others.Count == 0) Label("Players show up here once they join your match.", .52f, .62f, .955f, .80f, 15);

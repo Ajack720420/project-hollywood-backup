@@ -11,7 +11,10 @@ namespace ProjectHollywood.Player
         Jump, Crouch, Interact, Attack,
         // Role abilities: the HUD ability tray's cells, and the context buttons beside the core cluster.
         OilGun, Spray, Rush, Switch, Cloak, Shout, Boost, QuickTime, Heal, Gadget, Decoy, Flashlight,
+        Dodge, Drink, OilBottle, Reveal,
         Spectate, Pause,
+        // Held rather than pressed: push-to-talk, and the emote wheel (slide to pick, let go to play).
+        Talk, Emote,
     }
 
     /// <summary>
@@ -25,10 +28,14 @@ namespace ProjectHollywood.Player
         /// <summary>Degrees turned by a drag the full screen height, per unit of look sensitivity (the default 180 turns 135°).</summary>
         public const float LookScale = .75f;
 
-        private static readonly TouchButton[] HunterContext = { TouchButton.Boost, TouchButton.Flashlight };
-        private static readonly TouchButton[] SurvivorContext = { TouchButton.Decoy };
-        private static readonly TouchButton[] SpectatorContext = { TouchButton.Spectate };
-        private static readonly TouchButton[] NoContext = { };
+        /// <summary>The Touch buttons setting (Visual Settings, phones only): Small, Medium (the default) or Large.</summary>
+        public static readonly string[] ButtonSizeNames = { "Small", "Medium", "Large" };
+        public const int DefaultButtonSize = 1;
+
+        public static float ButtonScale(int size) => size <= 0 ? .85f : size >= 2 ? 1.2f : 1f;
+
+        /// <summary>Screen heights the finger slides on the EMOTE button per unit of the emote wheel's cursor (it picks past .35).</summary>
+        public const float WheelPerScreen = 4f;
 
         /// <summary>Move input from how far the finger is from where it landed: full speed at the rim, nothing inside the deadzone.</summary>
         public static Vector2 Stick(Vector2 offset, float radius)
@@ -53,6 +60,10 @@ namespace ProjectHollywood.Player
             if (invertY) degrees.y = -degrees.y;
             return degrees;
         }
+
+        /// <summary>The emote wheel's cursor movement for a slide in pixels: the same share of the screen on any screen.</summary>
+        public static Vector2 WheelDelta(Vector2 pixels, float screenHeight) =>
+            screenHeight > 0 && !float.IsNaN(pixels.x) && !float.IsNaN(pixels.y) ? pixels / screenHeight * WheelPerScreen : Vector2.zero;
 
         /// <summary>
         /// A press counts in the frame it was made or the next (the UI may update before or after the player), never later:
@@ -79,14 +90,31 @@ namespace ProjectHollywood.Player
         };
 
         /// <summary>
-        /// Buttons beside the core cluster that the ability tray doesn't have: Diddy's pink and light, a guest's decoy, and
-        /// the camera cycle once out of the match (as GatherAndSendLocalInput treats anyone dead or spectating).
+        /// Buttons beside the core cluster that the ability tray doesn't have, for what the player can do right now: Diddy's
+        /// pink, light and oil bottle (while he has one), a guest's decoy and soda (while holding one), reveal for both, a
+        /// dodge for whoever may dodge, the emote wheel; and only the camera cycle once out (as GatherAndSendLocalInput treats anyone dead or
+        /// spectating). Written into <paramref name="into"/> so the HUD can ask every frame without allocating.
         /// </summary>
-        public static IReadOnlyList<TouchButton> ContextButtons(PlayerRole role, bool alive) =>
-            !alive || role == PlayerRole.Spectator ? SpectatorContext
-            : role == PlayerRole.Hunter ? HunterContext
-            : role == PlayerRole.Survivor ? SurvivorContext
-            : NoContext;
+        public static void ContextButtons(PlayerRole role, bool alive, bool canDodge, bool hasSoda, bool hasOilBottle, List<TouchButton> into)
+        {
+            into.Clear();
+            if (!alive || role == PlayerRole.Spectator) { into.Add(TouchButton.Spectate); return; }
+            if (role == PlayerRole.Hunter)
+            {
+                into.Add(TouchButton.Boost);
+                into.Add(TouchButton.Flashlight);
+                if (hasOilBottle) into.Add(TouchButton.OilBottle);
+            }
+            else if (role == PlayerRole.Survivor)
+            {
+                into.Add(TouchButton.Decoy);
+                if (hasSoda) into.Add(TouchButton.Drink);
+            }
+            else return;
+            into.Add(TouchButton.Reveal);
+            if (canDodge) into.Add(TouchButton.Dodge);
+            into.Add(TouchButton.Emote);
+        }
 
         /// <summary>The safe area (Screen.safeArea, in pixels) as anchor fractions of the screen; all of it while the size is unknown.</summary>
         public static void SafeAnchors(float x, float y, float width, float height, float screenWidth, float screenHeight,

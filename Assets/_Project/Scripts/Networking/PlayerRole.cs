@@ -39,6 +39,31 @@ namespace ProjectHollywood.Networking
         PartyNeverEnds = 5
     }
 
+    /// <summary>What a player is on, shown beside their name in a lobby that mixes PC and phone players.</summary>
+    public enum PlayerPlatform : byte
+    {
+        Unknown = 0,
+        Pc = 1,
+        Phone = 2
+    }
+
+    public static class PlayerPlatforms
+    {
+        /// <summary>This copy of the game: phones and tablets (and the editor's Device Simulator) are Phone.</summary>
+        public static PlayerPlatform Local => UnityEngine.Application.isMobilePlatform ? PlayerPlatform.Phone : PlayerPlatform.Pc;
+
+        /// <summary>A guest's ticket value, or Unknown for anything that isn't a platform (the value comes from the guest).</summary>
+        public static PlayerPlatform Parse(int value) =>
+            value == (int)PlayerPlatform.Pc || value == (int)PlayerPlatform.Phone ? (PlayerPlatform)value : PlayerPlatform.Unknown;
+
+        public static string Tag(PlayerPlatform platform) => platform switch
+        {
+            PlayerPlatform.Pc => "PC",
+            PlayerPlatform.Phone => "PHONE",
+            _ => ""
+        };
+    }
+
     [Serializable]
     public struct PlayerSessionData : INetworkSerializable, IEquatable<PlayerSessionData>
     {
@@ -56,6 +81,7 @@ namespace ProjectHollywood.Networking
         public int medkitCount;
         public int babyOilCount;
         public int batDurability;
+        public PlayerPlatform platform;
 
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
@@ -73,6 +99,7 @@ namespace ProjectHollywood.Networking
             serializer.SerializeValue(ref medkitCount);
             serializer.SerializeValue(ref babyOilCount);
             serializer.SerializeValue(ref batDurability);
+            serializer.SerializeValue(ref platform);
         }
 
         public bool Equals(PlayerSessionData other)
@@ -89,7 +116,8 @@ namespace ProjectHollywood.Networking
                    reconnectDeadline.Equals(other.reconnectDeadline) &&
                    medkitCount == other.medkitCount &&
                    babyOilCount == other.babyOilCount &&
-                   batDurability == other.batDurability;
+                   batDurability == other.batDurability &&
+                   platform == other.platform;
         }
     }
 }

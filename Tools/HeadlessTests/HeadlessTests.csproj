@@ -28,6 +28,7 @@
   <ItemGroup>
     <Compile Include="$(ScriptsRoot)Audio/StealthAudioRules.cs" />
     <Compile Include="$(ScriptsRoot)Config/GameConfig.cs" />
+    <Compile Include="$(ScriptsRoot)Config/PlayerSettingsData.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/CharacterAction.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/CombatFeedback.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/GadgetRules.cs" />

@@ -127,14 +127,79 @@ namespace ProjectHollywood.Headless.Tests
         }
 
         [Test]
-        public void ContextButtonsFollowTheRole()
+        public void ContextButtonsFollowTheRoleAndWhatThePlayerHas()
         {
-            CollectionAssert.AreEqual(new[] { TouchButton.Boost, TouchButton.Flashlight }, TouchControlRules.ContextButtons(PlayerRole.Hunter, true));
-            CollectionAssert.AreEqual(new[] { TouchButton.Decoy }, TouchControlRules.ContextButtons(PlayerRole.Survivor, true));
+            var shown = new System.Collections.Generic.List<TouchButton>();
+            TouchControlRules.ContextButtons(PlayerRole.Hunter, true, canDodge: false, hasSoda: false, hasOilBottle: false, shown);
+            CollectionAssert.AreEqual(new[] { TouchButton.Boost, TouchButton.Flashlight, TouchButton.Reveal, TouchButton.Emote }, shown);
+            TouchControlRules.ContextButtons(PlayerRole.Hunter, true, canDodge: true, hasSoda: true, hasOilBottle: true, shown);
+            CollectionAssert.AreEqual(new[] { TouchButton.Boost, TouchButton.Flashlight, TouchButton.OilBottle, TouchButton.Reveal, TouchButton.Dodge, TouchButton.Emote }, shown,
+                "a soda is a guest's; Diddy never gets the button");
+
+            TouchControlRules.ContextButtons(PlayerRole.Survivor, true, canDodge: false, hasSoda: false, hasOilBottle: true, shown);
+            CollectionAssert.AreEqual(new[] { TouchButton.Decoy, TouchButton.Reveal, TouchButton.Emote }, shown, "the oil bottle is Diddy's");
+            TouchControlRules.ContextButtons(PlayerRole.Survivor, true, canDodge: true, hasSoda: true, hasOilBottle: false, shown);
+            CollectionAssert.AreEqual(new[] { TouchButton.Decoy, TouchButton.Drink, TouchButton.Reveal, TouchButton.Dodge, TouchButton.Emote }, shown);
+
             foreach (var role in new[] { PlayerRole.Hunter, PlayerRole.Survivor, PlayerRole.None })
-                CollectionAssert.AreEqual(new[] { TouchButton.Spectate }, TouchControlRules.ContextButtons(role, false));
-            CollectionAssert.AreEqual(new[] { TouchButton.Spectate }, TouchControlRules.ContextButtons(PlayerRole.Spectator, true));
-            CollectionAssert.IsEmpty(TouchControlRules.ContextButtons(PlayerRole.None, true));
+            {
+                TouchControlRules.ContextButtons(role, false, true, true, true, shown);
+                CollectionAssert.AreEqual(new[] { TouchButton.Spectate }, shown, "out of the match: only the camera cycle");
+            }
+            TouchControlRules.ContextButtons(PlayerRole.Spectator, true, true, true, true, shown);
+            CollectionAssert.AreEqual(new[] { TouchButton.Spectate }, shown);
+            TouchControlRules.ContextButtons(PlayerRole.None, true, true, true, true, shown);
+            CollectionAssert.IsEmpty(shown);
+        }
+
+        [Test]
+        public void SharedSpotsNeverShowTogether()
+        {
+            // Pink and decoy share a spot, and so do Diddy's light and a guest's soda (TouchControlsHud.Build).
+            var shown = new System.Collections.Generic.List<TouchButton>();
+            foreach (var role in new[] { PlayerRole.Hunter, PlayerRole.Survivor })
+            {
+                TouchControlRules.ContextButtons(role, true, true, true, true, shown);
+                Assert.IsFalse(shown.Contains(TouchButton.Boost) && shown.Contains(TouchButton.Decoy));
+                Assert.IsFalse(shown.Contains(TouchButton.Flashlight) && shown.Contains(TouchButton.Drink));
+            }
+        }
+
+        [Test]
+        public void TheEmoteWheelFollowsTheSlideAtAnyResolution([Values(720f, 1440f)] float screenHeight)
+        {
+            // An eighth of the screen is enough to pick (the wheel picks past .35).
+            var cursor = TouchControlRules.WheelDelta(new Vector2(0f, screenHeight / 8f), screenHeight);
+            Assert.AreEqual(TouchControlRules.WheelPerScreen / 8f, cursor.y, 1e-5f);
+            Assert.Greater(cursor.magnitude, .35f);
+            Assert.AreEqual(Vector2.zero, TouchControlRules.WheelDelta(new Vector2(10f, 10f), 0f));
+            Assert.AreEqual(Vector2.zero, TouchControlRules.WheelDelta(new Vector2(float.NaN, 1f), screenHeight));
+        }
+
+        [Test]
+        public void TouchButtonSizesGrowInOrderAroundMedium()
+        {
+            Assert.AreEqual(1f, TouchControlRules.ButtonScale(TouchControlRules.DefaultButtonSize));
+            Assert.Less(TouchControlRules.ButtonScale(0), 1f);
+            Assert.Greater(TouchControlRules.ButtonScale(2), 1f);
+            Assert.AreEqual(TouchControlRules.ButtonScale(0), TouchControlRules.ButtonScale(-5), "out of range clamps");
+            Assert.AreEqual(TouchControlRules.ButtonScale(2), TouchControlRules.ButtonScale(9));
+            Assert.AreEqual(3, TouchControlRules.ButtonSizeNames.Length);
+        }
+
+        // ------------------------------------------------------------------ frame rate
+
+        [Test]
+        public void UnlimitedNeverDropsAPhoneTo30()
+        {
+            // Android treats targetFrameRate -1 as 30 FPS, so unlimited there is the display's rate.
+            Assert.AreEqual(-1, ProjectHollywood.Config.PlayerSettingsData.TargetFrameRate(0, mobile: false, 144));
+            Assert.AreEqual(120, ProjectHollywood.Config.PlayerSettingsData.TargetFrameRate(0, mobile: true, 120.0));
+            Assert.AreEqual(90, ProjectHollywood.Config.PlayerSettingsData.TargetFrameRate(0, mobile: true, 89.8));
+            Assert.AreEqual(60, ProjectHollywood.Config.PlayerSettingsData.TargetFrameRate(0, mobile: true, 0), "unknown refresh rate");
+            Assert.AreEqual(60, ProjectHollywood.Config.PlayerSettingsData.TargetFrameRate(0, mobile: true, double.NaN));
+            foreach (bool mobile in new[] { false, true })
+                Assert.AreEqual(30, ProjectHollywood.Config.PlayerSettingsData.TargetFrameRate(30, mobile, 120), "a chosen limit is kept");
         }
 
         // ------------------------------------------------------------------ safe area

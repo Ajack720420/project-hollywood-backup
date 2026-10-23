@@ -98,7 +98,8 @@ namespace ProjectHollywood.Config
             int level = Mathf.Clamp(Data.QualityLevel, 0, QualitySettings.names.Length - 1);
             if (QualitySettings.GetQualityLevel() != level) QualitySettings.SetQualityLevel(level, true);
             QualitySettings.vSyncCount = Data.vSync ? 1 : 0;
-            Application.targetFrameRate = Data.frameLimit == 0 ? -1 : Data.frameLimit;
+            Application.targetFrameRate = PlayerSettingsData.TargetFrameRate(Data.frameLimit, Application.isMobilePlatform,
+                Screen.currentResolution.refreshRateRatio.value);
             GameplayBrightness.Apply();
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;
             if (_pipeline == null && GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset original)

@@ -81,7 +81,7 @@ namespace ProjectHollywood.Networking
                 RefreshParticipantSummary();
                 ApplyParticipantMutePreferences();
                 lastStatus = "Vivox voice connected.";
-                manager?.Toast("Voice chat connected. " + (PushToTalk ? "Hold N to talk." : "Change voice options in Settings > Voice Chat."));
+                manager?.Toast("Voice chat connected. " + (!VoiceMicrophone.CanTalk ? VoiceMicrophone.ListeningOnly : PushToTalk ? TalkHint + " to talk." : "Change voice options in Settings > Voice Chat."));
             }
             catch (Exception ex)
             {

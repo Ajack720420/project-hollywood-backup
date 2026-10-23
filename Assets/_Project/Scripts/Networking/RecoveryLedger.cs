@@ -10,15 +10,17 @@ namespace ProjectHollywood.Networking
     public sealed class JoinTicket
     {
         // 6: the ticket carries the multiplayer build id (NetBuildIdentity) checked by NetConnectionAdmissionPolicy.
-        public const string Protocol = "PH-NGO-GAMEPLAY-6";
+        // 7: the ticket and the roster carry the player's platform (PC or phone), for crossplay lobbies.
+        public const string Protocol = "PH-NGO-GAMEPLAY-7";
         public string protocol, build;
         public string name, peer, capability;
-        public int role;
+        public int role, platform;
         public bool autoReady;
         public static JoinTicket Create(string playerName, PlayerRole preference)
         {
             var bytes = new byte[32]; using (var random = RandomNumberGenerator.Create()) random.GetBytes(bytes);
             return new JoinTicket { protocol = Protocol, build = NetBuildIdentity.Current, name = CleanName(playerName), role = (int)preference,
+                platform = (int)PlayerPlatforms.Local,
                 peer = Guid.NewGuid().ToString("N"), capability = BitConverter.ToString(bytes).Replace("-", "").ToLowerInvariant() };
         }
         public static string CleanName(string raw)
@@ -69,6 +71,7 @@ namespace ProjectHollywood.Networking
             if (!Hex(ticket.peer, 32) || !Hex(ticket.capability, 64)) return false;
             ticket.name = CleanName(ticket.name);
             if (ticket.role != 1 && ticket.role != 2) ticket.role = 0;
+            ticket.platform = (int)PlayerPlatforms.Parse(ticket.platform);
             error = ""; return true;
         }
         public byte[] Encode() => Encoding.UTF8.GetBytes(JsonUtility.ToJson(this));

@@ -37,7 +37,7 @@ The table lists Android settings the project already sets, which stay as they ar
 
 ## Blockers and risks
 
-1. **Touch controls (mostly done; see the second pass).** Touch v1 covers movement, look, sprint, jump, crouch, use, attack, every role ability on the HUD tray, pink, decoy, light, pause, next camera and hold-to-talk. Still missing: the emote wheel, dodge, drinking a soda, reveal, the oil bottle and weapon cycling, plus touch wording in some hard-coded HUD hints. A Bluetooth gamepad works as before and hides the touch controls while in use.
+1. **Touch controls (done; see the second and third passes).** Every action has a touch control. The only exception is weapon cycling, which touch doesn't need because each weapon has its own button. A Bluetooth gamepad works as before and hides the touch controls while in use.
 2. **Display handling (fixed in this pass).** Every player build forced `Screen.SetResolution(1600×900 or 1280×720, borderless)` at startup. The Visual Settings page offered Resolution, Windowed/Borderless and APPLY DISPLAY. On a phone this would down-res and distort the surface.
 3. **Graphics cost.** DetroitNeighborhood has **471 realtime lights, 88 of them shadow-casting**, and Mansion has 83. Forward+, SSAO, soft shadows and HDR are all expensive on mobile GPUs. The Medium quality level turns on realtime reflection probes. The 8 custom shaders are URP, target 3.5 or lower and use no compute or geometry stages, so they should compile for GLES3 and Vulkan; this is unconfirmed. Building for both Vulkan and GLES3, the default, doubles shader compile time.
 4. **Host load.** A phone that hosts runs the NGO server, the hunter bot AI and NavMesh on top of rendering.
@@ -57,12 +57,10 @@ These were left untouched because each is yours to make.
 - **Orientation: decided, landscape only.** Player Settings now allow landscape left and right only.
 - **Signing.** The debug keystore is enough for sideloading. A release keystore, and optionally Play App Signing, is needed before any store upload. Keep the keystore out of the repo.
 - **Mobile scope.**
-  - Touch: decided for v1 (core controls plus role abilities). Still open: whether the remaining actions get their own buttons or a contextual set.
-  - Hosting: whether phones may host matches or only join.
-  - Voice on Android: keep Vivox and add a mic prompt, or turn voice off on mobile. This decides whether Android players can talk to PC players. Options:
-    - Ask for the mic the first time voice is turned on. This is a runtime prompt for the permission Vivox's Android library is expected to declare; confirm it in the first build's merged manifest.
-    - Listen-only on Android, if Vivox joins a channel without a mic (check on a device).
-    - No voice on Android.
+  - Touch: decided. Contextual buttons show only what the player can do right now.
+  - Hosting: whether phones may host matches or only join. They can for now, with the warnings described under crossplay.
+  - Voice on Android: **decided, ask for the mic.** The prompt comes before going online; declining means listen-only.
+  - Vibration: **decided, none for now.** It would add Android's VIBRATE permission.
 - **Distribution.** A sideloaded APK only, or Google Play (AAB plus Play Asset Delivery for the size).
 - **Mobile graphics tier.** Decide after profiling on a target device: a mobile-only default preset, Forward vs Forward+, the night light budget, and whether SSAO and soft shadows stay.
 
@@ -118,10 +116,30 @@ Button positions are first guesses tuned in canvas units. Say which ones feel of
 - **Same Wi-Fi:** HOST LOCAL / LAN works both ways. An Android host now shows its Wi-Fi address instead of 127.0.0.1, and the Host IP box accepts the shared `address:port` form.
 
 **Still to watch.**
-- **An Android host pauses whenever the app goes to the background,** including while it shares the code. Android doesn't run apps in the background, so guests can time out if it takes long. Share quickly, or host on PC.
-- **Voice from Android players** waits on the microphone decision below.
-- **Platform labels:** the lobby doesn't show who's on PC or Android. Adding that changes the join data, so it would be its own protocol bump.
+- **An Android host pauses whenever the app goes to the background.** Android doesn't run apps in the background, so guests time out if the host is away for more than a few seconds. Mitigations from the third pass:
+  - Phone hosts are warned in the lobby, and INVITE says "come straight back".
+  - If the lobby is lost anyway, the host is sent back to the menu with the reason instead of being left in a dead scene.
 - **Touch vs. mouse balance:** touch players have no aim assist yet.
+
+## Changed in the third pass: QoL and crossplay polish
+
+Desktop is unchanged except where noted.
+- **Who's on what:** in a lobby that mixes PC and phone players, the roster tags names "(PC)" or "(PHONE)". An all-PC lobby looks as before. The join ticket and roster carry the platform, which bumps the protocol to `PH-NGO-GAMEPLAY-7`. Builds from different commits never matched anyway.
+- **Build label:** the HOST, JOIN GAME and public-lobby pages, and the lobby's join-code line, show `v0.2.0 · 1a2b3c4d`. Two players can read it out to check they're on the same build. This also shows on desktop.
+- **Host connection lost:** if a host's connection drops (on a phone, usually from being backgrounded), it now leaves the lobby and returns to the menu with a reason instead of sitting in a dead scene. This applies to desktop too; it's a fix.
+- **Phone hosts:** a one-time lobby warning to keep the game open. INVITE's message says to come straight back. The share sheet and the mic prompt no longer pop the pause menu open behind them.
+- **Voice on Android:** the mic prompt appears when HOST or JOIN GAME opens (before going online, because the prompt pauses the game). There's a fallback when voice first starts. Declining keeps voice listen-only, and the voice HUD and settings say how to turn the mic on later. Push-to-talk on touch is the TALK button, and the hints now say so.
+- **Touch, complete:** new buttons:
+  - REVEAL and a hold-and-slide EMOTE wheel for both roles.
+  - DODGE wherever the mechanics tuning allows it (guests by default).
+  - SODA when a guest is holding one.
+  - BOTTLE when Diddy has oil bottles.
+  - All HUD hints, prompts and the pause menu's controls page name the touch buttons on phones.
+- **Phone settings:**
+  - A "Touch buttons" size setting (Small / Medium / Large) replaces V-Sync on Visual Settings. Android ignores V-Sync anyway.
+  - The "Unlimited" frame limit now means the display's refresh rate. It used to fall back to Android's 30 FPS.
+  - The screen stays awake during a session.
+  - The role HUD and the minimap stay inside the safe area (camera cutouts).
 
 ## Milestones
 
@@ -130,11 +148,9 @@ Button positions are first guesses tuned in canvas units. Say which ones feel of
    - Build a Development APK (IL2CPP, ARM64, debug keystore) and sideload it.
    - On the device, check: boot to MainMenu, a solo match with a Bluetooth gamepad, joining a Relay match from desktop, the merged-manifest permissions and the Back button.
    - Take a first profiler capture of DetroitNeighborhood at night.
-2. **Touch play.** v1 is done (above). Remaining:
-   - The emote wheel, dodge, soda, reveal, oil bottle and weapon cycling.
-   - Safe-area fitting for the existing HUD canvases.
-   - Touch wording in the remaining hard-coded HUD hints.
+2. **Touch play.** Done (second and third passes). Remaining:
    - Layout tuning from playtests.
+   - Safe area for the few HUD pieces outside the role HUD: the HUD-toggle hint, the receipt objective strip and the roster.
 3. **Mobile graphics and performance.**
    - A mobile preset with a light budget, and Forward vs Forward+.
    - SSAO, shadows and reflection probes on mobile, and Android texture overrides.

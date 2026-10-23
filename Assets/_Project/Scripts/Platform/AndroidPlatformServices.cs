@@ -28,9 +28,10 @@ namespace ProjectHollywood.Platform
             try
             {
                 Share(PlatformServices.InviteMessage(invite.JoinCode, invite.InternetSession));
+                // Sharing puts the game in the background, which a phone host's lobby can't survive for long.
                 return new PlatformInviteResult(true, invite.InternetSession
-                    ? "Send the code with any app. Friends on PC or Android: JOIN GAME > JOIN CODE."
-                    : "Send the address with any app. Friends on this Wi-Fi: JOIN GAME > JOIN LOCAL / LAN.");
+                    ? "Send the code with any app, then come straight back. Friends: JOIN GAME > JOIN CODE."
+                    : "Send the address with any app, then come straight back. Friends: JOIN GAME > JOIN LOCAL / LAN.");
             }
             catch (Exception ex)
             {
@@ -54,6 +55,8 @@ namespace ProjectHollywood.Platform
             intent.Call<AndroidJavaObject>("putExtra", intentClass.GetStatic<string>("EXTRA_TEXT"), text).Dispose();
             using var chooser = intentClass.CallStatic<AndroidJavaObject>("createChooser", intent, "Invite a friend");
             activity.Call("startActivity", chooser);
+            // Focus moves to the sheet on a later frame, so this is in place before the game hears about it.
+            PlatformServices.SystemSheetOpen = true;
         }
     }
 }

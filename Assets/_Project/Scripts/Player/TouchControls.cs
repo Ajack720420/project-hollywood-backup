@@ -9,20 +9,58 @@ namespace ProjectHollywood.Player
     /// </summary>
     public static class TouchControls
     {
+        private static readonly int ButtonCount = System.Enum.GetValues(typeof(TouchButton)).Length;
         private static readonly int[] PressedAt = NoPresses();
-        private static Vector2 _stickOffset, _lookPixels;
+        private static readonly bool[] HeldDown = new bool[ButtonCount];
+        private static Vector2 _stickOffset, _lookPixels, _wheelPixels;
         private static float _stickRadius;
-        private static bool _stickHeld, _talkHeld;
+        private static bool _stickHeld;
         private static int _lookAt = -1;
 
         /// <summary>Phones and tablets, and the editor's Device Simulator.</summary>
         public static bool Enabled => Application.isMobilePlatform;
         /// <summary>Shown and read: a touch platform where the player isn't on a gamepad right now.</summary>
         public static bool Active => Enabled && !GameControls.UsingController;
+        private const string ButtonSizeKey = "ProjectHollywood.Touch.ButtonSize";
+        private static int _buttonSize = -1;
+
+        /// <summary>The Touch buttons setting (0 small, 1 medium, 2 large), saved; read once, as the overlay asks every frame.</summary>
+        public static int ButtonSize
+        {
+            get
+            {
+                if (_buttonSize < 0) _buttonSize = Mathf.Clamp(PlayerPrefs.GetInt(ButtonSizeKey, TouchControlRules.DefaultButtonSize), 0, 2);
+                return _buttonSize;
+            }
+            set
+            {
+                _buttonSize = Mathf.Clamp(value, 0, 2);
+                PlayerPrefs.SetInt(ButtonSizeKey, _buttonSize);
+                PlayerPrefs.Save();
+            }
+        }
+
+        public static float ButtonScale => TouchControlRules.ButtonScale(ButtonSize);
+
         /// <summary>The on-screen hold-to-talk button, for push-to-talk voice.</summary>
-        public static bool TalkHeld { get => _talkHeld && Active; set => _talkHeld = value; }
+        public static bool TalkHeld => IsHeld(TouchButton.Talk);
 
         public static void Press(TouchButton button) => PressedAt[(int)button] = Time.frameCount;
+
+        /// <summary>A button held rather than pressed (TALK, EMOTE).</summary>
+        public static void SetHeld(TouchButton button, bool down) => HeldDown[(int)button] = down;
+        public static bool IsHeld(TouchButton button) => HeldDown[(int)button] && Active;
+
+        /// <summary>The finger sliding on the held EMOTE button, in pixels; it steers the emote wheel.</summary>
+        public static void AddWheelDrag(Vector2 pixels) => _wheelPixels += pixels;
+
+        /// <summary>How far the emote wheel's cursor moves for the slides since last asked (the wheel reads it each frame).</summary>
+        public static Vector2 ConsumeWheelDrag()
+        {
+            var cursor = Active ? TouchControlRules.WheelDelta(_wheelPixels, Screen.height) : Vector2.zero;
+            _wheelPixels = Vector2.zero;
+            return cursor;
+        }
 
         /// <summary>True once for a fresh press (see TouchControlRules.IsFresh), then it is used up.</summary>
         public static bool Consume(TouchButton button)
@@ -59,9 +97,9 @@ namespace ProjectHollywood.Player
         public static void Reset()
         {
             for (int i = 0; i < PressedAt.Length; i++) PressedAt[i] = -1;
+            for (int i = 0; i < HeldDown.Length; i++) HeldDown[i] = false;
             ReleaseStick();
-            _talkHeld = false;
-            _lookPixels = Vector2.zero;
+            _lookPixels = _wheelPixels = Vector2.zero;
             _lookAt = -1;
         }
 
@@ -93,11 +131,16 @@ namespace ProjectHollywood.Player
             input.decoy |= Consume(TouchButton.Decoy);
             input.flashlight |= Consume(TouchButton.Flashlight);
             input.spectate |= Consume(TouchButton.Spectate);
+            input.dodge |= Consume(TouchButton.Dodge);
+            input.drink |= Consume(TouchButton.Drink);
+            input.oilBottle |= Consume(TouchButton.OilBottle);
+            input.reveal |= Consume(TouchButton.Reveal);
+            input.emote |= IsHeld(TouchButton.Emote);
         }
 
         private static int[] NoPresses()
         {
-            var presses = new int[(int)TouchButton.Pause + 1];
+            var presses = new int[ButtonCount];
             for (int i = 0; i < presses.Length; i++) presses[i] = -1;
             return presses;
         }

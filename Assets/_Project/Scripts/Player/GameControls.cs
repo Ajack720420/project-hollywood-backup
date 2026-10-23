@@ -38,6 +38,8 @@ namespace ProjectHollywood.Player
         public static string BoostLabel => UsingController ? (PlayStation ? "Triangle" : "Y") : TouchControls.Active ? "PINK" : "H";
         public static string CloakLabel => UsingController ? "D-pad up" : TouchControls.Active ? "CLOAK" : "I";
         public static string SpectateLabel => UsingController ? (PlayStation ? "Share" : "View") : TouchControls.Active ? "NEXT" : "Tab";
+        /// <summary>A prompt's control name: the pad's, the on-screen button's on touch screens, or the key.</summary>
+        public static string Hint(string pad, string touch, string keys) => UsingController ? pad : TouchControls.Active ? touch : keys;
         public static bool Pressed(ButtonControl button) => button != null && button.wasPressedThisFrame;
         public static bool Held(ButtonControl button) => button != null && button.isPressed;
 

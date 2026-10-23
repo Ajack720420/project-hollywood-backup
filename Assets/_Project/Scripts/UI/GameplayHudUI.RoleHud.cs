@@ -68,6 +68,8 @@ namespace ProjectHollywood.UI
             _roleHudRoot.anchorMax = Vector2.one;
             _roleHudRoot.offsetMin = Vector2.zero;
             _roleHudRoot.offsetMax = Vector2.zero;
+            // Phones: the role cards, status and ability tray stay clear of camera cutouts (LayoutCompactHud follows the size).
+            if (TouchControls.Enabled) rootObject.AddComponent<SafeAreaFitter>();
 
             _identityPanel = Panel(_roleHudRoot, "RoleIdentity",
                 new Vector2(.025f, .905f), new Vector2(.305f, .978f), new Color(.035f, .045f, .055f, .82f));

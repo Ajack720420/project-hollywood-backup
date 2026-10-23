@@ -165,6 +165,21 @@ namespace ProjectHollywood.Headless.Tests
         }
 
         [Test]
+        public void TicketsCarryTheirPlatformAndHostileValuesBecomeUnknown([Values(-1, 0, 3, 255, int.MaxValue)] int hostile)
+        {
+            var phone = JoinTicket.Create("x", PlayerRole.None);
+            phone.platform = (int)PlayerPlatform.Phone;
+            Assert.IsTrue(JoinTicket.TryDecode(phone.Encode(), out var decoded, out _));
+            Assert.AreEqual((int)PlayerPlatform.Phone, decoded.platform);
+
+            var forged = JoinTicket.Create("x", PlayerRole.None);
+            forged.platform = hostile;
+            Assert.IsTrue(JoinTicket.TryDecode(forged.Encode(), out decoded, out _), "a bad platform is not a reason to refuse a player");
+            Assert.AreEqual((int)PlayerPlatform.Unknown, decoded.platform);
+            Assert.AreEqual("", PlayerPlatforms.Tag(PlayerPlatforms.Parse(hostile)));
+        }
+
+        [Test]
         public void TicketsFromAnotherProtocolOrBuildAreRefusedWithAReadableReason()
         {
             var otherProtocol = JoinTicket.Create("x", PlayerRole.None);
