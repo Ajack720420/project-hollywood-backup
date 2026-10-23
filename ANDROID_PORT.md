@@ -42,7 +42,7 @@ The table lists Android settings the project already sets, which stay as they ar
 3. **Graphics cost.** DetroitNeighborhood has **471 realtime lights, 88 of them shadow-casting**, and Mansion has 83. Forward+, SSAO, soft shadows and HDR are all expensive on mobile GPUs. The Medium quality level turns on realtime reflection probes. The 8 custom shaders are URP, target 3.5 or lower and use no compute or geometry stages, so they should compile for GLES3 and Vulkan; this is unconfirmed. Building for both Vulkan and GLES3, the default, doubles shader compile time. The fifth pass makes resolution, SSAO, bloom and textures lighter on phones. The sixth adds a phone light budget and an occlusion culling bake, which still has to be run in the editor.
 4. **Host load.** A phone that hosts runs the NGO server, the hunter bot AI and NavMesh on top of rendering.
 5. **Build size and memory.** `Assets` is about 3.9 GB, including 1,825 textures (2.4 GB source, mostly 2048 max, 19 at 4096) and 671 FBX files. No texture has an Android override enabled. The first ASTC import will be long, and an AAB over 200 MB needs Play Asset Delivery. Low-RAM devices will need the texture limit and LOD tuning.
-6. **UI layout.** Every canvas is built in code against a landscape 1280×720 reference; the app is now locked to landscape. The touch controls stay inside `Screen.safeArea`, but the existing HUD canvases don't, and "render outside safe area" is on, so HUD corners can still sit under camera cutouts.
+6. **UI layout.** Every canvas is built in code against a landscape 1280×720 reference; the app is now locked to landscape. The touch controls, the role HUD, the minimap and the panels on the screen's edges in the lobby stay inside `Screen.safeArea`. "Render outside safe area" is on, so the few HUD pieces still outside it can sit under camera cutouts (see Milestones).
 7. **Permissions and voice.** No permissions were added. Vivox's Android library is expected to merge a microphone (`RECORD_AUDIO`) and network permissions into the manifest; check the merged manifest of the first build. The mic also needs a runtime prompt. Because Vivox is reached only by reflection, raising managed stripping above Minimal could strip it; a `link.xml` would be the fix if that happens.
 8. **App lifecycle.** Android ignores `runInBackground`, so a host that switches apps pauses and its clients will time out. Predictive back is on (`androidPredictiveBackSupport: 1`); confirm on a device that Back still reaches the pause menu, which reads the Escape key.
 9. **Not blockers:** Steam (guarded), storage (`PlayerPrefs`), and editor code (no runtime file uses `UnityEditor` unguarded). The Android compile check below confirms these.
@@ -116,8 +116,9 @@ Button positions are first guesses tuned in canvas units. Say which ones feel of
 - **Same Wi-Fi:** HOST LOCAL / LAN works both ways. An Android host now shows its Wi-Fi address instead of 127.0.0.1, and the Host IP box accepts the shared `address:port` form.
 
 **Still to watch.**
-- **An Android host pauses whenever the app goes to the background.** Android doesn't run apps in the background, so guests time out if the host is away for more than a few seconds. Mitigations from the third pass:
+- **An Android host pauses whenever the app goes to the background.** Android doesn't run apps in the background, so the game stands still for the guests, and they time out if the host stays away (after up to 30 s). Mitigations:
   - Phone hosts are warned in the lobby, and INVITE says "come straight back".
+  - Guests see how long the host has been quiet, and that a phone host may have the game in the background (eighth pass).
   - If the lobby is lost anyway, the host is sent back to the menu with the reason instead of being left in a dead scene.
 - **Touch vs. mouse balance:** touch players have no aim assist yet.
 
@@ -211,19 +212,81 @@ It needs the Unity editor (not the Android module), so it couldn't run here. Run
 - **Everything else static hides what's behind it.** A read of the scene files estimates about 10,000 occluders in Detroit, against 1,400 see-through, 750 moving and 2,000 perimeter pieces, and about 2,200 in the Mansion. The preview gives the real counts.
 - **View volume:** the bake covers the bots' saved navmesh, plus 4 m around it and 8 m up for the orbit camera, so it skips views nobody has (treetops, sky). Without a saved navmesh it bakes the whole map.
 - **Resolution:** the smallest occluder is 3 m in Detroit and 1.5 m in the Mansion, and gaps under 25 cm count as closed. The report gives bake time and data size.
-- **PC benefits too:** the baked data applies on every platform. "Clear occlusion culling data" removes it again. The minimap's top-down snapshot ignores occlusion.
+- **PC benefits too:** the baked data applies on every platform. "Clear occlusion culling data" removes the data and the view volume again; the occlusion flags stay, and do nothing without data. The minimap's top-down snapshot ignores occlusion.
 - **Checking it:** after baking, walk both maps; the Scene view's Occlusion Culling visualization helps. Look for things popping in and out round corners and through open doors, windows and the receipt gates. Then commit the scenes with the new data beside them.
+
+## Changed in the seventh pass: controllers, auto resolution, solo pause
+
+Controllers already worked on Android: pair one over Bluetooth (or plug in over USB) and it plays as on PC, the touch controls hide while it's in use, prompts and the pause menu's controls page name its buttons, and menus are navigated the same way. This pass fixes what's different on Android. None of it has been tried on a device.
+- **Triggers on more controllers.** Unity reads an Android controller's LT and RT from the brake and gas axes only. Many controllers report them on the trigger axes or as L2 / R2 buttons instead, and on those ATTACK and the oil gun / freeze ray never fired.
+  - The other two readings are now added to Unity's Android gamepad layouts at startup (a layout override built from Unity's own constants), and the game counts all three as one trigger.
+  - Pulling a trigger that reports two readings still fires once.
+- **B no longer doubles as Back.** Some controllers make Android send its Back key along with B, and Back is the game's Escape.
+  - B used to crouch *and* open the pause menu, close two menu pages at once, flash the touch controls on, and on the main menu send the game to the background.
+  - An Escape within 0.3 s of B is now treated as the controller's. The phone's own Back gesture works as before.
+- **Connect and disconnect notices.** During a match a short notice says when a controller connects or disconnects.
+  - If the controller drops out while you're playing with it, the pause menu opens, which also stops a solo match, and the touch controls are back at once.
+- **Auto resolution** (Visual Settings, phones only, on by default). During a match the world's resolution follows how the phone keeps up. The HUD and menus stay sharp.
+  - Two seconds in a row over the frame budget step it down 10%. A step that doesn't make frames faster is undone: the phone is held up by its processor, not the picture, and it won't try again for 30 s.
+  - Phones can't run faster than their frame limit, so spare speed can't be measured. Instead the resolution probes back up 5% after 8 s. A probe that misses drops back, and the wait doubles, up to a minute.
+  - It never goes below 540p or 60% of the starting resolution.
+  - It holds frame rates up to 60. With a 90 or 120 limit (or Unlimited on a fast screen), frames above 60 come as fast as the phone manages, without blurring the world to chase them.
+  - When Android reports the phone running hot (thermal status, Android 10 and up, no permission needed), it's capped at 85%, or 70% when severe.
+  - The setting shows how far down it is ("On · 80%"). Leaving the match puts it back to full.
+- **Solo pause safety net.** A solo match already paused whenever the app lost focus: the pause menu opens and the match stops. Now going to the background without a focus change first does the same, so on returning a solo match is always waiting in the pause menu.
+
+## Fixed in the bug sweep
+
+A sweep of everything above (and the game systems it touches) found these; all are fixed.
+- **Paused solo matches really stop.** Pausing froze game time, but door jams, hiding-spot locks, hunter-station cooldowns, body actions and the traitor tip run on the network clock, which kept going: a jammed door un-jammed behind the pause menu. Those deadlines now use a match clock (`MatchClock`) that keeps time with the solo match: it stands still while the match is paused. Online it is exactly the network clock, as before.
+- **Fast-forward speeds up everything.** Once you're out of a solo match it plays out at 3×, but attacks, vaults, dodges and the deadlines above stayed at normal speed, so characters glided along at 3× between slow-motion actions. The match clock now also runs at 3× while the match fast-forwards.
+- **Auto resolution no longer chases high frame limits** down to 540p (it holds up to 60 FPS).
+- **A drifting controller no longer locks a phone out of touch.** A stick now counts as picked up when it moves from where it rested, not whenever it's off-centre. This also stops a drifting stick from flipping PC prompts to controller ones.
+- **Touch ATTACK tells the truth.** A guest with nothing to swing sees ATTACK dimmed instead of a ready-looking BAT, and Diddy's traitor sees DIRTY WORK.
+- **The mic prompt can't block forever.** If Android never answers it, it counts as answered after 30 s, so voice starts and the pause menu works again.
+- **First-match hints** show only at the start of a match, not after switching from a controller to touch partway through.
+- **A controller dropping out** opens the pause menu only while you're alive and playing a round, not in the lobby, countdown or results.
+- **"Clear occlusion culling data"** also removes the bake's view volume.
+- **Hosting on LAN** after pasting a shared address ("192.168.1.20:7777") used to host on "192.168.1.20:7777:7777", which nobody could join; the address and port are now split. The join-code box remembers the code rather than a whole pasted invite.
+- **Voice status on phones** sat under the touch JUMP and ATTACK buttons; it now sits under the round timer. The voice HUD and achievement toasts now follow Interface size, as every other HUD does.
+- **The lobby clears camera cutouts.** On phones, the match header (PAUSE / MENU and the host buttons), the roster, vitals and interaction prompt, and the lobby's READY / CHANGE ROLE / COPY CODE / INVITE, connection and REMOVE panels now sit inside the safe area, as the in-match HUD does.
+- **Phone wording:** the pause menu's footer says to tap (not D-pad / Enter), and push-to-talk is labelled TALK, not N.
+
+The sweep found nothing to fix in the following:
+- Runtime file writes: only debug runs launched from the command line write files.
+- Language-dependent number parsing: the only parsing is digits-only.
+- Server checks on positions and numbers sent by clients: every one rejects bad values.
+- Async menu code running after its object is gone, and lists changed while being looped over.
+- Per-frame saves, and settings saved under one name but read under another.
+- Disconnects and the solo session's start and end.
+
+## Changed in the eighth pass: online stability
+
+All of this applies to PC and phones alike; phones gain most. None of it has been tried in Unity or on a device.
+- **Movement keeps up on uneven connections.** The host replays each guest's movement inputs in order, one per physics tick.
+  - A late packet (common for a phone on Wi-Fi or mobile data) or a host that stalls (a phone host's hiccup) left inputs waiting. The host never caught up, so that player stayed behind on the host from then on.
+  - Once 12 inputs had piled up the host threw all of them away, which snapped the player back.
+  - Now a late input holds the player still until it arrives, instead of stopping them or letting them fall. Afterwards the host catches up with one extra input per tick.
+  - In the headless test's simulated poor mobile connection, inputs used to wait about 90 ms on average. Now they wait about 17 ms, and half the time not at all.
+  - Extra inputs are paid for out of a budget that only real time earns, so sending inputs early never makes anyone faster than the clock allows (`MovementInputBuffer`).
+- **Slow-loading guests keep the lobby in sync.** A guest starts receiving the lobby's updates (roster, doors, timers) while it is still loading the map. NGO threw those away after 10 s (`SpawnTimeout`), so a phone that took longer to load could keep a wrong roster for the rest of the session. They're now kept for as long as a scene load may take (120 s).
+- **Guests see when the host stops responding.** When the host goes quiet (a phone host that switched apps, or a lost connection), the game stands still until the connection comes back or times out, up to 30 s. A notice above the crosshair now says how long the host has been quiet, and for a phone host that they may have the game in the background.
+- **Going online can't fail over a profile name.** Each copy signs in to Unity's services under a profile named after its process id. If a player build ever couldn't report one, it now uses a random profile instead of failing to sign in.
+- **Less garbage on the host and in the HUD**, so a phone host's garbage collector stalls everyone less often:
+  - The host keeps a reconnect snapshot of every player, refreshed every physics tick. It made a new one each time, about 250 a second with five players; now it refreshes one per player in place. A headless test checks that every field is still written every time.
+  - In receipt mode the host searched the scene for characters up to three times a frame; it now reads the list of spawned characters, as the presenters already do.
+  - The roster was rebuilt every frame on every screen, even when hidden, which it is for most of a match. It now waits while hidden and refreshes the moment it shows.
 
 ## Milestones
 
-1. **Installable dev build, played with a gamepad or touch** (needs the package name decision).
+1. **Installable dev build, played with a gamepad or touch** (on the device, also try a PlayStation and a generic controller's triggers and B) (needs the package name decision).
    - Install the Unity Android module and switch a build profile to Android.
    - Build a Development APK (IL2CPP, ARM64, debug keystore) and sideload it.
    - On the device, check: boot to MainMenu, a solo match with a Bluetooth gamepad, joining a Relay match from desktop, the merged-manifest permissions and the Back button.
    - Take a first profiler capture of DetroitNeighborhood at night.
 2. **Touch play.** Done (second to fourth passes). Remaining:
    - Layout tuning from playtests (the fourth pass's layout check is geometry, not feel).
-   - Safe area for the few HUD pieces outside the role HUD: the HUD-toggle hint, the receipt objective strip and the roster.
+   - Safe area for the few HUD pieces still outside it: the HUD-toggle hint and the receipt objective strip.
 3. **Mobile graphics and performance.** A first phone tier is in (fifth pass). Remaining:
    - A profiler capture of Detroit at night on a target device, to confirm what's GPU-bound and what's CPU-bound.
    - Run the occlusion bake (sixth pass) and check both maps; tune the light budget on a device; Forward vs Forward+.

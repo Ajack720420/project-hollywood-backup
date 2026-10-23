@@ -29,6 +29,13 @@ namespace ProjectHollywood.Config
         private static Bloom _phoneBloom;
         // The screen height the phone render cap was worked out for (a resized window or a folding phone changes it).
         private static int _appliedScreenHeight;
+
+        /// <summary>Phones: Auto resolution's factor on top of Render scale and the 900p cap (1 = full; AutoResolution).</summary>
+        public static float AutoScale { get; private set; } = 1f;
+
+        /// <summary>Phones: how tall the world renders before Auto resolution (screen, 900p cap and Render scale).</summary>
+        public static float RenderHeightBeforeAuto =>
+            _appliedScreenHeight * PlayerSettingsData.PhoneResolutionScale(_appliedScreenHeight) * Data.renderScale;
         public static PlayerSettingsData Data => _data ??= Load();
 
         private static PlayerSettingsData Load()
@@ -125,7 +132,7 @@ namespace ProjectHollywood.Config
             {
                 // Phones render the world at no more than 900p before Render scale (PlayerSettingsData.PhoneRenderHeight).
                 _appliedScreenHeight = Screen.height;
-                _pipeline.renderScale = Data.renderScale * (phone ? PlayerSettingsData.PhoneResolutionScale(_appliedScreenHeight) : 1f);
+                _pipeline.renderScale = PhoneRenderScale(phone);
                 _pipeline.shadowDistance = Data.shadows == 0 ? 18 : Data.shadows == 1 ? 32 : 50;
                 _pipeline.mainLightShadowmapResolution = Data.shadows == 0 ? 512 : Data.shadows == 1 ? 1024 : 2048;
                 _pipeline.msaaSampleCount = Data.antiAliasing == 0 ? 1 : Data.antiAliasing == 1 ? 2 : 4;
@@ -138,6 +145,17 @@ namespace ProjectHollywood.Config
                 if (_ambientOcclusion != null) _ambientOcclusion.SetActive(_ambientOcclusionWasActive && Data.AmbientOcclusion(phone));
             }
             if (phone) ApplyPhoneBloom(Data.PhoneQuarterBloom);
+        }
+
+        // Render scale, and on phones the 900p cap and Auto resolution on top.
+        private static float PhoneRenderScale(bool phone) =>
+            Data.renderScale * (phone ? PlayerSettingsData.PhoneResolutionScale(_appliedScreenHeight) * AutoScale : 1f);
+
+        /// <summary>Phones: sets Auto resolution's factor; only the world's render scale changes.</summary>
+        public static void SetAutoScale(float scale)
+        {
+            AutoScale = Mathf.Clamp(scale, .1f, 1f);
+            if (_pipeline != null && !DesktopDisplay) _pipeline.renderScale = PhoneRenderScale(true);
         }
 
         /// <summary>Phones: re-applies the render cap when the screen height changes (split screen, a folding phone).</summary>
@@ -198,6 +216,7 @@ namespace ProjectHollywood.Config
             _phoneBloomVolume = null;
             _phoneBloom = null;
             _appliedScreenHeight = 0;
+            AutoScale = 1f;
             _overridden.Clear();
             _pipeline = null;
             _data = null;

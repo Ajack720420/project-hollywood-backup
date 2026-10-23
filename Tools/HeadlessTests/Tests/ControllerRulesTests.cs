@@ -1,0 +1,100 @@
+using System.IO;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using NUnit.Framework;
+using ProjectHollywood.Player;
+
+namespace ProjectHollywood.Headless.Tests
+{
+    /// <summary>Controllers on Android: a B that Android echoes as Back, and triggers Unity's layouts don't read.</summary>
+    public sealed class ControllerRulesTests
+    {
+        // The Input System's Android constants (AndroidGameControllerState.MaxButtons, AndroidAxis, AndroidKeyCode).
+        private const int MaxButtons = 220, Ltrigger = 17, Rtrigger = 18, Gas = 22, Brake = 23, ButtonL2 = 104, ButtonR2 = 105;
+
+        // ------------------------------------------------------------------ B echoed as Back
+
+        [Test]
+        public void DesktopKeepsEveryEscape()
+        {
+            Assert.IsTrue(ControllerRules.IsSystemBack(true, phone: false, eastPressedThisFrame: true, 0f));
+            Assert.IsTrue(ControllerRules.IsSystemBack(true, phone: false, eastPressedThisFrame: false, .01f));
+            Assert.IsFalse(ControllerRules.IsSystemBack(false, phone: false, false, 99f));
+        }
+
+        [TestCase(true, 0f, false)]       // B and the echo in the same frame
+        [TestCase(false, .016f, false)]   // the echo a frame later
+        [TestCase(false, .29f, false)]
+        [TestCase(false, .31f, true)]     // long enough after B: the player pressed Back
+        [TestCase(false, float.PositiveInfinity, true)]
+        public void APhoneTreatsAnEscapeRightAfterBAsTheControllers(bool eastNow, float sinceEast, bool systemBack) =>
+            Assert.AreEqual(systemBack, ControllerRules.IsSystemBack(true, phone: true, eastNow, sinceEast));
+
+        // ------------------------------------------------------------------ stick drift
+
+        [Test]
+        public void ADriftingStickDoesNotTakeThePhoneBack()
+        {
+            var drift = new UnityEngine.Vector2(.3f, -.1f);
+            Assert.IsFalse(ControllerRules.StickMovedFrom(drift, drift), "resting where it rested");
+            Assert.IsFalse(ControllerRules.StickMovedFrom(drift + new UnityEngine.Vector2(.05f, .05f), drift), "a little more drift");
+            Assert.IsTrue(ControllerRules.StickMovedFrom(new UnityEngine.Vector2(.9f, 0f), drift), "pushed");
+            Assert.IsTrue(ControllerRules.StickMovedFrom(UnityEngine.Vector2.zero, new UnityEngine.Vector2(.8f, 0f)), "let go after holding it");
+        }
+
+        // ------------------------------------------------------------------ trigger fallbacks
+
+        [Test]
+        public void AxisOffsetsMatchUnitysOwnTriggers()
+        {
+            // Unity's leftTrigger / rightTrigger sit at Brake / Gas * 4 + kAxisOffset (4 * ceil(220 / 32) = 28).
+            Assert.AreEqual(28 + 4 * Brake, ControllerRules.AndroidAxisOffset(MaxButtons, Brake));
+            Assert.AreEqual(28 + 4 * Gas, ControllerRules.AndroidAxisOffset(MaxButtons, Gas));
+            Assert.AreEqual(96, ControllerRules.AndroidAxisOffset(MaxButtons, Ltrigger));
+            Assert.AreEqual(100, ControllerRules.AndroidAxisOffset(MaxButtons, Rtrigger));
+        }
+
+        [Test]
+        public void TheOverrideAddsBothOtherTriggerReadingsToEveryAndroidGamepad()
+        {
+            using var doc = JsonDocument.Parse(ControllerRules.AndroidTriggerOverride(MaxButtons, Ltrigger, Rtrigger, ButtonL2, ButtonR2));
+            var root = doc.RootElement;
+            Assert.IsNotEmpty(root.GetProperty("name").GetString());
+            CollectionAssert.AreEquivalent(ControllerRules.AndroidGamepadLayouts,
+                root.GetProperty("extendMultiple").EnumerateArray().Select(e => e.GetString()).ToArray());
+            var controls = root.GetProperty("controls").EnumerateArray().ToDictionary(c => c.GetProperty("name").GetString());
+            Assert.AreEqual(4, controls.Count);
+            foreach (var control in controls.Values) Assert.AreEqual("Button", control.GetProperty("layout").GetString());
+
+            var left = controls[ControllerRules.LeftTriggerAxis];
+            Assert.AreEqual("FLT", left.GetProperty("format").GetString());
+            Assert.AreEqual(96, left.GetProperty("offset").GetInt32());
+            StringAssert.Contains("clampMin=0", left.GetProperty("parameters").GetString());
+            Assert.AreEqual(100, controls[ControllerRules.RightTriggerAxis].GetProperty("offset").GetInt32());
+
+            var l2 = controls[ControllerRules.LeftTriggerButton];
+            Assert.AreEqual("BIT", l2.GetProperty("format").GetString());
+            Assert.AreEqual(0, l2.GetProperty("offset").GetInt32());
+            Assert.AreEqual(ButtonL2, l2.GetProperty("bit").GetInt32());
+            Assert.AreEqual(ButtonR2, controls[ControllerRules.RightTriggerButton].GetProperty("bit").GetInt32());
+        }
+
+        [Test]
+        public void OnlyGameControlsReadsTheTriggersDirectly()
+        {
+            // Everything else goes through GameControls.TriggerPressed / TriggerHeld, so the fallbacks reach every action.
+            var direct = new Regex(@"\.(left|right)Trigger\b");
+            foreach (var file in Directory.EnumerateFiles(ScriptsRoot(), "*.cs", SearchOption.AllDirectories))
+            {
+                string relative = Path.GetRelativePath(ScriptsRoot(), file).Replace('\\', '/');
+                if (relative.StartsWith("Editor/") || relative.Contains("ReviewProbe") || relative == "Player/GameControls.cs") continue;
+                Assert.IsFalse(direct.IsMatch(File.ReadAllText(file)), $"{relative} reads a trigger directly");
+            }
+        }
+
+        private static string ScriptsRoot([CallerFilePath] string here = "") =>
+            Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here), "..", "..", "..", "Assets", "_Project", "Scripts"));
+    }
+}

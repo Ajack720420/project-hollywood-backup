@@ -20,7 +20,7 @@ namespace ProjectHollywood.Interaction
         public HunterStation station;
         public NetworkVariable<double> ReadyAt = new NetworkVariable<double>(0);
 
-        double Now => IsSpawned && NetworkManager != null ? NetworkManager.ServerTime.Time : Time.timeAsDouble;
+        double Now => IsSpawned && NetworkManager != null ? MatchClock.Now(NetworkManager) : Time.timeAsDouble;
         public float CooldownRemaining => Mathf.Max(0f, (float)(ReadyAt.Value - Now));
 
         public string GetPromptText(NetworkPlayerCharacter player)

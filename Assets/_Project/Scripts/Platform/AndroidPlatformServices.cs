@@ -48,6 +48,22 @@ namespace ProjectHollywood.Platform
             catch (Exception ex) { Debug.LogWarning($"[Platform] Could not send the game to the background: {ex.Message}"); }
         }
 
+        /// <summary>
+        /// Android's thermal status (PowerManager.getCurrentThermalStatus, Android 10 and up): 0 none, 1 light, 2 moderate,
+        /// 3 severe and up; -1 when the phone doesn't say. Auto resolution caps itself on it. Needs no permission.
+        /// </summary>
+        public static int ThermalStatus()
+        {
+            try
+            {
+                using var version = new AndroidJavaClass("android.os.Build$VERSION");
+                if (version.GetStatic<int>("SDK_INT") < 29) return -1;
+                using var power = AndroidApplication.currentActivity?.Call<AndroidJavaObject>("getSystemService", "power");
+                return power != null ? power.Call<int>("getCurrentThermalStatus") : -1;
+            }
+            catch (Exception) { return -1; }
+        }
+
         public void UnlockAchievement(string achievementId) => _pc.UnlockAchievement(achievementId);
 
         public void SetRichPresence(string status) => _pc.SetRichPresence(status);

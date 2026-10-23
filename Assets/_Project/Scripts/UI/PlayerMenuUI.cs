@@ -94,6 +94,7 @@ namespace ProjectHollywood.UI
         {
             GameControls.UpdateDevice();
             RuntimePlayerSettings.FollowScreen();
+            AutoResolution.Tick(NetworkPlayerCharacter.LocalPlayer != null, !IsOpen && HasInputFocus);
             if (IsOpen)
             {
                 Cursor.lockState = CursorLockMode.None;
@@ -118,6 +119,15 @@ namespace ProjectHollywood.UI
             if (focused) { ProjectHollywood.Platform.PlatformServices.SystemSheetOpen = false; return; }
             if (ProjectHollywood.Platform.PlatformServices.SystemSheetOpen || VoiceMicrophone.Asking) return;
             if (!HasInputFocus && _page == Page.Closed && NetworkPlayerCharacter.LocalPlayer != null) OpenPause();
+        }
+
+        // Phones: Android can send the game to the background without a focus change first. A solo match still stops
+        // (Begin pauses it), and the pause menu is waiting on the way back instead of the match carrying straight on.
+        private void OnApplicationPause(bool paused)
+        {
+            if (!paused || RuntimePlayerSettings.DesktopDisplay) return;
+            if (ProjectHollywood.Platform.PlatformServices.SystemSheetOpen || VoiceMicrophone.Asking) return;
+            if (_page == Page.Closed && NetworkPlayerCharacter.LocalPlayer != null) OpenPause();
         }
 
         private void Begin(bool fromPause)
@@ -222,7 +232,9 @@ namespace ProjectHollywood.UI
             });
             Button("HowToPlayButton", "HOW TO PLAY", .51f, .29f, .74f, .38f, ShowHowToPlay);
             Button("LeaveSessionButton", "LEAVE MATCH", .26f, .16f, .74f, .25f, ShowLeaveConfirmation);
-            Label($"[{GameControls.PauseLabel} / Esc] Resume    ·    [D-pad / ↑↓] Navigate    ·    [{GameControls.South} / Enter] Select", .08f, .055f, .96f, .12f, 15);
+            // Touch screens have none of those keys: they tap, and PAUSE or Back resumes.
+            Label(TouchControls.Active ? "Tap an option    ·    PAUSE or Back resumes"
+                : $"[{GameControls.PauseLabel} / Esc] Resume    ·    [D-pad / ↑↓] Navigate    ·    [{GameControls.South} / Enter] Select", .08f, .055f, .96f, .12f, 15);
             Finish("ResumeButton");
         }
 
@@ -283,6 +295,10 @@ namespace ProjectHollywood.UI
             Row("AntiAliasingSetting", "Anti-aliasing", 1, right++, () => new[] { "Off", "2× MSAA", "4× MSAA" }[Settings.antiAliasing], d => { Settings.antiAliasing = Cycle(Settings.antiAliasing, d, 3); Changed(); });
             Row("TextureSetting", "Textures", 1, right++, () => new[] { "Full", "Half", "Quarter" }[Settings.textureLimit], d => { Settings.textureLimit = Cycle(Settings.textureLimit, d, 3); Changed(); });
             if (desktop) Row("VSyncSetting", "V-Sync", 1, right++, () => Settings.vSync ? "On" : "Off", d => { Settings.vSync = !Settings.vSync; Changed(false); });
+            // Phones take V-Sync's place for Auto resolution (AutoResolution), showing how far down it is right now.
+            else Row("AutoResolutionSetting", "Auto resolution", 1, right++, () => !Settings.autoResolution ? "Off"
+                : RuntimePlayerSettings.AutoScale < .995f ? $"On · {RuntimePlayerSettings.AutoScale * 100:0}%" : "On",
+                d => { Settings.autoResolution = !Settings.autoResolution; Changed(false); });
             int[] caps = { 30, 60, 90, 120, 144, 0 };
             Row("FrameLimitSetting", "Frame limit", 1, right++, () => Settings.vSync && desktop ? "V-Sync active" : Settings.frameLimit == 0 ? "Unlimited" : $"{Settings.frameLimit} FPS", d => { Settings.frameLimit = caps[Cycle(Array.IndexOf(caps, Settings.frameLimit), d, caps.Length)]; Changed(false); });
             Row("FieldOfViewSetting", "Field of view", 1, right++, () => $"{Settings.fieldOfView:0}°", d => { Settings.fieldOfView = Mathf.Clamp(Settings.fieldOfView + d * 5, 50, 90); Changed(false); });
@@ -290,7 +306,7 @@ namespace ProjectHollywood.UI
             {
                 PlayerPrefs.SetInt(GameFeelRules.ScreenEffectsPreference, 1 - PlayerPrefs.GetInt(GameFeelRules.ScreenEffectsPreference, 1)); PlayerPrefs.Save();
             });
-            Label(!desktop ? "Graphics apply as you change them. Phones draw the world at up to 900p (then Render scale); menus and the HUD stay sharp."
+            Label(!desktop ? "Graphics apply as you change them. Phones draw the world at up to 900p (then Render scale), and Auto resolution lowers it while the phone can't keep up or runs hot; menus and the HUD stay sharp."
                 : Application.isEditor
                 ? "Graphics apply as you change them. In the Unity editor the Game view sets the window size; resolution applies in the built game."
                 : "Graphics apply as you change them. Resolution and display mode apply with APPLY DISPLAY. V-Sync overrides the frame limit.",
@@ -356,7 +372,7 @@ namespace ProjectHollywood.UI
                 bool next = !Pref("ph.voice.enabled");
                 if (voice != null) voice.SetVoiceEnabled(next); else { PlayerPrefs.SetInt("ph.voice.enabled", next ? 1 : 0); PlayerPrefs.Save(); }
             });
-            Row("PushToTalkSetting", "Push-to-talk (N)", 0, 1, () => Pref("ph.voice.push_to_talk") ? "On" : "Open mic", d =>
+            Row("PushToTalkSetting", TouchControls.Enabled ? "Push-to-talk (TALK)" : "Push-to-talk (N)", 0, 1, () => Pref("ph.voice.push_to_talk") ? "On" : "Open mic", d =>
             {
                 if (voice != null) voice.TogglePushToTalk();
                 else { PlayerPrefs.SetInt("ph.voice.push_to_talk", Pref("ph.voice.push_to_talk") ? 0 : 1); PlayerPrefs.Save(); }

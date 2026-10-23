@@ -196,12 +196,29 @@ namespace ProjectHollywood.Headless.Tests
             Assert.AreEqual("AXE", TouchControlRules.Look(TouchButton.Attack, hunter).Label);
             hunter.hunterEquipment = ProjectHollywood.Gameplay.HunterEquipment.OilGun;
             Assert.AreEqual("OIL GUN", TouchControlRules.Look(TouchButton.Attack, hunter).Label);
-            var guest = new TouchPlayerState { role = PlayerRole.Survivor };
+            var guest = new TouchPlayerState { role = PlayerRole.Survivor, hasMeleeWeapon = true };
             Assert.AreEqual("BAT", TouchControlRules.Look(TouchButton.Attack, guest).Label);
             guest.holdingSpatula = true;
             Assert.AreEqual("SPATULA", TouchControlRules.Look(TouchButton.Attack, guest).Label);
             guest.survivorWeapon = ProjectHollywood.Gameplay.SurvivorWeapon.TimeGun;
             Assert.AreEqual("TIME", TouchControlRules.Look(TouchButton.Attack, guest).Label);
+        }
+
+        [Test]
+        public void AGuestWithNothingToSwingHasNoBatToPress()
+        {
+            var guest = new TouchPlayerState { role = PlayerRole.Survivor, survivorWeapon = ProjectHollywood.Gameplay.SurvivorWeapon.Bat };
+            var look = TouchControlRules.Look(TouchButton.Attack, guest);
+            Assert.AreEqual("ATTACK", look.Label);
+            Assert.IsFalse(look.Usable, "the server ignores a swing with no bat or spatula");
+            guest.hasMeleeWeapon = true;
+            Assert.AreEqual("BAT", TouchControlRules.Look(TouchButton.Attack, guest).Label);
+            Assert.IsTrue(TouchControlRules.Look(TouchButton.Attack, guest).Usable);
+            var traitor = new TouchPlayerState { role = PlayerRole.Survivor, traitor = true, survivorWeapon = ProjectHollywood.Gameplay.SurvivorWeapon.Bat };
+            Assert.AreEqual("DIRTY WORK", TouchControlRules.Look(TouchButton.Attack, traitor).Label);
+            Assert.IsTrue(TouchControlRules.Look(TouchButton.Attack, traitor).Usable);
+            var ray = new TouchPlayerState { role = PlayerRole.Survivor, survivorWeapon = ProjectHollywood.Gameplay.SurvivorWeapon.FreezeRay };
+            Assert.IsTrue(TouchControlRules.Look(TouchButton.Attack, ray).Usable, "the rays need no bat");
         }
 
         [Test]

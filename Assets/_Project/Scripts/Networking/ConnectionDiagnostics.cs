@@ -40,8 +40,23 @@ namespace ProjectHollywood.Networking
         public bool PoorConnection { get; private set; }
         public int PeerCount => _links.Count;
         public LinkTracker LocalLink { get; private set; }
+
+        // Guest: when the host's movement snapshot for our own character last arrived (it sends one many times a second).
+        private double _heardFromHostAt;
+        public void HeardFromHost() => _heardFromHostAt = Time.realtimeSinceStartupAsDouble;
+        /// <summary>Guest: how long the host has been quiet (0 for a host, offline, or before the first word).</summary>
+        public double HostSilentSeconds => _heardFromHostAt > 0 ? System.Math.Max(0, Time.realtimeSinceStartupAsDouble - _heardFromHostAt) : 0;
+
+        // Back from the background: our own pause wasn't the host going quiet, so count from now.
+        private void OnApplicationPause(bool paused)
+        {
+            if (!paused && _heardFromHostAt > 0) HeardFromHost();
+        }
+
         private void Update()
         {
+            var connection = NetworkManager.Singleton;
+            if (connection == null || connection.IsServer || !connection.IsConnectedClient) _heardFromHostAt = 0;
             if (Time.unscaledTime < _nextSample) return;
             _nextSample = Time.unscaledTime + 1;
             var manager = NetworkManager.Singleton;

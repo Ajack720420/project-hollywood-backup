@@ -41,6 +41,22 @@ namespace ProjectHollywood.Networking
             : "Your lobby closed: the connection to the internet was lost. Host again for a new code.";
         public const string PhoneHostWarning = "Hosting on a phone: keep the game open, or the lobby closes for everyone.";
 
+        /// <summary>A guest hears from the host many times a second (ConnectionDiagnostics); this long without a word is news.</summary>
+        public const float HostSilentNoticeSeconds = 2.5f;
+
+        /// <summary>
+        /// What a guest is told while the host has gone quiet: the game stands still until the host is back or the
+        /// connection times out, and a phone host has usually just switched apps. Null while the host is talking.
+        /// </summary>
+        public static string HostSilentNotice(double silentSeconds, bool phoneHost)
+        {
+            if (!(silentSeconds >= HostSilentNoticeSeconds)) return null;
+            int seconds = (int)Math.Min(999, Math.Floor(silentSeconds));
+            return phoneHost
+                ? $"No reply from the host for {seconds} s: their phone may have the game in the background. Waiting for them…"
+                : $"No reply from the host for {seconds} s. Waiting for the connection to come back…";
+        }
+
         // Matched loosely and case-blind: the host may run another build with other wording. NGO's own timeout
         // and transport reasons ("[ProtocolTimeout] Connection closed due to timed out.") contain none of these.
         private static readonly string[] FinalRefusalMarkers =

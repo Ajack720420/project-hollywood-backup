@@ -50,7 +50,9 @@ namespace ProjectHollywood.UI
                 if (Debug.isDebugBuild && keyboard.f9Key.wasPressedThisFrame) _developerHud = !_developerHud;
             }
             bool playing = match.Phase.Value == MatchPhase.Playing;
-            _rosterText.transform.parent.gameObject.SetActive(!playing || (_showRoster && IsGameplayHudVisible));
+            var roster = _rosterText.transform.parent.gameObject;
+            bool showRoster = !playing || (_showRoster && IsGameplayHudVisible);
+            if (showRoster != roster.activeSelf) { roster.SetActive(showRoster); if (showRoster) UpdateRoster(match); }
             _help.gameObject.SetActive(_showHelp && playing && IsGameplayHudVisible && !PlayerMenuUI.IsOpen);
         }
         private string CompactVitals(NetworkPlayerCharacter player, int maxHp)

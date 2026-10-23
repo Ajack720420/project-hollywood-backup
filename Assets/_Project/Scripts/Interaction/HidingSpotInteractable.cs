@@ -41,12 +41,12 @@ namespace ProjectHollywood.Interaction
         // Locked from outside by Diddy's traitor (server time it gives way). The guest inside can shove it open sooner,
         // and any other guest can open it from outside; Diddy searching it opens it too.
         public NetworkVariable<double> LockedUntil = new NetworkVariable<double>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
-        public bool Locked => IsSpawned && IsOccupied.Value && NetworkManager.ServerTime.Time < LockedUntil.Value;
+        public bool Locked => IsSpawned && IsOccupied.Value && MatchClock.Now(NetworkManager) < LockedUntil.Value;
 
         public bool LockServer(float seconds)
         {
             if (!IsServer || !IsOccupied.Value || Locked) return false;
-            LockedUntil.Value = NetworkManager.ServerTime.Time + seconds;
+            LockedUntil.Value = MatchClock.Now(NetworkManager) + seconds;
             FindOccupant()?.ItemNoticeRpc("SOMEONE LOCKED YOU IN! [F] TO FORCE IT OPEN");
             PlayHideTransitionClientRpc(transform.position);
             return true;
@@ -203,7 +203,7 @@ namespace ProjectHollywood.Interaction
             if (!IsServer || player == null || OccupantObjectId.Value != player.NetworkObjectId) return;
             if (Locked)
             {
-                double now = NetworkManager.ServerTime.Time;
+                double now = MatchClock.Now(NetworkManager);
                 if (now - _lastShoveAt < ProjectHollywood.Gameplay.DealRules.ShoveInterval) return;
                 _lastShoveAt = now;
                 LockedUntil.Value -= ProjectHollywood.Gameplay.DealRules.LockForceSeconds;

@@ -43,7 +43,7 @@ namespace ProjectHollywood.Player
             if (north.wasPressedThisFrame)
             {
                 _northDownAt = now; _northHeldOut = false;
-                _northWithTrigger = pad.leftTrigger.isPressed;
+                _northWithTrigger = GameControls.TriggerHeld(pad, false);
                 input.switchMode |= _northWithTrigger;
             }
             // Held: the boost, once. Tapped: cycle the weapon when it comes back up.

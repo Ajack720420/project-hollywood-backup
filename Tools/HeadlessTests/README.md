@@ -29,12 +29,16 @@ You need the .NET 8 SDK. Unity never sees this folder, because it is outside `As
 | --- | --- |
 | `NetworkSerializationContractTests` | Every replicated struct, found by reflection: round-trips all fields, and `Equals` sees every field (NetworkVariable only sends values `Equals` reports as changed). New structs are covered automatically. |
 | `JoinTicketTests` | Name cleaning (5,000 fuzzed hostile names: no rich text, invisible or control characters, fits `FixedString64Bytes`, idempotent) and join-ticket decoding of hostile payloads. |
-| `RecoveryLedgerTests` | Reconnect reservations: owner-only, single use, a grace window that cannot be extended. |
-| `NetworkingRulesTests` | Attempt limiter, kick bans, disconnect classification, lobby proofs, quick-play ranking, Steam connect strings, voice routing and mutes, movement sequence wraparound. |
+| `RecoveryLedgerTests` | Reconnect reservations: owner-only, single use, a grace window that cannot be extended; the host's reused snapshot writes every field every time. |
+| `NetworkingRulesTests` | Attempt limiter, kick bans, disconnect classification and the host-silence notice, lobby proofs, quick-play ranking, Steam connect strings, voice routing and mutes, movement sequence wraparound. |
+| `MovementInputBufferTests` | The host's movement input buffer: one input per tick, a late input holds the player still and is caught up, a stalling host loses no inputs, a jittery phone connection builds up no lag, and sending inputs early never buys speed. |
 | `GameplayRulesTests` | Footstep cadence at 30 to 240 fps and 30 Hz network rates, heartbeat, oil slide (no overshoot), arsenal timers, receipts, announcements, combat feedback curves. |
 | `TouchControlRulesTests` | Phone and tablet touch controls: move stick deadzone, rim and sprint; look turns that are the same at any resolution; one-frame presses; every HUD ability cell has a touch button. |
 | `PhoneGraphicsTests` | Phone graphics tier: 900p render cap, phone presets (half-size textures at Medium), ambient occlusion and bloom tiers, and the phone light budget (nearest lights, no flicker at the edge, never over what a phone shades). |
 | `OcclusionBakeRulesTests` | The occlusion bake's sorting: moving parts stay out, see-through, small and switched-off pieces never occlude, the view volume fits the walkable area; drift guards against the bots' movers and the receipt gates' fence. |
+| `ControllerRulesTests` | Controllers on Android: an Escape right after B is the controller's echo, the trigger override's offsets and bits match Unity's own, and only `GameControls` reads triggers directly. |
+| `AutoResolutionRulesTests` | Auto resolution on phones: steps down on slow seconds, undoes steps that don't help, probes back up with a doubling wait, never below 540p, thermal caps, hitch windows dropped. |
+| `RateClockTests` | A solo match's network-clock deadlines and actions (door jams, hiding-spot locks, stations, attacks, vaults) freeze with a pause and speed up with the fast-forward. |
 | `CrossplayInviteTests` | PC and Android invites: a whole pasted invite or lobby line still yields its join code or LAN address and port. |
 | `HarnessIntegrityTests` | Shims behave like Unity; mirrors still match their source. |
 | *(the project's own)* | `OnlineFoundationTests`, `NetBuildStampEditModeTests`, `UniqueItemTests` from `Assets/_Project/Scripts/Editor`, unchanged. |

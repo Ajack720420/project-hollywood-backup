@@ -14,13 +14,24 @@ namespace ProjectHollywood.Networking
     public static class VoiceMicrophone
     {
         private static bool _asked, _asking;
+        private static float _askedAt;
+        // A prompt that never answers (Android dropped it) mustn't hold voice and the pause menu back for the whole run.
+        private const float AskTimeoutSeconds = 30f;
 #if UNITY_ANDROID && !UNITY_EDITOR
         private static bool _canTalk;
         private static float _checkedAt = float.NegativeInfinity;
 #endif
 
         /// <summary>The system prompt is up (the game lost focus for it; the pause menu must not open over it).</summary>
-        public static bool Asking => _asking;
+        public static bool Asking
+        {
+            get
+            {
+                // Real time: the game doesn't run frames while the prompt covers it.
+                if (_asking && Time.realtimeSinceStartup - _askedAt > AskTimeoutSeconds) Answered();
+                return _asking;
+            }
+        }
 
         /// <summary>
         /// May voice capture the mic? Always on desktop. On Android, once the player allowed it; checked at most once a second
@@ -50,6 +61,7 @@ namespace ProjectHollywood.Networking
             if (!voiceEnabled || _asked || _asking || CanTalk) return;
 #if UNITY_ANDROID && !UNITY_EDITOR
             _asking = true;
+            _askedAt = Time.realtimeSinceStartup;
             var callbacks = new PermissionCallbacks();
             callbacks.PermissionGranted += _ => Answered();
             callbacks.PermissionDenied += _ => Answered();
@@ -74,6 +86,7 @@ namespace ProjectHollywood.Networking
         private static void ResetForPlayMode()
         {
             _asked = _asking = false;
+            _askedAt = 0f;
 #if UNITY_ANDROID && !UNITY_EDITOR
             _canTalk = false;
             _checkedAt = float.NegativeInfinity;

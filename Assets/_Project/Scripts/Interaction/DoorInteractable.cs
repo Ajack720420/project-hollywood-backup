@@ -25,13 +25,13 @@ namespace ProjectHollywood.Interaction
 
         // Jammed shut by Diddy's traitor (server time it frees up): guests can't open it until then; Diddy can.
         public NetworkVariable<double> JammedUntil = new NetworkVariable<double>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
-        public bool Jammed => IsSpawned && NetworkManager.ServerTime.Time < JammedUntil.Value;
+        public bool Jammed => IsSpawned && MatchClock.Now(NetworkManager) < JammedUntil.Value;
 
         public void JamServer(float seconds)
         {
             if (!IsServer) return;
             if (IsOpen.Value) IsOpen.Value = false;
-            JammedUntil.Value = NetworkManager.ServerTime.Time + seconds;
+            JammedUntil.Value = MatchClock.Now(NetworkManager) + seconds;
         }
 
         private Quaternion _closedLocalRot;

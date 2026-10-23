@@ -42,7 +42,7 @@ namespace ProjectHollywood.Networking
             }
         }
 
-        public bool TraitorTipLive => IsSpawned && NetworkManager.ServerTime.Time < TraitorTipUntil.Value;
+        public bool TraitorTipLive => IsSpawned && MatchClock.Now(NetworkManager) < TraitorTipUntil.Value;
 
         private void InitDeal() => DealTables = new NetworkList<DealTableSlot>();
 
@@ -213,7 +213,7 @@ namespace ProjectHollywood.Networking
         {
             TraitorTipAt.Value = where;
             TraitorTipLabel.Value = new FixedString64Bytes(what.Length > 60 ? what.Substring(0, 60) : what);
-            TraitorTipUntil.Value = NetworkManager.ServerTime.Time + DealRules.TraitorPingSeconds;
+            TraitorTipUntil.Value = MatchClock.Now(NetworkManager) + DealRules.TraitorPingSeconds;
             TellDiddy($"TIP-OFF: {what}");
             TraitorTip?.Invoke(where);
         }

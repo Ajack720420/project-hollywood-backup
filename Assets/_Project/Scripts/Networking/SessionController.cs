@@ -117,6 +117,12 @@ namespace ProjectHollywood.Networking
             UnbindNetworkCallbacks();
             _attemptGuard.Clear(); _kickList.Clear(); // a fresh limiter and kick list per server lifetime
             NetworkManager.Singleton.NetworkConfig.ConnectionApproval = true;
+            // A guest that joins starts getting the lobby's updates (roster, doors, timers) while it is still loading the
+            // map, and NGO throws them away if the map isn't loaded within SpawnTimeout (10 s by default). A phone can
+            // take longer than that, and a dropped roster update leaves its roster wrong for the rest of the session.
+            // Wait as long as a scene load may take (LoadSceneTimeOut).
+            NetworkManager.Singleton.NetworkConfig.SpawnTimeout = Mathf.Max(NetworkManager.Singleton.NetworkConfig.SpawnTimeout,
+                NetworkManager.Singleton.NetworkConfig.LoadSceneTimeOut);
             NetworkManager.Singleton.ConnectionApprovalCallback = HandleConnectionApproval;
             NetworkManager.Singleton.OnClientDisconnectCallback += HandleClientDisconnected;
             NetworkManager.Singleton.OnClientConnectedCallback += HandleClientConnected;

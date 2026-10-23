@@ -1,3 +1,8 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using ProjectHollywood.Networking;
 
@@ -69,5 +74,24 @@ namespace ProjectHollywood.Headless.Tests
             Assert.IsFalse(ledger.HasPeer(null));
             Assert.DoesNotThrow(() => ledger.Remove(null));
         }
+
+        [Test]
+        public void TheHostsReusedSnapshotWritesEveryField()
+        {
+            // The host refreshes one state per player in place every physics tick (NetworkPlayerCharacter.CaptureRecoveryState),
+            // so a field it doesn't write keeps whatever an earlier tick left there. The role preference is SessionController's.
+            string source = File.ReadAllText(Path.Combine(ScriptsRoot(), "Player", "NetworkPlayerCharacter.Recovery.cs"));
+            int start = source.IndexOf("public RecoverablePlayerState CaptureRecoveryState(RecoverablePlayerState state)");
+            Assert.GreaterOrEqual(start, 0, "the in-place capture moved");
+            string body = source.Substring(start, source.IndexOf("return state;", start) - start);
+            var written = new HashSet<string>(Regex.Matches(body, @"\bstate\.(\w+)\s*=[^=]").Select(m => m.Groups[1].Value));
+            Assert.IsFalse(Regex.IsMatch(body, @"\b(if|else)\b.*\bstate\.\w+\s*=[^=]"), "every field is written every time");
+            foreach (var field in typeof(RecoverablePlayerState).GetFields())
+                if (field.Name != nameof(RecoverablePlayerState.preference))
+                    Assert.IsTrue(written.Contains(field.Name), field.Name + " is never written");
+        }
+
+        private static string ScriptsRoot([CallerFilePath] string here = "") =>
+            Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here), "..", "..", "..", "Assets", "_Project", "Scripts"));
     }
 }
