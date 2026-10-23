@@ -316,7 +316,9 @@ namespace ProjectHollywood.UI
 
         private void UpdateRoster(MatchStateNetwork match)
         {
-            if (_rosterText == null) return;
+            // Rebuilt every frame while it's on screen; hidden (most of a match) it waits, and UpdatePresentationHud
+            // refreshes it the moment it shows again.
+            if (_rosterText == null || !_rosterText.transform.parent.gameObject.activeSelf) return;
             int maxCap = GameConfig.Instance != null ? GameConfig.Instance.maxPlayers : 5;
             StringBuilder sb = new StringBuilder();
             sb.AppendLine($"{MapLabel} ROSTER ({match.Players.Count}/{maxCap}):");

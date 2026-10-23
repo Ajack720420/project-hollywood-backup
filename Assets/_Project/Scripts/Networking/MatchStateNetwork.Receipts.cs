@@ -341,7 +341,7 @@ namespace ProjectHollywood.Networking
         // Diddy parked on the open gate: after ReceiptRules.FedsCampSeconds the Feds tase him, a window for the guests.
         private void TickFedsCordonServer(float dt)
         {
-            foreach (var hunter in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
+            foreach (var hunter in NetworkPlayerCharacter.MechanicsActors)
             {
                 if (!hunter.IsSpawned || !hunter.IsAlive.Value || hunter.Role.Value != PlayerRole.Hunter || hunter.IsStunned.Value) continue;
                 bool camping = HorizontalDistance(hunter.transform.position, RaidGate.Value) <= ReceiptRules.FedsCampRadius ||
@@ -356,6 +356,8 @@ namespace ProjectHollywood.Networking
         }
 
         private struct Squeeze { public float progress; public int health; }
+        // TickReceiptsServer's per-frame bookkeeping, kept rather than made anew every frame.
+        private readonly List<NetworkPlayerCharacter> _uploadsFinished = new List<NetworkPlayerCharacter>(4), _uploadsCancelled = new List<NetworkPlayerCharacter>(4);
         private readonly Dictionary<NetworkPlayerCharacter, Squeeze> _escaping = new Dictionary<NetworkPlayerCharacter, Squeeze>();
 
         private void ClearReceiptsServer()
@@ -380,8 +382,8 @@ namespace ProjectHollywood.Networking
             if (!ReceiptMode.Value) return;
 
             // Uploads: stay near the phone, keep the receipt, don't get hit.
-            var finished = new List<NetworkPlayerCharacter>();
-            var cancelled = new List<NetworkPlayerCharacter>();
+            var finished = _uploadsFinished; var cancelled = _uploadsCancelled;
+            finished.Clear(); cancelled.Clear();
             foreach (var pair in _uploads)
             {
                 var who = pair.Key;
@@ -417,7 +419,7 @@ namespace ProjectHollywood.Networking
             }
 
             // Burner phones ring: the carrier is loud and Diddy can hear it.
-            foreach (var character in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
+            foreach (var character in NetworkPlayerCharacter.MechanicsActors)
             {
                 if (!character.IsSpawned || !character.IsAlive.Value || character.CarriedReceipt.Value < 0) continue;
                 if (!_nextRingAt.TryGetValue(character, out float at)) { _nextRingAt[character] = Time.time + 2.5f; continue; }
@@ -437,7 +439,7 @@ namespace ProjectHollywood.Networking
                 // Hold at the gate for ReceiptRules.EscapeSeconds (shown on the leak bar); stepping away, a hit or a shout
                 // starts it over.
                 Vector3 escape = EscapePoint;
-                foreach (var character in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
+                foreach (var character in NetworkPlayerCharacter.MechanicsActors)
                 {
                     if (!character.IsSpawned || !character.IsAlive.Value || character.Role.Value != PlayerRole.Survivor || character.IsHidden.Value || character.IsDealt)
                     {
@@ -640,7 +642,7 @@ namespace ProjectHollywood.Networking
         private int LivingGuestsInsideServer()
         {
             int inside = 0;
-            foreach (var c in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
+            foreach (var c in NetworkPlayerCharacter.MechanicsActors)
                 if (c.IsSpawned && c.IsLoyalGuest && c.IsAlive.Value && !c.HasEscaped.Value) inside++;
             return inside;
         }
@@ -653,9 +655,10 @@ namespace ProjectHollywood.Networking
             Announce(AnnouncementKind.Elimination, line);
         }
 
+        // The roster asks for every eliminated player every frame, on every peer: no scene search.
         public bool IsEscaped(ulong sessionClientId)
         {
-            foreach (var c in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
+            foreach (var c in NetworkPlayerCharacter.MechanicsActors)
                 if (c.SessionClientId == sessionClientId) return c.HasEscaped.Value;
             return false;
         }

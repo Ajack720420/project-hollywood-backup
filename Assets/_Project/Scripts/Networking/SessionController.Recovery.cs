@@ -95,16 +95,17 @@ namespace ProjectHollywood.Networking
         public void CacheRecoveryState(NetworkPlayerCharacter player)
         {
             if (player == null || player.IsBot.Value || !player.IsServer) return;
+            // Every physics tick for every player, so each state is refreshed in place rather than made anew. Refreshing
+            // keeps the role preference it already holds.
             if (player.IsRecoveryProxy.Value)
             {
                 foreach (var entry in _recovery.Records)
-                    if (entry.state.previousClientId == player.SessionClientId)
-                    { var preference = entry.state.preference; entry.state = player.CaptureRecoveryState(); entry.state.preference = preference; break; }
+                    if (entry.state.previousClientId == player.SessionClientId) { player.CaptureRecoveryState(entry.state); break; }
                 return;
             }
-            var state = player.CaptureRecoveryState();
+            if (!_recoveryCache.TryGetValue(player.OwnerClientId, out var state)) _recoveryCache[player.OwnerClientId] = state = new RecoverablePlayerState();
+            player.CaptureRecoveryState(state);
             if (MatchStateNetwork.Instance != null) state.preference = MatchStateNetwork.Instance.PreferredRoleFor(player.OwnerClientId);
-            _recoveryCache[player.OwnerClientId] = state;
         }
 
         private void CaptureServerDeparture(ulong client)
@@ -133,8 +134,7 @@ namespace ProjectHollywood.Networking
             // the server-validated exit without extending the original reconnect deadline.
             if (!_recovery.ContainsClient(player.OwnerClientId)) return;
             foreach (var entry in _recovery.Records)
-                if (entry.state.previousClientId == player.OwnerClientId)
-                { var preference = entry.state.preference; entry.state = player.CaptureRecoveryState(); entry.state.preference = preference; break; }
+                if (entry.state.previousClientId == player.OwnerClientId) { player.CaptureRecoveryState(entry.state); break; }
         }
 
         public bool HasRecoveryReservation(ulong client) => _recovery.ContainsClient(client);

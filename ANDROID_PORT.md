@@ -272,6 +272,10 @@ All of this applies to PC and phones alike; phones gain most. None of it has bee
 - **Slow-loading guests keep the lobby in sync.** A guest starts receiving the lobby's updates (roster, doors, timers) while it is still loading the map. NGO threw those away after 10 s (`SpawnTimeout`), so a phone that took longer to load could keep a wrong roster for the rest of the session. They're now kept for as long as a scene load may take (120 s).
 - **Guests see when the host stops responding.** When the host goes quiet (a phone host that switched apps, or a lost connection), the game stands still until the connection comes back or times out, up to 30 s. A notice above the crosshair now says how long the host has been quiet, and for a phone host that they may have the game in the background.
 - **Going online can't fail over a profile name.** Each copy signs in to Unity's services under a profile named after its process id. If a player build ever couldn't report one, it now uses a random profile instead of failing to sign in.
+- **Less garbage on the host and in the HUD**, so a phone host's garbage collector stalls everyone less often:
+  - The host keeps a reconnect snapshot of every player, refreshed every physics tick. It made a new one each time, about 250 a second with five players; now it refreshes one per player in place. A headless test checks that every field is still written every time.
+  - In receipt mode the host searched the scene for characters up to three times a frame; it now reads the list of spawned characters, as the presenters already do.
+  - The roster was rebuilt every frame on every screen, even when hidden, which it is for most of a match. It now waits while hidden and refreshes the moment it shows.
 
 ## Milestones
 

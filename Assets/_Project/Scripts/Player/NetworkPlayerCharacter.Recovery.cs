@@ -1,5 +1,6 @@
 using ProjectHollywood.Gameplay;
 using ProjectHollywood.Networking;
+using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -21,31 +22,46 @@ namespace ProjectHollywood.Player
             IsRecoveryProxy.Value = true; RestoreRecoveryStateServer(_recoveryProxyState);
         }
 
-        public RecoverablePlayerState CaptureRecoveryState()
+        public RecoverablePlayerState CaptureRecoveryState() => CaptureRecoveryState(new RecoverablePlayerState());
+
+        /// <summary>
+        /// Fills <paramref name="state"/> with this player as they are now: everything but the role preference. The host
+        /// refreshes one per player every physics tick (SessionController.CacheRecoveryState), so it reuses the same one
+        /// instead of making a new one each time.
+        /// </summary>
+        public RecoverablePlayerState CaptureRecoveryState(RecoverablePlayerState state)
         {
             // A disconnected hiding occupant is released by OnNetworkDespawn. Store the safe
             // exit rather than restoring an unoccupied/locked hiding transform later.
             Vector3 position = transform.position;
-            return new RecoverablePlayerState
-            {
-                previousClientId = SessionClientId, name = PlayerNameNet.Value.ToString(), role = Role.Value,
-                position = position, yaw = transform.eulerAngles.y, health = Health.Value, alive = IsAlive.Value,
-                medkits = MedkitCount.Value, oil = BabyOilCount.Value, bat = BatDurability.Value,
-                spatula = SpatulaDurability.Value, grease = GreaseCharges.Value, helmet = HelmetCharges.Value, sugarRush = SugarRushRemaining.Value,
-                oilGunPressure = OilGunPressure.Value, oilEliminations = OilEliminations.Value,
-                oilFireCooldown = OilFireCooldown.Value, oilSprayCooldown = OilSprayCooldown.Value,
-                oilRushCooldown = OilRushCooldown.Value, oilRecharge = _oilRecharge,
-                freezeCharges = FreezeCharges.Value, timeCharges = TimeCharges.Value, survivorWeapon = EquippedSurvivorWeapon.Value,
-                freezeCooldown = FreezeFireCooldown.Value, timeCooldown = TimeFireCooldown.Value,
-                frozen = FrozenRemaining.Value, freezeImmunity = FreezeImmunityRemaining.Value,
-                timeSlow = TimeSlowRemaining.Value, timeImmunity = TimeImmunityRemaining.Value,
-                switchCharge = SwitchCharge.Value, switchRecovery = (SwitchActive.Value || SwitchBursting) ? Mathf.Max(YNArsenalRules.SwitchRecovery, SwitchRecoveryRemaining.Value) : SwitchRecoveryRemaining.Value,
-                crouching = IsCrouching.Value, flashlight = IsFlashlightOn.Value,
-                stun = StunRemaining.Value, oilSlow = OilSlowRemaining.Value, cloak = CloakRemaining.Value,
-                reveal = SeeRemaining.Value, meleeCooldown = _meleeCooldownTimer,
-                cloakCooldown = _cloakCooldownTimer, revealCooldown = _seeCooldownTimer,
-                capturedAt = Time.realtimeSinceStartupAsDouble
-            };
+            state.previousClientId = SessionClientId; state.name = RecoveryName(); state.role = Role.Value;
+            state.position = position; state.yaw = transform.eulerAngles.y; state.health = Health.Value; state.alive = IsAlive.Value;
+            state.medkits = MedkitCount.Value; state.oil = BabyOilCount.Value; state.bat = BatDurability.Value;
+            state.spatula = SpatulaDurability.Value; state.grease = GreaseCharges.Value; state.helmet = HelmetCharges.Value; state.sugarRush = SugarRushRemaining.Value;
+            state.oilGunPressure = OilGunPressure.Value; state.oilEliminations = OilEliminations.Value;
+            state.oilFireCooldown = OilFireCooldown.Value; state.oilSprayCooldown = OilSprayCooldown.Value;
+            state.oilRushCooldown = OilRushCooldown.Value; state.oilRecharge = _oilRecharge;
+            state.freezeCharges = FreezeCharges.Value; state.timeCharges = TimeCharges.Value; state.survivorWeapon = EquippedSurvivorWeapon.Value;
+            state.freezeCooldown = FreezeFireCooldown.Value; state.timeCooldown = TimeFireCooldown.Value;
+            state.frozen = FrozenRemaining.Value; state.freezeImmunity = FreezeImmunityRemaining.Value;
+            state.timeSlow = TimeSlowRemaining.Value; state.timeImmunity = TimeImmunityRemaining.Value;
+            state.switchCharge = SwitchCharge.Value; state.switchRecovery = (SwitchActive.Value || SwitchBursting) ? Mathf.Max(YNArsenalRules.SwitchRecovery, SwitchRecoveryRemaining.Value) : SwitchRecoveryRemaining.Value;
+            state.crouching = IsCrouching.Value; state.flashlight = IsFlashlightOn.Value;
+            state.stun = StunRemaining.Value; state.oilSlow = OilSlowRemaining.Value; state.cloak = CloakRemaining.Value;
+            state.reveal = SeeRemaining.Value; state.meleeCooldown = _meleeCooldownTimer;
+            state.cloakCooldown = _cloakCooldownTimer; state.revealCooldown = _seeCooldownTimer;
+            state.capturedAt = Time.realtimeSinceStartupAsDouble;
+            return state;
+        }
+
+        // The name as a string, made again only when it changes.
+        private FixedString64Bytes _recoveryNameSource;
+        private string _recoveryName;
+        private string RecoveryName()
+        {
+            var current = PlayerNameNet.Value;
+            if (_recoveryName == null || !current.Equals(_recoveryNameSource)) { _recoveryNameSource = current; _recoveryName = current.ToString(); }
+            return _recoveryName;
         }
 
         public void RestoreRecoveryStateServer(RecoverablePlayerState state)
