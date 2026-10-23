@@ -121,13 +121,21 @@ namespace ProjectHollywood.UI
                     _ipAddressInput=UiFactory.CreateInputField(_page,"IpInput",PlayerPrefs.GetString("LastHostAddress","127.0.0.1"),"Host IP",new Vector2(.07f,.37f),new Vector2(.68f,.445f),Vector2.zero,Vector2.zero);
                     ActionButton("JoinLocalBtn","JOIN LOCAL / LAN",.07f,.26f,.92f,.35f,OnClickJoinLocal);
                     ActionButton("BrowsePublicButton","FIND PUBLIC LOBBIES",.07f,.20f,.92f,.25f,ShowPublicBrowser);
-                    _relayJoinCodeInput=UiFactory.CreateInputField(_page,"RelayCodeInput",PlayerPrefs.GetString("LastJoinCode",""),"Internet join code",new Vector2(.07f,.10f),new Vector2(.56f,.19f),Vector2.zero,Vector2.zero);
+                    // Touch screens have no Ctrl+V: PASTE takes the code out of a copied invite or lobby line.
+                    bool paste=ProjectHollywood.Player.TouchControls.Enabled;
+                    _relayJoinCodeInput=UiFactory.CreateInputField(_page,"RelayCodeInput",PlayerPrefs.GetString("LastJoinCode",""),"Internet join code",new Vector2(.07f,.10f),new Vector2(paste?.40f:.56f,.19f),Vector2.zero,Vector2.zero);
+                    if(paste)ActionButton("PasteCodeBtn","PASTE",.42f,.10f,.56f,.19f,PasteJoinCode);
                     ActionButton("JoinRelayBtn","JOIN CODE",.59f,.10f,.92f,.19f,OnClickJoinRelay);
                 }
             }
             else if(page=="solo") BuildSoloPage();
             else Label(_page,"FREAK OFF: THE GAME\n\nOriginal Unreal project: RedUmbrella Games\n\nCharacter meshes, environments, textures and fonts\nrecovered from the supplied project.\nUnity gameplay and presentation adapted for this port.",.07f,.12f,.92f,.78f,18);
             UiNavigation.Wire(_page, page=="host"?"HostLocalBtn":page=="join"?"JoinLocalBtn":page=="solo"?"StartSoloBtn":"ClosePage");
+        }
+
+        private void PasteJoinCode()
+        {
+            if(_relayJoinCodeInput!=null)_relayJoinCodeInput.text=PlatformServices.JoinCodeFrom(GUIUtility.systemCopyBuffer);
         }
 
         private void ClosePage()

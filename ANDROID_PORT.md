@@ -59,7 +59,10 @@ These were left untouched because each is yours to make.
 - **Mobile scope.**
   - Touch: decided for v1 (core controls plus role abilities). Still open: whether the remaining actions get their own buttons or a contextual set.
   - Hosting: whether phones may host matches or only join.
-  - Voice on Android: keep Vivox and add a mic prompt, or turn voice off on mobile.
+  - Voice on Android: keep Vivox and add a mic prompt, or turn voice off on mobile. This decides whether Android players can talk to PC players. Options:
+    - Ask for the mic the first time voice is turned on. This is a runtime prompt for the permission Vivox's Android library is expected to declare; confirm it in the first build's merged manifest.
+    - Listen-only on Android, if Vivox joins a channel without a mic (check on a device).
+    - No voice on Android.
 - **Distribution.** A sideloaded APK only, or Google Play (AAB plus Play Asset Delivery for the size).
 - **Mobile graphics tier.** Decide after profiling on a target device: a mobile-only default preset, Forward vs Forward+, the night light budget, and whether SSAO and soft shadows stay.
 
@@ -97,6 +100,28 @@ These only switch on where `Application.isMobilePlatform` is true (phones, table
 4. Check movement, look, sprint, every ability cell, pause, and spectating after being caught.
 
 Button positions are first guesses tuned in canvas units. Say which ones feel off and they can be moved in `TouchControlsHud.Build`.
+
+## Crossplay: PC and Android together
+
+**How it works.** Crossplay comes from the existing design: matches run on NGO and Unity Relay, never on Steam networking.
+- Every copy publishes a compatibility key: the protocol plus a hash of the shipped game scripts, the Unity version and the game version (`NetBuildIdentity`, `MultiplayerBuildStamper`). The platform isn't part of it.
+- The public lobby browser and quick play only list sessions with the same key.
+- The host only checks that key when someone joins.
+- So a Windows build (Steam or not) and an Android build made from the **same commit and game version** find and join each other's lobbies with no extra setup.
+
+**The one rule: build PC and Android from the same commit.** Don't change the game version (`bundleVersion`) between the two builds. If they differ, the lobby browser hides the other side's lobbies, and a join code gets "Different game build. Use the same build as the host." Runs in the editor use a separate dev key, so an editor session (Device Simulator included) won't meet a built player. Test crossplay with two builds.
+
+**Inviting and joining.**
+- **PC host:** COPY CODE or INVITE copies the code. A Steam overlay invite only reaches Steam friends, so send the code to an Android friend through any messenger.
+- **Android host:** INVITE opens the system share sheet with a ready-made message (no permission needed).
+- **Joining, either side:** JOIN GAME › JOIN CODE takes the bare code, the lobby's "Join code: ..." line, or the whole pasted invite. On Android, PASTE fills the box from the clipboard. FIND PUBLIC LOBBIES and FIND A MATCH show lobbies from both platforms.
+- **Same Wi-Fi:** HOST LOCAL / LAN works both ways. An Android host now shows its Wi-Fi address instead of 127.0.0.1, and the Host IP box accepts the shared `address:port` form.
+
+**Still to watch.**
+- **An Android host pauses whenever the app goes to the background,** including while it shares the code. Android doesn't run apps in the background, so guests can time out if it takes long. Share quickly, or host on PC.
+- **Voice from Android players** waits on the microphone decision below.
+- **Platform labels:** the lobby doesn't show who's on PC or Android. Adding that changes the join data, so it would be its own protocol bump.
+- **Touch vs. mouse balance:** touch players have no aim assist yet.
 
 ## Milestones
 

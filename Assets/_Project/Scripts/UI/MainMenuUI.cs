@@ -131,7 +131,10 @@ namespace ProjectHollywood.UI
 
             ApplyProfileToSessionController();
             string ip = _ipAddressInput != null ? _ipAddressInput.text : "127.0.0.1";
-            await SessionController.Instance.JoinLocalAsync(ip, ReadPort());
+            ushort port = ReadPort();
+            // A shared LAN address carries its port ("192.168.1.20:7777"); the port box is for a bare address.
+            if (ProjectHollywood.Platform.PlatformServices.TryLanEndpointFrom(ip, out string host, out ushort sharedPort)) { ip = host; port = sharedPort; }
+            await SessionController.Instance.JoinLocalAsync(ip, port);
         }
 
         private async void OnClickHostRelay()
@@ -149,7 +152,8 @@ namespace ProjectHollywood.UI
             if (SessionController.Instance == null) return;
 
             ApplyProfileToSessionController();
-            string code = _relayJoinCodeInput != null ? _relayJoinCodeInput.text : string.Empty;
+            // A pasted invite or "Join code: ..." line works as well as the bare code.
+            string code = _relayJoinCodeInput != null ? ProjectHollywood.Platform.PlatformServices.JoinCodeFrom(_relayJoinCodeInput.text) : string.Empty;
             await SessionController.Instance.JoinRelayByCodeAsync(code);
         }
 
