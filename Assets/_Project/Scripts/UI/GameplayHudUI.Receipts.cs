@@ -324,9 +324,26 @@ namespace ProjectHollywood.UI
             else
                 text = $"SEARCH THE HOUSES  ·  {leaked}/{required} UPLOADED";
             _objectiveText.text = text;
-            _objectiveFill.color = fillColor;
-            _objectiveFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(fill), 1f);
+
+            // An upload lands as a gold flash and a small punch on the card while the bar eases up to the new count, so the
+            // team's progress registers mid-chase. A drop (a new match) snaps; the HUD's first second never flashes.
+            float now = Time.unscaledTime;
+            if (_leaksSeen >= 0 && leaked > _leaksSeen && now - _hudEnteredAt > 1f) _leakLandedAt = now;
+            _leaksSeen = leaked;
+            fill = Mathf.Clamp01(fill);
+            _shownObjectiveFill = fill < _shownObjectiveFill ? fill
+                : Mathf.Lerp(_shownObjectiveFill, fill, 1f - Mathf.Exp(-8f * Time.unscaledDeltaTime));
+            float flash = 1f - Mathf.Clamp01((now - _leakLandedAt) / .6f);
+            float punch = flash * flash;
+            if (_objectiveStripImage == null) _objectiveStripImage = _objectiveStrip.GetComponent<Image>();
+            _objectiveStripImage.color = Color.Lerp(HudInk, new Color(.98f, .8f, .3f, .9f), .5f * punch);
+            _objectiveStrip.localScale = Vector3.one * (1f + .06f * punch);
+            _objectiveFill.color = Color.Lerp(fillColor, Color.white, punch);
+            _objectiveFill.rectTransform.anchorMax = new Vector2(_shownObjectiveFill, 1f);
         }
+        private int _leaksSeen = -1;
+        private float _leakLandedAt = -10f, _shownObjectiveFill;
+        private Image _objectiveStripImage;
 
         private void UpdateWorldMarkers(MatchStateNetwork match, NetworkPlayerCharacter local, bool visible)
         {
