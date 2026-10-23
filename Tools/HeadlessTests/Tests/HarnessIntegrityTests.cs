@@ -42,6 +42,18 @@ namespace ProjectHollywood.Headless.Tests
         }
 
         [Test]
+        public void DiddyDareMirrorMatchesDiddyDares()
+        {
+            // The members count up from None = 0, so their order is their value.
+            var match = Regex.Match(Source("Gameplay/DiddyDares.cs"), @"enum DiddyDare\s*:\s*byte\s*\{(?<body>[^}]*)\}");
+            Assert.IsTrue(match.Success, "could not find enum DiddyDare");
+            var members = Regex.Matches(Regex.Replace(match.Groups["body"].Value, @"//[^\n]*|=\s*0", ""), @"\w+")
+                .Cast<Match>().Select(m => m.Value).ToArray();
+            CollectionAssert.AreEqual(members, Enum.GetNames(typeof(DiddyDare)));
+            Assert.AreEqual(0, (int)DiddyDare.None);
+        }
+
+        [Test]
         public void PublicSessionListingMirrorMatchesTheSessionBrowser()
         {
             string source = Squash(Source("Networking/MpsSessionService.Browser.cs"));

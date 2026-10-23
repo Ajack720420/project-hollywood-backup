@@ -389,6 +389,7 @@ namespace UnityEngine
         public static string unityVersion = "6000.5.3f1";
         public static string buildGUID = "";
         public static bool isEditor = false;
+        public static bool isMobilePlatform = false;
         public static string persistentDataPath = System.IO.Path.GetTempPath();
     }
 
@@ -453,6 +454,7 @@ namespace UnityEngine
     [AttributeUsage(AttributeTargets.Field)] public sealed class HeaderAttribute : Attribute { public HeaderAttribute(string header) { } }
     [AttributeUsage(AttributeTargets.Field)] public sealed class TooltipAttribute : Attribute { public TooltipAttribute(string tooltip) { } }
     [AttributeUsage(AttributeTargets.Field)] public sealed class RangeAttribute : Attribute { public RangeAttribute(float min, float max) { } }
+    [AttributeUsage(AttributeTargets.Class)] public sealed class CreateAssetMenuAttribute : Attribute { public string fileName { get; set; } public string menuName { get; set; } }
 
     public enum RuntimeInitializeLoadType { AfterSceneLoad, BeforeSceneLoad, AfterAssembliesLoaded, BeforeSplashScreen, SubsystemRegistration }
     [AttributeUsage(AttributeTargets.Method)]
@@ -469,7 +471,21 @@ namespace UnityEngine
 
     // ---------------------------------------------------------------- compile-only engine objects
 
-    public class Object { }
+    public class Object
+    {
+        // A plain C# object has no native half to free.
+        public static void DestroyImmediate(Object obj) { }
+    }
+    public class ScriptableObject : Object
+    {
+        // Field initializers run, as in Unity, so a config created this way has its real defaults.
+        public static T CreateInstance<T>() where T : ScriptableObject, new() => new T();
+    }
+    public static class Resources
+    {
+        // The harness has no assets; callers fall back as they do when an asset is missing.
+        public static T Load<T>(string path) where T : Object => null;
+    }
     public class Component : Object
     {
         public Transform transform => throw Native.Unsupported("Component.transform");

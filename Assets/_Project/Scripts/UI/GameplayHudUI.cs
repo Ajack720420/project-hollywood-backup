@@ -319,6 +319,17 @@ namespace ProjectHollywood.UI
             sb.AppendLine($"<color=#E8573A><b>{MapLabel}</b></color>  <color=#AAB4B8>{(lobby ? "LOBBY" : "PARTY")}  {match.Players.Count}/{maxCap}</color>");
             sb.AppendLine();
 
+            // Only a lobby that mixes PC and phone players tags names with their platform.
+            var firstPlatform = PlayerPlatform.Unknown;
+            bool mixedPlatforms = false;
+            for (int i = 0; i < match.Players.Count; i++)
+            {
+                var platform = match.Players[i].platform;
+                if (platform == PlayerPlatform.Unknown) continue;
+                if (firstPlatform == PlayerPlatform.Unknown) firstPlatform = platform;
+                else if (platform != firstPlatform) { mixedPlatforms = true; break; }
+            }
+
             for (int i = 0; i < match.Players.Count; i++)
             {
                 var p = match.Players[i];
@@ -336,7 +347,8 @@ namespace ProjectHollywood.UI
                     ? (match.IsEscaped(p.clientId) ? "<color=#7FD38A>ESCAPED</color>" : "<color=#E8573A>OUT</color>")
                     : (p.isHidden ? "<color=#AAB4B8>HIDDEN</color>" : $"<color=#E8EEF0>{p.health} HP</color>");
 
-                sb.AppendLine($"{role}   <b>{p.playerName}</b>   {state}");
+                string platformTag = mixedPlatforms && p.platform != PlayerPlatform.Unknown ? $"  <color=#AAB4B8>{PlayerPlatforms.Tag(p.platform)}</color>" : "";
+                sb.AppendLine($"{role}   <b>{p.playerName}</b>{platformTag}   {state}");
             }
             _rosterText.text = sb.ToString();
         }

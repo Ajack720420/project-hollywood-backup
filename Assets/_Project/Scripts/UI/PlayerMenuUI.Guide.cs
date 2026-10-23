@@ -104,6 +104,15 @@ namespace ProjectHollywood.UI
                   $"D-pad ↑ Decoy · ↓ Heal · ← Energy drink\n[{GameControls.LB}] Reveal · RS press Flashlight · Hold [{view}] Emote\n[{view}] Spectate when out · [{GameControls.PauseLabel}] Pause";
         }
 
+        // The second column: the on-screen controls on phones and tablets (a pad still gets the first), else the keyboard.
+        private static string SecondGuide(bool diddy) => TouchControls.Enabled ? TouchGuide(diddy) : KeyboardGuide(diddy);
+
+        private static string TouchGuide(bool diddy) => diddy
+            ? "TOUCH · DIDDY\nLeft side Move (push to the edge: sprint)\nDrag right side Look · ATTACK JUMP CROUCH USE\n" +
+              "Tap the ability bar: oil gun, spray, rush,\nswitch, invisibility, TAKE THAT!\nPINK · LIGHT · BOTTLE · REVEAL · tap timer: roster\nHold EMOTE and slide · PAUSE · hold TALK"
+            : "TOUCH · GUEST\nLeft side Move (push to the edge: sprint)\nDrag right side Look · ATTACK JUMP CROUCH USE\n" +
+              "Tap the ability bar: freeze, time, medkit,\ngadget / cooking oil, light\nDECOY · SODA · REVEAL · DODGE · NEXT when out\nTap timer: roster · hold EMOTE and slide · PAUSE · TALK";
+
         // Short lines: the column is narrow, and a wrapped binding reads as two.
         private static string KeyboardGuide(bool diddy) => diddy
             ? "KEYBOARD & MOUSE · DIDDY\nWASD Move · Mouse Look · Shift Sprint · Space Jump\nC Crouch · F Interact / pick up · LMB / V Attack\n" +

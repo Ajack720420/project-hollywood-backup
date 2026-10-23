@@ -295,7 +295,8 @@ namespace ProjectHollywood.Networking
                 isReady = character.IsBot.Value || (ticket != null && ticket.autoReady),
                 medkitCount = character.MedkitCount.Value,
                 babyOilCount = character.BabyOilCount.Value,
-                batDurability = character.BatDurability.Value
+                batDurability = character.BatDurability.Value,
+                platform = ticket != null ? PlayerPlatforms.Parse(ticket.platform) : PlayerPlatform.Unknown
             });
 
             if (Phase.Value == MatchPhase.Countdown && !AllHumansReady) CancelCountdownServer();

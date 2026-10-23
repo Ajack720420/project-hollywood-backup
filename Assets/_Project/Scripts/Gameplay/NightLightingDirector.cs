@@ -146,7 +146,8 @@ namespace ProjectHollywood.Gameplay
             var haloTint = new List<Color>(); var shaftTint = new List<Color>();
             foreach (var light in FindObjectsByType<Light>(FindObjectsSortMode.None))
             {
-                if (!light.isActiveAndEnabled || light.type == LightType.Directional || light.intensity <= 0f) continue;
+                // A lamp the phone light budget has parked still gets its glow: far lamps keep looking lit.
+                if (!(light.isActiveAndEnabled || PhoneLightBudget.IsParked(light)) || light.type == LightType.Directional || light.intensity <= 0f) continue;
                 if (!(NightLightingRules.GlowFor(light.name) is NightLightingRules.GlowStyle style)) continue;
                 light.intensity = NightLightingRules.DressedIntensity(style, light.intensity);
                 Color tint = light.color * style.strength; tint.a = 1f;
@@ -249,7 +250,7 @@ namespace ProjectHollywood.Gameplay
             bool changed = false;
             foreach (var (light, baseIntensity, firstVertex, vertexCount) in lamps)
             {
-                float level = NightLightingRules.Level(light != null && light.isActiveAndEnabled, light != null ? light.intensity : 0f, baseIntensity);
+                float level = NightLightingRules.Level(light != null && (light.isActiveAndEnabled || PhoneLightBudget.IsParked(light)), light != null ? light.intensity : 0f, baseIntensity);
                 if (Mathf.Abs(colors[firstVertex].a - level) < .01f) continue;
                 changed = true;
                 for (int i = firstVertex; i < firstVertex + vertexCount; i++) { var c = tint[i]; c.a = level; colors[i] = c; }

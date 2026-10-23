@@ -12,6 +12,7 @@ namespace ProjectHollywood.UI
         private Text _conditionText, _promptKeyText;
         private CanvasGroup _hudHintFade;
         private Vector2 _compactCanvasSize;
+        private float _compactTopReach;
         private float _hudEnteredAt;
         private bool _compactWasPlaying;
         private static readonly Color HudInk = new Color(.025f, .032f, .039f, .72f);
@@ -77,8 +78,11 @@ namespace ProjectHollywood.UI
         {
             if (_roleHudRoot == null) return;
             var size = _roleHudRoot.rect.size;
-            if (size.x < 1 || size == _compactCanvasSize) return;
-            _compactCanvasSize = size;
+            // Touch screens: the pause / talk / emote row owns the top-right corner (TouchControlsHud); it grows with the
+            // Touch buttons setting, so a change there lays the HUD out again too.
+            float topReach = TouchControls.Enabled ? TouchControlsHud.TopRowReach : 0f;
+            if (size.x < 1 || (size == _compactCanvasSize && topReach == _compactTopReach)) return;
+            _compactCanvasSize = size; _compactTopReach = topReach;
             float margin = Mathf.Clamp(size.x * .02f, 18, 30);
             float statusWidth = size.x < 1000 ? 212 : 242;
             float trayWidth = Mathf.Min(700, size.x - statusWidth - margin * 3);
@@ -89,7 +93,12 @@ namespace ProjectHollywood.UI
             Place(_hudTogglePanel, Vector2.up, Vector2.up, new Vector2(margin, -72), new Vector2(280, 18));
             Place(_conditionPanel, Vector2.zero, Vector2.zero, new Vector2(margin, 91), new Vector2(statusWidth, 23));
             if (_objectiveStrip != null)
-                Place(_objectiveStrip, Vector2.one, Vector2.one, new Vector2(-margin, -20), new Vector2(Mathf.Min(330, size.x * .28f), 52));
+            {
+                // Beside the touch row, the card narrows to stay clear of the round timer.
+                float stripWidth = Mathf.Min(330, size.x * .28f);
+                if (topReach > 0) stripWidth = Mathf.Max(150, Mathf.Min(stripWidth, size.x / 2 - 88 - topReach - margin - 16));
+                Place(_objectiveStrip, Vector2.one, Vector2.one, new Vector2(-margin - topReach, -20), new Vector2(stripWidth, 52));
+            }
         }
         private void UpdateCompactRolePresentation(NetworkPlayerCharacter local, bool playing)
         {
@@ -97,7 +106,7 @@ namespace ProjectHollywood.UI
             if (playing && !_compactWasPlaying) _hudEnteredAt = Time.unscaledTime;
             _compactWasPlaying = playing;
             _hudHintFade.alpha = IsGameplayHudVisible ? Mathf.Clamp01(9 - (Time.unscaledTime - _hudEnteredAt)) : .85f;
-            _hudToggleLabel.text = GameControls.UsingController ? "PAUSE MENU · CONTROLS & HUD"
+            _hudToggleLabel.text = GameControls.UsingController || TouchControls.Active ? "PAUSE MENU · CONTROLS & HUD"
                 : IsGameplayHudVisible ? "F1 HELP   ·   F2 ROSTER   ·   F3 HIDE HUD" : "F3 SHOW HUD";
             if (local == null || !playing) { _conditionPanel.gameObject.SetActive(false); return; }
             if (!local.IsAlive.Value || (local.Role.Value != PlayerRole.Hunter && local.Role.Value != PlayerRole.Survivor))
@@ -183,6 +192,8 @@ namespace ProjectHollywood.UI
             _interactionPromptText.text = prompt; _promptKeyText.text = key; _promptKeyPanel.gameObject.SetActive(key.Length > 0);
             float keyWidth = key.Length > 0 ? Mathf.Clamp(_promptKeyText.preferredWidth + 16, 28, 76) : 0;
             float maxWidth = Mathf.Max(180, Mathf.Min(540, _compactCanvasSize.x - 40));
+            // Touch screens: the centred prompt stops short of the thumb cluster on the right (and so, mirrored, the stick).
+            if (TouchControls.Active) maxWidth = Mathf.Max(150, Mathf.Min(maxWidth, _compactCanvasSize.x - 2 * TouchControlsHud.ClusterReach));
             float width = Mathf.Clamp(_interactionPromptText.preferredWidth + keyWidth + 36, 150, maxWidth);
             Place(_promptPanel, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 111), new Vector2(width, 40));
             Place(_promptKeyPanel, new Vector2(0, .5f), new Vector2(0, .5f), new Vector2(7, 0), new Vector2(keyWidth, 26));

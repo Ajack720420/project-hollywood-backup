@@ -54,7 +54,7 @@ namespace ProjectHollywood.UI
                 scaler = canvasGo.AddComponent<CanvasScaler>();
             }
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1280f, 720f);
+            UiScale.Apply(scaler, new Vector2(1280f, 720f));
             scaler.matchWidthOrHeight = 0.5f;
 
             if (canvasGo.GetComponent<GraphicRaycaster>() == null)

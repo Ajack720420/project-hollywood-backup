@@ -50,8 +50,9 @@ namespace ProjectHollywood.Gameplay
             _age += Time.deltaTime;
             if (match == null || match.Phase.Value != MatchPhase.Playing || _age >= UniqueItemRules.OilSlickSeconds) { Destroy(gameObject); return; }
             if (!_server || _tripped || Time.deltaTime <= 0f) return;
-            foreach (var c in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
+            foreach (var c in NetworkPlayerCharacter.MechanicsActors)
             {
+                if (c == null) continue;
                 if (_forGuests ? !c.IsFreeGuest || c.NetworkObjectId == _spiller || c.IsKnockedDown
                     : !c.IsSpawned || c.Role.Value != PlayerRole.Hunter || !c.IsAlive.Value || c.IsStunned.Value) continue;
                 Vector3 p = c.transform.position;
@@ -62,7 +63,7 @@ namespace ProjectHollywood.Gameplay
                 else
                 {
                     NetworkPlayerCharacter spiller = null;
-                    foreach (var g in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None)) if (g.NetworkObjectId == _spiller) { spiller = g; break; }
+                    foreach (var g in NetworkPlayerCharacter.MechanicsActors) if (g != null && g.NetworkObjectId == _spiller) { spiller = g; break; }
                     c.SlipOnCookingOilServer(spiller);
                 }
                 _tripped = true;

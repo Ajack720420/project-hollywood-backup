@@ -21,7 +21,7 @@ namespace ProjectHollywood.UI
         private void Build(NetworkPlayerCharacter player)
         {
             _player=player;var canvas=GetComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.sortingOrder=2;
-            var scaler=GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(1280,720);scaler.matchWidthOrHeight=.5f;
+            var scaler=GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;UiScale.Apply(scaler,new Vector2(1280,720));scaler.matchWidthOrHeight=.5f;
             _panel=UiFactory.CreatePanel(transform,"Oil weapon status",new Vector2(.67f,.025f),new Vector2(.985f,.25f),Vector2.zero,Vector2.zero,new Color(.04f,.08f,.095f,.9f));
             _text=UiFactory.CreateText(_panel,"Oil weapon readout","",15,TextAnchor.UpperLeft,new Color(1,.86f,.4f),Vector2.zero,Vector2.one,new Vector2(12,8),new Vector2(-12,-8));
             _notice=UiFactory.CreateText(transform,"Oil event notice","",20,TextAnchor.MiddleCenter,new Color(1,.85f,.35f),new Vector2(.28f,.62f),new Vector2(.83f,.7f),Vector2.zero,Vector2.zero);
@@ -78,11 +78,11 @@ namespace ProjectHollywood.UI
             string fire=pressure<1?"RECHARGING":_player.OilFireCooldown.Value>0?$"{_player.OilFireCooldown.Value:0.0}s":"READY";
             string spray=!OilArsenalRules.SprayUnlocked(kills)?"2 KILLS":_player.OilSprayCooldown.Value>0?$"{_player.OilSprayCooldown.Value:0.0}s":pressure<3?"NEEDS 3 PRESSURE":"READY · 3 PRESSURE";
             string rush=!OilArsenalRules.RushUnlocked(kills)?"3 KILLS":_player.OilRushCooldown.Value>0?$"{_player.OilRushCooldown.Value:0.0}s":pressure<2?"NEEDS 2 PRESSURE":"READY · 2 PRESSURE";
-            string gun=GameControls.UsingController?GameControls.LT:"G / MMB";
-            string sprayKey=GameControls.UsingController?"D-pad Left":"R";
-            string rushKey=GameControls.UsingController?"D-pad Right":"T";
-            string axe=GameControls.UsingController?GameControls.RT:"LMB / V";
-            string bottle=GameControls.UsingController?GameControls.RB:"B";
+            string gun=GameControls.Hint(GameControls.LT,"OIL GUN","G / MMB");
+            string sprayKey=GameControls.Hint("D-pad Left","WIDE SPRAY","R");
+            string rushKey=GameControls.Hint("D-pad Right","OIL RUSH","T");
+            string axe=GameControls.Hint(GameControls.RT,"ATTACK","LMB / V");
+            string bottle=GameControls.Hint(GameControls.RB,"BOTTLE","B");
             _text.text=$"BABY OIL GUN  {_player.OilGunPressure.Value}/{_player.OilGunCapacity}   ·   {kills} KILLS\n[{gun}] Fire — {fire}\n[{sprayKey}] Wide spray — {spray}\n[{rushKey}] Oil rush — {rush}\n[{axe}] Axe   [{bottle}] Throw oil bottle\nPressure recharges every {OilArsenalRules.RechargeSeconds(kills):0}s";
         }
     }

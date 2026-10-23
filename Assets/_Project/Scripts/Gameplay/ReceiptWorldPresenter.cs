@@ -66,6 +66,9 @@ namespace ProjectHollywood.Gameplay
         private readonly GameObject[] _tipLines = new GameObject[2];
         private readonly Vector3[] _tipPositions = new Vector3[2];
         private readonly Dictionary<NetworkPlayerCharacter, GameObject> _carryProps = new Dictionary<NetworkPlayerCharacter, GameObject>();
+        // Reused every frame, so syncing the carriers' props allocates nothing and never searches the scene.
+        private readonly HashSet<NetworkPlayerCharacter> _seenCarriers = new HashSet<NetworkPlayerCharacter>();
+        private readonly List<NetworkPlayerCharacter> _staleCarriers = new List<NetworkPlayerCharacter>();
         private readonly List<GameObject> _partySigns = new List<GameObject>();
         private readonly List<GameObject> _raidObjects = new List<GameObject>();
         private readonly List<Renderer> _hiddenFence = new List<Renderer>();
@@ -148,12 +151,13 @@ namespace ProjectHollywood.Gameplay
 
         private void SyncCarriers(bool active)
         {
-            var seen = new HashSet<NetworkPlayerCharacter>();
+            var seen = _seenCarriers;
+            seen.Clear();
             if (active)
             {
-                foreach (var character in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
+                foreach (var character in NetworkPlayerCharacter.MechanicsActors)
                 {
-                    if (!character.IsSpawned || character.CarriedReceipt.Value < 0 || !character.IsAlive.Value || character.IsHidden.Value) continue;
+                    if (character == null || !character.IsSpawned || character.CarriedReceipt.Value < 0 || !character.IsAlive.Value || character.IsHidden.Value) continue;
                     seen.Add(character);
                     if (!_carryProps.TryGetValue(character, out var prop) || prop == null)
                     {
@@ -168,7 +172,8 @@ namespace ProjectHollywood.Gameplay
                     }
                 }
             }
-            var stale = new List<NetworkPlayerCharacter>();
+            var stale = _staleCarriers;
+            stale.Clear();
             foreach (var pair in _carryProps) if (!seen.Contains(pair.Key)) stale.Add(pair.Key);
             foreach (var key in stale) { if (_carryProps[key] != null) Destroy(_carryProps[key]); _carryProps.Remove(key); }
         }

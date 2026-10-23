@@ -254,6 +254,7 @@ namespace ProjectHollywood.Player
             InitializeYNArsenalPresentation();
             InitializeUniqueItemPresentation();
             InitializeMechanics();
+            if (IsOwner && !IsBot.Value && !IsRecoveryProxy.Value) UI.TouchControlsHud.Attach(this);
             EquippedSurvivorWeapon.OnValueChanged += (_, _) => RefreshVisualState();
         }
 

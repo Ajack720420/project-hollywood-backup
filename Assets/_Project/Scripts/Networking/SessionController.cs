@@ -120,6 +120,7 @@ namespace ProjectHollywood.Networking
             NetworkManager.Singleton.ConnectionApprovalCallback = HandleConnectionApproval;
             NetworkManager.Singleton.OnClientDisconnectCallback += HandleClientDisconnected;
             NetworkManager.Singleton.OnClientConnectedCallback += HandleClientConnected;
+            NetworkManager.Singleton.OnTransportFailure += HandleTransportFailure;
         }
 
         private void UnbindNetworkCallbacks()
@@ -129,6 +130,39 @@ namespace ProjectHollywood.Networking
             NetworkManager.Singleton.ConnectionApprovalCallback = null;
             NetworkManager.Singleton.OnClientDisconnectCallback -= HandleClientDisconnected;
             NetworkManager.Singleton.OnClientConnectedCallback -= HandleClientConnected;
+            NetworkManager.Singleton.OnTransportFailure -= HandleTransportFailure;
+        }
+
+        // The host's own connection died (on a phone, usually because the game sat in the background and the relay gave up
+        // on it). NGO shuts the host down straight after this, which used to leave it standing in a scene with no session.
+        // Guests already have their way back (HandleClientDisconnected and the reconnect); a host leaves its internet lobby
+        // and goes back to the menu, saying why.
+        private void HandleTransportFailure()
+        {
+            var manager = NetworkManager.Singleton;
+            // A failure while starting, leaving or reconnecting is that operation's to report and undo.
+            if (manager == null || !manager.IsServer || _leavingSession || IsSessionBusy) return;
+            WriteTelemetry("HOST_TRANSPORT_FAILURE");
+            ReturnToMenuAfterHostFailure();
+        }
+
+        private async void ReturnToMenuAfterHostFailure()
+        {
+            _leavingSession = true; bool alreadyBusy = IsSessionBusy; IsSessionBusy = true;
+            try
+            {
+                for (int frame = 0; frame < 300 && NetworkManager.Singleton != null
+                    && (NetworkManager.Singleton.IsListening || NetworkManager.Singleton.ShutdownInProgress); frame++)
+                    await Task.Yield();
+                if (ActiveService != null)
+                {
+                    try { await ActiveService.LeaveSessionAsync(); }
+                    catch (Exception ex) { Debug.LogWarning("[SessionController] Could not close the lobby after the host's connection failed: " + ex.Message); }
+                }
+                LogStatus(NetDisconnectRules.HostConnectionLostReason(Application.isMobilePlatform));
+                if (SceneManager.GetActiveScene().name != "MainMenu") SceneManager.LoadScene("MainMenu");
+            }
+            finally { _leavingSession = false; if (!alreadyBusy) IsSessionBusy = false; }
         }
 
         // Ported from Tales of a YN: bounded per-guest attempt limiter. Relay sessions hide guest addresses

@@ -44,15 +44,48 @@ namespace ProjectHollywood.Config
             stickDeadzone = FiniteClamp(stickDeadzone, .05f, .35f, .15f);
         }
 
+        /// <summary>
+        /// Application.targetFrameRate for a frame limit. Unlimited (0) is -1, as fast as it goes, on desktop; on phones -1
+        /// means the platform default of 30 FPS, so there unlimited is the display's own refresh rate (60 if it isn't known).
+        /// </summary>
+        public static int TargetFrameRate(int frameLimit, bool mobile, double displayHz)
+        {
+            if (frameLimit != 0) return frameLimit;
+            if (!mobile) return -1;
+            return displayHz >= 30 && displayHz <= 1000 ? (int)Math.Round(displayHz) : 60;
+        }
+
+        // Phones render the world at most this many pixels tall (the desktop default's 900p) before Render scale; the HUD
+        // and menus stay at the screen's own sharpness. At native size a 1080-tall phone shades 44% more pixels than
+        // that, and a 1440-tall one two and a half times as many.
+        public const int PhoneRenderHeight = 900;
+
+        /// <summary>The render scale factor that brings a phone's screen down to PhoneRenderHeight (1 on shorter screens).</summary>
+        public static float PhoneResolutionScale(int screenHeight)
+            => screenHeight > PhoneRenderHeight ? (float)PhoneRenderHeight / screenHeight : 1f;
+
+        /// <summary>
+        /// Ambient occlusion: on desktop from Medium shadows up; on phones at High only, because it draws the whole scene a
+        /// second time (for normals) before each frame.
+        /// </summary>
+        public bool AmbientOcclusion(bool phone) => phone ? shadows >= 2 : shadows > 0;
+
+        /// <summary>Phones below High start bloom at quarter resolution instead of half (phones never use its high-quality filter).</summary>
+        public bool PhoneQuarterBloom => shadows < 2;
+
         private static float FiniteClamp(float value, float min, float max, float fallback)
             => float.IsNaN(value) || float.IsInfinity(value) ? fallback : Mathf.Clamp(value, min, max);
 
-        public void SetPreset(int value)
+        /// <summary>
+        /// Applies a preset. Phones (phone: true) also take half-size textures at Medium: memory is what a phone runs out
+        /// of first, and at a phone's render size the difference is hard to see.
+        /// </summary>
+        public void SetPreset(int value, bool phone = false)
         {
             preset = Mathf.Clamp(value, 0, 2);
             renderScale = preset == 0 ? .8f : 1f;
             shadows = preset;
-            textureLimit = preset == 0 ? 1 : 0;
+            textureLimit = preset == 0 || phone && preset == 1 ? 1 : 0;
             antiAliasing = preset;   // off, 2x, 4x MSAA
         }
     }

@@ -60,7 +60,12 @@ namespace ProjectHollywood.Networking
             currentOutputMuted = PlayerPrefs.GetInt(OutputMutedPrefKey, 0) != 0;
         }
 
-        public bool DesiredEnabled => PlayerPrefs.GetInt(EnabledPrefKey, 1) != 0;
+        public bool DesiredEnabled => VoiceEnabledSetting;
+        /// <summary>The saved voice on/off choice, readable before a voice session exists (the menus ask for the mic with it).</summary>
+        public static bool VoiceEnabledSetting => PlayerPrefs.GetInt(EnabledPrefKey, 1) != 0;
+        /// <summary>What to hold for push-to-talk: the N key, or the on-screen TALK button on touch screens.</summary>
+        public static string TalkHint => "Hold " + TalkKey;
+        private static string TalkKey => ProjectHollywood.Player.TouchControls.Active ? "TALK" : "N";
         public bool PushToTalk => PlayerPrefs.GetInt(PushToTalkPrefKey, 1) != 0;
         public bool IsConnected => connected;
         public bool IsConnecting => joining;
@@ -157,6 +162,9 @@ namespace ProjectHollywood.Networking
 
             if (!connected && !joining)
             {
+                // Android asks for the mic first (if the menus didn't already), so voice joins with the mic it will have.
+                VoiceMicrophone.AskIfNeeded(true);
+                if (VoiceMicrophone.Asking) return;
                 StartJoin();
                 return;
             }
@@ -216,7 +224,7 @@ namespace ProjectHollywood.Networking
             if (next)
             {
                 ApplyEffectiveInputMuted();
-                lastStatus = connected ? "Push-to-talk on. Hold N to talk." : lastStatus;
+                lastStatus = connected ? "Push-to-talk on. " + TalkHint + " to talk." : lastStatus;
             }
             else
             {
@@ -311,7 +319,7 @@ namespace ProjectHollywood.Networking
         {
             string mode = DesiredEnabled ? "ON" : "OFF";
             string connect = joining ? "connecting" : (connected ? "connected" : "idle");
-            string mic = currentMicMuted ? (PushToTalk ? "hold N" : "muted") : "live";
+            string mic = !VoiceMicrophone.CanTalk ? "not allowed" : currentMicMuted ? (PushToTalk ? "hold " + TalkKey : "muted") : "live";
             string output = currentOutputMuted ? "speaker muted" : "speaker live";
             return "Voice " + mode + " | " + connect + " | mic " + mic + " | " + output + " | " + lastStatus;
         }
@@ -319,7 +327,7 @@ namespace ProjectHollywood.Networking
         public string DescribeControlsLine()
         {
             string hud = HudVisible ? (HudAutoHide ? "HUD auto" : "HUD fixed") : "HUD hidden";
-            string ptt = PushToTalk ? "Hold N" : "Manual mic";
+            string ptt = PushToTalk ? TalkHint : "Manual mic";
             string mic = currentMicMuted ? "muted" : "live";
             return ptt + " | mic " + mic + " | " + hud;
         }
@@ -341,7 +349,7 @@ namespace ProjectHollywood.Networking
                 return "Voice standby";
             }
 
-            string mic = currentMicMuted ? (PushToTalk ? "Hold N" : "Muted") : "Live";
+            string mic = !VoiceMicrophone.CanTalk ? "Listening only" : currentMicMuted ? (PushToTalk ? TalkHint : "Muted") : "Live";
             string output = currentOutputMuted ? "speaker off" : "speaker on";
             return mic + " | " + output + " | " + participantSummary;
         }
@@ -368,6 +376,8 @@ namespace ProjectHollywood.Networking
 
         private void ApplyInputMuted(bool muted)
         {
+            // Without the mic permission (an Android player who declined) voice is listen-only.
+            muted |= !VoiceMicrophone.CanTalk;
             if (micMuteKnown && currentMicMuted == muted)
             {
                 return;
@@ -615,6 +625,8 @@ namespace ProjectHollywood.Networking
         {
             // Controllers have no spare button yet, so controller players get an open mic.
             if (ProjectHollywood.Player.GameControls.UsingController) return true;
+            // Touch screens hold the on-screen TALK button.
+            if (ProjectHollywood.Player.TouchControls.TalkHeld) return true;
             var keyboard = Keyboard.current;
             return keyboard != null && keyboard.nKey.isPressed;
         }

@@ -33,7 +33,7 @@ namespace ProjectHollywood.UI
             _player = player;
             var canvas = GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 3;
             var scaler = GetComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1280, 720); scaler.matchWidthOrHeight = .5f;
+            UiScale.Apply(scaler, new Vector2(1280, 720)); scaler.matchWidthOrHeight = .5f;
 
             _wheel = UiFactory.CreatePanel(transform, "Emote wheel", new Vector2(.5f, .5f), new Vector2(.5f, .5f), new Vector2(-200, -200), new Vector2(200, 200), new Color(0, 0, 0, 0));
             int n = MechanicsRules.Emotes.Length;
@@ -72,7 +72,7 @@ namespace ProjectHollywood.UI
                 int choice = _player.EmoteWheelChoice;
                 for (int i = 0; i < _slots.Length; i++) _slotBacks[i].color = i == choice ? Lit : Idle;
                 _centre.text = choice >= 0 ? MechanicsRules.Emotes[choice].label + "\nrelease to play" :
-                    GameControls.UsingController ? "EMOTES\nright stick to pick" : "EMOTES\nmove the mouse or press 1-9";
+                    GameControls.Hint("EMOTES\nright stick to pick", "EMOTES\nslide to pick, let go", "EMOTES\nmove the mouse or press 1-9");
             }
 
             // Stamina only matters for dodging, so the bar shows while it is below full and for a moment after.
@@ -89,7 +89,7 @@ namespace ProjectHollywood.UI
             }
 
             bool soda = visible && _player.SodaCount.Value > 0 && _player.Role.Value == PlayerRole.Survivor;
-            _soda.text = soda ? (GameControls.UsingController ? "SODA IN HAND  [D-pad Left] DRINK" : "SODA IN HAND  [R] DRINK") : string.Empty;
+            _soda.text = soda ? $"SODA IN HAND  [{GameControls.Hint("D-pad Left", "SODA", "R")}] DRINK" : string.Empty;
         }
     }
 }

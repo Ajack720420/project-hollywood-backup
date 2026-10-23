@@ -16,7 +16,7 @@ namespace ProjectHollywood.Player
         public bool boost, decoy;
     }
 
-    /// <summary>One mapping for gameplay and its prompts. Works without a keyboard or mouse attached.</summary>
+    /// <summary>One mapping for gameplay and its prompts. Works without a keyboard or mouse attached, and adds the on-screen controls on touch screens.</summary>
     public static class GameControls
     {
         public static bool UsingController { get; private set; }
@@ -30,13 +30,16 @@ namespace ProjectHollywood.Player
         public static string LT => PlayStation ? "L2" : "LT";
         public static string RT => PlayStation ? "R2" : "RT";
         public static string PauseLabel => PlayStation ? "Options" : "Menu";
-        public static string InteractLabel => UsingController ? West : "F";
-        public static string AttackLabel => UsingController ? RT : "Click";
+        // On touch screens the prompts name the on-screen button (TouchControlsHud) instead of a key.
+        public static string InteractLabel => UsingController ? West : TouchControls.Active ? "USE" : "F";
+        public static string AttackLabel => UsingController ? RT : TouchControls.Active ? "ATTACK" : "Click";
         public static string OilLabel => UsingController ? RB : "B";
-        public static string DecoyLabel => UsingController ? "D-pad up" : "X";
-        public static string BoostLabel => UsingController ? (PlayStation ? "Triangle" : "Y") : "H";
-        public static string CloakLabel => UsingController ? "D-pad up" : "I";
-        public static string SpectateLabel => UsingController ? (PlayStation ? "Share" : "View") : "Tab";
+        public static string DecoyLabel => UsingController ? "D-pad up" : TouchControls.Active ? "DECOY" : "X";
+        public static string BoostLabel => UsingController ? (PlayStation ? "Triangle" : "Y") : TouchControls.Active ? "PINK" : "H";
+        public static string CloakLabel => UsingController ? "D-pad up" : TouchControls.Active ? "CLOAK" : "I";
+        public static string SpectateLabel => UsingController ? (PlayStation ? "Share" : "View") : TouchControls.Active ? "NEXT" : "Tab";
+        /// <summary>A prompt's control name: the pad's, the on-screen button's on touch screens, or the key.</summary>
+        public static string Hint(string pad, string touch, string keys) => UsingController ? pad : TouchControls.Active ? touch : keys;
         public static bool Pressed(ButtonControl button) => button != null && button.wasPressedThisFrame;
         public static bool Held(ButtonControl button) => button != null && button.isPressed;
 
@@ -54,11 +57,12 @@ namespace ProjectHollywood.Player
                 || Pressed(pad.leftStickButton) || Pressed(pad.rightStickButton));
             if (padUsed) UsingController = true;
             else if (pad == null || (kb != null && kb.anyKey.wasPressedThisFrame) || (mouse != null &&
-                (mouse.delta.ReadValue().sqrMagnitude > 2 || Pressed(mouse.leftButton) || Pressed(mouse.rightButton) || mouse.scroll.ReadValue() != Vector2.zero)))
+                (mouse.delta.ReadValue().sqrMagnitude > 2 || Pressed(mouse.leftButton) || Pressed(mouse.rightButton) || mouse.scroll.ReadValue() != Vector2.zero))
+                || (TouchControls.Enabled && Pressed(Touchscreen.current?.primaryTouch.press)))
                 UsingController = false;
         }
 
-        public static bool PausePressed => Pressed(Keyboard.current?.escapeKey) || Pressed(Gamepad.current?.startButton);
+        public static bool PausePressed => Pressed(Keyboard.current?.escapeKey) || Pressed(Gamepad.current?.startButton) || TouchControls.Consume(TouchButton.Pause);
         public static bool BackPressed => Pressed(Keyboard.current?.escapeKey) || Pressed(Gamepad.current?.buttonEast);
 
         public static Vector2 Deadzone(Vector2 raw, float deadzone, bool precision = false)
@@ -140,6 +144,7 @@ namespace ProjectHollywood.Player
                 }
                 input.oilGun |= Pressed(mouse.middleButton);
             }
+            TouchControls.Apply(ref input, settings);
             input.move = Vector2.ClampMagnitude(input.move, 1);
             return input;
         }

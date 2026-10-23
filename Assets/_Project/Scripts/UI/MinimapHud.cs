@@ -36,6 +36,8 @@ namespace ProjectHollywood.UI
         // sat on its last cell): a guest's map clears that bar with its kit line above it; Diddy's sits above his
         // oil-gun panel (OilArsenalHud, up to 25% of the screen height) with the kit line under it.
         private const float GuestLift = 134f, DiddyLift = 300f;
+        // Touch screens: down from the top edge, under the role card and the HUD hint.
+        private const float TouchTop = 150f;
         private bool _diddyLayout, _placed;
         private readonly List<Image> _icons = new List<Image>();
         private int _iconsUsed;
@@ -55,7 +57,7 @@ namespace ProjectHollywood.UI
             _canvas = go.AddComponent<Canvas>();
             _canvas.renderMode = RenderMode.ScreenSpaceOverlay; _canvas.sortingOrder = 4;
             var scaler = go.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(1920, 1080); scaler.matchWidthOrHeight = .5f;
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; UiScale.Apply(scaler, new Vector2(1920, 1080)); scaler.matchWidthOrHeight = .5f;
 
             _frame = new GameObject("Minimap", typeof(RectTransform), typeof(Image), typeof(Mask)).GetComponent<RectTransform>();
             _frame.SetParent(go.transform, false);
@@ -94,6 +96,15 @@ namespace ProjectHollywood.UI
             _status.rectTransform.anchoredPosition = new Vector2(-28f, 28f); _status.rectTransform.sizeDelta = new Vector2(420f, 32f);
             _status.font = HollywoodUiTheme.DisplayFont; _status.fontSize = 17; _status.alignment = TextAnchor.LowerRight;
             _status.color = HollywoodUiTheme.Paper; _status.raycastTarget = false;
+            // Phones: the map and its kit line sit inside the safe area, clear of a camera cutout.
+            if (TouchControls.Enabled)
+            {
+                var safe = new GameObject("Safe area", typeof(RectTransform)).GetComponent<RectTransform>();
+                safe.SetParent(go.transform, false);
+                safe.anchorMin = Vector2.zero; safe.anchorMax = Vector2.one; safe.offsetMin = safe.offsetMax = Vector2.zero;
+                safe.gameObject.AddComponent<SafeAreaFitter>();
+                _frame.SetParent(safe, false); _rim.SetParent(safe, false); _status.rectTransform.SetParent(safe, false);
+            }
             _canvas.enabled = false;
         }
 
@@ -158,9 +169,20 @@ namespace ProjectHollywood.UI
             // was never applied.)
             if (_placed && _diddyLayout == diddy) return;
             _placed = true; _diddyLayout = diddy;
+            if (TouchControls.Enabled) { PlaceForTouch(); return; }
             float lift = diddy ? DiddyLift : GuestLift;
             _frame.anchoredPosition = _rim.anchoredPosition = new Vector2(-28f, lift);
             _status.rectTransform.anchoredPosition = new Vector2(-28f, diddy ? lift - 36f : lift + FrameSize + 6f);
+        }
+
+        // The whole right side belongs to the on-screen thumb cluster (TouchControlsHud), which on a wide phone reaches up
+        // into the top-right corner, so on touch screens the map sits top left for both roles, its kit line under it.
+        private void PlaceForTouch()
+        {
+            foreach (var rect in new[] { _frame, _rim, _status.rectTransform }) rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.up;
+            _frame.anchoredPosition = _rim.anchoredPosition = new Vector2(28f, -TouchTop);
+            _status.rectTransform.anchoredPosition = new Vector2(28f, -TouchTop - FrameSize - 6f);
+            _status.alignment = TextAnchor.UpperLeft;
         }
 
         // A dot at a world position, turned with the map. Past the rim: pinned to the rim (pinned), or not drawn.
@@ -213,6 +235,8 @@ namespace ProjectHollywood.UI
             var camGo = new GameObject("Minimap snapshot camera");
             var camera = camGo.AddComponent<Camera>();
             camera.enabled = false; camera.orthographic = true; camera.orthographicSize = _span * .5f;
+            // From above the map, outside the occlusion bake's view volume: draw everything, as the bake can't speak for this view.
+            camera.useOcclusionCulling = false;
             camera.transform.SetPositionAndRotation(new Vector3(bounds.center.x, bounds.max.y + 80f, bounds.center.z), Quaternion.Euler(90f, 0f, 0f));
             camera.nearClipPlane = 1f; camera.farClipPlane = bounds.size.y + 200f;
             camera.clearFlags = CameraClearFlags.SolidColor; camera.backgroundColor = new Color(.05f, .06f, .07f, 1f);

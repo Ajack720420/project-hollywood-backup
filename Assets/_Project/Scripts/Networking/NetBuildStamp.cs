@@ -198,6 +198,20 @@ namespace ProjectHollywood.Networking
             return (Clean(appVersion) ?? "0") + "|" + (Clean(unityVersion) ?? "unknown-unity") + "|dev";
         }
 
+        /// <summary>This copy's build, short enough to read out to a friend: two players see each other's lobbies only when it matches.</summary>
+        public static string DisplayLabel => ComposeDisplayLabel(UnityEngine.Application.version, Current);
+
+        /// <summary>"v0.2.0 · 1a2b3c4d": the game version and the start of the content hash (or "dev" / the build GUID's start).</summary>
+        public static string ComposeDisplayLabel(string appVersion, string buildId)
+        {
+            string version = "v" + (Clean(appVersion) ?? "0");
+            string id = Clean(buildId) ?? "";
+            if (id.StartsWith(NetBuildStampRules.ContentIdPrefix, System.StringComparison.Ordinal)) id = id.Substring(NetBuildStampRules.ContentIdPrefix.Length);
+            else if (id.StartsWith("build-guid:", System.StringComparison.Ordinal)) id = id.Substring("build-guid:".Length);
+            else if (id.EndsWith("|dev", System.StringComparison.Ordinal)) return version + " · dev";
+            return id.Length == 0 ? version : version + " · " + (id.Length > 8 ? id.Substring(0, 8) : id);
+        }
+
         private static string CommandLineBuildIdOverride()
         {
             string[] args = System.Environment.GetCommandLineArgs();

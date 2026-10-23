@@ -43,7 +43,7 @@ namespace ProjectHollywood.UI
             canvas.sortingOrder = 4;
             var scaler = GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1280, 720);
+            UiScale.Apply(scaler, new Vector2(1280, 720));
             scaler.matchWidthOrHeight = .5f;
             _banner = Label("ChaseBanner", 42, new Vector2(.2f, .6f), new Vector2(.8f, .7f));
             _banner.fontStyle = FontStyle.Bold;
