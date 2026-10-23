@@ -25,6 +25,8 @@ namespace ProjectHollywood.Config
         public float lookSensitivity = 180f;
         public float stickDeadzone = .15f;
         public bool invertLookY;
+        // Phones only: the world's resolution follows how the phone keeps up (AutoResolution). Older saves start with it on.
+        public bool autoResolution = true;
         public int defaultsVersion;
 
         /// <summary>The Unity quality level (LOD distance, skinning, reflection probes, anisotropy) that goes with this setup.</summary>

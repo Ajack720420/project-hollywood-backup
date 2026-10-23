@@ -18,8 +18,9 @@ namespace ProjectHollywood.UI
             if(_page!=null && _page.gameObject.activeSelf && ProjectHollywood.Player.GameControls.BackPressed)
             { ClosePage(); return; }
 #if UNITY_ANDROID && !UNITY_EDITOR
-            // Back on the main menu itself (no page open) sends the game to the background, as Android apps do.
-            if((_page==null||!_page.gameObject.activeSelf)&&ProjectHollywood.Player.GameControls.Pressed(UnityEngine.InputSystem.Keyboard.current?.escapeKey))
+            // Back on the main menu itself (no page open) sends the game to the background, as Android apps do; a controller's
+            // B (which some controllers echo as Back) doesn't.
+            if((_page==null||!_page.gameObject.activeSelf)&&ProjectHollywood.Player.GameControls.SystemBackPressed)
             { ProjectHollywood.Platform.AndroidPlatformServices.SendToBackground(); return; }
 #endif
             if(_menuCanvas==null){var canvas=GameObject.Find("MainMenuCanvas");if(canvas!=null)_menuCanvas=canvas.transform;}

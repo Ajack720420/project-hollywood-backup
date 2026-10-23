@@ -50,20 +50,91 @@ namespace ProjectHollywood.Player
             var pad = Gamepad.current;
             var kb = Keyboard.current;
             var mouse = Mouse.current;
+            if (Pressed(pad?.buttonEast)) _padEastAt = Time.unscaledTime;
             bool padUsed = pad != null && (pad.leftStick.ReadValue().sqrMagnitude > .04f || pad.rightStick.ReadValue().sqrMagnitude > .04f
                 || pad.dpad.ReadValue() != Vector2.zero || Pressed(pad.buttonSouth) || Pressed(pad.buttonEast)
                 || Pressed(pad.buttonWest) || Pressed(pad.buttonNorth) || Pressed(pad.startButton) || Pressed(pad.selectButton)
-                || Pressed(pad.leftShoulder) || Pressed(pad.rightShoulder) || Pressed(pad.leftTrigger) || Pressed(pad.rightTrigger)
+                || Pressed(pad.leftShoulder) || Pressed(pad.rightShoulder) || TriggerPressed(pad, false) || TriggerPressed(pad, true)
                 || Pressed(pad.leftStickButton) || Pressed(pad.rightStickButton));
+            // A controller's B echoed as Escape (SystemBackPressed) isn't the keyboard being picked up.
+            bool keyboardUsed = kb != null && kb.anyKey.wasPressedThisFrame && (SystemBackPressed || !Pressed(kb.escapeKey));
             if (padUsed) UsingController = true;
-            else if (pad == null || (kb != null && kb.anyKey.wasPressedThisFrame) || (mouse != null &&
+            else if (pad == null || keyboardUsed || (mouse != null &&
                 (mouse.delta.ReadValue().sqrMagnitude > 2 || Pressed(mouse.leftButton) || Pressed(mouse.rightButton) || mouse.scroll.ReadValue() != Vector2.zero))
                 || (TouchControls.Enabled && Pressed(Touchscreen.current?.primaryTouch.press)))
                 UsingController = false;
         }
 
-        public static bool PausePressed => Pressed(Keyboard.current?.escapeKey) || Pressed(Gamepad.current?.startButton) || TouchControls.Consume(TouchButton.Pause);
-        public static bool BackPressed => Pressed(Keyboard.current?.escapeKey) || Pressed(Gamepad.current?.buttonEast);
+        public static bool PausePressed => SystemBackPressed || Pressed(Gamepad.current?.startButton) || TouchControls.Consume(TouchButton.Pause);
+        public static bool BackPressed => SystemBackPressed || Pressed(Gamepad.current?.buttonEast);
+
+        // ------------------------------------------------------------------ controllers on Android
+
+        private static float _padEastAt = float.NegativeInfinity;
+
+        /// <summary>
+        /// Escape as the system Back: the keyboard's Esc, or Android's Back. On phones an Escape right after a controller's B
+        /// is that controller's echo (ControllerRules.PadBackWindow), so B never also pauses, backs out twice or leaves the app.
+        /// </summary>
+        public static bool SystemBackPressed => ControllerRules.IsSystemBack(Pressed(Keyboard.current?.escapeKey), TouchControls.Enabled,
+            Pressed(Gamepad.current?.buttonEast), Time.unscaledTime - _padEastAt);
+
+        // Android controllers report LT / RT on the brake and gas axes, the trigger axes or L2 / R2 buttons. The last two are
+        // added to Unity's layouts at startup (ControllerRules.AndroidTriggerOverride); all three count as one trigger, with
+        // one press per pull even on a controller that reports two of them.
+        private static Gamepad _triggerPad;
+        private static ButtonControl _leftAxis, _rightAxis, _leftButton, _rightButton;
+        private static int _triggerFrame = -1;
+        private static bool _leftHeld, _rightHeld, _leftPressed, _rightPressed;
+
+        public static bool TriggerPressed(Gamepad pad, bool right)
+        {
+            if (!SampleTriggers(pad)) return Pressed(right ? pad?.rightTrigger : pad?.leftTrigger);
+            return right ? _rightPressed : _leftPressed;
+        }
+
+        public static bool TriggerHeld(Gamepad pad, bool right)
+        {
+            if (!SampleTriggers(pad)) return Held(right ? pad?.rightTrigger : pad?.leftTrigger);
+            return right ? _rightHeld : _leftHeld;
+        }
+
+        // False for a pad with only Unity's own trigger controls (desktop, or the override didn't take): plain reads then.
+        private static bool SampleTriggers(Gamepad pad)
+        {
+            if (pad == null) return false;
+            if (pad != _triggerPad)
+            {
+                _triggerPad = pad; _triggerFrame = -1; _leftHeld = _rightHeld = false;
+                _leftAxis = pad.TryGetChildControl<ButtonControl>(ControllerRules.LeftTriggerAxis);
+                _rightAxis = pad.TryGetChildControl<ButtonControl>(ControllerRules.RightTriggerAxis);
+                _leftButton = pad.TryGetChildControl<ButtonControl>(ControllerRules.LeftTriggerButton);
+                _rightButton = pad.TryGetChildControl<ButtonControl>(ControllerRules.RightTriggerButton);
+            }
+            if (_leftAxis == null && _rightAxis == null && _leftButton == null && _rightButton == null) return false;
+            if (_triggerFrame == Time.frameCount) return true;
+            _triggerFrame = Time.frameCount;
+            bool left = Held(pad.leftTrigger) || Held(_leftAxis) || Held(_leftButton);
+            bool right = Held(pad.rightTrigger) || Held(_rightAxis) || Held(_rightButton);
+            _leftPressed = left && !_leftHeld; _rightPressed = right && !_rightHeld;
+            _leftHeld = left; _rightHeld = right;
+            return true;
+        }
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void AddAndroidTriggerReadings()
+        {
+            try
+            {
+                InputSystem.RegisterLayoutOverride(ControllerRules.AndroidTriggerOverride(
+                    UnityEngine.InputSystem.Android.LowLevel.AndroidGameControllerState.MaxButtons,
+                    (int)UnityEngine.InputSystem.Android.LowLevel.AndroidAxis.Ltrigger, (int)UnityEngine.InputSystem.Android.LowLevel.AndroidAxis.Rtrigger,
+                    (int)UnityEngine.InputSystem.Android.LowLevel.AndroidKeyCode.ButtonL2, (int)UnityEngine.InputSystem.Android.LowLevel.AndroidKeyCode.ButtonR2));
+            }
+            catch (System.Exception ex) { Debug.LogWarning("[Controls] Android trigger fallbacks unavailable: " + ex.Message); }
+        }
+#endif
 
         public static Vector2 Deadzone(Vector2 raw, float deadzone, bool precision = false)
         {
@@ -91,8 +162,8 @@ namespace ProjectHollywood.Player
                 input.jump = Pressed(pad.buttonSouth);
                 input.crouch = Pressed(pad.buttonEast);
                 input.interact = Pressed(pad.buttonWest);
-                input.attack = Pressed(pad.rightTrigger);
-                input.oilGun = Pressed(pad.leftTrigger);
+                input.attack = TriggerPressed(pad, true);
+                input.oilGun = TriggerPressed(pad, false);
                 input.oilBottle = Pressed(pad.rightShoulder);
                 input.reveal = Pressed(pad.leftShoulder);
                 input.cloak = Pressed(pad.dpad.up);

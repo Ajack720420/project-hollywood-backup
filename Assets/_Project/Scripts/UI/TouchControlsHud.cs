@@ -4,6 +4,7 @@ using ProjectHollywood.Networking;
 using ProjectHollywood.Player;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace ProjectHollywood.UI
@@ -18,7 +19,7 @@ namespace ProjectHollywood.UI
     {
         // Canvas units on the 1280x720 reference every HUD here uses. The ability tray ends 78 units up and the top cards
         // reach about 84 down, so the drag zones stop short of both.
-        private const float TrayClearance = 92f, TopClearance = 84f, StickRadius = 64f, HintSeconds = 9f;
+        private const float TrayClearance = 92f, TopClearance = 84f, StickRadius = 64f, HintSeconds = 9f, NoticeSeconds = 4f;
 
         /// <summary>How far in from the right edge the thumb cluster reaches, in canvas units, at the current button size.</summary>
         public static float ClusterReach => 440f * TouchControls.ButtonScale;
@@ -32,8 +33,9 @@ namespace ProjectHollywood.UI
         private NetworkPlayerCharacter _player;
         private RectTransform _safeArea, _cluster, _top;
         private GameObject _zones, _core, _talk;
-        private CanvasGroup _hints;
-        private float _hintUntil;
+        private CanvasGroup _hints, _notice;
+        private Text _noticeText;
+        private float _hintUntil, _noticeUntil;
         private bool _wasPlaying;
         private readonly Dictionary<TouchButton, GameObject> _context = new Dictionary<TouchButton, GameObject>();
         private readonly List<TouchButton> _shown = new List<TouchButton>();
@@ -107,10 +109,46 @@ namespace ProjectHollywood.UI
             // The top-right corner, where pause usually is on a phone; the receipt objective card moves over (LayoutCompactHud).
             Button(_top, TouchButton.Pause, "PAUSE", TopRight, new Vector2(-58f, -42f), 52f);
             _talk = Button(_top, TouchButton.Talk, "TALK", TopRight, new Vector2(-120f, -42f), 52f, hold: true);
+
+            // Controller connected / disconnected, under the top cards. Outside the safe area root, which hides while a
+            // controller is in use.
+            var notices = Group(transform, "Controller notices");
+            notices.gameObject.AddComponent<SafeAreaFitter>();
+            _notice = notices.gameObject.AddComponent<CanvasGroup>();
+            _notice.blocksRaycasts = false; _notice.interactable = false; _notice.alpha = 0f;
+            _noticeText = Hint(notices, "", new Vector2(.28f, .66f), new Vector2(.72f, .80f));
+        }
+
+        // A controller joining or leaving. One dropping out while it was in use mid-match opens the pause menu (which
+        // also stops a solo match), so the player isn't left standing in the open; the touch controls are back at once.
+        private void OnDeviceChange(InputDevice device, InputDeviceChange change)
+        {
+            if (!(device is Gamepad) || _player == null) return;
+            if (change == InputDeviceChange.Added || change == InputDeviceChange.Reconnected)
+                Notice("CONTROLLER CONNECTED\n<size=14>the touch controls hide while you play with it</size>");
+            else if (change == InputDeviceChange.Removed || change == InputDeviceChange.Disconnected)
+            {
+                bool another = false;
+                foreach (var pad in Gamepad.all) if (pad != device && pad.added) another = true;
+                if (another) return;
+                bool wasPlaying = GameControls.UsingController;
+                GameControls.ResetDevice();
+                Notice("CONTROLLER DISCONNECTED\n<size=14>the touch controls are back</size>");
+                if (wasPlaying && _player.IsSpawned && !PlayerMenuUI.IsOpen && PlayerMenuUI.Instance != null) PlayerMenuUI.Instance.OpenPause();
+            }
+        }
+
+        private void Notice(string text)
+        {
+            _noticeText.text = text;
+            _noticeUntil = Time.unscaledTime + NoticeSeconds;
         }
 
         private void Update()
         {
+            // The last second fades out.
+            float noticeAlpha = Mathf.Clamp01(_noticeUntil - Time.unscaledTime);
+            if (_notice.alpha != noticeAlpha) _notice.alpha = noticeAlpha;
             var match = MatchStateNetwork.Instance;
             bool shown = _player != null && _player.IsSpawned && TouchControls.Active && !PlayerMenuUI.IsOpen;
             bool playing = shown && match != null && match.IsSpawned && match.Phase.Value == MatchPhase.Playing;
@@ -174,15 +212,20 @@ namespace ProjectHollywood.UI
 
         // While in a session the screen stays on: someone spectating, waiting in the lobby or playing on a gamepad doesn't
         // touch it, and a phone that dims or locks mid-match drops out of it.
-        private void OnEnable() => Screen.sleepTimeout = SleepTimeout.NeverSleep;
+        private void OnEnable()
+        {
+            Screen.sleepTimeout = SleepTimeout.NeverSleep;
+            InputSystem.onDeviceChange += OnDeviceChange;
+        }
 
         private void OnDisable()
         {
+            InputSystem.onDeviceChange -= OnDeviceChange;
             Screen.sleepTimeout = SleepTimeout.SystemSetting;
             TouchControls.Reset();
         }
 
-        private static void Hint(Transform parent, string text, Vector2 anchorMin, Vector2 anchorMax)
+        private static Text Hint(Transform parent, string text, Vector2 anchorMin, Vector2 anchorMax)
         {
             var label = UiFactory.CreateText(parent, "Hint", text, 24, TextAnchor.MiddleCenter, new Color(.94f, .92f, .87f, .82f),
                 anchorMin, anchorMax, Vector2.zero, Vector2.zero);
@@ -190,6 +233,7 @@ namespace ProjectHollywood.UI
             label.raycastTarget = false;
             label.supportRichText = true;
             label.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(2f, -2f);
+            return label;
         }
 
         // A full-size layer; its pivot is the point it scales about.

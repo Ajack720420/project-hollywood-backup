@@ -35,6 +35,8 @@ You need the .NET 8 SDK. Unity never sees this folder, because it is outside `As
 | `TouchControlRulesTests` | Phone and tablet touch controls: move stick deadzone, rim and sprint; look turns that are the same at any resolution; one-frame presses; every HUD ability cell has a touch button. |
 | `PhoneGraphicsTests` | Phone graphics tier: 900p render cap, phone presets (half-size textures at Medium), ambient occlusion and bloom tiers, and the phone light budget (nearest lights, no flicker at the edge, never over what a phone shades). |
 | `OcclusionBakeRulesTests` | The occlusion bake's sorting: moving parts stay out, see-through, small and switched-off pieces never occlude, the view volume fits the walkable area; drift guards against the bots' movers and the receipt gates' fence. |
+| `ControllerRulesTests` | Controllers on Android: an Escape right after B is the controller's echo, the trigger override's offsets and bits match Unity's own, and only `GameControls` reads triggers directly. |
+| `AutoResolutionRulesTests` | Auto resolution on phones: steps down on slow seconds, undoes steps that don't help, probes back up with a doubling wait, never below 540p, thermal caps, hitch windows dropped. |
 | `CrossplayInviteTests` | PC and Android invites: a whole pasted invite or lobby line still yields its join code or LAN address and port. |
 | `HarnessIntegrityTests` | Shims behave like Unity; mirrors still match their source. |
 | *(the project's own)* | `OnlineFoundationTests`, `NetBuildStampEditModeTests`, `UniqueItemTests` from `Assets/_Project/Scripts/Editor`, unchanged. |

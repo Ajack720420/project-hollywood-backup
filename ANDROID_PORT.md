@@ -214,9 +214,28 @@ It needs the Unity editor (not the Android module), so it couldn't run here. Run
 - **PC benefits too:** the baked data applies on every platform. "Clear occlusion culling data" removes it again. The minimap's top-down snapshot ignores occlusion.
 - **Checking it:** after baking, walk both maps; the Scene view's Occlusion Culling visualization helps. Look for things popping in and out round corners and through open doors, windows and the receipt gates. Then commit the scenes with the new data beside them.
 
+## Changed in the seventh pass: controllers, auto resolution, solo pause
+
+Controllers already worked on Android: pair one over Bluetooth (or plug in over USB) and it plays as on PC, the touch controls hide while it's in use, prompts and the pause menu's controls page name its buttons, and menus are navigated the same way. This pass fixes what's different on Android. None of it has been tried on a device.
+- **Triggers on more controllers.** Unity reads an Android controller's LT and RT from the brake and gas axes only. Many controllers report them on the trigger axes or as L2 / R2 buttons instead, and on those ATTACK and the oil gun / freeze ray never fired.
+  - The other two readings are now added to Unity's Android gamepad layouts at startup (a layout override built from Unity's own constants), and the game counts all three as one trigger.
+  - Pulling a trigger that reports two readings still fires once.
+- **B no longer doubles as Back.** Some controllers make Android send its Back key along with B, and Back is the game's Escape.
+  - B used to crouch *and* open the pause menu, close two menu pages at once, flash the touch controls on, and on the main menu send the game to the background.
+  - An Escape within 0.3 s of B is now treated as the controller's. The phone's own Back gesture works as before.
+- **Connect and disconnect notices.** During a match a short notice says when a controller connects or disconnects.
+  - If the controller drops out while you're playing with it, the pause menu opens, which also stops a solo match, and the touch controls are back at once.
+- **Auto resolution** (Visual Settings, phones only, on by default). During a match the world's resolution follows how the phone keeps up. The HUD and menus stay sharp.
+  - Two seconds in a row over the frame budget step it down 10%. A step that doesn't make frames faster is undone: the phone is held up by its processor, not the picture, and it won't try again for 30 s.
+  - Phones can't run faster than their frame limit, so spare speed can't be measured. Instead the resolution probes back up 5% after 8 s. A probe that misses drops back, and the wait doubles, up to a minute.
+  - It never goes below 540p or 60% of the starting resolution.
+  - When Android reports the phone running hot (thermal status, Android 10 and up, no permission needed), it's capped at 85%, or 70% when severe.
+  - The setting shows how far down it is ("On · 80%"). Leaving the match puts it back to full.
+- **Solo pause safety net.** A solo match already paused whenever the app lost focus: the pause menu opens and the match stops. Now going to the background without a focus change first does the same, so on returning a solo match is always waiting in the pause menu.
+
 ## Milestones
 
-1. **Installable dev build, played with a gamepad or touch** (needs the package name decision).
+1. **Installable dev build, played with a gamepad or touch** (on the device, also try a PlayStation and a generic controller's triggers and B) (needs the package name decision).
    - Install the Unity Android module and switch a build profile to Android.
    - Build a Development APK (IL2CPP, ARM64, debug keystore) and sideload it.
    - On the device, check: boot to MainMenu, a solo match with a Bluetooth gamepad, joining a Relay match from desktop, the merged-manifest permissions and the Back button.
