@@ -321,9 +321,20 @@ namespace ProjectHollywood.UI
         {
             Build("CONTROLS & AUDIO", Page.Controls);
             Label("↑↓ Select    ·    ←→ Adjust    ·    Saved automatically", .045f, .81f, .50f, .88f, 16);
-            Row("LookSensitivitySetting", "Look sensitivity", 0, 0, () => $"{Settings.lookSensitivity:0}°/s", d => { Settings.lookSensitivity = Mathf.Clamp(Settings.lookSensitivity + d * 15, 60, 300); Changed(false); });
-            Row("DeadzoneSetting", "Stick deadzone", 0, 1, () => $"{Settings.stickDeadzone * 100:0}%", d => { Settings.stickDeadzone = Mathf.Clamp(Settings.stickDeadzone + d * .025f, .05f, .35f); Changed(false); });
-            Row("InvertLookSetting", "Invert stick Y", 0, 2, () => Settings.invertLookY ? "On" : "Off", d => { Settings.invertLookY = !Settings.invertLookY; Changed(false); });
+            // The look rows follow the device in hand when the page opens: mouse players tune the mouse, pad and touch
+            // players the stick (there's no room for both pairs beside the guide).
+            if (RuntimePlayerSettings.DesktopDisplay && !GameControls.UsingController && !TouchControls.Enabled)
+            {
+                Row("LookSensitivitySetting", "Mouse sensitivity", 0, 0, () => $"{Settings.mouseSensitivity:0.0}×", d => { Settings.mouseSensitivity = Mathf.Clamp(Mathf.Round((Settings.mouseSensitivity + d * .1f) * 10) / 10, .3f, 3f); Changed(false); });
+                Row("DeadzoneSetting", "Stick deadzone", 0, 1, () => $"{Settings.stickDeadzone * 100:0}%", d => { Settings.stickDeadzone = Mathf.Clamp(Settings.stickDeadzone + d * .025f, .05f, .35f); Changed(false); });
+                Row("InvertLookSetting", "Invert mouse Y", 0, 2, () => Settings.invertMouseY ? "On" : "Off", d => { Settings.invertMouseY = !Settings.invertMouseY; Changed(false); });
+            }
+            else
+            {
+                Row("LookSensitivitySetting", "Look sensitivity", 0, 0, () => $"{Settings.lookSensitivity:0}°/s", d => { Settings.lookSensitivity = Mathf.Clamp(Settings.lookSensitivity + d * 15, 60, 300); Changed(false); });
+                Row("DeadzoneSetting", "Stick deadzone", 0, 1, () => $"{Settings.stickDeadzone * 100:0}%", d => { Settings.stickDeadzone = Mathf.Clamp(Settings.stickDeadzone + d * .025f, .05f, .35f); Changed(false); });
+                Row("InvertLookSetting", "Invert stick Y", 0, 2, () => Settings.invertLookY ? "On" : "Off", d => { Settings.invertLookY = !Settings.invertLookY; Changed(false); });
+            }
             Row("VolumeSetting", "Master volume", 0, 3, () => $"{PlayerPrefs.GetFloat("MasterVolume", .65f) * 100:0}%", d =>
             {
                 float volume = Mathf.Clamp01(PlayerPrefs.GetFloat("MasterVolume", .65f) + d * .05f);

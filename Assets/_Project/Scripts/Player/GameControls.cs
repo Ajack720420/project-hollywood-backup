@@ -221,7 +221,7 @@ namespace ProjectHollywood.Player
                 if (mouseLook)
                 {
                     Vector2 delta = mouse.delta.ReadValue();
-                    input.look += new Vector2(delta.x * .16f, delta.y * .14f);
+                    input.look += new Vector2(delta.x * .16f, delta.y * (settings.invertMouseY ? -.14f : .14f)) * settings.mouseSensitivity;
                 }
                 input.oilGun |= Pressed(mouse.middleButton);
             }

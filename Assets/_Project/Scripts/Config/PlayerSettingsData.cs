@@ -25,6 +25,9 @@ namespace ProjectHollywood.Config
         public float lookSensitivity = 180f;
         public float stickDeadzone = .15f;
         public bool invertLookY;
+        // Mouse look has its own pair: a multiplier on the raw delta, and an invert that leaves the stick's alone.
+        public float mouseSensitivity = 1f;
+        public bool invertMouseY;
         // Phones only: the world's resolution follows how the phone keeps up (AutoResolution). Older saves start with it on.
         public bool autoResolution = true;
         public int defaultsVersion;
@@ -44,6 +47,7 @@ namespace ProjectHollywood.Config
             brightness = FiniteClamp(brightness, .6f, 3.5f, 2.5f);
             lookSensitivity = FiniteClamp(lookSensitivity, 60, 300, 180);
             stickDeadzone = FiniteClamp(stickDeadzone, .05f, .35f, .15f);
+            mouseSensitivity = mouseSensitivity <= 0f ? 1f : FiniteClamp(mouseSensitivity, .3f, 3f, 1f);   // 0: a save from before it existed
         }
 
         /// <summary>
