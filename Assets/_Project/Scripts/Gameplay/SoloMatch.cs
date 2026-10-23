@@ -137,6 +137,8 @@ namespace ProjectHollywood.Gameplay
         public const float FastForwardSpeed = 3f;
         public static bool FastForward { get; private set; }
         public static SoloResult LastResult { get; private set; }
+        // The network clock keeps running through a pause; this is how long it ran while paused (MatchClock takes it off).
+        private static PauseClock _clock;
 
         /// <summary>Bot tuning for this machine's bots: the chosen difficulty in solo, Normal otherwise.</summary>
         public static BotTuning Tuning => SoloRules.Tuning(Active ? Difficulty : SoloDifficulty.Normal);
@@ -148,13 +150,22 @@ namespace ProjectHollywood.Gameplay
         public static void Begin(SoloRole role, SoloDifficulty difficulty, int guests)
         {
             Role = role; Difficulty = difficulty; Guests = Mathf.Clamp(guests, SoloRules.MinGuests, SoloRules.MaxGuests);
-            LastResult = default; Active = true;
+            LastResult = default; Active = true; _clock = default;
         }
 
         public static void End()
         {
             SetPaused(false); SetFastForward(false);
-            Active = false; LastResult = default;
+            Active = false; LastResult = default; _clock = default;
+        }
+
+        /// <summary>Network-clock seconds this solo match has spent paused (0 outside solo).</summary>
+        public static double PausedNetworkSeconds(double serverNow) => Active ? _clock.PausedSeconds(serverNow) : 0d;
+
+        private static double NetworkNow()
+        {
+            var manager = Unity.Netcode.NetworkManager.Singleton;
+            return manager != null && manager.IsListening ? manager.ServerTime.Time : -1d;
         }
 
         /// <summary>Solo matches can really pause: nobody else is waiting on this machine's simulation.</summary>
@@ -165,6 +176,10 @@ namespace ProjectHollywood.Gameplay
             Paused = paused;
             AudioListener.pause = paused;
             ApplyTimeScale();
+            double now = NetworkNow();
+            if (now < 0d) _clock = default;
+            else if (paused) _clock.Pause(now);
+            else _clock.Resume(now);
         }
 
         public static void SetFastForward(bool fast)

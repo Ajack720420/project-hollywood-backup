@@ -101,7 +101,8 @@ namespace ProjectHollywood.UI
             SessionController.Instance.selectedGameplayScene = _selectedScene;
             if (_ipAddressInput != null) PlayerPrefs.SetString("LastHostAddress",_ipAddressInput.text.Trim());
             if (_portInput != null) PlayerPrefs.SetString("LastHostPort",_portInput.text.Trim());
-            if (_relayJoinCodeInput != null) PlayerPrefs.SetString("LastJoinCode",_relayJoinCodeInput.text.Trim());
+            // The code itself, not a whole pasted invite, comes back next time.
+            if (_relayJoinCodeInput != null) PlayerPrefs.SetString("LastJoinCode",ProjectHollywood.Platform.PlatformServices.JoinCodeFrom(_relayJoinCodeInput.text));
             PlayerPrefs.Save();
         }
 
@@ -121,7 +122,11 @@ namespace ProjectHollywood.UI
 
             ApplyProfileToSessionController();
             string ip = _ipAddressInput != null ? _ipAddressInput.text : "127.0.0.1";
-            await SessionController.Instance.StartLocalHostAsync(ip, ReadPort(), _selectedScene);
+            ushort port = ReadPort();
+            // The box may still hold an address pasted to join ("192.168.1.20:7777"): host on its address and port, not on
+            // "192.168.1.20:7777:7777", which nobody could join.
+            if (ProjectHollywood.Platform.PlatformServices.TryLanEndpointFrom(ip, out string host, out ushort sharedPort)) { ip = host; port = sharedPort; }
+            await SessionController.Instance.StartLocalHostAsync(ip, port, _selectedScene);
         }
 
         private async void OnClickJoinLocal()

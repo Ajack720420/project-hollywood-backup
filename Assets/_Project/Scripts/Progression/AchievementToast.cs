@@ -36,7 +36,7 @@ namespace ProjectHollywood.Progression
             canvasGo.transform.SetParent(transform, false);
             var canvas = canvasGo.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 50;
             var scaler = canvasGo.GetComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1280, 720); scaler.matchWidthOrHeight = .5f;
+            ProjectHollywood.UI.UiScale.Apply(scaler, new Vector2(1280, 720)); scaler.matchWidthOrHeight = .5f;
 
             _banner = UiFactory.CreatePanel(canvasGo.transform, "AchievementBanner", new Vector2(.31f, .855f), new Vector2(.69f, .975f), Vector2.zero, Vector2.zero, new Color(.045f, .055f, .07f, .96f));
             UiFactory.CreatePanel(_banner, "Accent", new Vector2(0, 0), new Vector2(.012f, 1), Vector2.zero, Vector2.zero, new Color(.91f, .34f, .22f));

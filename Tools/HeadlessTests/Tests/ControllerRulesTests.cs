@@ -32,6 +32,18 @@ namespace ProjectHollywood.Headless.Tests
         public void APhoneTreatsAnEscapeRightAfterBAsTheControllers(bool eastNow, float sinceEast, bool systemBack) =>
             Assert.AreEqual(systemBack, ControllerRules.IsSystemBack(true, phone: true, eastNow, sinceEast));
 
+        // ------------------------------------------------------------------ stick drift
+
+        [Test]
+        public void ADriftingStickDoesNotTakeThePhoneBack()
+        {
+            var drift = new UnityEngine.Vector2(.3f, -.1f);
+            Assert.IsFalse(ControllerRules.StickMovedFrom(drift, drift), "resting where it rested");
+            Assert.IsFalse(ControllerRules.StickMovedFrom(drift + new UnityEngine.Vector2(.05f, .05f), drift), "a little more drift");
+            Assert.IsTrue(ControllerRules.StickMovedFrom(new UnityEngine.Vector2(.9f, 0f), drift), "pushed");
+            Assert.IsTrue(ControllerRules.StickMovedFrom(UnityEngine.Vector2.zero, new UnityEngine.Vector2(.8f, 0f)), "let go after holding it");
+        }
+
         // ------------------------------------------------------------------ trigger fallbacks
 
         [Test]

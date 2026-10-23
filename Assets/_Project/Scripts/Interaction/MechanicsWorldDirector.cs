@@ -23,7 +23,7 @@ namespace ProjectHollywood.Interaction
         private readonly double[] _respawnAt = new double[MatchStateNetwork.MechanicsPropCount];
         private MatchPhase _phase = (MatchPhase)255;
 
-        public static double Now => NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening ? NetworkManager.Singleton.ServerTime.Time : Time.timeAsDouble;
+        public static double Now => NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening ? MatchClock.Now(NetworkManager.Singleton) : Time.timeAsDouble;
         private static MatchStateNetwork Match => MatchStateNetwork.Instance != null && MatchStateNetwork.Instance.IsSpawned ? MatchStateNetwork.Instance : null;
 
         private void OnEnable() => Instance = this;

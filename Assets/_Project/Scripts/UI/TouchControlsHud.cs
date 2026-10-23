@@ -134,8 +134,16 @@ namespace ProjectHollywood.UI
                 bool wasPlaying = GameControls.UsingController;
                 GameControls.ResetDevice();
                 Notice("CONTROLLER DISCONNECTED\n<size=14>the touch controls are back</size>");
-                if (wasPlaying && _player.IsSpawned && !PlayerMenuUI.IsOpen && PlayerMenuUI.Instance != null) PlayerMenuUI.Instance.OpenPause();
+                if (wasPlaying && InPlay() && !PlayerMenuUI.IsOpen && PlayerMenuUI.Instance != null) PlayerMenuUI.Instance.OpenPause();
             }
+        }
+
+        // Alive and playing a round: the lobby, the countdown, the results or watching after being caught don't need the pause.
+        private bool InPlay()
+        {
+            var match = MatchStateNetwork.Instance;
+            return _player.IsSpawned && _player.IsAlive.Value && match != null && match.IsSpawned && match.Phase.Value == MatchPhase.Playing &&
+                (_player.Role.Value == PlayerRole.Hunter || _player.Role.Value == PlayerRole.Survivor);
         }
 
         private void Notice(string text)
@@ -150,14 +158,17 @@ namespace ProjectHollywood.UI
             float noticeAlpha = Mathf.Clamp01(_noticeUntil - Time.unscaledTime);
             if (_notice.alpha != noticeAlpha) _notice.alpha = noticeAlpha;
             var match = MatchStateNetwork.Instance;
+            bool matchPlaying = _player != null && _player.IsSpawned && match != null && match.IsSpawned && match.Phase.Value == MatchPhase.Playing;
+            // The first-match hints belong to a match's start: one that began on a controller doesn't show them later.
+            bool matchStarted = matchPlaying && !_wasPlaying;
+            _wasPlaying = matchPlaying;
             bool shown = _player != null && _player.IsSpawned && TouchControls.Active && !PlayerMenuUI.IsOpen;
-            bool playing = shown && match != null && match.IsSpawned && match.Phase.Value == MatchPhase.Playing;
+            bool playing = shown && matchPlaying;
             var role = _player != null ? _player.Role.Value : PlayerRole.None;
             bool alive = playing && _player.IsAlive.Value && (role == PlayerRole.Hunter || role == PlayerRole.Survivor);
             _safeArea.gameObject.SetActive(shown);
             if (!shown) return;
-            if (playing && !_wasPlaying && TouchControls.TakeFirstMatchHint()) _hintUntil = Time.unscaledTime + HintSeconds;
-            _wasPlaying = playing;
+            if (playing && matchStarted && TouchControls.TakeFirstMatchHint()) _hintUntil = Time.unscaledTime + HintSeconds;
             float hintAlpha = playing ? Mathf.Clamp01(_hintUntil - Time.unscaledTime) : 0f;
             if (_hints.alpha != hintAlpha) _hints.alpha = hintAlpha;
             float scale = TouchControls.ButtonScale;
@@ -182,6 +193,8 @@ namespace ProjectHollywood.UI
                 hunterEquipment = _player.ActiveHunterEquipment.Value,
                 survivorWeapon = _player.EquippedSurvivorWeapon.Value,
                 holdingSpatula = _player.HoldingSpatula,
+                hasMeleeWeapon = _player.HasMeleeWeapon,
+                traitor = _player.IsTraitor.Value,
                 canInteract = TouchControlRules.PromptOffersUse(_player.CurrentInteractionPrompt),
                 flashlightOn = _player.IsFlashlightOn.Value,
                 revealActive = _player.IsSeeActive.Value,

@@ -156,6 +156,8 @@ namespace ProjectHollywood.Headless.Tests
         [TestCase(90, 60.0, 1000f / 60f)]     // a 90 FPS limit on a 60 Hz screen is 60
         [TestCase(30, 60.0, 1000f / 30f)]
         [TestCase(0, 0.0, 1000f / 60f)]       // nothing known
+        [TestCase(120, 120.0, 1000f / 60f)]   // above 60 it never chases: a 120 limit is still held at 60
+        [TestCase(0, 120.0, 1000f / 60f)]     // Unlimited on a 120 Hz phone
         public void TheBudgetIsTheSlowerOfTheLimitAndTheScreen(int limit, double hz, float ms) =>
             Assert.AreEqual(ms, AutoResolutionRules.TargetMs(limit, hz), .01f);
     }

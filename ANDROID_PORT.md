@@ -211,7 +211,7 @@ It needs the Unity editor (not the Android module), so it couldn't run here. Run
 - **Everything else static hides what's behind it.** A read of the scene files estimates about 10,000 occluders in Detroit, against 1,400 see-through, 750 moving and 2,000 perimeter pieces, and about 2,200 in the Mansion. The preview gives the real counts.
 - **View volume:** the bake covers the bots' saved navmesh, plus 4 m around it and 8 m up for the orbit camera, so it skips views nobody has (treetops, sky). Without a saved navmesh it bakes the whole map.
 - **Resolution:** the smallest occluder is 3 m in Detroit and 1.5 m in the Mansion, and gaps under 25 cm count as closed. The report gives bake time and data size.
-- **PC benefits too:** the baked data applies on every platform. "Clear occlusion culling data" removes it again. The minimap's top-down snapshot ignores occlusion.
+- **PC benefits too:** the baked data applies on every platform. "Clear occlusion culling data" removes the data and the view volume again; the occlusion flags stay, and do nothing without data. The minimap's top-down snapshot ignores occlusion.
 - **Checking it:** after baking, walk both maps; the Scene view's Occlusion Culling visualization helps. Look for things popping in and out round corners and through open doors, windows and the receipt gates. Then commit the scenes with the new data beside them.
 
 ## Changed in the seventh pass: controllers, auto resolution, solo pause
@@ -229,9 +229,33 @@ Controllers already worked on Android: pair one over Bluetooth (or plug in over 
   - Two seconds in a row over the frame budget step it down 10%. A step that doesn't make frames faster is undone: the phone is held up by its processor, not the picture, and it won't try again for 30 s.
   - Phones can't run faster than their frame limit, so spare speed can't be measured. Instead the resolution probes back up 5% after 8 s. A probe that misses drops back, and the wait doubles, up to a minute.
   - It never goes below 540p or 60% of the starting resolution.
+  - It holds frame rates up to 60. With a 90 or 120 limit (or Unlimited on a fast screen), frames above 60 come as fast as the phone manages, without blurring the world to chase them.
   - When Android reports the phone running hot (thermal status, Android 10 and up, no permission needed), it's capped at 85%, or 70% when severe.
   - The setting shows how far down it is ("On · 80%"). Leaving the match puts it back to full.
 - **Solo pause safety net.** A solo match already paused whenever the app lost focus: the pause menu opens and the match stops. Now going to the background without a focus change first does the same, so on returning a solo match is always waiting in the pause menu.
+
+## Fixed in the bug sweep
+
+A sweep of everything above (and the game systems it touches) found these; all are fixed.
+- **Paused solo matches really stop.** Pausing froze game time, but door jams, hiding-spot locks, hunter-station cooldowns, body actions and the traitor tip run on the network clock, which kept going: a jammed door un-jammed behind the pause menu. Those deadlines now use a match clock (`MatchClock`) that leaves out the time a solo match spent paused. Online it is exactly the network clock, as before.
+- **Auto resolution no longer chases high frame limits** down to 540p (it holds up to 60 FPS).
+- **A drifting controller no longer locks a phone out of touch.** A stick now counts as picked up when it moves from where it rested, not whenever it's off-centre. This also stops a drifting stick from flipping PC prompts to controller ones.
+- **Touch ATTACK tells the truth.** A guest with nothing to swing sees ATTACK dimmed instead of a ready-looking BAT, and Diddy's traitor sees DIRTY WORK.
+- **The mic prompt can't block forever.** If Android never answers it, it counts as answered after 30 s, so voice starts and the pause menu works again.
+- **First-match hints** show only at the start of a match, not after switching from a controller to touch partway through.
+- **A controller dropping out** opens the pause menu only while you're alive and playing a round, not in the lobby, countdown or results.
+- **"Clear occlusion culling data"** also removes the bake's view volume.
+- **Hosting on LAN** after pasting a shared address ("192.168.1.20:7777") used to host on "192.168.1.20:7777:7777", which nobody could join; the address and port are now split. The join-code box remembers the code rather than a whole pasted invite.
+- **Voice status on phones** sat under the touch JUMP and ATTACK buttons; it now sits under the round timer. The voice HUD and achievement toasts now follow Interface size, as every other HUD does.
+- **Phone wording:** the pause menu's footer says to tap (not D-pad / Enter), and push-to-talk is labelled TALK, not N.
+
+The sweep found nothing to fix in the following:
+- Runtime file writes: only debug runs launched from the command line write files.
+- Language-dependent number parsing: the only parsing is digits-only.
+- Server checks on positions and numbers sent by clients: every one rejects bad values.
+- Async menu code running after its object is gone, and lists changed while being looped over.
+- Per-frame saves, and settings saved under one name but read under another.
+- Disconnects and the solo session's start and end.
 
 ## Milestones
 

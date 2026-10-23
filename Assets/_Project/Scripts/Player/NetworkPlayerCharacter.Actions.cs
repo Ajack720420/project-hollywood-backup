@@ -27,7 +27,7 @@ namespace ProjectHollywood.Player
         private System.Action _pendingContact;
         private double _contactAt;
         private PlayerRole _actionRole;
-        public double PresentationTime => IsSpawned && NetworkManager != null ? NetworkManager.ServerTime.Time : Time.timeAsDouble;
+        public double PresentationTime => IsSpawned && NetworkManager != null ? MatchClock.Now(NetworkManager) : Time.timeAsDouble;
         public float ActionElapsed => Mathf.Max(0, (float)(PresentationTime - ActionState.Value.started));
         public bool ActionBusy => ActionState.Value.kind != CharacterAction.None && ActionElapsed < ActionState.Value.duration;
         public bool IsVaulting => _vaultTimer > 0;

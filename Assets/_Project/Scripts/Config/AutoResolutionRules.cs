@@ -63,13 +63,22 @@ namespace ProjectHollywood.Config
             return true;
         }
 
-        /// <summary>The frame time budget: the frame limit, or the display's rate if that's slower (a 90 FPS limit on a 60 Hz screen is 60).</summary>
+        /// <summary>
+        /// Auto resolution holds frame rates up to this one. Above it frames come as fast as the phone manages, so a 90 or
+        /// 120 FPS limit (or Unlimited on a fast screen) never walks the world down to the floor chasing a rate it can't reach.
+        /// </summary>
+        public const int ProtectedFps = 60;
+
+        /// <summary>
+        /// The frame time budget: the frame limit, or the display's rate if that's slower (a 90 FPS limit on a 60 Hz screen
+        /// is 60), and never faster than ProtectedFps.
+        /// </summary>
         public static float TargetMs(int frameLimit, double displayHz)
         {
             double fps = frameLimit > 0 ? frameLimit : displayHz;
             if (displayHz >= 30 && displayHz <= 1000) fps = Math.Min(fps, displayHz);
             if (!(fps >= 15 && fps <= 1000)) fps = 60;
-            return (float)(1000.0 / fps);
+            return (float)(1000.0 / Math.Min(fps, ProtectedFps));
         }
 
         /// <summary>The lowest factor: never under MinFactor, and never below MinRenderHeight on screen (from the height before auto).</summary>

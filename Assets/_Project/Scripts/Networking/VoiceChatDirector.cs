@@ -39,9 +39,12 @@ namespace ProjectHollywood.Networking
             canvasGo.transform.SetParent(transform, false);
             var canvas = canvasGo.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 4;
             var scaler = canvasGo.GetComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1280, 720); scaler.matchWidthOrHeight = .5f;
-            _status = UiFactory.CreateText(canvasGo.transform, "Voice status", "", 12, TextAnchor.LowerRight, new Color(.8f, .95f, .85f),
-                new Vector2(.6f, .155f), new Vector2(.985f, .2f), Vector2.zero, Vector2.zero);
+            ProjectHollywood.UI.UiScale.Apply(scaler, new Vector2(1280, 720)); scaler.matchWidthOrHeight = .5f;
+            // Bottom right on desktop; touch screens keep their thumb buttons there, so the line goes under the round timer.
+            bool touch = ProjectHollywood.Player.TouchControls.Enabled;
+            _status = UiFactory.CreateText(canvasGo.transform, "Voice status", "", 12, touch ? TextAnchor.UpperCenter : TextAnchor.LowerRight,
+                new Color(.8f, .95f, .85f), touch ? new Vector2(.3f, .845f) : new Vector2(.6f, .155f), touch ? new Vector2(.7f, .885f) : new Vector2(.985f, .2f),
+                Vector2.zero, Vector2.zero);
             for (int i = 0; i < 5; i++)
             {
                 var tag = UiFactory.CreateText(canvasGo.transform, "Speaking tag", "", 13, TextAnchor.MiddleCenter, new Color(.45f, 1f, .5f),

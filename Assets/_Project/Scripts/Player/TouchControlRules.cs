@@ -24,7 +24,7 @@ namespace ProjectHollywood.Player
         public PlayerRole role;
         public HunterEquipment hunterEquipment;
         public SurvivorWeapon survivorWeapon;
-        public bool holdingSpatula, canInteract, flashlightOn, revealActive, pinkActive, pinkUsed, pastHalfway, staminaForDodge;
+        public bool holdingSpatula, hasMeleeWeapon, traitor, canInteract, flashlightOn, revealActive, pinkActive, pinkUsed, pastHalfway, staminaForDodge;
         public int decoys, oilBottles, sodas;
     }
 
@@ -156,7 +156,7 @@ namespace ProjectHollywood.Player
         {
             switch (button)
             {
-                case TouchButton.Attack: return new TouchButtonLook(AttackLabel(s), "", true, false);
+                case TouchButton.Attack: return new TouchButtonLook(AttackLabel(s), "", AttackUsable(s), false);
                 case TouchButton.Interact: return new TouchButtonLook("USE", "", s.canInteract, s.canInteract);
                 case TouchButton.Decoy: return Counted("DECOY", s.decoys);
                 case TouchButton.OilBottle: return Counted("BOTTLE", s.oilBottles);
@@ -197,9 +197,21 @@ namespace ProjectHollywood.Player
             if (s.role == PlayerRole.Hunter)
                 return s.hunterEquipment switch { HunterEquipment.OilGun => "OIL GUN", HunterEquipment.Throwable => "THROW", _ => "AXE" };
             if (s.role == PlayerRole.Survivor)
-                return s.survivorWeapon switch { SurvivorWeapon.FreezeRay => "FREEZE", SurvivorWeapon.TimeGun => "TIME", _ => s.holdingSpatula ? "SPATULA" : "BAT" };
+            {
+                // Diddy's traitor trips, locks and jams instead of swinging (NetworkPlayerCharacter.Deal).
+                if (s.traitor) return "DIRTY WORK";
+                return s.survivorWeapon switch
+                {
+                    SurvivorWeapon.FreezeRay => "FREEZE", SurvivorWeapon.TimeGun => "TIME",
+                    _ => s.holdingSpatula ? "SPATULA" : s.hasMeleeWeapon ? "BAT" : "ATTACK"
+                };
+            }
             return "ATTACK";
         }
+
+        // A guest with the bat slot selected and nothing to swing has no attack (PerformPrimaryAttackServer ignores it).
+        private static bool AttackUsable(in TouchPlayerState s) =>
+            s.role != PlayerRole.Survivor || s.traitor || s.survivorWeapon != SurvivorWeapon.Bat || s.hasMeleeWeapon;
 
         private static string DefaultLabel(TouchButton button) => button switch
         {

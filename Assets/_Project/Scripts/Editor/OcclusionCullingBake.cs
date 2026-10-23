@@ -59,6 +59,9 @@ namespace ProjectHollywood.Editor
                 {
                     var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
                     StaticOcclusionCulling.Clear();
+                    // The bake's view volume goes too. The occluder / occludee flags stay: without data they do nothing.
+                    foreach (var root in scene.GetRootGameObjects())
+                        if (root.name == ViewVolumeName) UnityEngine.Object.DestroyImmediate(root);
                     EditorSceneManager.MarkSceneDirty(scene);
                     EditorSceneManager.SaveScene(scene);
                 }

@@ -51,7 +51,10 @@ namespace ProjectHollywood.Player
             var kb = Keyboard.current;
             var mouse = Mouse.current;
             if (Pressed(pad?.buttonEast)) _padEastAt = Time.unscaledTime;
-            bool padUsed = pad != null && (pad.leftStick.ReadValue().sqrMagnitude > .04f || pad.rightStick.ReadValue().sqrMagnitude > .04f
+            Vector2 left = pad != null ? pad.leftStick.ReadValue() : Vector2.zero, right = pad != null ? pad.rightStick.ReadValue() : Vector2.zero;
+            // A new controller's sticks rest where they are (ControllerRules.StickMovedFrom).
+            if (pad != _restPad) { _restPad = pad; _leftRest = left; _rightRest = right; }
+            bool padUsed = pad != null && (ControllerRules.StickMovedFrom(left, _leftRest) || ControllerRules.StickMovedFrom(right, _rightRest)
                 || pad.dpad.ReadValue() != Vector2.zero || Pressed(pad.buttonSouth) || Pressed(pad.buttonEast)
                 || Pressed(pad.buttonWest) || Pressed(pad.buttonNorth) || Pressed(pad.startButton) || Pressed(pad.selectButton)
                 || Pressed(pad.leftShoulder) || Pressed(pad.rightShoulder) || TriggerPressed(pad, false) || TriggerPressed(pad, true)
@@ -62,8 +65,15 @@ namespace ProjectHollywood.Player
             else if (pad == null || keyboardUsed || (mouse != null &&
                 (mouse.delta.ReadValue().sqrMagnitude > 2 || Pressed(mouse.leftButton) || Pressed(mouse.rightButton) || mouse.scroll.ReadValue() != Vector2.zero))
                 || (TouchControls.Enabled && Pressed(Touchscreen.current?.primaryTouch.press)))
+            {
                 UsingController = false;
+                _leftRest = left; _rightRest = right;
+            }
         }
+
+        // Where the sticks rested when the player last used something else.
+        private static Gamepad _restPad;
+        private static Vector2 _leftRest, _rightRest;
 
         public static bool PausePressed => SystemBackPressed || Pressed(Gamepad.current?.startButton) || TouchControls.Consume(TouchButton.Pause);
         public static bool BackPressed => SystemBackPressed || Pressed(Gamepad.current?.buttonEast);

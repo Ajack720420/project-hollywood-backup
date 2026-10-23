@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using UnityEngine;
 
 namespace ProjectHollywood.Player
 {
@@ -21,6 +22,15 @@ namespace ProjectHollywood.Player
         /// </summary>
         public static bool IsSystemBack(bool escapePressed, bool phone, bool eastPressedThisFrame, float secondsSinceEast) =>
             escapePressed && !(phone && (eastPressedThisFrame || secondsSinceEast < PadBackWindow));
+
+        /// <summary>How far a stick has to move from where it rested to count as the controller being picked up.</summary>
+        public const float StickPickUp = .2f;
+
+        /// <summary>
+        /// Has a stick moved since the player last used something else? Measured from where it rested then rather than from
+        /// the centre, so a drifting stick lying on the table doesn't keep taking the game back from the touch controls.
+        /// </summary>
+        public static bool StickMovedFrom(Vector2 value, Vector2 rest) => (value - rest).sqrMagnitude > StickPickUp * StickPickUp;
 
         public const string LeftTriggerAxis = "leftTriggerAxis", RightTriggerAxis = "rightTriggerAxis";
         public const string LeftTriggerButton = "leftTriggerButton", RightTriggerButton = "rightTriggerButton";

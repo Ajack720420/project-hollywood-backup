@@ -232,7 +232,9 @@ namespace ProjectHollywood.UI
             });
             Button("HowToPlayButton", "HOW TO PLAY", .51f, .29f, .74f, .38f, ShowHowToPlay);
             Button("LeaveSessionButton", "LEAVE MATCH", .26f, .16f, .74f, .25f, ShowLeaveConfirmation);
-            Label($"[{GameControls.PauseLabel} / Esc] Resume    ·    [D-pad / ↑↓] Navigate    ·    [{GameControls.South} / Enter] Select", .08f, .055f, .96f, .12f, 15);
+            // Touch screens have none of those keys: they tap, and PAUSE or Back resumes.
+            Label(TouchControls.Active ? "Tap an option    ·    PAUSE or Back resumes"
+                : $"[{GameControls.PauseLabel} / Esc] Resume    ·    [D-pad / ↑↓] Navigate    ·    [{GameControls.South} / Enter] Select", .08f, .055f, .96f, .12f, 15);
             Finish("ResumeButton");
         }
 
@@ -370,7 +372,7 @@ namespace ProjectHollywood.UI
                 bool next = !Pref("ph.voice.enabled");
                 if (voice != null) voice.SetVoiceEnabled(next); else { PlayerPrefs.SetInt("ph.voice.enabled", next ? 1 : 0); PlayerPrefs.Save(); }
             });
-            Row("PushToTalkSetting", "Push-to-talk (N)", 0, 1, () => Pref("ph.voice.push_to_talk") ? "On" : "Open mic", d =>
+            Row("PushToTalkSetting", TouchControls.Enabled ? "Push-to-talk (TALK)" : "Push-to-talk (N)", 0, 1, () => Pref("ph.voice.push_to_talk") ? "On" : "Open mic", d =>
             {
                 if (voice != null) voice.TogglePushToTalk();
                 else { PlayerPrefs.SetInt("ph.voice.push_to_talk", Pref("ph.voice.push_to_talk") ? 0 : 1); PlayerPrefs.Save(); }
