@@ -7,7 +7,14 @@ errors the Unity console would: missing members, wrong types, bad signatures, an
 ```bash
 Tools/CompileCheck/check.sh             # first run fetches sources and builds stubs (~3 min), later runs ~5 s
 Tools/CompileCheck/check.sh --rebuild   # after upgrading Unity or a package
+Tools/CompileCheck/check.sh --android   # also check the Android player scripts (what CI runs)
 ```
+
+`--android` runs two more passes after the normal one, compiling the scripts an Android player build compiles, once as a
+release build and once as a development build. These passes leave out every `Editor` folder and use `UNITY_ANDROID`
+in place of `UNITY_EDITOR` and the standalone defines. They also drop Steamworks.NET (desktop only) and NUnit. They
+catch runtime code that only compiles for the editor or Windows, such as a Steam call outside its
+`#if UNITY_STANDALONE_WIN` guard.
 
 Requirements: .NET SDK 8+, `git`, `curl`, `unzip`, and on the first run network access to github.com and api.nuget.org.
 On Windows run it from Git Bash or WSL.
@@ -40,7 +47,8 @@ If you call a closed-source package API that the project did not use before, add
 
 - It is a type check only. It does not run Netcode IL post-processing, so RPC naming rules
   (methods must end in `Rpc`/`ServerRpc`/`ClientRpc`) are not enforced.
-- Scripts are compiled as one assembly with `UNITY_EDITOR` defined, as the editor does for Assembly-CSharp.
-  An editor-only API used from runtime code without `#if UNITY_EDITOR` is not caught.
+- Scripts are compiled as one assembly with `UNITY_EDITOR` defined, as the editor does for Assembly-CSharp
+  (the `--android` passes drop it). The UnityEngine stub also contains the editor API, so an editor-only API used
+  from runtime code without `#if UNITY_EDITOR` is not caught, even by `--android`.
 - URP and uGUI stubs come from the latest sources, so very new APIs might pass here while failing
   on an older package version.

@@ -3,6 +3,7 @@
 #
 #   Tools/CompileCheck/check.sh            # build stubs on first run, then type-check
 #   Tools/CompileCheck/check.sh --rebuild  # regenerate the API stubs (after a Unity/package upgrade)
+#   Tools/CompileCheck/check.sh --android  # also check what an Android player build compiles (after --rebuild if both)
 #
 # Needs: .NET SDK 8+, git, network access to github.com and api.nuget.org (first run only).
 # Stubs are API-only assemblies generated from Unity's published C# source, pinned to the
@@ -16,6 +17,8 @@ SRC="$CACHE/src"; STUBS="$CACHE/stubs"; TOOL="$CACHE/refizer/Refizer.dll"
 mkdir -p "$SRC" "$STUBS"
 
 if [[ "${1:-}" == "--rebuild" ]]; then rm -rf "$STUBS"/*.dll; shift; fi
+ANDROID=0
+if [[ "${1:-}" == "--android" ]]; then ANDROID=1; shift; fi
 
 editor_version="$(sed -n 's/^m_EditorVersion: //p' "$ROOT/ProjectSettings/ProjectVersion.txt" | tr -d '\r')"
 pkg_version() { sed -n "s/.*\"$1\": \"\([^\"]*\)\".*/\1/p" "$ROOT/Packages/manifest.json" | sed 's/.*#//' | head -1; }
@@ -47,7 +50,9 @@ if [[ ! -f "$NUNIT" ]]; then
 fi
 
 R() { dotnet "$TOOL" "$@" | tail -1; }
-DEFINES="UNITY_EDITOR;UNITY_EDITOR_WIN;UNITY_STANDALONE;UNITY_STANDALONE_WIN;ENABLE_INPUT_SYSTEM;ENABLE_LEGACY_INPUT_MANAGER;UNITY_2019_4_OR_NEWER;UNITY_2020_1_OR_NEWER;UNITY_2020_2_OR_NEWER;UNITY_2020_3_OR_NEWER;UNITY_2021_1_OR_NEWER;UNITY_2021_2_OR_NEWER;UNITY_2021_3_OR_NEWER;UNITY_2022_1_OR_NEWER;UNITY_2022_2_OR_NEWER;UNITY_2022_3_OR_NEWER;UNITY_2023_1_OR_NEWER;UNITY_2023_2_OR_NEWER;UNITY_2023_3_OR_NEWER;UNITY_6000_0_OR_NEWER;UNITY_6000_1_OR_NEWER;UNITY_6000_2_OR_NEWER;UNITY_6000_3_OR_NEWER;UNITY_6000_4_OR_NEWER;UNITY_6000_5_OR_NEWER;COM_UNITY_MODULES_ANIMATION;COM_UNITY_MODULES_PHYSICS;COM_UNITY_MODULES_PHYSICS2D;HOSTNAME_RESOLUTION_AVAILABLE;UNITY_6000_3_0A6_OR_HIGHER;SCENE_MANAGEMENT_SCENE_HANDLE_AVAILABLE;NGO_FINDOBJECTS_NOSORTING;UNITY_INPUT_SYSTEM_ENABLE_UI"
+# The editor check adds the editor and Windows standalone defines; the Android player check adds the Android ones.
+COMMON_DEFINES="ENABLE_INPUT_SYSTEM;ENABLE_LEGACY_INPUT_MANAGER;UNITY_2019_4_OR_NEWER;UNITY_2020_1_OR_NEWER;UNITY_2020_2_OR_NEWER;UNITY_2020_3_OR_NEWER;UNITY_2021_1_OR_NEWER;UNITY_2021_2_OR_NEWER;UNITY_2021_3_OR_NEWER;UNITY_2022_1_OR_NEWER;UNITY_2022_2_OR_NEWER;UNITY_2022_3_OR_NEWER;UNITY_2023_1_OR_NEWER;UNITY_2023_2_OR_NEWER;UNITY_2023_3_OR_NEWER;UNITY_6000_0_OR_NEWER;UNITY_6000_1_OR_NEWER;UNITY_6000_2_OR_NEWER;UNITY_6000_3_OR_NEWER;UNITY_6000_4_OR_NEWER;UNITY_6000_5_OR_NEWER;COM_UNITY_MODULES_ANIMATION;COM_UNITY_MODULES_PHYSICS;COM_UNITY_MODULES_PHYSICS2D;HOSTNAME_RESOLUTION_AVAILABLE;UNITY_6000_3_0A6_OR_HIGHER;SCENE_MANAGEMENT_SCENE_HANDLE_AVAILABLE;NGO_FINDOBJECTS_NOSORTING;UNITY_INPUT_SYSTEM_ENABLE_UI"
+DEFINES="UNITY_EDITOR;UNITY_EDITOR_WIN;UNITY_STANDALONE;UNITY_STANDALONE_WIN;$COMMON_DEFINES"
 
 if [[ ! -f "$STUBS/Steamworks.dll" ]]; then
     clone ucs Unity-Technologies/UnityCsReference "$editor_version"
@@ -72,3 +77,19 @@ fi
 # Everything Unity compiles for this project: Assets plus the embedded house builder package.
 dotnet "$TOOL" --check --src "$ROOT/Assets" --src "$ROOT/Packages/com.detroit.housebuilder" \
     --define "$DEFINES" --ref "$NS" --ref "$STUBS" --ref "$NUNIT" "$@" | sed "s|$ROOT/||"
+
+# --android: the scripts an Android player compiles, once as a release build and once as a development build (the review
+# probes exist only in the latter). A player gets the Android platform defines instead of UNITY_EDITOR and the standalone
+# ones, leaves out every Editor folder, and has neither NUnit nor Steamworks.NET, which only builds for desktop targets.
+# Both slash styles are excluded so the check also works from Git Bash on Windows.
+if (( ANDROID )); then
+    player_refs=()
+    for dll in "$STUBS"/*.dll; do [[ "$(basename "$dll")" == Steamworks.dll ]] || player_refs+=(--ref "$dll"); done
+    for build in release development; do
+        defines="UNITY_ANDROID;PLATFORM_ANDROID;$COMMON_DEFINES"
+        [[ "$build" == development ]] && defines="DEVELOPMENT_BUILD;$defines"
+        echo "android player, $build build:" >&2
+        dotnet "$TOOL" --check --src "$ROOT/Assets" --src "$ROOT/Packages/com.detroit.housebuilder" \
+            --exclude /Editor/ --exclude '\Editor\' --define "$defines" --ref "$NS" "${player_refs[@]}" "$@" | sed "s|$ROOT/||"
+    done
+fi

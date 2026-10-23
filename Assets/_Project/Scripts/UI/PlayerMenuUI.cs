@@ -259,12 +259,18 @@ namespace ProjectHollywood.UI
             Build("VISUAL SETTINGS", Page.Video);
             Label("↑↓ Select a setting    ·    ←→ Adjust    ·    Graphics save automatically", .045f, .81f, .95f, .88f, 16);
             string[] presets = PlayerSettingsData.PresetNames;
-            Row("QualitySetting", "Quality preset", 0, 0, () => presets[Settings.preset], d => { Settings.SetPreset(Cycle(Settings.preset == 3 ? 2 : Settings.preset, d, 3)); Changed(false); });
-            Row("ResolutionSetting", "Resolution", 0, 1, () => $"{_resolutions[_resolutionIndex].x} × {_resolutions[_resolutionIndex].y}", d => _resolutionIndex = Cycle(_resolutionIndex, d, _resolutions.Count));
-            Row("DisplayModeSetting", "Display mode", 0, 2, () => _displayMode == 0 ? "Windowed" : "Borderless", d => _displayMode = 1 - _displayMode);
-            Row("RenderScaleSetting", "Render scale", 0, 3, () => $"{Settings.renderScale * 100:0}%", d => { Settings.renderScale = Mathf.Clamp(Settings.renderScale + d * .05f, .7f, 1); Changed(); });
-            Row("ShadowsSetting", "Shadows", 0, 4, () => new[] { "Low", "Medium", "High" }[Settings.shadows], d => { Settings.shadows = Cycle(Settings.shadows, d, 3); Changed(); });
-            Row("BrightnessSetting", "Brightness", 0, 5, () => $"{Settings.brightness * 100:0}%", d => { Settings.brightness = Mathf.Clamp(Mathf.Round((Settings.brightness + d * .1f) * 10) / 10, .6f, 3.5f); Changed(false); });
+            // Phones and tablets have no window to size, so their left column skips resolution and display mode.
+            bool desktop = RuntimePlayerSettings.DesktopDisplay;
+            int left = 0;
+            Row("QualitySetting", "Quality preset", 0, left++, () => presets[Settings.preset], d => { Settings.SetPreset(Cycle(Settings.preset == 3 ? 2 : Settings.preset, d, 3)); Changed(false); });
+            if (desktop)
+            {
+                Row("ResolutionSetting", "Resolution", 0, left++, () => $"{_resolutions[_resolutionIndex].x} × {_resolutions[_resolutionIndex].y}", d => _resolutionIndex = Cycle(_resolutionIndex, d, _resolutions.Count));
+                Row("DisplayModeSetting", "Display mode", 0, left++, () => _displayMode == 0 ? "Windowed" : "Borderless", d => _displayMode = 1 - _displayMode);
+            }
+            Row("RenderScaleSetting", "Render scale", 0, left++, () => $"{Settings.renderScale * 100:0}%", d => { Settings.renderScale = Mathf.Clamp(Settings.renderScale + d * .05f, .7f, 1); Changed(); });
+            Row("ShadowsSetting", "Shadows", 0, left++, () => new[] { "Low", "Medium", "High" }[Settings.shadows], d => { Settings.shadows = Cycle(Settings.shadows, d, 3); Changed(); });
+            Row("BrightnessSetting", "Brightness", 0, left++, () => $"{Settings.brightness * 100:0}%", d => { Settings.brightness = Mathf.Clamp(Mathf.Round((Settings.brightness + d * .1f) * 10) / 10, .6f, 3.5f); Changed(false); });
             Row("AntiAliasingSetting", "Anti-aliasing", 1, 0, () => new[] { "Off", "2× MSAA", "4× MSAA" }[Settings.antiAliasing], d => { Settings.antiAliasing = Cycle(Settings.antiAliasing, d, 3); Changed(); });
             Row("TextureSetting", "Textures", 1, 1, () => new[] { "Full", "Half", "Quarter" }[Settings.textureLimit], d => { Settings.textureLimit = Cycle(Settings.textureLimit, d, 3); Changed(); });
             Row("VSyncSetting", "V-Sync", 1, 2, () => Settings.vSync ? "On" : "Off", d => { Settings.vSync = !Settings.vSync; Changed(false); });
@@ -275,11 +281,12 @@ namespace ProjectHollywood.UI
             {
                 PlayerPrefs.SetInt(GameFeelRules.ScreenEffectsPreference, 1 - PlayerPrefs.GetInt(GameFeelRules.ScreenEffectsPreference, 1)); PlayerPrefs.Save();
             });
-            Label(Application.isEditor
+            Label(!desktop ? "Graphics apply as you change them."
+                : Application.isEditor
                 ? "Graphics apply as you change them. In the Unity editor the Game view sets the window size; resolution applies in the built game."
                 : "Graphics apply as you change them. Resolution and display mode apply with APPLY DISPLAY. V-Sync overrides the frame limit.",
                 .045f, .19f, .48f, .28f, 13);
-            Button("ApplyDisplayButton", "APPLY DISPLAY", .045f, .065f, .34f, .16f, PreviewDisplay);
+            if (desktop) Button("ApplyDisplayButton", "APPLY DISPLAY", .045f, .065f, .34f, .16f, PreviewDisplay);
             Button("OpenControlsButton", "CONTROLS & AUDIO", .365f, .065f, .70f, .16f, ShowControls);
             Button("SettingsBackButton", "BACK", .725f, .065f, .955f, .16f, Back);
             Finish("QualitySetting");

@@ -22,6 +22,6 @@ jobs:
           path: Tools/CompileCheck/.cache
           key: compile-check-${{ hashFiles('ProjectSettings/ProjectVersion.txt', 'Packages/manifest.json', 'Tools/CompileCheck/Shims/**', 'Tools/CompileCheck/Refizer/**', 'Tools/CompileCheck/check.sh') }}
       - name: Type-check project scripts
-        run: Tools/CompileCheck/check.sh
+        run: Tools/CompileCheck/check.sh --android
       - name: Run pure-logic tests
         run: dotnet run --project Tools/LogicTests -- --noresult

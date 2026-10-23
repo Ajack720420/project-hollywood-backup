@@ -1,0 +1,94 @@
+# Android port: audit and plan (23 October 2026)
+
+This document covers the work toward an Android build of Project Hollywood that leaves the Windows/Steam build as it is. Most of it was found by reading the repository. Nothing here has run on a device yet.
+
+## What the project is today
+
+| Area | State |
+| --- | --- |
+| Unity | 6000.5.3f1. Game code is one Assembly-CSharp (no asmdefs under `Assets/_Project`); the embedded `com.detroit.housebuilder` package has its own runtime and editor assemblies |
+| Build scenes | Bootstrap, MainMenu, NetworkTest, Mansion, DetroitNeighborhood |
+| Render pipeline | URP 17.5 with a single pipeline asset (`Assets/_Project/Config/ProjectHollywoodURP_Pipeline.asset`) used by every quality level. The renderer is Forward+, with SSAO from depth normals and screen-space decals. HDR and soft shadows are on; color space is Gamma. `RuntimePlayerSettings` clones the asset at runtime and drives render scale, shadows, MSAA and SSAO from the Low/Medium/High presets |
+| Input | Input System 1.19 (active handler: Both). Gameplay input is polled in `Player/GameControls.cs` from `Keyboard`, `Mouse` and `Gamepad.current`, plus a few direct reads: `YNArsenalControls`, the emote wheel, the HUD F1–F3 and F8 keys, and Vivox push-to-talk on N. Menus use `InputSystemUIInputModule`, and `OptionStepper` rows accept pointer clicks, so menus already respond to taps |
+| Store layer | Steamworks.NET is Windows-only and fully guarded (`#if UNITY_STANDALONE_WIN && !DISABLESTEAMWORKS`, `SteamStartupRules`). Every other platform runs `PcPlatformServices` |
+| Online | NGO 2.13 + Unity Transport + UGS Multiplayer (Relay/sessions). Voice is Vivox 16.11, reached only through reflection by type name (`NetCloudReflection`) |
+| Other packages | glTFast + Draco, AI Navigation, Timeline, Test Framework. There are no native plugins, `Plugins/Android` folders, custom manifests or Gradle templates in the repo |
+| Storage | All settings and preferences go through `PlayerPrefs`. File and process access is limited to dev-only review probes (`#if UNITY_EDITOR \|\| DEVELOPMENT_BUILD`) and to paths that run only when launched with command-line arguments |
+| Build scripts | `ProjectSetup`, `GameplayRevisionDelivery` and `MechanicsValidationBuild` build StandaloneWindows64 only. `MultiplayerBuildStamper` works for any target |
+
+### Android settings already in `ProjectSettings/ProjectSettings.asset`
+
+The table lists Android settings the project already sets, which stay as they are. "Unset" means Unity uses its own default.
+
+| Setting | Value |
+| --- | --- |
+| Minimum API level | 26 (Android 8.0) |
+| Target API level | Automatic (highest installed) |
+| Architectures | ARM64 only |
+| Frame pacing (Swappy) | On |
+| Render outside safe area | On |
+| Default orientation | Auto rotation, portrait and landscape all allowed |
+| Default quality level (Android) | Medium |
+| Package name | **Unset** (`applicationIdentifier: {}`) |
+| Keystore | **Unset** (debug keystore) |
+| Icons | **Unset** |
+| Scripting backend, graphics APIs, texture compression | **Unset** (Unity defaults) |
+| Version | `bundleVersion` 0.2.0, bundle version code 1 |
+
+## Blockers and risks
+
+1. **Touch controls (blocks play without a controller).** There is no on-screen input. Gameplay uses about 20 actions: move, look, sprint, jump, crouch, interact, attack, oil gun and bottle, spray, rush, heal, reveal, cloak, flashlight, shout or gadget, decoy, boost, emote wheel, dodge, drink and spectate. With no gamepad attached, prompts fall back to keyboard labels, and push-to-talk listens only for the N key. A Bluetooth gamepad should already work through `GameControls`.
+2. **Display handling (fixed in this pass).** Every player build forced `Screen.SetResolution(1600×900 or 1280×720, borderless)` at startup. The Visual Settings page offered Resolution, Windowed/Borderless and APPLY DISPLAY. On a phone this would down-res and distort the surface.
+3. **Graphics cost.** DetroitNeighborhood has **471 realtime lights, 88 of them shadow-casting**, and Mansion has 83. Forward+, SSAO, soft shadows and HDR are all expensive on mobile GPUs. The Medium quality level turns on realtime reflection probes. The 8 custom shaders are URP, target 3.5 or lower and use no compute or geometry stages, so they should compile for GLES3 and Vulkan; this is unconfirmed. Building for both Vulkan and GLES3, the default, doubles shader compile time.
+4. **Host load.** A phone that hosts runs the NGO server, the hunter bot AI and NavMesh on top of rendering.
+5. **Build size and memory.** `Assets` is about 3.9 GB, including 1,825 textures (2.4 GB source, mostly 2048 max, 19 at 4096) and 671 FBX files. No texture has an Android override enabled. The first ASTC import will be long, and an AAB over 200 MB needs Play Asset Delivery. Low-RAM devices will need the texture limit and LOD tuning.
+6. **UI layout.** Every canvas is built in code against a landscape 1280×720 reference, and nothing handles the safe area. With "render outside safe area" on, HUD corners can sit under camera cutouts. Portrait would break the layout.
+7. **Permissions and voice.** No permissions were added. Vivox's Android library is expected to merge a microphone (`RECORD_AUDIO`) and network permissions into the manifest; check the merged manifest of the first build. The mic also needs a runtime prompt. Because Vivox is reached only by reflection, raising managed stripping above Minimal could strip it; a `link.xml` would be the fix if that happens.
+8. **App lifecycle.** Android ignores `runInBackground`, so a host that switches apps pauses and its clients will time out. Predictive back is on (`androidPredictiveBackSupport: 1`); confirm on a device that Back still reaches the pause menu, which reads the Escape key.
+9. **Not blockers:** Steam (guarded), storage (`PlayerPrefs`), and editor code (no runtime file uses `UnityEditor` unguarded). The Android compile check below confirms these.
+
+## Decisions needed
+
+These were left untouched because each is yours to make.
+
+- **Package name.** Left unset, Unity derives one from the company and product names. Options:
+  - Choose the final reverse-domain ID now. It is permanent once the app is published.
+  - Use a throwaway ID for sideloaded dev builds and pick the real one before release.
+- **Orientation.** Options:
+  - Landscape only, left and right. This matches the 1280×720 UI and needs no layout work.
+  - Keep portrait allowed. Every HUD and menu would need a portrait layout.
+- **Signing.** The debug keystore is enough for sideloading. A release keystore, and optionally Play App Signing, is needed before any store upload. Keep the keystore out of the repo.
+- **Mobile scope.**
+  - Touch: full action parity on touch, or a reduced or contextual set.
+  - Hosting: whether phones may host matches or only join.
+  - Voice on Android: keep Vivox and add a mic prompt, or turn voice off on mobile.
+- **Distribution.** A sideloaded APK only, or Google Play (AAB plus Play Asset Delivery for the size).
+- **Mobile graphics tier.** Decide after profiling on a target device: a mobile-only default preset, Forward vs Forward+, the night light budget, and whether SSAO and soft shadows stay.
+
+## Changed in the first pass
+
+All changes are platform checks. Desktop and editor behavior is unchanged.
+
+- `Config/RuntimePlayerSettings.cs`: adds `DesktopDisplay` (`!Application.isMobilePlatform`). On phones and tablets, startup no longer writes the 900p display defaults or calls `Screen.SetResolution`, so the game runs fullscreen at the device's resolution. The render scale setting still applies.
+- `UI/PlayerMenuUI.cs`: on mobile only, Visual Settings drops the Resolution and Display mode rows and the APPLY DISPLAY button, and the left column closes up. The desktop rows, positions and text are unchanged.
+- `Tools/CompileCheck/check.sh --android`, now run in CI: type-checks the scripts an Android player compiles, as both a release and a development build. Editor folders, `UNITY_EDITOR`, Steamworks.NET and NUnit are left out, so editor-only or Windows-only code that reaches the Android build breaks CI instead of the device build.
+
+## Milestones
+
+1. **Installable dev build, played with a gamepad** (needs the package name and orientation decisions).
+   - Install the Unity Android module and switch a build profile to Android.
+   - Build a Development APK (IL2CPP, ARM64, debug keystore) and sideload it.
+   - On the device, check: boot to MainMenu, a solo match with a Bluetooth gamepad, joining a Relay match from desktop, the merged-manifest permissions and the Back button.
+   - Take a first profiler capture of DetroitNeighborhood at night.
+2. **Touch play.**
+   - Agree the on-screen layout and action set.
+   - Add a touch source to `GameControls.Read` next to the gamepad and keyboard sources.
+   - Make touch-aware prompts, safe-area fitting for the HUD canvases, and a touch push-to-talk control.
+3. **Mobile graphics and performance.**
+   - A mobile preset with a light budget, and Forward vs Forward+.
+   - SSAO, shadows and reflection probes on mobile, and Android texture overrides.
+   - Memory on a low-end target device.
+   - Host behavior when the app is backgrounded.
+4. **Release.**
+   - Release signing, icons, AAB with Play Asset Delivery, and the store target-API requirements.
+   - A scripted Android build entry next to the Windows ones.

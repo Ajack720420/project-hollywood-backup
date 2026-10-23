@@ -55,7 +55,7 @@ namespace ProjectHollywood.Config
                 _initialized=true;
             }
             Apply();
-            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null || !DesktopDisplay) return;
             EnsureDisplayDefaults();
             // The editor's Game view sets its own size; Screen.SetResolution only means something in a player build.
             if (Application.isEditor) return;
@@ -71,6 +71,12 @@ namespace ProjectHollywood.Config
 
         /// <summary>The display mode the player chose (or the default): true for borderless fullscreen.</summary>
         public static bool SavedBorderless => PlayerPrefs.GetInt(DisplayModeKey, 1) == 1;
+
+        /// <summary>
+        /// True where the player picks a window size and mode (desktop). Phones and tablets always run fullscreen at the
+        /// device's own resolution (render scale still applies), so the saved desktop display is neither defaulted nor applied.
+        /// </summary>
+        public static bool DesktopDisplay => !Application.isMobilePlatform;
 
         // A fresh install, or one from before the 900p default, starts on 1600x900 borderless (720p on a smaller screen).
         private static void EnsureDisplayDefaults()
