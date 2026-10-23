@@ -77,7 +77,7 @@ namespace ProjectHollywood.Gameplay
             _canvas = go.AddComponent<Canvas>();
             _canvas.renderMode = RenderMode.ScreenSpaceOverlay; _canvas.sortingOrder = 4;
             var scaler = go.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(1920, 1080); scaler.matchWidthOrHeight = .5f;
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; ProjectHollywood.UI.UiScale.Apply(scaler, new Vector2(1920, 1080)); scaler.matchWidthOrHeight = .5f;
 
             // Under the objective strip, clear of the announcement banner's text below it (1080p reference pixels).
             _chip = UiFactory.CreatePanel(go.transform, "PartyEventChip", new Vector2(.5f, 1f), new Vector2(.5f, 1f), Vector2.zero, Vector2.zero, new Color(.035f, .045f, .055f, .88f));

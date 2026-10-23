@@ -276,6 +276,8 @@ namespace ProjectHollywood.UI
             Row("BrightnessSetting", "Brightness", 0, left++, () => $"{Settings.brightness * 100:0}%", d => { Settings.brightness = Mathf.Clamp(Mathf.Round((Settings.brightness + d * .1f) * 10) / 10, .6f, 3.5f); Changed(false); });
             // Phones take the freed row for the on-screen buttons' size (TouchControlsHud), and drop V-Sync, which Android ignores.
             if (!desktop) Row("TouchButtonsSetting", "Touch buttons", 0, left++, () => TouchControlRules.ButtonSizeNames[TouchControls.ButtonSize], d => TouchControls.ButtonSize = Cycle(TouchControls.ButtonSize, d, 3));
+            // Text and cards drawn for a monitor read small on a phone: Large scales every HUD and menu up (UiScale).
+            if (!desktop) Row("InterfaceSizeSetting", "Interface size", 0, left++, () => UiScale.Names[UiScale.Setting], d => UiScale.Setting = Cycle(UiScale.Setting, d, UiScale.Names.Length));
             int right = 0;
             Row("AntiAliasingSetting", "Anti-aliasing", 1, right++, () => new[] { "Off", "2× MSAA", "4× MSAA" }[Settings.antiAliasing], d => { Settings.antiAliasing = Cycle(Settings.antiAliasing, d, 3); Changed(); });
             Row("TextureSetting", "Textures", 1, right++, () => new[] { "Full", "Half", "Quarter" }[Settings.textureLimit], d => { Settings.textureLimit = Cycle(Settings.textureLimit, d, 3); Changed(); });

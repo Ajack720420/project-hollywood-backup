@@ -39,7 +39,7 @@ namespace ProjectHollywood.UI
             canvas.sortingOrder = -1; // Keep all existing gameplay/menu text above the edge tint.
             var scaler = GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1280, 720);
+            UiScale.Apply(scaler, new Vector2(1280, 720));
             scaler.matchWidthOrHeight = .5f;
 
             var edges = UiFactory.CreatePanel(transform, "LowHealthEdges", Vector2.zero, Vector2.one,

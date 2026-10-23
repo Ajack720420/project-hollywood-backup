@@ -109,9 +109,9 @@ namespace ProjectHollywood.UI
 
         private static string TouchGuide(bool diddy) => diddy
             ? "TOUCH · DIDDY\nLeft side Move (push to the edge: sprint)\nDrag right side Look · ATTACK JUMP CROUCH USE\n" +
-              "Tap the ability bar: oil gun, spray, rush,\nswitch, invisibility, TAKE THAT!\nPINK · LIGHT · BOTTLE · REVEAL\nHold EMOTE and slide · PAUSE · hold TALK"
+              "Tap the ability bar: oil gun, spray, rush,\nswitch, invisibility, TAKE THAT!\nPINK · LIGHT · BOTTLE · REVEAL · tap timer: roster\nHold EMOTE and slide · PAUSE · hold TALK"
             : "TOUCH · GUEST\nLeft side Move (push to the edge: sprint)\nDrag right side Look · ATTACK JUMP CROUCH USE\n" +
-              "Tap the ability bar: freeze, time, medkit,\ngadget / cooking oil, light\nDECOY · SODA · REVEAL · DODGE · NEXT when out\nHold EMOTE and slide · PAUSE · hold TALK";
+              "Tap the ability bar: freeze, time, medkit,\ngadget / cooking oil, light\nDECOY · SODA · REVEAL · DODGE · NEXT when out\nTap timer: roster · hold EMOTE and slide · PAUSE · TALK";
 
         // Short lines: the column is narrow, and a wrapped binding reads as two.
         private static string KeyboardGuide(bool diddy) => diddy

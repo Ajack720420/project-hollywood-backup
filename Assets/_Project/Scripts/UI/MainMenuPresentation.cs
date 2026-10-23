@@ -108,6 +108,8 @@ namespace ProjectHollywood.UI
                 ActionButton("CycleRoleBtn","CHANGE ROLE",.65f,.575f,.92f,.63f,CycleRolePreference);
                 _portInput=UiFactory.CreateInputField(_page,"PortInput",PlayerPrefs.GetString("LastHostPort","7777"),"Port",new Vector2(.71f,.37f),new Vector2(.92f,.445f),Vector2.zero,Vector2.zero);
                 _portInput.contentType=InputField.ContentType.IntegerNumber;_portInput.characterLimit=5;
+                // Phone keyboards (desktop ignores these): digits for the port and address, letters and digits for a code.
+                _portInput.keyboardType=TouchScreenKeyboardType.NumberPad;
                 if(page=="host")
                 {
                     _sceneSelectLabel=Label(_page,"Arena: "+(_selectedScene=="DetroitNeighborhood"?"Detroit Neighborhood":_selectedScene),.07f,.46f,.66f,.54f,14);
@@ -121,11 +123,13 @@ namespace ProjectHollywood.UI
                 else
                 {
                     _ipAddressInput=UiFactory.CreateInputField(_page,"IpInput",PlayerPrefs.GetString("LastHostAddress","127.0.0.1"),"Host IP",new Vector2(.07f,.37f),new Vector2(.68f,.445f),Vector2.zero,Vector2.zero);
+                    _ipAddressInput.keyboardType=TouchScreenKeyboardType.NumbersAndPunctuation;
                     ActionButton("JoinLocalBtn","JOIN LOCAL / LAN",.07f,.26f,.92f,.35f,OnClickJoinLocal);
                     ActionButton("BrowsePublicButton","FIND PUBLIC LOBBIES",.07f,.20f,.92f,.25f,ShowPublicBrowser);
                     // Touch screens have no Ctrl+V: PASTE takes the code out of a copied invite or lobby line.
                     bool paste=ProjectHollywood.Player.TouchControls.Enabled;
                     _relayJoinCodeInput=UiFactory.CreateInputField(_page,"RelayCodeInput",PlayerPrefs.GetString("LastJoinCode",""),"Internet join code",new Vector2(.07f,.10f),new Vector2(paste?.40f:.56f,.19f),Vector2.zero,Vector2.zero);
+                    _relayJoinCodeInput.keyboardType=TouchScreenKeyboardType.ASCIICapable;
                     if(paste)ActionButton("PasteCodeBtn","PASTE",.42f,.10f,.56f,.19f,PasteJoinCode);
                     ActionButton("JoinRelayBtn","JOIN CODE",.59f,.10f,.92f,.19f,OnClickJoinRelay);
                 }

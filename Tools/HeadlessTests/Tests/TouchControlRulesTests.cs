@@ -187,6 +187,90 @@ namespace ProjectHollywood.Headless.Tests
             Assert.AreEqual(3, TouchControlRules.ButtonSizeNames.Length);
         }
 
+        // ------------------------------------------------------------------ what the buttons show
+
+        [Test]
+        public void AttackNamesTheWeaponInHand()
+        {
+            var hunter = new TouchPlayerState { role = PlayerRole.Hunter };
+            Assert.AreEqual("AXE", TouchControlRules.Look(TouchButton.Attack, hunter).Label);
+            hunter.hunterEquipment = ProjectHollywood.Gameplay.HunterEquipment.OilGun;
+            Assert.AreEqual("OIL GUN", TouchControlRules.Look(TouchButton.Attack, hunter).Label);
+            var guest = new TouchPlayerState { role = PlayerRole.Survivor };
+            Assert.AreEqual("BAT", TouchControlRules.Look(TouchButton.Attack, guest).Label);
+            guest.holdingSpatula = true;
+            Assert.AreEqual("SPATULA", TouchControlRules.Look(TouchButton.Attack, guest).Label);
+            guest.survivorWeapon = ProjectHollywood.Gameplay.SurvivorWeapon.TimeGun;
+            Assert.AreEqual("TIME", TouchControlRules.Look(TouchButton.Attack, guest).Label);
+        }
+
+        [Test]
+        public void ItemButtonsCountWhatIsLeftAndDimWhenOut()
+        {
+            var look = TouchControlRules.Look(TouchButton.Decoy, new TouchPlayerState { decoys = 2 });
+            Assert.AreEqual("×2", look.Detail);
+            Assert.IsTrue(look.Usable);
+            look = TouchControlRules.Look(TouchButton.Decoy, new TouchPlayerState { decoys = 0 });
+            Assert.AreEqual("×0", look.Detail);
+            Assert.IsFalse(look.Usable);
+            Assert.AreEqual("×45", TouchControlRules.Look(TouchButton.OilBottle, new TouchPlayerState { oilBottles = 45 }).Detail);
+            Assert.AreSame(TouchControlRules.Look(TouchButton.Drink, new TouchPlayerState { sodas = 1 }).Detail,
+                TouchControlRules.Look(TouchButton.Drink, new TouchPlayerState { sodas = 1 }).Detail, "small counts are cached, not rebuilt each frame");
+        }
+
+        [Test]
+        public void PinkSaysWhenItOpensAndWhenItIsSpent()
+        {
+            var s = new TouchPlayerState { role = PlayerRole.Hunter };
+            Assert.AreEqual("HALFTIME", TouchControlRules.Look(TouchButton.Boost, s).Detail);
+            Assert.IsFalse(TouchControlRules.Look(TouchButton.Boost, s).Usable);
+            s.pastHalfway = true;
+            Assert.AreEqual("READY", TouchControlRules.Look(TouchButton.Boost, s).Detail);
+            Assert.IsTrue(TouchControlRules.Look(TouchButton.Boost, s).Lit);
+            s.pinkActive = true;
+            Assert.AreEqual("ON", TouchControlRules.Look(TouchButton.Boost, s).Detail);
+            s.pinkActive = false; s.pinkUsed = true;
+            Assert.AreEqual("USED", TouchControlRules.Look(TouchButton.Boost, s).Detail);
+            Assert.IsFalse(TouchControlRules.Look(TouchButton.Boost, s).Usable);
+        }
+
+        [Test]
+        public void UseLightsUpOnlyWhenAPromptOffersIt()
+        {
+            Assert.IsTrue(TouchControlRules.PromptOffersUse("[USE] Open the door"));
+            Assert.IsTrue(TouchControlRules.PromptOffersUse("[USE] Stand up   [SODA] Sip your soda"));
+            Assert.IsFalse(TouchControlRules.PromptOffersUse("SLIPPED ON BABY OIL — getting up…"));
+            Assert.IsFalse(TouchControlRules.PromptOffersUse("Searching… (move to stop)"));
+            Assert.IsFalse(TouchControlRules.PromptOffersUse(null));
+            var look = TouchControlRules.Look(TouchButton.Interact, new TouchPlayerState { canInteract = true });
+            Assert.IsTrue(look.Lit && look.Usable);
+            Assert.IsFalse(TouchControlRules.Look(TouchButton.Interact, new TouchPlayerState()).Usable);
+        }
+
+        [Test]
+        public void LightRevealAndDodgeShowWhatTheyCanDo()
+        {
+            Assert.IsTrue(TouchControlRules.Look(TouchButton.Flashlight, new TouchPlayerState { flashlightOn = true }).Lit);
+            Assert.IsFalse(TouchControlRules.Look(TouchButton.Flashlight, new TouchPlayerState()).Lit);
+            var reveal = TouchControlRules.Look(TouchButton.Reveal, new TouchPlayerState { revealActive = true });
+            Assert.IsTrue(reveal.Lit);
+            Assert.IsFalse(reveal.Usable, "already revealing");
+            Assert.IsFalse(TouchControlRules.Look(TouchButton.Dodge, new TouchPlayerState { staminaForDodge = false }).Usable);
+            Assert.IsTrue(TouchControlRules.Look(TouchButton.Dodge, new TouchPlayerState { staminaForDodge = true }).Usable);
+            foreach (var b in new[] { TouchButton.Jump, TouchButton.Crouch, TouchButton.Spectate, TouchButton.Pause, TouchButton.Talk, TouchButton.Emote })
+                Assert.IsNotEmpty(TouchControlRules.Look(b, new TouchPlayerState()).Label);
+        }
+
+        [Test]
+        public void InterfaceSizeStaysWithinWhatTheLayoutFits()
+        {
+            Assert.AreEqual(1f, TouchControlRules.InterfaceScale(0));
+            Assert.Greater(TouchControlRules.InterfaceScale(1), 1f);
+            // Checked against every common phone and tablet shape at every button size: 1.2 lets a button meet the HUD.
+            Assert.LessOrEqual(TouchControlRules.InterfaceScale(1), 1.15f);
+            Assert.AreEqual(TouchControlRules.InterfaceScale(1), TouchControlRules.InterfaceScale(7));
+        }
+
         // ------------------------------------------------------------------ frame rate
 
         [Test]

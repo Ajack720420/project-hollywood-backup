@@ -22,7 +22,7 @@ namespace ProjectHollywood.UI
         {
             _player = player; var canvas = GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 3;
             var scaler = GetComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1280, 720); scaler.matchWidthOrHeight = .5f;
+            UiScale.Apply(scaler, new Vector2(1280, 720)); scaler.matchWidthOrHeight = .5f;
             var panel = UiFactory.CreatePanel(transform, "Utility arsenal", new Vector2(.68f, .58f), new Vector2(.985f, .82f), Vector2.zero, Vector2.zero, new Color(.035f, .07f, .1f, .92f));
             _panel = panel.gameObject;
             _readout = UiFactory.CreateText(panel, "Weapon status", "", 15, TextAnchor.UpperLeft, new Color(.7f, .92f, 1), Vector2.zero, Vector2.one, new Vector2(12, 8), new Vector2(-12, -8));

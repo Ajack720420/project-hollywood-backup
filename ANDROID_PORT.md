@@ -80,9 +80,9 @@ These only switch on where `Application.isMobilePlatform` is true (phones, table
   - A floating move stick on the left third: it appears where the thumb lands, and pushing to the rim sprints.
   - Drag anywhere on the right to look.
   - ATTACK, JUMP, CROUCH and USE sit above the HUD's ability tray, plus PINK and LIGHT for Diddy or DECOY for a guest. NEXT cycles the camera once out.
-  - PAUSE and hold-to-TALK (with push-to-talk on) sit beside the round timer.
+  - PAUSE and hold-to-TALK (with push-to-talk on) sit in the top-right corner (fourth pass; first beside the round timer).
 - **Role abilities:** the HUD's ability tray cells are the buttons. Tap OIL GUN, WIDE SPRAY, OIL RUSH, SWITCH, CLOAK or TAKE THAT!; for a guest, FREEZE, TIME, MEDKIT, GADGET or LIGHT. Each cell keeps showing its cooldown and status.
-- **Other changes:** on touch the minimap moves to the top right, and prompts say USE, ATTACK, NEXT and so on instead of keys.
+- **Other changes:** on touch the minimap moves out of the right thumb's corner (top left since the fourth pass), and prompts say USE, ATTACK, NEXT and so on instead of keys.
 - **Code:**
   - `Player/TouchControlRules.cs` holds the pure rules, tested in `Tools/HeadlessTests`.
   - `Player/TouchControls.cs` holds the state that `GameControls`, `YNArsenalControls` and push-to-talk read.
@@ -141,6 +141,26 @@ Desktop is unchanged except where noted.
   - The screen stays awake during a session.
   - The role HUD and the minimap stay inside the safe area (camera cutouts).
 
+## Changed in the fourth pass: phone polish
+
+Desktop is unchanged. All of this applies to phones and tablets only.
+- **Layout fixes, checked across screen shapes.** A layout check covers 20:9, 19.5:9, 16:9 and 16:10 phones and 4:3 tablets, at every button size and both interface sizes.
+  - REVEAL used to sit on the minimap on every phone shape, and USE did too at the Large button size. The minimap now sits top left on touch screens, under the role card, and REVEAL is down the right edge beside USE.
+  - In receipt matches, PAUSE / TALK / EMOTE covered the objective card. They now own the top-right corner (where phone games put pause), and the card sits beside them, narrowed to clear the timer.
+  - The interaction prompt stops short of the thumb cluster.
+- **Buttons show state:**
+  - ATTACK names the weapon in hand (AXE, OIL GUN, THROW / BAT, SPATULA, FREEZE, TIME).
+  - USE lights up when there's something to use.
+  - DECOY, BOTTLE and SODA show how many are left.
+  - PINK says HALFTIME, READY, ON or USED.
+  - LIGHT and REVEAL light up while on, and DODGE dims until there's stamina.
+  - Labels are larger and easier to read.
+- **Interface size (Visual Settings): Standard or Large.** Large scales every HUD and menu up 15%, the most the touch layout fits on every common screen. Text drawn for a monitor reads small on a phone.
+- **First matches:** for a player's first three matches on a phone, "MOVE" and "LOOK" hints show which side does what, then fade.
+- **Roster:** tap the round timer to show or hide it. That's F2 on a keyboard.
+- **Phone keyboards:** digits for the port and LAN address, and letters and digits for a join code.
+- **Android Back on the main menu** sends the game to the background, as Android apps do; on a page it still closes the page.
+
 ## Milestones
 
 1. **Installable dev build, played with a gamepad or touch** (needs the package name decision).
@@ -148,8 +168,8 @@ Desktop is unchanged except where noted.
    - Build a Development APK (IL2CPP, ARM64, debug keystore) and sideload it.
    - On the device, check: boot to MainMenu, a solo match with a Bluetooth gamepad, joining a Relay match from desktop, the merged-manifest permissions and the Back button.
    - Take a first profiler capture of DetroitNeighborhood at night.
-2. **Touch play.** Done (second and third passes). Remaining:
-   - Layout tuning from playtests.
+2. **Touch play.** Done (second to fourth passes). Remaining:
+   - Layout tuning from playtests (the fourth pass's layout check is geometry, not feel).
    - Safe area for the few HUD pieces outside the role HUD: the HUD-toggle hint, the receipt objective strip and the roster.
 3. **Mobile graphics and performance.**
    - A mobile preset with a light budget, and Forward vs Forward+.

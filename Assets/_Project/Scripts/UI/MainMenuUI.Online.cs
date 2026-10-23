@@ -14,6 +14,11 @@ namespace ProjectHollywood.UI
             if(PlayerMenuUI.BlocksGameplay)return;
             if(_page!=null && _page.gameObject.activeSelf && ProjectHollywood.Player.GameControls.BackPressed)
             { ClosePage(); return; }
+#if UNITY_ANDROID && !UNITY_EDITOR
+            // Back on the main menu itself (no page open) sends the game to the background, as Android apps do.
+            if((_page==null||!_page.gameObject.activeSelf)&&ProjectHollywood.Player.GameControls.Pressed(UnityEngine.InputSystem.Keyboard.current?.escapeKey))
+            { ProjectHollywood.Platform.AndroidPlatformServices.SendToBackground(); return; }
+#endif
             var canvas=GameObject.Find("MainMenuCanvas");
             if(canvas!=null)UiNavigation.RestoreFocus(_page!=null&&_page.gameObject.activeSelf?_page:canvas.transform);
             var session=SessionController.Instance;

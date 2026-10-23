@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ProjectHollywood.Gameplay;
 using ProjectHollywood.Networking;
 using UnityEngine;
 
@@ -17,6 +18,30 @@ namespace ProjectHollywood.Player
         Talk, Emote,
     }
 
+    /// <summary>What the player has and is doing, as far as the on-screen buttons show it (TouchControlsHud fills it each frame).</summary>
+    public struct TouchPlayerState
+    {
+        public PlayerRole role;
+        public HunterEquipment hunterEquipment;
+        public SurvivorWeapon survivorWeapon;
+        public bool holdingSpatula, canInteract, flashlightOn, revealActive, pinkActive, pinkUsed, pastHalfway, staminaForDodge;
+        public int decoys, oilBottles, sodas;
+    }
+
+    /// <summary>A button's look this frame: its name, a count or state under it, whether it does anything now, and whether it's on.</summary>
+    public readonly struct TouchButtonLook
+    {
+        public TouchButtonLook(string label, string detail, bool usable, bool lit)
+        {
+            Label = label; Detail = detail; Usable = usable; Lit = lit;
+        }
+
+        public string Label { get; }
+        public string Detail { get; }
+        public bool Usable { get; }
+        public bool Lit { get; }
+    }
+
     /// <summary>
     /// Rules behind the touch controls (phones, tablets and the editor's Device Simulator): the move stick, look drags,
     /// one-frame presses, and which button each HUD ability cell is. TouchControlsHud feeds them; TouchControls holds the state.
@@ -33,6 +58,12 @@ namespace ProjectHollywood.Player
         public const int DefaultButtonSize = 1;
 
         public static float ButtonScale(int size) => size <= 0 ? .85f : size >= 2 ? 1.2f : 1f;
+
+        /// <summary>
+        /// The Interface size setting's factor (UiScale): Standard, or Large. Large is 1.15 because that is as far as the touch
+        /// layout goes on every common phone and tablet shape, at every button size, without a button meeting the HUD.
+        /// </summary>
+        public static float InterfaceScale(int setting) => setting >= 1 ? 1.15f : 1f;
 
         /// <summary>Screen heights the finger slides on the EMOTE button per unit of the emote wheel's cursor (it picks past .35).</summary>
         public const float WheelPerScreen = 4f;
@@ -115,6 +146,71 @@ namespace ProjectHollywood.Player
             if (canDodge) into.Add(TouchButton.Dodge);
             into.Add(TouchButton.Emote);
         }
+
+        /// <summary>
+        /// What a button shows: ATTACK names the weapon it swings or fires, USE lights up when there's something to use, the
+        /// item buttons count what's left, PINK says when it opens or that it's spent, LIGHT and REVEAL light up while on, and
+        /// DODGE dims until there's stamina for one. Dimmed buttons still take a press (the game decides); they only look spent.
+        /// </summary>
+        public static TouchButtonLook Look(TouchButton button, in TouchPlayerState s)
+        {
+            switch (button)
+            {
+                case TouchButton.Attack: return new TouchButtonLook(AttackLabel(s), "", true, false);
+                case TouchButton.Interact: return new TouchButtonLook("USE", "", s.canInteract, s.canInteract);
+                case TouchButton.Decoy: return Counted("DECOY", s.decoys);
+                case TouchButton.OilBottle: return Counted("BOTTLE", s.oilBottles);
+                case TouchButton.Drink: return Counted("SODA", s.sodas);
+                case TouchButton.Boost:
+                    return s.pinkActive ? new TouchButtonLook("PINK", "ON", true, true)
+                        : s.pinkUsed ? new TouchButtonLook("PINK", "USED", false, false)
+                        : !s.pastHalfway ? new TouchButtonLook("PINK", "HALFTIME", false, false)
+                        : new TouchButtonLook("PINK", "READY", true, true);
+                case TouchButton.Flashlight: return new TouchButtonLook("LIGHT", s.flashlightOn ? "ON" : "", true, s.flashlightOn);
+                case TouchButton.Reveal: return new TouchButtonLook("REVEAL", s.revealActive ? "ON" : "", !s.revealActive, s.revealActive);
+                case TouchButton.Dodge: return new TouchButtonLook("DODGE", "", s.staminaForDodge, false);
+                default: return new TouchButtonLook(DefaultLabel(button), "", true, false);
+            }
+        }
+
+        /// <summary>Does an interaction prompt offer the USE button? Prompts that only report (getting up, searching) don't.</summary>
+        public static bool PromptOffersUse(string prompt) => !string.IsNullOrEmpty(prompt) && prompt.Contains("[USE]");
+
+        // Built once: the HUD asks every frame, and phones feel garbage collection.
+        private static readonly string[] CountTexts = BuildCountTexts(20);
+
+        private static TouchButtonLook Counted(string label, int count)
+        {
+            int shown = Mathf.Max(0, count);
+            return new TouchButtonLook(label, shown < CountTexts.Length ? CountTexts[shown] : "×" + shown, count > 0, false);
+        }
+
+        private static string[] BuildCountTexts(int count)
+        {
+            var texts = new string[count + 1];
+            for (int i = 0; i <= count; i++) texts[i] = "×" + i;
+            return texts;
+        }
+
+        private static string AttackLabel(in TouchPlayerState s)
+        {
+            if (s.role == PlayerRole.Hunter)
+                return s.hunterEquipment switch { HunterEquipment.OilGun => "OIL GUN", HunterEquipment.Throwable => "THROW", _ => "AXE" };
+            if (s.role == PlayerRole.Survivor)
+                return s.survivorWeapon switch { SurvivorWeapon.FreezeRay => "FREEZE", SurvivorWeapon.TimeGun => "TIME", _ => s.holdingSpatula ? "SPATULA" : "BAT" };
+            return "ATTACK";
+        }
+
+        private static string DefaultLabel(TouchButton button) => button switch
+        {
+            TouchButton.Jump => "JUMP",
+            TouchButton.Crouch => "CROUCH",
+            TouchButton.Spectate => "NEXT",
+            TouchButton.Pause => "PAUSE",
+            TouchButton.Talk => "TALK",
+            TouchButton.Emote => "EMOTE",
+            _ => button.ToString().ToUpperInvariant()
+        };
 
         /// <summary>The safe area (Screen.safeArea, in pixels) as anchor fractions of the screen; all of it while the size is unknown.</summary>
         public static void SafeAnchors(float x, float y, float width, float height, float screenWidth, float screenHeight,

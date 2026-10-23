@@ -11,22 +11,42 @@ namespace ProjectHollywood.UI
     /// <summary>
     /// On-screen controls for phones and tablets (and the editor's Device Simulator), laid out for landscape: a floating move
     /// stick on the left, drag-to-look on the right, the core buttons above the HUD's ability tray (whose cells are the role
-    /// abilities; see GameplayHudUI.AbilityCell), and pause and hold-to-talk beside the round timer. Hidden while a gamepad
+    /// abilities; see GameplayHudUI.AbilityCell), and pause, hold-to-talk and the emote wheel in the top-right corner. Hidden while a gamepad
     /// is in use, so a pad on a tablet plays exactly as it does on desktop.
     /// </summary>
     public sealed class TouchControlsHud : MonoBehaviour
     {
         // Canvas units on the 1280x720 reference every HUD here uses. The ability tray ends 78 units up and the top cards
         // reach about 84 down, so the drag zones stop short of both.
-        private const float TrayClearance = 92f, TopClearance = 84f, StickRadius = 64f;
-        private static readonly Vector2 BottomRight = new Vector2(1f, 0f), TopCentre = new Vector2(.5f, 1f);
+        private const float TrayClearance = 92f, TopClearance = 84f, StickRadius = 64f, HintSeconds = 9f;
+
+        /// <summary>How far in from the right edge the thumb cluster reaches, in canvas units, at the current button size.</summary>
+        public static float ClusterReach => 440f * TouchControls.ButtonScale;
+        /// <summary>How far in from the right edge the top row (pause, talk, emote) reaches; the objective card sits beyond it.</summary>
+        public static float TopRowReach => 218f * TouchControls.ButtonScale;
+        private static readonly Vector2 BottomRight = new Vector2(1f, 0f), TopRight = new Vector2(1f, 1f);
         private static readonly Color Ink = new Color(.025f, .032f, .039f, .62f);
+        // On (pink running, light on, something to use) and spent (no decoys left, pink not open yet).
+        private static readonly Color Lit = new Color(.42f, .27f, .05f, .82f), Spent = new Color(.025f, .032f, .039f, .30f);
 
         private NetworkPlayerCharacter _player;
         private RectTransform _safeArea, _cluster, _top;
         private GameObject _zones, _core, _talk;
+        private CanvasGroup _hints;
+        private float _hintUntil;
+        private bool _wasPlaying;
         private readonly Dictionary<TouchButton, GameObject> _context = new Dictionary<TouchButton, GameObject>();
         private readonly List<TouchButton> _shown = new List<TouchButton>();
+        private readonly Dictionary<TouchButton, ButtonView> _views = new Dictionary<TouchButton, ButtonView>();
+
+        private sealed class ButtonView
+        {
+            public Image image;
+            public Text text;
+            public ITouchPressable press;
+            public int detailSize;
+            public string label, detail;
+        }
 
         public static void Attach(NetworkPlayerCharacter player)
         {
@@ -43,7 +63,7 @@ namespace ProjectHollywood.UI
             // Above the HUD canvases (0-10), below the pause menu (100) and loading screen.
             var canvas = GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 20;
             var scaler = GetComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1280, 720); scaler.matchWidthOrHeight = .5f;
+            UiScale.Apply(scaler, new Vector2(1280, 720)); scaler.matchWidthOrHeight = .5f;
             _safeArea = Group(transform, "Safe area");
             _safeArea.gameObject.AddComponent<SafeAreaFitter>();
 
@@ -53,9 +73,17 @@ namespace ProjectHollywood.UI
             var look = Zone(_zones.transform, "Look", new Vector2(.32f, 0f), Vector2.one, new Vector2(0f, TrayClearance), new Vector2(0f, -TopClearance));
             look.gameObject.AddComponent<TouchLookZone>();
 
+            // A phone player's first few matches say which side does what; the words fade after a few seconds.
+            var hints = Group(_safeArea, "First-match hints");
+            _hints = hints.gameObject.AddComponent<CanvasGroup>();
+            _hints.blocksRaycasts = false; _hints.interactable = false; _hints.alpha = 0f;
+            Hint(hints, "MOVE\n<size=14>push to the edge to sprint</size>", new Vector2(.02f, .30f), new Vector2(.30f, .62f));
+            Hint(hints, "LOOK  ·  drag here\n<size=14>tap the round timer for the roster, the bar at the bottom for abilities</size>",
+                new Vector2(.34f, .52f), new Vector2(.78f, .78f));
+
             // The buttons grow and shrink with the Touch buttons setting, about the corner (or edge) they hang from.
             _cluster = Group(_safeArea, "Thumb cluster", BottomRight);
-            _top = Group(_safeArea, "Top buttons", TopCentre);
+            _top = Group(_safeArea, "Top buttons", TopRight);
             _core = Group(_cluster, "Core buttons", BottomRight).gameObject;
             Button(_core.transform, TouchButton.Attack, "ATTACK", BottomRight, new Vector2(-132f, 210f), 124f);
             Button(_core.transform, TouchButton.Jump, "JUMP", BottomRight, new Vector2(-262f, 140f), 88f);
@@ -70,13 +98,15 @@ namespace ProjectHollywood.UI
             _context[TouchButton.Drink] = Button(_cluster, TouchButton.Drink, "SODA", BottomRight, new Vector2(-396f, 252f), 64f);
             _context[TouchButton.OilBottle] = Button(_cluster, TouchButton.OilBottle, "BOTTLE", BottomRight, new Vector2(-392f, 346f), 64f);
             _context[TouchButton.Dodge] = Button(_cluster, TouchButton.Dodge, "DODGE", BottomRight, new Vector2(-262f, 352f), 64f);
-            _context[TouchButton.Reveal] = Button(_cluster, TouchButton.Reveal, "REVEAL", BottomRight, new Vector2(-132f, 444f), 64f);
+            // Down the right edge beside USE: anything higher meets the top bar on a wide phone.
+            _context[TouchButton.Reveal] = Button(_cluster, TouchButton.Reveal, "REVEAL", BottomRight, new Vector2(-44f, 336f), 60f);
             _context[TouchButton.Spectate] = Button(_cluster, TouchButton.Spectate, "NEXT", BottomRight, new Vector2(-132f, 210f), 124f);
             // Press EMOTE, slide the same finger toward one, let go to play it.
-            _context[TouchButton.Emote] = Button(_top, TouchButton.Emote, "EMOTE", TopCentre, new Vector2(262f, -42f), 52f, wheel: true);
+            _context[TouchButton.Emote] = Button(_top, TouchButton.Emote, "EMOTE", TopRight, new Vector2(-182f, -42f), 52f, wheel: true);
 
-            Button(_top, TouchButton.Pause, "PAUSE", TopCentre, new Vector2(138f, -42f), 52f);
-            _talk = Button(_top, TouchButton.Talk, "TALK", TopCentre, new Vector2(200f, -42f), 52f, hold: true);
+            // The top-right corner, where pause usually is on a phone; the receipt objective card moves over (LayoutCompactHud).
+            Button(_top, TouchButton.Pause, "PAUSE", TopRight, new Vector2(-58f, -42f), 52f);
+            _talk = Button(_top, TouchButton.Talk, "TALK", TopRight, new Vector2(-120f, -42f), 52f, hold: true);
         }
 
         private void Update()
@@ -88,6 +118,10 @@ namespace ProjectHollywood.UI
             bool alive = playing && _player.IsAlive.Value && (role == PlayerRole.Hunter || role == PlayerRole.Survivor);
             _safeArea.gameObject.SetActive(shown);
             if (!shown) return;
+            if (playing && !_wasPlaying && TouchControls.TakeFirstMatchHint()) _hintUntil = Time.unscaledTime + HintSeconds;
+            _wasPlaying = playing;
+            float hintAlpha = playing ? Mathf.Clamp01(_hintUntil - Time.unscaledTime) : 0f;
+            if (_hints.alpha != hintAlpha) _hints.alpha = hintAlpha;
             float scale = TouchControls.ButtonScale;
             if (_cluster.localScale.x != scale) _cluster.localScale = _top.localScale = new Vector3(scale, scale, 1f);
             _zones.SetActive(playing);
@@ -97,6 +131,45 @@ namespace ProjectHollywood.UI
             foreach (var entry in _context) entry.Value.SetActive(playing && _shown.Contains(entry.Key));
             var voice = VoiceChatDirector.Instance != null ? VoiceChatDirector.Instance.Voice : null;
             _talk.SetActive(voice != null && voice.IsConnected && voice.DesiredEnabled && voice.PushToTalk);
+            ShowButtonStates(match, role);
+        }
+
+        // Each visible button's label, count and colour from what the player has right now (TouchControlRules.Look).
+        private void ShowButtonStates(MatchStateNetwork match, PlayerRole role)
+        {
+            var tuning = MechanicsTuning.Instance;
+            var state = new TouchPlayerState
+            {
+                role = role,
+                hunterEquipment = _player.ActiveHunterEquipment.Value,
+                survivorWeapon = _player.EquippedSurvivorWeapon.Value,
+                holdingSpatula = _player.HoldingSpatula,
+                canInteract = TouchControlRules.PromptOffersUse(_player.CurrentInteractionPrompt),
+                flashlightOn = _player.IsFlashlightOn.Value,
+                revealActive = _player.IsSeeActive.Value,
+                pinkActive = _player.PinkRemaining.Value > 0f,
+                pinkUsed = _player.PinkUsed.Value,
+                pastHalfway = match != null && match.PastHalfway,
+                staminaForDodge = _player.StaminaPercent.Value / 100f * tuning.staminaMax >= tuning.dodgeStaminaCost,
+                decoys = _player.Decoys.Value,
+                oilBottles = _player.BabyOilCount.Value,
+                sodas = _player.SodaCount.Value,
+            };
+            foreach (var entry in _views)
+            {
+                var view = entry.Value;
+                if (!view.image.gameObject.activeInHierarchy) continue;
+                var look = TouchControlRules.Look(entry.Key, state);
+                // The look's strings are constants or cached, so an unchanged label costs no new text.
+                if (!ReferenceEquals(look.Label, view.label) || !ReferenceEquals(look.Detail, view.detail))
+                {
+                    view.label = look.Label; view.detail = look.Detail;
+                    view.text.text = look.Detail.Length == 0 ? look.Label
+                        : $"{look.Label}\n<size={view.detailSize}>{look.Detail}</size>";
+                }
+                if (!view.press.IsDown) view.image.color = look.Lit ? Lit : look.Usable ? Ink : Spent;
+                view.text.color = look.Usable ? HollywoodUiTheme.Paper : HollywoodUiTheme.Muted;
+            }
         }
 
         // While in a session the screen stays on: someone spectating, waiting in the lobby or playing on a gamepad doesn't
@@ -107,6 +180,16 @@ namespace ProjectHollywood.UI
         {
             Screen.sleepTimeout = SleepTimeout.SystemSetting;
             TouchControls.Reset();
+        }
+
+        private static void Hint(Transform parent, string text, Vector2 anchorMin, Vector2 anchorMax)
+        {
+            var label = UiFactory.CreateText(parent, "Hint", text, 24, TextAnchor.MiddleCenter, new Color(.94f, .92f, .87f, .82f),
+                anchorMin, anchorMax, Vector2.zero, Vector2.zero);
+            HollywoodUiTheme.ApplyDisplayFont(label, true);
+            label.raycastTarget = false;
+            label.supportRichText = true;
+            label.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(2f, -2f);
         }
 
         // A full-size layer; its pivot is the point it scales about.
@@ -132,7 +215,7 @@ namespace ProjectHollywood.UI
             return rect;
         }
 
-        private static GameObject Button(Transform parent, TouchButton button, string label, Vector2 anchor, Vector2 centre, float size,
+        private GameObject Button(Transform parent, TouchButton button, string label, Vector2 anchor, Vector2 centre, float size,
             bool hold = false, bool wheel = false)
         {
             var image = new GameObject(label + " button", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
@@ -141,27 +224,56 @@ namespace ProjectHollywood.UI
             var rect = image.rectTransform;
             rect.anchorMin = rect.anchorMax = anchor;
             rect.anchoredPosition = centre; rect.sizeDelta = new Vector2(size, size);
-            var text = UiFactory.CreateText(rect, "Label", label, size >= 100f ? 17 : 12, TextAnchor.MiddleCenter, HollywoodUiTheme.Paper,
-                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            bool big = size >= 100f;
+            var text = UiFactory.CreateText(rect, "Label", label, big ? 20 : 14, TextAnchor.MiddleCenter, HollywoodUiTheme.Paper,
+                Vector2.zero, Vector2.one, new Vector2(4f, 2f), new Vector2(-4f, -2f));
             HollywoodUiTheme.ApplyDisplayFont(text, true);
             text.raycastTarget = false;
-            if (wheel) image.gameObject.AddComponent<TouchWheelButton>();
-            else TouchPressButton.Attach(image.gameObject, button, hold, tint: true);
+            text.supportRichText = true;
+            ITouchPressable press = wheel ? image.gameObject.AddComponent<TouchWheelButton>()
+                : TouchPressButton.Attach(image.gameObject, button, hold, tint: true);
+            _views[button] = new ButtonView { image = image, text = text, press = press, detailSize = big ? 13 : 10 };
             return image.gameObject;
         }
+    }
+
+    /// <summary>A tap on a HUD graphic runs an action on touch screens (the round timer shows the roster).</summary>
+    public sealed class TouchTap : MonoBehaviour, IPointerClickHandler
+    {
+        private System.Action _action;
+
+        public static void Attach(GameObject target, System.Action action)
+        {
+            var tap = target.AddComponent<TouchTap>();
+            tap._action = action;
+            if (target.TryGetComponent<Graphic>(out var graphic)) graphic.raycastTarget = true;
+        }
+
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            if (TouchControls.Active) _action?.Invoke();
+        }
+    }
+
+    /// <summary>An on-screen button that is held down right now (TouchControlsHud leaves its colour alone while it is).</summary>
+    public interface ITouchPressable
+    {
+        bool IsDown { get; }
     }
 
     /// <summary>
     /// Makes a graphic an on-screen button: a press is latched for GameControls to read, or, for hold-to-talk, held while
     /// the finger is down. The HUD's ability tray cells use it too.
     /// </summary>
-    public sealed class TouchPressButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
+    public sealed class TouchPressButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler, ITouchPressable
     {
         private static readonly Color Pressed = new Color(HollywoodUiTheme.Gold.r, HollywoodUiTheme.Gold.g, HollywoodUiTheme.Gold.b, .78f);
         private TouchButton _button;
         private bool _hold, _down;
         private Graphic _tint;
         private Color _normal;
+
+        public bool IsDown => _down;
 
         /// <param name="tint">Light up while pressed; off for graphics whose colour something else keeps setting.</param>
         public static TouchPressButton Attach(GameObject target, TouchButton button, bool hold = false, bool tint = false)
@@ -171,7 +283,7 @@ namespace ProjectHollywood.UI
             if (target.TryGetComponent<Graphic>(out var graphic))
             {
                 graphic.raycastTarget = true;
-                if (tint) { press._tint = graphic; press._normal = graphic.color; }
+                if (tint) press._tint = graphic;
             }
             return press;
         }
@@ -181,7 +293,8 @@ namespace ProjectHollywood.UI
             if (!TouchControls.Active || _button == TouchButton.None) return;
             _down = true;
             if (_hold) TouchControls.SetHeld(_button, true); else TouchControls.Press(_button);
-            if (_tint != null) _tint.color = Pressed;
+            // The colour it had a moment ago (the HUD changes it with the button's state) comes back on release.
+            if (_tint != null) { _normal = _tint.color; _tint.color = Pressed; }
         }
 
         public void OnPointerUp(PointerEventData eventData) => Release();
@@ -202,15 +315,18 @@ namespace ProjectHollywood.UI
     /// slide through TouchControls.ConsumeWheelDrag); letting go plays it. Sliding off the button is the point, so only
     /// letting go ends the hold.
     /// </summary>
-    public sealed class TouchWheelButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IInitializePotentialDragHandler, IDragHandler
+    public sealed class TouchWheelButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IInitializePotentialDragHandler, IDragHandler,
+        ITouchPressable
     {
         private Graphic _tint;
         private Color _normal;
         private bool _down;
 
+        public bool IsDown => _down;
+
         private void Awake()
         {
-            if (TryGetComponent(out _tint)) { _tint.raycastTarget = true; _normal = _tint.color; }
+            if (TryGetComponent(out _tint)) _tint.raycastTarget = true;
         }
 
         public void OnInitializePotentialDrag(PointerEventData eventData) => eventData.useDragThreshold = false;
@@ -220,7 +336,7 @@ namespace ProjectHollywood.UI
             if (!TouchControls.Active) return;
             _down = true;
             TouchControls.SetHeld(TouchButton.Emote, true);
-            if (_tint != null) _tint.color = new Color(HollywoodUiTheme.Gold.r, HollywoodUiTheme.Gold.g, HollywoodUiTheme.Gold.b, .78f);
+            if (_tint != null) { _normal = _tint.color; _tint.color = new Color(HollywoodUiTheme.Gold.r, HollywoodUiTheme.Gold.g, HollywoodUiTheme.Gold.b, .78f); }
         }
 
         public void OnDrag(PointerEventData eventData)

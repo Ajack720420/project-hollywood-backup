@@ -33,7 +33,7 @@ namespace ProjectHollywood.UI
             _player = player;
             var canvas = GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 3;
             var scaler = GetComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1280, 720); scaler.matchWidthOrHeight = .5f;
+            UiScale.Apply(scaler, new Vector2(1280, 720)); scaler.matchWidthOrHeight = .5f;
 
             _wheel = UiFactory.CreatePanel(transform, "Emote wheel", new Vector2(.5f, .5f), new Vector2(.5f, .5f), new Vector2(-200, -200), new Vector2(200, 200), new Color(0, 0, 0, 0));
             int n = MechanicsRules.Emotes.Length;

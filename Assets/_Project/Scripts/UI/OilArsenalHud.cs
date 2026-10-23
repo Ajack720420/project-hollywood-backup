@@ -21,7 +21,7 @@ namespace ProjectHollywood.UI
         private void Build(NetworkPlayerCharacter player)
         {
             _player=player;var canvas=GetComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.sortingOrder=2;
-            var scaler=GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(1280,720);scaler.matchWidthOrHeight=.5f;
+            var scaler=GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;UiScale.Apply(scaler,new Vector2(1280,720));scaler.matchWidthOrHeight=.5f;
             _panel=UiFactory.CreatePanel(transform,"Oil weapon status",new Vector2(.67f,.025f),new Vector2(.985f,.25f),Vector2.zero,Vector2.zero,new Color(.04f,.08f,.095f,.9f));
             _text=UiFactory.CreateText(_panel,"Oil weapon readout","",15,TextAnchor.UpperLeft,new Color(1,.86f,.4f),Vector2.zero,Vector2.one,new Vector2(12,8),new Vector2(-12,-8));
             _notice=UiFactory.CreateText(transform,"Oil event notice","",20,TextAnchor.MiddleCenter,new Color(1,.85f,.35f),new Vector2(.28f,.62f),new Vector2(.83f,.7f),Vector2.zero,Vector2.zero);

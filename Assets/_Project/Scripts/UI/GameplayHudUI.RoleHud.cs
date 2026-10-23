@@ -82,6 +82,8 @@ namespace ProjectHollywood.UI
 
             var matchPanel = Panel(_roleHudRoot, "RoundAndTimer",
                 new Vector2(.422f, .91f), new Vector2(.578f, .985f), new Color(.035f, .045f, .055f, .84f));
+            // Touch screens have no F2: a tap on the round timer shows or hides the roster.
+            if (TouchControls.Enabled) TouchTap.Attach(matchPanel.gameObject, () => _showRoster = !_showRoster);
             _roundLabel = Label(matchPanel, "RoundLabel", "ROUND 1 · MANSION",
                 10, FontStyle.Bold, new Color(.85f, .82f, .75f), new Vector2(.04f, .59f), new Vector2(.96f, .98f));
             _timerLabel = Label(matchPanel, "RoundTimer", "03:00",

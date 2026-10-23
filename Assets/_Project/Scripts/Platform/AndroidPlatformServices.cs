@@ -41,6 +41,13 @@ namespace ProjectHollywood.Platform
             }
         }
 
+        /// <summary>Back on the main menu: the game goes behind the home screen (moveTaskToBack) rather than quitting.</summary>
+        public static void SendToBackground()
+        {
+            try { AndroidApplication.currentActivity?.Call<bool>("moveTaskToBack", true); }
+            catch (Exception ex) { Debug.LogWarning($"[Platform] Could not send the game to the background: {ex.Message}"); }
+        }
+
         public void UnlockAchievement(string achievementId) => _pc.UnlockAchievement(achievementId);
 
         public void SetRichPresence(string status) => _pc.SetRichPresence(status);

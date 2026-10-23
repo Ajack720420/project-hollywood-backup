@@ -42,6 +42,19 @@ namespace ProjectHollywood.Player
 
         public static float ButtonScale => TouchControlRules.ButtonScale(ButtonSize);
 
+        private const string HintMatchesKey = "ProjectHollywood.Touch.HintMatches";
+        private const int HintMatches = 3;
+
+        /// <summary>True for a phone player's first few matches (counting this one): the overlay shows what each side does.</summary>
+        public static bool TakeFirstMatchHint()
+        {
+            int seen = PlayerPrefs.GetInt(HintMatchesKey, 0);
+            if (seen >= HintMatches) return false;
+            PlayerPrefs.SetInt(HintMatchesKey, seen + 1);
+            PlayerPrefs.Save();
+            return true;
+        }
+
         /// <summary>The on-screen hold-to-talk button, for push-to-talk voice.</summary>
         public static bool TalkHeld => IsHeld(TouchButton.Talk);
 
