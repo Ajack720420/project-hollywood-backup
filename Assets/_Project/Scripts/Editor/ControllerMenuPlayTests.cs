@@ -82,6 +82,11 @@ namespace ProjectHollywood.Editor.Tests
         public IEnumerator ControllerCanNavigateTypePlayPauseAndSafelyChangeDisplay()
         {
             Assert.AreEqual("Nav_PLAY SOLO", EventSystem.current.currentSelectedGameObject.name);
+            // Let the menu settle first: right after the scene comes up the editor can still be unloading the last test's
+            // assets, and a frame held past the UI's half-second repeat delay turned one D-pad press into two.
+            float settle = Time.realtimeSinceStartup + 1f;
+            while (Time.realtimeSinceStartup < settle) yield return null;
+            Assert.AreEqual("Nav_PLAY SOLO", EventSystem.current.currentSelectedGameObject.name);
             yield return Tap(GamepadButton.DpadDown);
             yield return Tap(GamepadButton.DpadDown);
             yield return Tap(GamepadButton.DpadDown);

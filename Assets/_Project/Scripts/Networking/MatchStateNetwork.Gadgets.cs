@@ -43,7 +43,7 @@ namespace ProjectHollywood.Networking
         private readonly Dictionary<ulong, MatchStats> _stats = new Dictionary<ulong, MatchStats>();
         private int _shredCount;
 
-        private sealed class MatchStats { public string name; public int leaks, stuns; }
+        private sealed class MatchStats { public string name; public int leaks, stuns, closeCalls; public float meters, hiddenSeconds; }
 
         // ---------- Spawning ----------
 
@@ -164,11 +164,12 @@ namespace ProjectHollywood.Networking
             var text = new StringBuilder();
             if (snitch != null) text.Append($"TOP SNITCH: {snitch.name} ({snitch.leaks} leak{(snitch.leaks == 1 ? "" : "s")})   ");
             if (stuntman != null) text.Append($"STUNTMAN: {stuntman.name} ({stuntman.stuns} Diddy stun{(stuntman.stuns == 1 ? "" : "s")})   ");
+            text.Append(AwardsHighlights());
             text.Append($"DIDDY: {signed} guest{(signed == 1 ? "" : "s")} signed");
             if (_shredCount > 0) text.Append($", {_shredCount} receipt{(_shredCount == 1 ? "" : "s")} shredded");
             text.Append(DareHighlights());
             string value = text.ToString();
-            if (value.Length > 240) value = value.Substring(0, 240);
+            if (value.Length > 420) value = value.Substring(0, 420);
             MatchHighlights.Value = new FixedString512Bytes(value);
         }
 

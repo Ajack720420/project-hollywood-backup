@@ -151,12 +151,29 @@ namespace ProjectHollywood.UI
             _conditionPanel.gameObject.SetActive(condition.Length > 0); _conditionText.text = condition;
             _conditionText.color = local.IsHidden.Value || local.IsCloaked.Value ? new Color(.65f, .87f, .79f) : new Color(1, .68f, .43f);
         }
+        // The prompt pops in (a quick scale and fade) whenever it appears or says something new.
+        private string _promptShown = "";
+        private float _promptShownAt = -10f;
+        private CanvasGroup _promptGroup;
+
         private void UpdateCompactInteractionPrompt(NetworkPlayerCharacter local)
         {
             string prompt = local.CurrentInteractionPrompt ?? "";
             bool visible = !PlayerMenuUI.IsOpen && IsGameplayHudVisible && MatchStateNetwork.Instance != null && MatchStateNetwork.Instance.Phase.Value == MatchPhase.Playing && prompt.Length > 0;
             _promptPanel.gameObject.SetActive(visible);
-            if (!visible) return;
+            if (!visible)
+            {
+                // Left as it was found: the lobby shows this panel too, and must not inherit a half-finished pop.
+                _promptShown = "";
+                if (_promptGroup != null) _promptGroup.alpha = 1f;
+                _promptPanel.localScale = Vector3.one;
+                return;
+            }
+            if (prompt != _promptShown) { _promptShown = prompt; _promptShownAt = Time.unscaledTime; }
+            float pop = Mathf.Clamp01((Time.unscaledTime - _promptShownAt) / .16f);
+            if (_promptGroup == null) _promptGroup = _promptPanel.gameObject.AddComponent<CanvasGroup>();
+            _promptGroup.alpha = pop;
+            _promptPanel.localScale = Vector3.one * (1f + .08f * (1f - pop) * (1f - pop));
             string key = "";
             if (prompt.StartsWith("["))
             {

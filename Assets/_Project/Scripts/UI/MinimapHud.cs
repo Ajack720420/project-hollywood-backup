@@ -32,10 +32,11 @@ namespace ProjectHollywood.UI
         private RawImage _mapImage;
         private Text _status;
         private RectTransform _rim;
-        // Diddy's oil-gun panel fills the bottom-right corner (OilArsenalHud, up to 25% of the screen height): his
-        // minimap sits above it; a guest's sits down in the corner.
-        private const float GuestLift = 64f, DiddyLift = 300f;
-        private bool _diddyLayout;
+        // Both sides have a bar of weapon cells along the bottom right (a guest's reaches the corner too, so at 64 the map
+        // sat on its last cell): a guest's map clears that bar with its kit line above it; Diddy's sits above his
+        // oil-gun panel (OilArsenalHud, up to 25% of the screen height) with the kit line under it.
+        private const float GuestLift = 134f, DiddyLift = 300f;
+        private bool _diddyLayout, _placed;
         private readonly List<Image> _icons = new List<Image>();
         private int _iconsUsed;
         private RenderTexture _snapshot;
@@ -142,6 +143,8 @@ namespace ProjectHollywood.UI
                 else if (other.Role.Value == PlayerRole.Hunter && traitor && !other.IsHidden.Value)
                     Icon(other.transform.position, DiddyColor, 10f, true, me, camYaw, ppm);
             }
+            foreach (var ping in PartyEventPresenter.Pings)
+                if (ping.forDiddy == hunter && ping.until > Time.time) Icon(ping.at, ping.color, 11f, true, me, camYaw, ppm);
             if (hunter && local.IsCarryingGuest)
                 for (int i = 0; i < match.DealTables.Count; i++)
                     if (match.TableFree(i)) Icon(match.DealTables[i].position, TableColor, 9f, true, me, camYaw, ppm);
@@ -151,11 +154,13 @@ namespace ProjectHollywood.UI
 
         private void Place(bool diddy)
         {
-            if (_diddyLayout == diddy && _frame.anchoredPosition.y != 0f) return;
-            _diddyLayout = diddy;
+            // (Checking the frame's height instead of a flag kept a guest's map at its build position, so a guest's lift
+            // was never applied.)
+            if (_placed && _diddyLayout == diddy) return;
+            _placed = true; _diddyLayout = diddy;
             float lift = diddy ? DiddyLift : GuestLift;
             _frame.anchoredPosition = _rim.anchoredPosition = new Vector2(-28f, lift);
-            _status.rectTransform.anchoredPosition = new Vector2(-28f, lift - 36f);
+            _status.rectTransform.anchoredPosition = new Vector2(-28f, diddy ? lift - 36f : lift + FrameSize + 6f);
         }
 
         // A dot at a world position, turned with the map. Past the rim: pinned to the rim (pinned), or not drawn.

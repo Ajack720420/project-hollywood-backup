@@ -38,6 +38,9 @@ namespace ProjectHollywood.Editor.Tests
             int out_ = bats.Count(b => b.IsAvailable.Value);
             Debug.Log($"[Powers] bats out {out_} of {bats.Count} spots");
             Assert.LessOrEqual(out_, WorldItemPickup.BatsPerMatch, "only a few bats a match");
+            // A random start can put a guest right on a bat spot (walking over it picks it up): empty their hands first.
+            Debug.Log($"[Powers] guest bat before the pickup: {guest.BatDurability.Value}");
+            guest.BatDurability.Value = 0;
             Assert.IsTrue(guest.TryCollectItemServer(PickupItemType.BaseballBat));
             Assert.AreEqual(1, guest.BatDurability.Value, "a bat is good for one hit");
 

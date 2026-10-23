@@ -1,0 +1,207 @@
+using System.Collections.Generic;
+using ProjectHollywood.Gameplay;
+using ProjectHollywood.Networking;
+using ProjectHollywood.Player;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace ProjectHollywood.Audio
+{
+    /// <summary>
+    /// It's a party, so there's music: Resources/Audio/Music/PartyLoop (built by Audio/build_party_audio.py). On the
+    /// Detroit map it plays from speakers in the club, the mansion lounge and the pool bar, all in time with each
+    /// other, muffled when a wall is in the way, so the music tells you where you are (and covers nothing: it is
+    /// quiet next to rings, shouts and footsteps). A party bass drop (PartyEventRules) cranks every speaker and puts
+    /// the low end everywhere. In the main menu it plays as the party next door. Presentation only; created by
+    /// AudioManager, follows its master volume and the pause (AudioListener.pause).
+    /// </summary>
+    [DefaultExecutionOrder(205)]
+    public sealed class PartyMusicDirector : MonoBehaviour
+    {
+        public const string MenuScene = "MainMenu";
+        public const float MenuVolume = .34f, SpeakerVolume = .42f, BassDropBoost = .9f;
+        /// <summary>PartyLoop's tempo (build_party_audio.py), for anything that moves to the beat.</summary>
+        public const float Bpm = 94f;
+        private const float Clear = 7000f, Muffled = 620f;
+
+        private static readonly (Vector3 at, float range, float volume)[] DetroitSpeakers =
+        {
+            (new Vector3(.2f, -5.4f, 167f), 52f, 1f),    // the club's dance floor
+            (new Vector3(-21f, 1.8f, 120f), 40f, .75f),  // the mansion lounge
+            (new Vector3(44.6f, 1.4f, 108f), 36f, .65f), // the pool bar
+        };
+
+        private sealed class Speaker
+        {
+            public AudioSource source;
+            public AudioLowPassFilter filter;
+            public Vector3 at;
+            public float range, volume, cutoff = Clear, target = Clear;
+        }
+
+        public static PartyMusicDirector Instance { get; private set; }
+
+        /// <summary>Where the party is loudest on the Detroit map (the speakers): the club, the lounge, the pool bar.</summary>
+        public static IEnumerable<Vector3> PartySpots { get { foreach (var s in DetroitSpeakers) yield return s.at; } }
+
+        private readonly List<Speaker> _speakers = new List<Speaker>();
+        private AudioSource _menu, _floor;
+        private AudioLowPassFilter _menuFilter, _floorFilter;
+        private AudioClip _loop;
+        private bool _loadTried;
+        private float _bass, _occludeAt, _menuFade;
+        private readonly RaycastHit[] _hits = new RaycastHit[16];
+
+        /// <summary>For tests and tools: the speakers are up and playing.</summary>
+        public int PlayingSpeakers { get { int n = 0; foreach (var s in _speakers) if (s.source && s.source.isPlaying) n++; return n; } }
+        public bool MenuPlaying => _menu != null && _menu.isPlaying;
+        public float BassLevel => _bass;
+
+        private void OnEnable() { Instance = this; SceneManager.activeSceneChanged += OnSceneChanged; }
+        private void OnDisable() { if (Instance == this) Instance = null; SceneManager.activeSceneChanged -= OnSceneChanged; StopAll(); }
+
+        /// <summary>Where the music is: the beat number and how far into that beat (0..1), from the speakers' own playhead.</summary>
+        public bool TryBeat(out int beat, out float phase)
+        {
+            foreach (var speaker in _speakers)
+            {
+                if (!speaker.source || !speaker.source.isPlaying || speaker.source.clip == null) continue;
+                float beats = speaker.source.timeSamples / (float)speaker.source.clip.frequency * Bpm / 60f;
+                beat = Mathf.FloorToInt(beats); phase = beats - beat;
+                return true;
+            }
+            beat = 0; phase = 0f;
+            return false;
+        }
+
+        private void OnSceneChanged(Scene previous, Scene current) => StopAll();
+
+        private AudioClip Loop
+        {
+            get
+            {
+                if (!_loadTried) { _loadTried = true; _loop = Resources.Load<AudioClip>("Audio/Music/PartyLoop"); }
+                return _loop;
+            }
+        }
+
+        // The loop's 7 MB of sample data loads on a background thread (the clip imports with loadInBackground): nothing
+        // plays until it's in, so the menu never stalls on it. (Loading it on the first Play held the main menu's first
+        // frames long enough for one D-pad press to move the menu twice.)
+        private bool LoopReady()
+        {
+            var loop = Loop;
+            if (loop == null) return false;
+            if (loop.loadState == AudioDataLoadState.Loaded) return true;
+            if (loop.loadState == AudioDataLoadState.Unloaded) loop.LoadAudioData();
+            return false;
+        }
+
+        private void LateUpdate()
+        {
+            // Headless servers and null-graphics test hosts have nobody to play to.
+            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
+            string scene = SceneManager.GetActiveScene().name;
+            float master = AudioManager.Instance != null ? AudioManager.Instance.masterVolume : .65f;
+            if (scene == MenuScene) { MenuTick(master); return; }
+            if (scene == MapLandmarks.Scene) { MapTick(master); return; }
+            StopAll();
+        }
+
+        private void MenuTick(float master)
+        {
+            if (!LoopReady()) return;
+            if (_menu == null)
+            {
+                _menu = Voice("Party next door", false, out _menuFilter);
+                _menuFilter.cutoffFrequency = 760f;
+                _menu.Play();
+                _menuFade = 0f;
+            }
+            // Fades in rather than starting at full volume.
+            _menuFade = Mathf.MoveTowards(_menuFade, 1f, Time.unscaledDeltaTime / 1.5f);
+            _menu.volume = master * MenuVolume * _menuFade;
+        }
+
+        private void MapTick(float master)
+        {
+            if (!LoopReady()) return;
+            if (_speakers.Count == 0) StartSpeakers();
+            var match = MatchStateNetwork.Instance;
+            bool drop = match != null && match.PartyEventOn(PartyEvent.BassDrop);
+            _bass = Mathf.MoveTowards(_bass, drop ? 1f : 0f, Time.unscaledDeltaTime / (drop ? .5f : 1.5f));
+
+            var listener = Camera.main;
+            Vector3 ear = listener != null ? listener.transform.position : Vector3.zero;
+            if (listener != null && Time.unscaledTime >= _occludeAt)
+            {
+                _occludeAt = Time.unscaledTime + .25f;
+                foreach (var speaker in _speakers) speaker.target = Blocked(ear, speaker.at) ? Muffled : Clear;
+            }
+            foreach (var speaker in _speakers)
+            {
+                if (!speaker.source) continue;
+                // The bass drop opens the filter up too: you hear it through the walls.
+                float target = Mathf.Lerp(speaker.target, Clear, _bass * .5f);
+                speaker.cutoff = Mathf.Lerp(speaker.cutoff, target, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 6f));
+                speaker.filter.cutoffFrequency = speaker.cutoff;
+                speaker.source.volume = master * SpeakerVolume * speaker.volume * (1f + _bass * BassDropBoost);
+                speaker.source.maxDistance = speaker.range * (1f + _bass * .8f);
+            }
+            if (_floor != null) _floor.volume = master * .3f * _bass;
+        }
+
+        private void StartSpeakers()
+        {
+            double start = AudioSettings.dspTime + .15;
+            foreach (var (at, range, volume) in DetroitSpeakers)
+            {
+                var source = Voice("Party speaker", true, out var filter);
+                source.transform.position = at;
+                source.rolloffMode = AudioRolloffMode.Linear; source.minDistance = 4f; source.maxDistance = range;
+                source.spread = 90f; source.dopplerLevel = 0f; source.priority = 200;
+                source.PlayScheduled(start);
+                _speakers.Add(new Speaker { source = source, filter = filter, at = at, range = range, volume = volume });
+            }
+            // The bass drop's floor: the low end of the same loop, everywhere at once.
+            _floor = Voice("Bass drop floor", false, out _floorFilter);
+            _floorFilter.cutoffFrequency = 320f;
+            _floor.volume = 0f;
+            _floor.PlayScheduled(start);
+        }
+
+        private AudioSource Voice(string name, bool spatial, out AudioLowPassFilter filter)
+        {
+            var go = new GameObject(name);
+            // Lives with the scene it plays in (the menu or the map): a scene change takes the voices away with it.
+            var source = go.AddComponent<AudioSource>();
+            source.clip = Loop; source.loop = true; source.playOnAwake = false;
+            source.spatialBlend = spatial ? 1f : 0f; source.priority = 200;
+            filter = go.AddComponent<AudioLowPassFilter>();
+            filter.cutoffFrequency = Clear;
+            return source;
+        }
+
+        // A wall (anything solid that isn't a player) between the ear and the speaker.
+        private bool Blocked(Vector3 ear, Vector3 speaker)
+        {
+            Vector3 delta = speaker - ear;
+            float distance = delta.magnitude;
+            if (distance < .5f) return false;
+            int count = Physics.RaycastNonAlloc(ear, delta / distance, _hits, distance, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+                if (_hits[i].collider != null && _hits[i].collider.GetComponentInParent<NetworkPlayerCharacter>() == null) return true;
+            return false;
+        }
+
+        private void StopAll()
+        {
+            foreach (var speaker in _speakers) if (speaker.source) Destroy(speaker.source.gameObject);
+            _speakers.Clear();
+            if (_menu != null) Destroy(_menu.gameObject);
+            if (_floor != null) Destroy(_floor.gameObject);
+            _menu = _floor = null;
+            _bass = 0f;
+        }
+    }
+}

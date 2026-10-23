@@ -11,7 +11,7 @@ using ProjectHollywood.Player;
 namespace ProjectHollywood.Networking
 {
     public enum RaidStage : byte { None = 0, Incoming = 1, GateOpen = 2 }
-    public enum AnnouncementKind : byte { Info = 0, Leak = 1, Elimination = 2, Escape = 3, Raid = 4, Shred = 5, Stun = 6, Dare = 7, Deal = 8 }
+    public enum AnnouncementKind : byte { Info = 0, Leak = 1, Elimination = 2, Escape = 3, Raid = 4, Shred = 5, Stun = 6, Dare = 7, Deal = 8, Event = 9, Clock = 10 }
 
     [Serializable]
     public struct ReceiptSlot : INetworkSerializable, IEquatable<ReceiptSlot>
@@ -108,8 +108,11 @@ namespace ProjectHollywood.Networking
                 presenter.AddComponent<GadgetWorldPresenter>();
                 presenter.AddComponent<DealWorldPresenter>();
                 presenter.AddComponent<DealCarryPresenter>();
+                presenter.AddComponent<HeadLookPresenter>();
                 presenter.AddComponent<CoverShadePresenter>();
                 presenter.AddComponent<ShadesPresenter>();
+                presenter.AddComponent<PartyEventPresenter>();
+                presenter.AddComponent<ProjectHollywood.UI.MatchMomentsHud>();
                 presenter.AddComponent<ProjectHollywood.UI.MinimapHud>();
             }
         }
@@ -361,6 +364,7 @@ namespace ProjectHollywood.Networking
             ClearGadgetsServer();
             ClearDealTablesServer();
             ClearDecoysServer();
+            EndPartyEventServer(); _nextEventIn = float.MaxValue;
             if (Receipts != null) Receipts.Clear();
             ReceiptMode.Value = false;
             ReceiptsRequired.Value = 0;
@@ -420,7 +424,7 @@ namespace ProjectHollywood.Networking
                 if (Time.time < at) continue;
                 _nextRingAt[character] = Time.time + ReceiptRules.RingInterval + UnityEngine.Random.Range(-1.2f, 1.2f);
                 // Hiding muffles it, but a closet that rings when he's close by is a dead giveaway.
-                RingRpc(character.transform.position, character.IsHidden.Value ? ReceiptRules.MuffledRingRange : ReceiptRules.RingHearingRange);
+                RingRpc(character.transform.position, RingRange(character.IsHidden.Value ? ReceiptRules.MuffledRingRange : ReceiptRules.RingHearingRange));
             }
 
             if (Raid.Value == RaidStage.Incoming)
@@ -457,7 +461,7 @@ namespace ProjectHollywood.Networking
             }
         }
 
-        public void RingAtServer(Vector3 position) { if (IsServer) RingRpc(position, ReceiptRules.RingHearingRange); }
+        public void RingAtServer(Vector3 position) { if (IsServer) RingRpc(position, RingRange(ReceiptRules.RingHearingRange)); }
 
         private static float HorizontalDistance(Vector3 a, Vector3 b) { a.y = b.y = 0; return Vector3.Distance(a, b); }
 

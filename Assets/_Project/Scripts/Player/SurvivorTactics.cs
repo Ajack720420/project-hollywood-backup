@@ -117,6 +117,7 @@ namespace ProjectHollywood.Player
             if (match != null)
                 for (int i = 0; i < match.Gadgets.Count; i++)
                     if (match.CanGrabGadget(_actor, i)) { match.GrabGadgetServer(_actor, i); _decisionAt = 0; break; }
+            if (match != null && SweepHideTick(match)) return;
             if (match != null && match.ReceiptMode.Value && ObjectiveTick(match)) return;
             if (_vault && _vault.CanInteract(_actor) && (_route.Reached || Vector3.Distance(transform.position, _destination) < .8f))
             {
@@ -235,6 +236,40 @@ namespace ProjectHollywood.Player
         }
 
         // ------------------------------------------------------------------ hiding
+
+        // A security sweep (PartyEventRules): Diddy's cameras see every guest in the open, so a guest with a free closet
+        // close by (and not in his sight, where hiding is pointless) ducks into it; HiddenTick decides when to come out.
+        private const float SweepHideReach = 12f;
+        private float _sweepLookAt;
+
+        private bool SweepHideTick(MatchStateNetwork match)
+        {
+            if (!match.PartyEventOn(PartyEvent.SecuritySweep) || Threat == SurvivorThreat.Chased || _visible != null || _actor.UploadProgress.Value > 0f)
+                return false;
+            if (_hiding == null && Time.time >= _sweepLookAt)
+            {
+                _sweepLookAt = Time.time + 1f;
+                HidingSpotInteractable nearest = null; float best = SweepHideReach;
+                foreach (var spot in Spots)
+                {
+                    var approach = spot ? Approach(spot) : null;
+                    if (!approach || spot.IsOccupied.Value) continue;
+                    float distance = Vector3.Distance(approach.position, transform.position);
+                    if (distance < best && Mathf.Abs(approach.position.y - transform.position.y) < 2f) { best = distance; nearest = spot; }
+                }
+                if (nearest != null && _route.SetDestination(Approach(nearest).position, true))
+                { _hiding = nearest; Plan = SurvivorPlan.Hide; }
+            }
+            if (_hiding == null) return false;
+            if (_hiding.IsOccupied.Value) { _hiding = null; return false; }
+            if (_hiding.CanInteract(_actor))
+            {
+                _hiding.InteractServer(_actor);
+                if (_actor.IsHidden.Value) { _hiddenAt = Time.time; _quietWanted = Random.Range(8f, 14f); Plan = SurvivorPlan.Hidden; _route.Stop(); return true; }
+            }
+            _route.Tick(false);
+            return true;
+        }
 
         private void HiddenTick()
         {
@@ -377,10 +412,14 @@ namespace ProjectHollywood.Player
             return score;
         }
 
+        // Where to stand to get in: a walk-in closet (access volume) has to be entered, so it's its hidden point; anything
+        // else is used from its entry point.
+        public static Transform Approach(HidingSpotInteractable spot) => spot.accessVolume && spot.hiddenPoint ? spot.hiddenPoint : spot.entryPoint;
+
         private bool HidingCandidate(HidingSpotInteractable spot, out Vector3 sampled, out Vector3[] corners, out float length, float maxLength)
         {
             sampled = default; corners = null; length = 0;
-            var approach = spot.accessVolume && spot.hiddenPoint ? spot.hiddenPoint : spot.entryPoint;
+            var approach = Approach(spot);
             if (spot.IsOccupied.Value || !approach || Vector3.Distance(transform.position, approach.position) > maxLength) return false;
             bool known = Known(20f);
             float threatDistance = SurvivorTacticsRules.Flat(approach.position, _threat);

@@ -114,3 +114,20 @@ After being eliminated, spectating starts on the hunter.
 
 `Resources/Audio/Music/` holds the three original synthesized clips, built by `build_chase_audio.py`; the 8 s loop
 is seamless by construction (whole-cycle pitches and LFOs, wrapped hit tails). They import as stereo PCM.
+
+## Party music, party events and the last plain tones
+
+`build_party_audio.py` (numpy + scipy, original synthesis) writes to `Resources/Audio/Music`:
+`PartyLoop.wav` (a 16-bar, 41-second R&B/hip-hop groove at 94 BPM, seamless), the party-event stingers
+(`Event_Blackout`, `Event_PowerBack`, `Event_BassDrop`, `Event_Paparazzi`, `Event_Sweep`, `Event_SweepPass`,
+`Event_HypeMan`) and the results stingers (`Result_Win`, `Result_Lose`). `--results` and `--hype` rebuild just those.
+
+`PartyMusicDirector` (added by `AudioManager`) plays the loop from three speakers on the Detroit map (club dance floor,
+mansion lounge, pool bar), all in time with each other and low-passed when a wall is in the way. It plays muffled as
+"the party next door" in the main menu. A bass drop party event turns every speaker up and adds a low-end layer
+everywhere. It never changes gameplay hearing; the bass drop's ring and footstep masking is in
+`MatchStateNetwork.HearingFactor`.
+
+`build_cue_sfx.py` replaced the remaining generated tones with two designed takes each in `Resources/Audio/Sfx`:
+`RoundHorn`, `CountdownBeep`, `HealUse`, `AbilityActivate`, `Leak`, `Shred`, `CameraFlash` and `Explosion`. `Dial` (the
+tip-line DTMF) deliberately stays a generated tone, and it is the cue `CombatPresentationTests` uses to check the fallback.

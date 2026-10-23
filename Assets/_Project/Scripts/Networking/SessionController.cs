@@ -186,6 +186,7 @@ namespace ProjectHollywood.Networking
                 if (SceneManager.GetActiveScene().name != targetScene)
                 {
                     LogStatus($"Host loading gameplay scene '{targetScene}'...");
+                    ProjectHollywood.UI.LoadingScreen.Show();
                     NetworkManager.Singleton.SceneManager.LoadScene(targetScene, LoadSceneMode.Single);
                 }
             }

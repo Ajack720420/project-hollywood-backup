@@ -24,15 +24,18 @@ namespace ProjectHollywood.UI
         private Image _uploadFill;
         private Text _uploadLabel;
         private readonly List<Text> _markers = new List<Text>();
+        private readonly List<Image> _markerPins = new List<Image>(), _markerArrows = new List<Image>();
         private readonly Queue<(string text, Color color)> _bannerQueue = new Queue<(string, Color)>();
         private readonly List<(string text, float at)> _feed = new List<(string, float)>();
         private readonly List<(Vector3 position, float at, float range)> _rings = new List<(Vector3, float, float)>();
         private readonly List<(Vector3 position, float at)> _snitches = new List<(Vector3, float)>();
-        private float _bannerUntil, _shoutUntil, _flashUntil, _introUntil;
+        private float _bannerUntil, _shoutUntil, _flashUntil, _introUntil, _bannerShownAt = -10f;
         private Vector3 _shoutAt;
         private Image _flashOverlay;
         private RectTransform _introCard;
+        private Image _introAccent;
         private Text _introTitle, _introBody;
+        private const float IntroSeconds = 11f, IntroRise = 14f;
         private MatchPhase _introPhase = MatchPhase.WaitingForPlayers;
 
         private void BuildReceiptHud(Transform parent)
@@ -51,7 +54,11 @@ namespace ProjectHollywood.UI
                 var marker = UiFactory.CreateText(_receiptRoot, "WorldMarker", "", 13, TextAnchor.MiddleCenter, Color.white,
                     Vector2.zero, Vector2.zero, new Vector2(-90f, -14f), new Vector2(90f, 14f));
                 marker.fontStyle = FontStyle.Bold; marker.raycastTarget = false;
+                // One line, always: a label that wrapped at the screen edge read as two markers.
+                marker.horizontalOverflow = HorizontalWrapMode.Overflow;
                 marker.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, .85f);
+                _markerPins.Add(MarkerShape(marker.transform, "Pin", HudSprites.Diamond, 13f));
+                _markerArrows.Add(MarkerShape(marker.transform, "EdgeArrow", HudSprites.Arrow, 22f));
                 marker.gameObject.SetActive(false);
                 _markers.Add(marker);
             }
@@ -88,11 +95,16 @@ namespace ProjectHollywood.UI
             _uploadLabel = Label(_uploadPanel, "UploadLabel", "LEAKING TO THE FEDS...", 12, FontStyle.Bold, Color.white, new Vector2(.03f, .42f), new Vector2(.97f, .98f));
             _uploadLabel.alignment = TextAnchor.MiddleCenter;
 
-            _introCard = Panel(_receiptRoot, "RoleIntroCard", new Vector2(.27f, .36f), new Vector2(.73f, .64f), new Color(.035f, .045f, .055f, .9f));
-            _introTitle = Label(_introCard, "IntroTitle", "", 24, FontStyle.Bold, new Color(1f, .82f, .3f), new Vector2(.04f, .7f), new Vector2(.96f, .96f));
-            _introTitle.alignment = TextAnchor.MiddleCenter;
-            _introBody = Label(_introCard, "IntroBody", "", 13, FontStyle.Normal, Color.white, new Vector2(.06f, .05f), new Vector2(.94f, .7f));
-            _introBody.alignment = TextAnchor.UpperCenter;
+            // The left side, between the role card and the vitals: the middle of the screen belongs to the crosshair and your
+            // character, and the chase and announcement banners used to land on this card when a match opened with Diddy
+            // in sight.
+            _introCard = Panel(_receiptRoot, "RoleIntroCard", new Vector2(.018f, .27f), new Vector2(.37f, .64f), new Color(.035f, .045f, .055f, .9f));
+            _introAccent = Panel(_introCard, "IntroAccent", new Vector2(0f, 0f), new Vector2(.008f, 1f), HollywoodUiTheme.Coral).GetComponent<Image>();
+            _introTitle = Label(_introCard, "IntroTitle", "", 22, FontStyle.Bold, new Color(1f, .82f, .3f), new Vector2(.06f, .8f), new Vector2(.96f, .96f));
+            _introTitle.alignment = TextAnchor.MiddleLeft;
+            _introBody = Label(_introCard, "IntroBody", "", 13, FontStyle.Normal, Color.white, new Vector2(.06f, .04f), new Vector2(.95f, .78f));
+            _introBody.alignment = TextAnchor.UpperLeft;
+            _introBody.lineSpacing = 1.12f;
             _introCard.gameObject.SetActive(false);
             BuildCompactObjectivePresentation();
 
@@ -124,6 +136,8 @@ namespace ProjectHollywood.UI
                 AnnouncementKind.Stun => new Color(.85f, .55f, 1f),
                 AnnouncementKind.Dare => new Color(1f, .82f, .3f),
                 AnnouncementKind.Deal => new Color(1f, .72f, .2f),
+                AnnouncementKind.Event => new Color(1f, .45f, .9f),
+                AnnouncementKind.Clock => new Color(1f, .62f, .25f),
                 _ => Color.white
             };
             if (kind == AnnouncementKind.Elimination || kind == AnnouncementKind.Leak || kind == AnnouncementKind.Escape ||
@@ -153,7 +167,7 @@ namespace ProjectHollywood.UI
         {
             if (match.Phase.Value != _introPhase)
             {
-                if (match.Phase.Value == MatchPhase.Playing) _introUntil = Time.time + 8f;
+                if (match.Phase.Value == MatchPhase.Playing) _introUntil = Time.time + IntroSeconds;
                 _introPhase = match.Phase.Value;
             }
             bool show = Time.time < _introUntil && local != null && local.IsSpawned && !PlayerMenuUI.IsOpen;
@@ -168,12 +182,14 @@ namespace ProjectHollywood.UI
                 _introBody.text = hunter
                     ? string.Join("\n", "Guests are hunting for receipts to leak to the Feds.",
                         "Listen for ringing burner phones. Shred any receipt you find.",
-                        $"[{shout}] TAKE THAT! makes guests drop everything.",
-                        "If the gates are still locked when time runs out, you win.")
+                        $"Down a guest, then finish them, or [{GameControls.InteractLabel}] carry them to a signing table: one 360 Deal a match buys a secret traitor.",
+                        $"[{shout}] TAKE THAT! makes guests drop everything.  [{GameControls.BoostLabel}] pink cocaine from halftime.",
+                        "Find the Blackout Shades to go invisible. Keep the gates locked until time runs out.")
                     : string.Join("\n", "1. Find receipts in the houses (your burner rings, he can hear it).",
                         "2. Leak them at an FBI TIP LINE payphone.",
                         "3. When the Feds blow the gate, RUN for the EXIT.",
-                        $"Grab a camera, subpoena or air horn and stun him with [{gadgetKey}].");
+                        $"Crouch by a wall or under a table to vanish into cover.  [{GameControls.DecoyLabel}] throws a decoy burner.",
+                        $"Stun him with a camera, subpoena or air horn [{gadgetKey}].  Watch out for party events!");
             }
             else
             {
@@ -184,7 +200,13 @@ namespace ProjectHollywood.UI
                         $"Grab a camera, subpoena or air horn and stun him with [{gadgetKey}].");
             }
             float alpha = Mathf.Clamp01(_introUntil - Time.time);
+            // In: a quick fade and a small rise into place. Out: the last second fades.
+            float age = IntroSeconds - (_introUntil - Time.time);
+            float arrive = Mathf.Clamp01(age / .35f);
+            alpha = Mathf.Min(alpha, arrive);
+            _introCard.anchoredPosition = new Vector2(0f, -IntroRise * (1f - arrive) * (1f - arrive));
             _introCard.GetComponent<Image>().canvasRenderer.SetAlpha(alpha);
+            _introAccent.canvasRenderer.SetAlpha(alpha);
             _introTitle.canvasRenderer.SetAlpha(alpha);
             _introBody.canvasRenderer.SetAlpha(alpha);
         }
@@ -216,10 +238,17 @@ namespace ProjectHollywood.UI
                 var (text, color) = _bannerQueue.Dequeue();
                 _bannerText.text = text; _bannerText.color = color;
                 _bannerUntil = Time.time + (_bannerQueue.Count > 0 ? 2.6f : 4.2f);
+                _bannerShownAt = Time.time;
             }
             float bannerLeft = _bannerUntil - Time.time;
             _bannerText.gameObject.SetActive(bannerLeft > 0f);
-            if (bannerLeft > 0f) _bannerText.canvasRenderer.SetAlpha(Mathf.Clamp01(bannerLeft * 2f));
+            if (bannerLeft > 0f)
+            {
+                // Each announcement lands: a quick fade up and a punch from slightly large, then the usual fade at the end.
+                float arrive = Mathf.Clamp01((Time.time - _bannerShownAt) / .22f);
+                _bannerText.canvasRenderer.SetAlpha(Mathf.Min(Mathf.Clamp01(arrive * 1.8f), Mathf.Clamp01(bannerLeft * 2f)));
+                _bannerText.rectTransform.localScale = Vector3.one * (1f + .16f * (1f - arrive) * (1f - arrive));
+            }
 
             _feed.RemoveAll(entry => Time.time - entry.at > 10f);
             var feed = new System.Text.StringBuilder();
@@ -310,6 +339,10 @@ namespace ProjectHollywood.UI
             if (hunter)
                 foreach (var snitch in _snitches)
                     used = Marker(used, cam, snitch.position + Vector3.up * 3.2f, "SNITCH!", new Color(1f, .25f, .25f));
+            // Party events: the paparazzi's flashes on Diddy (guests), the security sweep's sightings (Diddy).
+            foreach (var ping in PartyEventPresenter.Pings)
+                if (ping.forDiddy == hunter && ping.until > Time.time)
+                    used = Marker(used, cam, ping.at, $"{ping.label} · {Vector3.Distance(me, ping.at):0}m", ping.color);
             if (!match.ReceiptMode.Value) { HideMarkers(used); return; }
 
             if (match.Raid.Value != RaidStage.None)
@@ -433,21 +466,78 @@ namespace ProjectHollywood.UI
                 hit.collider.GetComponentInParent<NetworkPlayerCharacter>() != null || (subject && hit.collider.transform.IsChildOf(subject));
         }
 
+        private static Image MarkerShape(Transform parent, string name, Sprite sprite, float size)
+        {
+            var image = new GameObject(name, typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            image.rectTransform.SetParent(parent, false);
+            image.rectTransform.anchorMin = image.rectTransform.anchorMax = new Vector2(.5f, .5f);
+            image.rectTransform.sizeDelta = new Vector2(size, size);
+            image.sprite = sprite; image.raycastTarget = false;
+            image.gameObject.SetActive(false);
+            return image;
+        }
+
+        // The HUD's own bands (the top panels; the weapon bar, prompt and vitals along the bottom) and a side margin, as
+        // shares of the screen: markers stay out of them, so a label never sits on the timer or the weapon cells.
+        private const float MarkerTopBand = .15f, MarkerBottomBand = .18f, MarkerSideBand = .035f;
+        private const float PinLift = 17f;
+
+        // A world marker: a pin on the spot with a one-line label above it, fading back a little with distance. Anything
+        // off-screen, behind the camera or under the HUD bands slides to the edge of the safe area as a chevron pointing
+        // the way, its label beside it (behind you used to mean no marker at all).
         private int Marker(int index, Camera cam, Vector3 world, string label, Color color)
         {
             if (index >= _markers.Count) return index;
-            Vector3 screen = cam.WorldToScreenPoint(world);
-            if (screen.z <= .1f) return index;
             float scale = _receiptCanvas != null ? Mathf.Max(.01f, _receiptCanvas.scaleFactor) : 1f;
+            Vector3 screen = cam.WorldToScreenPoint(world);
+            bool behind = screen.z < .1f;
+            // Behind the camera the projection comes out mirrored through the centre: flip it back.
+            if (behind) { screen.x = Screen.width - screen.x; screen.y = Screen.height - screen.y; }
+            var safe = Rect.MinMaxRect(Screen.width * MarkerSideBand, Screen.height * MarkerBottomBand,
+                Screen.width * (1f - MarkerSideBand), Screen.height * (1f - MarkerTopBand));
+            Vector2 point = new Vector2(screen.x, screen.y);
+            bool edge = behind || !safe.Contains(point);
+            Vector2 toward = Vector2.zero;
+            if (edge)
+            {
+                toward = point - safe.center;
+                if (toward.sqrMagnitude < 1f) toward = Vector2.down;
+                float tx = Mathf.Abs(toward.x) > .001f ? safe.width * .5f / Mathf.Abs(toward.x) : float.MaxValue;
+                float ty = Mathf.Abs(toward.y) > .001f ? safe.height * .5f / Mathf.Abs(toward.y) : float.MaxValue;
+                point = safe.center + toward * Mathf.Min(tx, ty);
+                toward.Normalize();
+            }
+
             var marker = _markers[index];
             marker.gameObject.SetActive(true);
-            marker.text = label; marker.color = color;
-            // Clamp the whole scaled label, including on 4:3 and ultrawide screens.
-            float halfWidth = marker.rectTransform.rect.width * scale * .5f;
-            float horizontalMargin = Mathf.Min(Screen.width * .45f, halfWidth + 16f * scale);
-            screen.x = Mathf.Clamp(screen.x, horizontalMargin, Screen.width - horizontalMargin);
-            screen.y = Mathf.Clamp(screen.y, 126f * scale, Screen.height - 90f * scale);
-            marker.rectTransform.anchoredPosition = new Vector2(screen.x, screen.y) / scale;
+            marker.text = label;
+            color.a *= Mathf.Lerp(1f, .6f, Mathf.InverseLerp(35f, 120f, Vector3.Distance(cam.transform.position, world)));
+            marker.color = color;
+            var pin = _markerPins[index]; var arrow = _markerArrows[index];
+            if (pin.gameObject.activeSelf == edge) pin.gameObject.SetActive(!edge);
+            if (arrow.gameObject.activeSelf != edge) arrow.gameObject.SetActive(edge);
+
+            float halfWidth = marker.preferredWidth * .5f;
+            Vector2 labelAt;
+            if (!edge) labelAt = point + new Vector2(0f, PinLift * scale);
+            else
+            {
+                // Beside the arrow, on the screen side of it: across from a side edge, above or below a top or bottom one.
+                Vector2 inward = Mathf.Abs(toward.x) > Mathf.Abs(toward.y)
+                    ? new Vector2(-Mathf.Sign(toward.x) * (halfWidth + 20f), 0f)
+                    : new Vector2(0f, -Mathf.Sign(toward.y) * 22f);
+                labelAt = point + inward * scale;
+                arrow.rectTransform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(toward.y, toward.x) * Mathf.Rad2Deg);
+                arrow.color = color;
+            }
+            // The whole label stays on screen, including on 4:3 and ultrawide screens.
+            float margin = (halfWidth + 8f) * scale;
+            labelAt.x = Mathf.Clamp(labelAt.x, Mathf.Min(margin, Screen.width * .5f), Mathf.Max(Screen.width - margin, Screen.width * .5f));
+            marker.rectTransform.anchoredPosition = labelAt / scale;
+            var shape = edge ? arrow : pin;
+            if (!edge) pin.color = color;
+            // The pin (or arrow) stays exactly on its point even when the label was nudged.
+            shape.rectTransform.anchoredPosition = (point - labelAt) / scale;
             return index + 1;
         }
 

@@ -95,6 +95,7 @@ namespace ProjectHollywood.Player
             if (closest == null) return;
             closest._chaseSeen = true; closest._chaseSeenDistance = Mathf.Sqrt(best);
             closest.SetChaseHeatServer(Mathf.Max(closest._chaseHeat, ChaseRules.NearMissHeat));
+            MatchStateNetwork.Instance?.NoteCloseCallServer(closest);
             closest.PresentCombatFeedbackRpc(CombatFeedbackKind.NearMiss, transform.position, 0);
         }
     }

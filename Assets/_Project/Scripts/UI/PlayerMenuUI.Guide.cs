@@ -1,0 +1,114 @@
+using ProjectHollywood.Gameplay;
+using ProjectHollywood.Networking;
+using ProjectHollywood.Player;
+using UnityEngine;
+
+namespace ProjectHollywood.UI
+{
+    // The pause menu's HOW TO PLAY page and the controls lists, written for the local player's side (Diddy, a guest, or
+    // Diddy's secret traitor) so nobody has to read the other side's buttons.
+    public sealed partial class PlayerMenuUI
+    {
+        private static bool _guideDiddy;
+
+        private static bool LocalIsDiddy
+        {
+            get
+            {
+                var local = NetworkPlayerCharacter.LocalPlayer;
+                return local != null && local.IsSpawned && local.Role.Value == PlayerRole.Hunter;
+            }
+        }
+
+        private static bool LocalIsTraitor
+        {
+            get
+            {
+                var local = NetworkPlayerCharacter.LocalPlayer;
+                return local != null && local.IsSpawned && local.IsTraitor.Value;
+            }
+        }
+
+        private void ShowHowToPlay()
+        {
+            Build("HOW TO PLAY", Page.HowToPlay);
+            var role = Label(RoleGuide(LocalIsDiddy, LocalIsTraitor), .045f, .19f, .50f, .87f, 15);
+            role.alignment = TextAnchor.UpperLeft; role.lineSpacing = 1.15f;
+            var events = Label(EventsGuide(), .53f, .19f, .955f, .87f, 15);
+            events.alignment = TextAnchor.UpperLeft; events.lineSpacing = 1.15f;
+            Button("HowToPlayBackButton", "BACK", .045f, .065f, .26f, .16f, Back);
+            Button("HowToPlayControlsButton", "CONTROLS & AUDIO", .275f, .065f, .60f, .16f, ShowControls);
+            Finish("HowToPlayBackButton");
+        }
+
+        public static string RoleGuide(bool diddy, bool traitor)
+        {
+            if (traitor)
+                return "<b>YOU SIGNED THE 360 DEAL</b>\nYou're Diddy's secret traitor. Nobody else knows.\n\n" +
+                       $"• [{GameControls.AttackLabel}] dirty work: trip the guest in front of you, lock a closet with someone in it, or jam a door shut.\n" +
+                       $"• [{GameControls.OilLabel}] pours a baby-oil slick (two a match).\n" +
+                       "• Every trick tips Diddy off to where you are.\n" +
+                       "• You win when Diddy wins. Stay close to the guests and don't get caught.";
+            if (diddy)
+                return "<b>AS DIDDY</b>\n" +
+                       "1. Hunt the guests before enough receipts leak. Listen for ringing burner phones.\n" +
+                       "2. Shred any receipt you find. Watch the payphones, and the gate once the Feds raid.\n" +
+                       "3. If the gate is still shut when the clock runs out, the party never ends: you win.\n\n" +
+                       $"• Two axe hits put a guest down. Finish them, or [{GameControls.InteractLabel}] carry them to a signing table.\n" +
+                       "• One guest a match can sign the 360 Deal and secretly turn traitor for you.\n" +
+                       "• TAKE THAT! makes guests nearby drop what they're holding.\n" +
+                       "• Pink cocaine opens up at halftime: double speed for ten seconds, once.\n" +
+                       "• The Blackout Shades are hidden by a signing table. Find them to toggle invisibility.";
+            return "<b>AS A GUEST</b>\n" +
+                   "1. Search the houses for receipts. Your burner rings while you carry one, and he can hear it.\n" +
+                   "2. Leak each one at an FBI TIP LINE payphone (hold still while it goes through).\n" +
+                   "3. Enough leaks and the Feds raid. Run for the gate: half the party has to get out.\n\n" +
+                   "• Crouch against a wall or under a table: in cover he can barely see you.\n" +
+                   "• Closets hide you and muffle your phone, but a traitor can lock you in.\n" +
+                   "• Decoy burners ring just like a receipt. Throw them away from where you're going.\n" +
+                   "• Stun him with a camera, subpoena or air horn. Bats are rare and break in one hit.\n" +
+                   "• Downed? Crawl away. A teammate can help you up, or free you from a signing table.";
+        }
+
+        public static string EventsGuide()
+        {
+            var text = new System.Text.StringBuilder("<b>PARTY EVENTS</b>   every couple of minutes\n");
+            foreach (var e in PartyEventRules.All)
+                text.Append($"<color=#{ColorUtility.ToHtmlStringRGB(PartyEventPresenter.ColorOf(e))}>{PartyEventRules.Title(e)}</color>  {EventLine(e)}\n");
+            text.Append("\n<b>THE CLOCK</b>\nThree rounds of four minutes. Halftime unlocks Diddy's pink.\n" +
+                        "The final round gets a one-minute warning, then the last ten seconds count down.\n" +
+                        "Once the gate blows, LAST CALL gives everyone inside twenty seconds.");
+            return text.ToString();
+        }
+
+        private static string EventLine(PartyEvent e) => e switch
+        {
+            PartyEvent.Blackout => "The lights die. Flashlights still work, and give you away.",
+            PartyEvent.BassDrop => "The music drowns out burner phones and footsteps.",
+            PartyEvent.Paparazzi => "Camera flashes show everyone where Diddy is (not while he's invisible).",
+            PartyEvent.SecuritySweep => "Diddy sees every guest out in the open. Get in a closet.",
+            PartyEvent.HypeMan => "Diddy runs a quarter faster for a while.",
+            _ => ""
+        };
+
+        private static string ControllerGuide(bool diddy)
+        {
+            string a = GameControls.South, b = GameControls.East, x = GameControls.West, y = GameControls.PlayStation ? "Triangle" : "Y";
+            string view = GameControls.PlayStation ? "Share" : "View";
+            return diddy
+                ? $"CONTROLLER · DIDDY\nLS Move · RS Look · LS press Sprint\n[{a}] Jump · [{b}] Crouch · [{x}] Interact / pick up\n" +
+                  $"[{GameControls.RT}] Attack · [{GameControls.LT}] Oil gun · [{GameControls.RB}] Oil bottle\nTap [{y}] Next weapon · Hold [{y}] Pink cocaine\n" +
+                  $"D-pad ↑ Invisibility · ↓ TAKE THAT! · ← Spray · → Rush\n[{GameControls.LB}] Reveal · RS press Flashlight · Hold [{view}] Emote\n[{GameControls.PauseLabel}] Pause"
+                : $"CONTROLLER · GUEST\nLS Move · RS Look · LS press Dodge\n[{a}] Jump / vault · [{b}] Crouch (cover) · [{x}] Interact\n" +
+                  $"[{GameControls.RT}] Attack · [{GameControls.LT}] Freeze ray · [{GameControls.RB}] Gadget / cooking oil\nTap [{y}] Next weapon\n" +
+                  $"D-pad ↑ Decoy · ↓ Heal · ← Energy drink\n[{GameControls.LB}] Reveal · RS press Flashlight · Hold [{view}] Emote\n[{view}] Spectate when out · [{GameControls.PauseLabel}] Pause";
+        }
+
+        // Short lines: the column is narrow, and a wrapped binding reads as two.
+        private static string KeyboardGuide(bool diddy) => diddy
+            ? "KEYBOARD & MOUSE · DIDDY\nWASD Move · Mouse Look · Shift Sprint · Space Jump\nC Crouch · F Interact / pick up · LMB / V Attack\n" +
+              "1-3 Weapons · G Oil gun · B Oil bottle · R Spray\nT Rush · Z TAKE THAT! · H Pink cocaine\nI Invisibility · L Light · Enter Reveal · Alt Dodge\nHold J Emote · Esc Pause · F3 HUD"
+            : "KEYBOARD & MOUSE · GUEST\nWASD Move · Mouse Look · Space Jump / vault\nC Crouch (cover) · F Interact · LMB / V Attack\n" +
+              "1-3 Weapons · G Freeze ray · Y Time gun\nZ Gadget / cooking oil · B Spill oil · X Decoy\nH Heal · R Energy drink · Alt Dodge · L Light\nEnter Reveal · Hold J Emote · Tab Spectate · Esc Pause";
+    }
+}

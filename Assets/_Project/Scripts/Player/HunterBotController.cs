@@ -54,6 +54,7 @@ namespace ProjectHollywood.Player
             MatchStateNetwork.RingHeard += OnRingHeard;
             MatchStateNetwork.LeakHeard += OnLeakHeard;
             MatchStateNetwork.TraitorTip += OnTraitorTip;
+            MatchStateNetwork.SweepSeenServer += OnSweep;
             HidingSpotInteractable.SoundServer += OnHidingSpotSound;
         }
         private void OnDisable()
@@ -61,7 +62,18 @@ namespace ProjectHollywood.Player
             MatchStateNetwork.RingHeard -= OnRingHeard;
             MatchStateNetwork.LeakHeard -= OnLeakHeard;
             MatchStateNetwork.TraitorTip -= OnTraitorTip;
+            MatchStateNetwork.SweepSeenServer -= OnSweep;
             HidingSpotInteractable.SoundServer -= OnHidingSpotSound;
+        }
+
+        // A security sweep showed him the guests in the open: go for the nearest one.
+        private void OnSweep(Vector3[] seen)
+        {
+            if (!Hunting || Sees(_target) || seen == null || seen.Length == 0) return;
+            Vector3 nearest = seen[0];
+            foreach (var spot in seen)
+                if ((spot - transform.position).sqrMagnitude < (nearest - transform.position).sqrMagnitude) nearest = spot;
+            _memory.Report(nearest, HunterLeadSource.Sight, .9f, Time.time);
         }
 
         // His traitor tripped someone or locked them in: the best lead there is.
@@ -106,6 +118,8 @@ namespace ProjectHollywood.Player
             // A lit flashlight carries further in the dark, and shining it on the hunter gives you away even from behind.
             bool lit = candidate.IsFlashlightOn.Value;
             float range = FlashlightRules.SightRange(lit) * SoloMatch.Tuning.hunterSight;
+            // A party blackout (PartyEventRules) cuts what he can make out; a lit flashlight still shows.
+            if (!lit) range *= MatchStateNetwork.SightFactor;
             // Crouched in cover (StealthRules), a guest only shows up close by.
             if (candidate.InCover.Value && !lit) range = Mathf.Max(StealthRules.CoverAlwaysSeen, range * StealthRules.CoverSightFactor);
             bool shoneOnHim = lit && FlashlightRules.InBeam(candidate.FlashlightOrigin, candidate.FlashlightDirection,
@@ -451,7 +465,7 @@ namespace ProjectHollywood.Player
                 }
                 float speed = CurrentVelocity(survivor).magnitude;
                 float distance = Vector3.Distance(survivor.transform.position, transform.position);
-                float hearing = SoloMatch.Tuning.hunterHearing;
+                float hearing = SoloMatch.Tuning.hunterHearing * MatchStateNetwork.HearingFactor;
                 if (distance > HunterSearchMemory.HearingRange(speed, survivor.IsCrouching.Value, survivor.IsSprinting.Value, true) * hearing) continue;
                 bool open = GameplayPhysics.HasLineOfSight(ear, survivor.transform.position + Vector3.up, transform, survivor.transform);
                 float range = HunterSearchMemory.HearingRange(speed, survivor.IsCrouching.Value, survivor.IsSprinting.Value, open) * hearing;

@@ -71,6 +71,7 @@ namespace ProjectHollywood.Audio
             TrackGeneratedBaseClips();
             LoadSampleVariants();
             _nightAmbience = gameObject.AddComponent<NightAmbienceDirector>();
+            gameObject.AddComponent<PartyMusicDirector>();
         }
 
         private void BuildProceduralClips()

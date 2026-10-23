@@ -25,6 +25,9 @@ namespace ProjectHollywood.Editor.Tests
             { SoundCue.MeleeSwing, 2 }, { SoundCue.MeleeHit, 3 }, { SoundCue.BatStunHit, 2 },
             { SoundCue.PlayerEliminated, 2 }, { SoundCue.BabyOilThrow, 2 }, { SoundCue.BabyOilSplash, 2 },
             { SoundCue.DoorToggle, 2 }, { SoundCue.DoorClose, 3 }, { SoundCue.HideEnterExit, 3 }, { SoundCue.ItemPickup, 3 }, { SoundCue.UiClick, 4 }, { SoundCue.FlashlightClick, 2 },
+            // build_cue_sfx.py: the last plain tones, redesigned.
+            { SoundCue.RoundHorn, 2 }, { SoundCue.CountdownBeep, 2 }, { SoundCue.HealUse, 2 }, { SoundCue.AbilityActivate, 2 },
+            { SoundCue.Leak, 2 }, { SoundCue.Shred, 2 }, { SoundCue.CameraFlash, 2 }, { SoundCue.Explosion, 2 },
         };
 
         private bool _enteredPlayMode;
@@ -69,7 +72,7 @@ namespace ProjectHollywood.Editor.Tests
             {
                 var manager = go.AddComponent<AudioManager>();
                 foreach (var cue in RecordedCues.Keys) Assert.IsTrue(manager.HasRecordedVariants(cue), cue + " should have recorded variants");
-                Assert.IsFalse(manager.HasRecordedVariants(SoundCue.HealUse), "Cues without files keep their generated clip");
+                Assert.IsFalse(manager.HasRecordedVariants(SoundCue.Dial), "Cues without files keep their generated clip");
 
                 string last = null; var seen = new HashSet<string>();
                 for (int i = 0; i < 40; i++)
@@ -82,8 +85,8 @@ namespace ProjectHollywood.Editor.Tests
                 }
                 Assert.GreaterOrEqual(seen.Count, 3, "All three hit takes should come up");
 
-                manager.Play2D(SoundCue.HealUse);
-                Assert.AreEqual("HealUse", manager.LastClip.name, "A cue with no files falls back to its generated clip");
+                manager.Play2D(SoundCue.Dial);
+                Assert.AreEqual("TipLineDial", manager.LastClip.name, "A cue with no files falls back to its generated clip");
 
                 manager.Play3D(SoundCue.BatStunHit, Vector3.zero);
                 var recorded = manager.LastClip;

@@ -17,7 +17,15 @@ namespace ProjectHollywood.Player
         public NetworkVariable<bool> HasShades = new NetworkVariable<bool>(false,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
-        private float PowerSpeedFactor() => Role.Value == PlayerRole.Hunter && PinkRemaining.Value > 0f ? DiddyPowerRules.PinkSpeedFactor : 1f;
+        private float PowerSpeedFactor()
+        {
+            if (Role.Value != PlayerRole.Hunter) return 1f;
+            float pink = PinkRemaining.Value > 0f ? DiddyPowerRules.PinkSpeedFactor : 1f;
+            // The hype man party event (PartyEventRules) on top, never past double speed.
+            var match = MatchStateNetwork.Instance;
+            float hype = match != null && match.PartyEventOn(PartyEvent.HypeMan) ? PartyEventRules.HypeSpeedFactor : 1f;
+            return Mathf.Min(PartyEventRules.MaxSpeedFactor, pink * hype);
+        }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         public void RequestPinkRpc() => TryPinkServer();

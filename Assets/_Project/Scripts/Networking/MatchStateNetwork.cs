@@ -217,9 +217,12 @@ namespace ProjectHollywood.Networking
                     if (Phase.Value != MatchPhase.Playing) break;
                     TickDecoysServer();
                     TickPowersServer();
+                    TickPartyEventsServer(dt);
                     TickDaresServer();
                     if (Phase.Value != MatchPhase.Playing) break;
                     PhaseTimer.Value = Mathf.Max(0f, PhaseTimer.Value - dt);
+                    SampleMatchStatsServer();
+                    TickClockServer();
                     if (PhaseTimer.Value <= 0f)
                     {
                         AdvanceRoundOrFinishServer();
@@ -451,6 +454,8 @@ namespace ProjectHollywood.Networking
             ResetWorldInteractablesServer();
             AssignRolesAndSpawnPlayersServer();
             BeginReceiptsServer();
+            BeginPartyEventsServer();
+            BeginDramaServer();
             StartMatchClockServer();
             DealDaresServer();
 
@@ -665,12 +670,14 @@ namespace ProjectHollywood.Networking
                 CurrentRound.Value = RoundStage.Round2;
                 PhaseTimer.Value = cfg != null ? cfg.round2DurationSeconds : 180f;
                 RefreshPickupsBetweenRoundsServer();
+                AnnounceRoundServer(RoundStage.Round2);
             }
             else if (CurrentRound.Value == RoundStage.Round2)
             {
                 CurrentRound.Value = RoundStage.Round3;
                 PhaseTimer.Value = cfg != null ? cfg.round3DurationSeconds : 180f;
                 RefreshPickupsBetweenRoundsServer();
+                AnnounceRoundServer(RoundStage.Round3);
             }
             else
             {
@@ -734,6 +741,7 @@ namespace ProjectHollywood.Networking
             var cfg = GameConfig.Instance;
             WinReason.Value = reason;
             if (Phase.Value != MatchPhase.Results) RevealTraitorServer();
+            EndPartyEventServer();
             FinalizeDaresServer(reason);
             BuildHighlightsServer();
             SendMatchResultsServer(reason);

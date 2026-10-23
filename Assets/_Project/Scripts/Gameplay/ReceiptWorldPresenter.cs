@@ -550,8 +550,26 @@ namespace ProjectHollywood.Gameplay
             var font = UiFactory.DefaultFont;
             mesh.font = font; mesh.text = text; mesh.fontSize = 64; mesh.characterSize = size;
             mesh.anchor = TextAnchor.MiddleCenter; mesh.alignment = TextAlignment.Center; mesh.color = color;
-            if (font != null) go.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+            if (font != null) go.GetComponent<MeshRenderer>().sharedMaterial = SignTextMaterial(font);
             return mesh;
+        }
+
+        // The font's own material (the legacy GUI/Text shader) reads unity_GUIZTestMode, which URP never sets, so the
+        // lettering drew through walls and showed mirrored from behind ("360 DEAL" through the desk). The project's
+        // depth-tested, one-sided sign shader fixes both; the font's material stays the fallback.
+        private static Material _signText;
+        private static Font _signFont;
+
+        private static Material SignTextMaterial(Font font)
+        {
+            if (_signText != null && _signFont == font) return _signText;
+            var shader = Shader.Find("ProjectHollywood/World sign text");
+            if (shader == null) return font.material;
+            _signFont = font;
+            _signText = new Material(shader) { name = "Runtime sign lettering", mainTexture = font.material.mainTexture };
+            // A dynamic font can rebuild its atlas as new characters are asked for: follow it.
+            Font.textureRebuilt += rebuilt => { if (rebuilt == _signFont && _signText != null) _signText.mainTexture = rebuilt.material.mainTexture; };
+            return _signText;
         }
     }
 

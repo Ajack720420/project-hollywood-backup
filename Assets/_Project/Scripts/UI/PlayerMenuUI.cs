@@ -17,9 +17,9 @@ namespace ProjectHollywood.UI
 {
     /// <summary>Local pause/settings overlay shared by every saved scene; network simulation keeps running.</summary>
     [DefaultExecutionOrder(-200)]
-    public sealed class PlayerMenuUI : MonoBehaviour
+    public sealed partial class PlayerMenuUI : MonoBehaviour
     {
-        private enum Page { Closed, Pause, Video, Controls, DisplayConfirmation, LeaveConfirmation, Keyboard, Voice, Stats }
+        private enum Page { Closed, Pause, Video, Controls, DisplayConfirmation, LeaveConfirmation, Keyboard, Voice, Stats, HowToPlay }
         public static PlayerMenuUI Instance { get; private set; }
         public static bool IsOpen => Instance != null && Instance._page != Page.Closed;
         public static bool BlocksGameplay => IsOpen || Time.frameCount <= _blockThroughFrame;
@@ -211,11 +211,12 @@ namespace ProjectHollywood.UI
             Button("StatsButton", "STATS & ACHIEVEMENTS", .26f, .42f, soloMatch ? .49f : .74f, .51f, ShowStats);
             if (soloMatch) Button("RestartSoloButton", "RESTART MATCH", .51f, .42f, .74f, .51f, () => { Close(); MatchStateNetwork.Instance?.RestartSoloServer(); });
             Button hudButton = null;
-            hudButton = Button("GameplayHudButton", $"GAMEPLAY HUD: {(GameplayHudUI.IsGameplayHudVisible ? "ON" : "OFF")}", .26f, .29f, .74f, .38f, () =>
+            hudButton = Button("GameplayHudButton", $"GAMEPLAY HUD: {(GameplayHudUI.IsGameplayHudVisible ? "ON" : "OFF")}", .26f, .29f, .49f, .38f, () =>
             {
                 GameplayHudUI.ToggleGameplayHud();
                 hudButton.GetComponentInChildren<Text>().text = $"GAMEPLAY HUD: {(GameplayHudUI.IsGameplayHudVisible ? "ON" : "OFF")}";
             });
+            Button("HowToPlayButton", "HOW TO PLAY", .51f, .29f, .74f, .38f, ShowHowToPlay);
             Button("LeaveSessionButton", "LEAVE MATCH", .26f, .16f, .74f, .25f, ShowLeaveConfirmation);
             Label($"[{GameControls.PauseLabel} / Esc] Resume    ·    [D-pad / ↑↓] Navigate    ·    [{GameControls.South} / Enter] Select", .08f, .055f, .96f, .12f, 15);
             Finish("ResumeButton");
@@ -287,7 +288,7 @@ namespace ProjectHollywood.UI
         private void ShowControls()
         {
             Build("CONTROLS & AUDIO", Page.Controls);
-            Label("↑↓ Select    ·    ←→ Adjust    ·    Preferences save automatically", .045f, .81f, .95f, .88f, 16);
+            Label("↑↓ Select    ·    ←→ Adjust    ·    Saved automatically", .045f, .81f, .50f, .88f, 16);
             Row("LookSensitivitySetting", "Look sensitivity", 0, 0, () => $"{Settings.lookSensitivity:0}°/s", d => { Settings.lookSensitivity = Mathf.Clamp(Settings.lookSensitivity + d * 15, 60, 300); Changed(false); });
             Row("DeadzoneSetting", "Stick deadzone", 0, 1, () => $"{Settings.stickDeadzone * 100:0}%", d => { Settings.stickDeadzone = Mathf.Clamp(Settings.stickDeadzone + d * .025f, .05f, .35f); Changed(false); });
             Row("InvertLookSetting", "Invert stick Y", 0, 2, () => Settings.invertLookY ? "On" : "Off", d => { Settings.invertLookY = !Settings.invertLookY; Changed(false); });
@@ -305,8 +306,22 @@ namespace ProjectHollywood.UI
             {
                 PlayerPrefs.SetInt(CombatFeedbackRules.CameraShakePreference, 1 - PlayerPrefs.GetInt(CombatFeedbackRules.CameraShakePreference, 1)); PlayerPrefs.Save();
             });
-            Label($"CONTROLLER\nLS Move · RS Look · LS press Sprint\n[{GameControls.South}] Jump / vault · [{GameControls.East}] Crouch\n[{GameControls.West}] Interact · [{GameControls.RT}] Attack\n[{GameControls.LT}] Oil gun · [{GameControls.RB}] Oil bottle\n[{GameControls.LB}] Reveal · RS press Flashlight\nD-pad ↑ Cloak · ↓ Heal · ← Spray · → Rush\n[{(GameControls.PlayStation ? "Share" : "View")}] Cycle spectator\n[{GameControls.PauseLabel}] Pause · HUD toggle in pause menu", .53f, .38f, .955f, .79f, 16);
-            Label("KEYBOARD & MOUSE\nWASD Move · Mouse / Q,E Look · Shift Sprint\nSpace Jump · C Crouch · F Interact · L Light\nLMB / V Attack · G Oil gun · B Oil bottle\nR Spray · T Rush · H Heal · I Cloak\nEnter Reveal · Tab Spectate · Esc Pause · F3 HUD", .53f, .19f, .955f, .38f, 14);
+            // Written for the side you're playing (the old list mixed Diddy's buttons with the guests'); outside a match,
+            // a button flips between the two.
+            bool inMatch = NetworkPlayerCharacter.LocalPlayer != null && NetworkPlayerCharacter.LocalPlayer.IsSpawned;
+            bool diddy = inMatch ? LocalIsDiddy : _guideDiddy;
+            var pad = Label(ControllerGuide(diddy), .53f, .40f, .955f, .80f, 15);
+            var keys = Label(KeyboardGuide(diddy), .53f, .18f, .955f, .40f, 14);
+            if (!inMatch)
+            {
+                Button flip = null;
+                flip = Button("ControlsSideButton", diddy ? "SHOWING DIDDY · SWITCH" : "SHOWING GUEST · SWITCH", .53f, .81f, .955f, .88f, () =>
+                {
+                    _guideDiddy = !_guideDiddy;
+                    pad.text = ControllerGuide(_guideDiddy); keys.text = KeyboardGuide(_guideDiddy);
+                    flip.GetComponentInChildren<Text>().text = _guideDiddy ? "SHOWING DIDDY · SWITCH" : "SHOWING GUEST · SWITCH";
+                });
+            }
             Button("ControlsBackButton", "BACK", .045f, .065f, .26f, .16f, Back);
             Button("OpenVoiceButton", "VOICE CHAT", .275f, .065f, .505f, .16f, ShowVoice);
             Button("OpenVideoButton", "VISUAL SETTINGS", .52f, .065f, .955f, .16f, () => { ReadDisplayOptions(); ShowVideo(); });
@@ -520,7 +535,7 @@ namespace ProjectHollywood.UI
             if (_displayPending) { RevertDisplay(); return; }
             if (_page == Page.LeaveConfirmation) { ShowPause(); return; }
             if (_page == Page.Voice) { ShowControls(); return; }
-            if ((_page == Page.Video || _page == Page.Controls || _page == Page.Stats) && _fromPause) { ShowPause(); return; }
+            if ((_page == Page.Video || _page == Page.Controls || _page == Page.Stats || _page == Page.HowToPlay) && _fromPause) { ShowPause(); return; }
             Close();
         }
 

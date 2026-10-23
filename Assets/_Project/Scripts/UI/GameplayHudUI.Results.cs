@@ -10,6 +10,14 @@ namespace ProjectHollywood.UI
     public partial class GameplayHudUI
     {
         private Text _resultsDisplayText;
+        // The report arrives rather than appearing: the overlay fades up, the card slides in from the left, the solo score
+        // counts up.
+        private CanvasGroup _resultsGroup;
+        private RectTransform _resultsCard;
+        private float _resultsShownAt;
+        private const float ResultsArrive = .55f, ScoreCountDelay = .35f, ScoreCountSeconds = 1.1f;
+
+        private float ResultsAge => Time.unscaledTime - _resultsShownAt;
 
         private string ResultsDefaultSelection => _rematchButton != null && _rematchButton.interactable
             ? "RematchButton"
@@ -33,6 +41,8 @@ namespace ProjectHollywood.UI
                 new Vector2(.045f, .055f), new Vector2(.545f, .945f), Vector2.zero, Vector2.zero,
                 new Color(.022f, .030f, .040f, .62f));
             card.GetComponent<Image>().raycastTarget = false;
+            _resultsCard = card;
+            _resultsGroup = _resultsOverlay.gameObject.AddComponent<CanvasGroup>();
 
             UiFactory.CreatePanel(card, "WarmAccentRule", new Vector2(.065f, .847f), new Vector2(.23f, .854f),
                 Vector2.zero, Vector2.zero, new Color(.91f, .34f, .22f, 1f));
@@ -147,9 +157,13 @@ namespace ProjectHollywood.UI
             if (_resultsOverlay.gameObject.activeSelf != show)
             {
                 _resultsOverlay.gameObject.SetActive(show);
-                if (show) _resultsOverlay.SetAsLastSibling();
+                if (show) { _resultsOverlay.SetAsLastSibling(); _resultsShownAt = Time.unscaledTime; }
             }
             if (!show) return;
+            float arrive = Mathf.Clamp01(ResultsAge / ResultsArrive);
+            float eased = 1f - (1f - arrive) * (1f - arrive) * (1f - arrive);
+            if (_resultsGroup != null) _resultsGroup.alpha = eased;
+            if (_resultsCard != null) _resultsCard.anchoredPosition = new Vector2(-40f * (1f - eased), 0f);
 
             MatchWinReason reason = match.WinReason.Value;
             _resultsTitleText.text = reason switch
@@ -180,7 +194,9 @@ namespace ProjectHollywood.UI
             {
                 SoloResult result = SoloMatch.LastResult;
                 _resultsMetricLabelText.text = result.valid ? "SOLO SCORE" : "NO SCORE AWARDED";
-                _resultsMetricValueText.text = result.valid ? result.score.ToString("N0") : "—";
+                float counted = Mathf.Clamp01((ResultsAge - ScoreCountDelay) / ScoreCountSeconds);
+                counted = 1f - (1f - counted) * (1f - counted) * (1f - counted);
+                _resultsMetricValueText.text = result.valid ? Mathf.RoundToInt(result.score * counted).ToString("N0") : "—";
                 _resultsBadgeText.text = result.valid
                     ? $"{result.rank.ToUpperInvariant()}\n{(result.newBest ? "NEW PERSONAL BEST" : $"PERSONAL BEST  {result.best:N0}")}"
                     : "MATCH ENDED EARLY";
