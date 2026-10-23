@@ -9,6 +9,9 @@ namespace ProjectHollywood.UI
     public partial class MainMenuUI
     {
         private Button _reconnectMenuButton, _cancelReconnectMenuButton;
+        // Found once (and again only if the canvas is rebuilt) rather than searched for by name every frame.
+        private Transform _menuCanvas;
+        private readonly System.Collections.Generic.List<Button> _pageButtons=new System.Collections.Generic.List<Button>();
         private void Update()
         {
             if(PlayerMenuUI.BlocksGameplay)return;
@@ -19,15 +22,16 @@ namespace ProjectHollywood.UI
             if((_page==null||!_page.gameObject.activeSelf)&&ProjectHollywood.Player.GameControls.Pressed(UnityEngine.InputSystem.Keyboard.current?.escapeKey))
             { ProjectHollywood.Platform.AndroidPlatformServices.SendToBackground(); return; }
 #endif
-            var canvas=GameObject.Find("MainMenuCanvas");
-            if(canvas!=null)UiNavigation.RestoreFocus(_page!=null&&_page.gameObject.activeSelf?_page:canvas.transform);
+            if(_menuCanvas==null){var canvas=GameObject.Find("MainMenuCanvas");if(canvas!=null)_menuCanvas=canvas.transform;}
+            if(_menuCanvas!=null&&_menuCanvas.gameObject.activeInHierarchy)UiNavigation.RestoreFocus(_page!=null&&_page.gameObject.activeSelf?_page:_menuCanvas);
             var session=SessionController.Instance;
             if(_reconnectMenuButton!=null)_reconnectMenuButton.gameObject.SetActive(session!=null&&session.CanRetryConnection);
             if(_cancelReconnectMenuButton!=null)_cancelReconnectMenuButton.gameObject.SetActive(session!=null&&session.IsReconnecting);
             if(_page==null||!_page.gameObject.activeSelf)return;
             bool busy=session!=null&&(session.IsSessionBusy||session.IsReconnecting)
                 ||(NetworkManager.Singleton!=null&&NetworkManager.Singleton.IsListening);
-            foreach(var button in _page.GetComponentsInChildren<Button>())
+            _page.GetComponentsInChildren(_pageButtons);
+            foreach(var button in _pageButtons)
                 if(button.name!="ClosePage"&&button.name!="CancelReconnectButton") button.interactable=!busy;
         }
 

@@ -24,6 +24,11 @@ namespace ProjectHollywood.Config
         // The renderer asset is shared with the saved pipeline, so ambient occlusion is switched on it and put back.
         private static ScreenSpaceAmbientOcclusion _ambientOcclusion;
         private static bool _ambientOcclusionWasActive;
+        // Phones: a global volume above every scene grade that changes only how bloom is filtered, never how strong it is.
+        private static Volume _phoneBloomVolume;
+        private static Bloom _phoneBloom;
+        // The screen height the phone render cap was worked out for (a resized window or a folding phone changes it).
+        private static int _appliedScreenHeight;
         public static PlayerSettingsData Data => _data ??= Load();
 
         private static PlayerSettingsData Load()
@@ -36,7 +41,7 @@ namespace ProjectHollywood.Config
             // Settings saved before the current defaults move onto them once (graphics only; controls and FOV stay).
             if (result.defaultsVersion < PlayerSettingsData.CurrentDefaults)
             {
-                result.SetPreset(PlayerSettingsData.MediumPreset);
+                result.SetPreset(PlayerSettingsData.MediumPreset, !DesktopDisplay);
                 result.defaultsVersion = PlayerSettingsData.CurrentDefaults;
                 PlayerPrefs.SetString(PreferenceKey, JsonUtility.ToJson(result));
                 PlayerPrefs.Save();
@@ -94,6 +99,7 @@ namespace ProjectHollywood.Config
         public static void Apply()
         {
             Data.Sanitize();
+            bool phone = !DesktopDisplay;
             // The preset's Unity quality level first: switching levels resets v-sync and the level's pipeline override.
             int level = Mathf.Clamp(Data.QualityLevel, 0, QualitySettings.names.Length - 1);
             if (QualitySettings.GetQualityLevel() != level) QualitySettings.SetQualityLevel(level, true);
@@ -117,7 +123,9 @@ namespace ProjectHollywood.Config
             QualitySettings.globalTextureMipmapLimit = Data.textureLimit;
             if (_pipeline != null)
             {
-                _pipeline.renderScale = Data.renderScale;
+                // Phones render the world at no more than 900p before Render scale (PlayerSettingsData.PhoneRenderHeight).
+                _appliedScreenHeight = Screen.height;
+                _pipeline.renderScale = Data.renderScale * (phone ? PlayerSettingsData.PhoneResolutionScale(_appliedScreenHeight) : 1f);
                 _pipeline.shadowDistance = Data.shadows == 0 ? 18 : Data.shadows == 1 ? 32 : 50;
                 _pipeline.mainLightShadowmapResolution = Data.shadows == 0 ? 512 : Data.shadows == 1 ? 1024 : 2048;
                 _pipeline.msaaSampleCount = Data.antiAliasing == 0 ? 1 : Data.antiAliasing == 1 ? 2 : 4;
@@ -126,9 +134,37 @@ namespace ProjectHollywood.Config
                 if (_ambientOcclusion == null && _pipeline.rendererDataList.Length > 0 && _pipeline.rendererDataList[0] != null &&
                     _pipeline.rendererDataList[0].TryGetRendererFeature(out _ambientOcclusion))
                     _ambientOcclusionWasActive = _ambientOcclusion.isActive;
-                // Ambient occlusion (contact shading under furniture, in corners) from Medium up.
-                if (_ambientOcclusion != null) _ambientOcclusion.SetActive(_ambientOcclusionWasActive && Data.shadows > 0);
+                // Ambient occlusion (contact shading under furniture, in corners) from Medium up; on phones at High only.
+                if (_ambientOcclusion != null) _ambientOcclusion.SetActive(_ambientOcclusionWasActive && Data.AmbientOcclusion(phone));
             }
+            if (phone) ApplyPhoneBloom(Data.PhoneQuarterBloom);
+        }
+
+        /// <summary>Phones: re-applies the render cap when the screen height changes (split screen, a folding phone).</summary>
+        public static void FollowScreen()
+        {
+            if (_initialized && _pipeline != null && !DesktopDisplay && Screen.height != _appliedScreenHeight) Apply();
+        }
+
+        // Bloom is the most expensive part of the scene grade on a phone GPU. Its high-quality filter is skipped, and below
+        // High it starts at quarter resolution; the scene's own threshold, strength and tint are left alone.
+        private static void ApplyPhoneBloom(bool quarter)
+        {
+            if (_phoneBloomVolume == null)
+            {
+                var go = new GameObject("Phone bloom filtering");
+                UnityEngine.Object.DontDestroyOnLoad(go);
+                var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+                profile.name = "Phone bloom filtering (runtime)";
+                _phoneBloom = profile.Add<Bloom>();
+                _phoneBloom.highQualityFiltering.Override(false);
+                _phoneBloomVolume = go.AddComponent<Volume>();
+                _phoneBloomVolume.isGlobal = true;
+                _phoneBloomVolume.priority = 1000f;
+                _phoneBloomVolume.sharedProfile = profile;
+            }
+            _phoneBloom.downscale.value = BloomDownscaleMode.Quarter;
+            _phoneBloom.downscale.overrideState = quarter;
         }
 
         public static void Save()
@@ -153,6 +189,15 @@ namespace ProjectHollywood.Config
             }
             if (_ambientOcclusion != null) _ambientOcclusion.SetActive(_ambientOcclusionWasActive);
             _ambientOcclusion = null;
+            if (_phoneBloomVolume != null)
+            {
+                var profile = _phoneBloomVolume.sharedProfile;
+                UnityEngine.Object.Destroy(_phoneBloomVolume.gameObject);
+                if (profile != null) { UnityEngine.Object.Destroy(_phoneBloom); UnityEngine.Object.Destroy(profile); }
+            }
+            _phoneBloomVolume = null;
+            _phoneBloom = null;
+            _appliedScreenHeight = 0;
             _overridden.Clear();
             _pipeline = null;
             _data = null;

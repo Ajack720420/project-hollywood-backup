@@ -39,7 +39,7 @@ The table lists Android settings the project already sets, which stay as they ar
 
 1. **Touch controls (done; see the second and third passes).** Every action has a touch control. The only exception is weapon cycling, which touch doesn't need because each weapon has its own button. A Bluetooth gamepad works as before and hides the touch controls while in use.
 2. **Display handling (fixed in this pass).** Every player build forced `Screen.SetResolution(1600×900 or 1280×720, borderless)` at startup. The Visual Settings page offered Resolution, Windowed/Borderless and APPLY DISPLAY. On a phone this would down-res and distort the surface.
-3. **Graphics cost.** DetroitNeighborhood has **471 realtime lights, 88 of them shadow-casting**, and Mansion has 83. Forward+, SSAO, soft shadows and HDR are all expensive on mobile GPUs. The Medium quality level turns on realtime reflection probes. The 8 custom shaders are URP, target 3.5 or lower and use no compute or geometry stages, so they should compile for GLES3 and Vulkan; this is unconfirmed. Building for both Vulkan and GLES3, the default, doubles shader compile time.
+3. **Graphics cost.** DetroitNeighborhood has **471 realtime lights, 88 of them shadow-casting**, and Mansion has 83. Forward+, SSAO, soft shadows and HDR are all expensive on mobile GPUs. The Medium quality level turns on realtime reflection probes. The 8 custom shaders are URP, target 3.5 or lower and use no compute or geometry stages, so they should compile for GLES3 and Vulkan; this is unconfirmed. Building for both Vulkan and GLES3, the default, doubles shader compile time. The fifth pass makes resolution, SSAO, bloom and textures lighter on phones. Occlusion culling and the light budget are still to do.
 4. **Host load.** A phone that hosts runs the NGO server, the hunter bot AI and NavMesh on top of rendering.
 5. **Build size and memory.** `Assets` is about 3.9 GB, including 1,825 textures (2.4 GB source, mostly 2048 max, 19 at 4096) and 671 FBX files. No texture has an Android override enabled. The first ASTC import will be long, and an AAB over 200 MB needs Play Asset Delivery. Low-RAM devices will need the texture limit and LOD tuning.
 6. **UI layout.** Every canvas is built in code against a landscape 1280×720 reference; the app is now locked to landscape. The touch controls stay inside `Screen.safeArea`, but the existing HUD canvases don't, and "render outside safe area" is on, so HUD corners can still sit under camera cutouts.
@@ -62,7 +62,7 @@ These were left untouched because each is yours to make.
   - Voice on Android: **decided, ask for the mic.** The prompt comes before going online; declining means listen-only.
   - Vibration: **decided, none for now.** It would add Android's VIBRATE permission.
 - **Distribution.** A sideloaded APK only, or Google Play (AAB plus Play Asset Delivery for the size).
-- **Mobile graphics tier.** Decide after profiling on a target device: a mobile-only default preset, Forward vs Forward+, the night light budget, and whether SSAO and soft shadows stay.
+- **Mobile graphics tier.** A first phone tier is in (fifth pass). After profiling on a target device, decide Forward vs Forward+, the night light budget, soft shadows, and whether to bake occlusion culling.
 
 ## Changed in the first pass
 
@@ -161,6 +161,33 @@ Desktop is unchanged. All of this applies to phones and tablets only.
 - **Phone keyboards:** digits for the port and LAN address, and letters and digits for a join code.
 - **Android Back on the main menu** sends the game to the background, as Android apps do; on a page it still closes the page.
 
+## Changed in the fifth pass: phone performance
+
+Desktop graphics, presets and frame pacing are unchanged. Nothing here has been profiled on a device. Each change targets a cost visible in the project itself (scene contents, pipeline settings and the URP source), and every graphics change stays adjustable in Visual Settings.
+- **Phones render the world at up to 900p** (the desktop default), then Render scale applies. Menus, the HUD and the touch controls stay at the screen's full sharpness.
+  - At native size, a 1080-tall phone shaded 44% more pixels than that each frame, and a 1440-tall one two and a half times as many.
+  - On every phone, Low now renders at 720p and Medium and High at 900p.
+  - The cap is worked out again when the screen height changes (split screen, a folding phone).
+- **Ambient occlusion is High-only on phones.** It reads depth and normals, so URP draws the whole scene a second time before every frame. Detroit has about 14,000 mesh renderers and no baked occlusion culling, so that pass costs a full set of draw calls as well as GPU time. Desktop still has it from Medium up.
+- **Cheaper bloom.** Detroit's night grade runs bloom's high-quality filter, from half resolution, over six iterations.
+  - Phones skip the high-quality filter and, below High, start at quarter resolution.
+  - A runtime volume changes only the filtering; threshold, strength and tint stay as authored.
+- **Half-size textures at Medium on phones,** about a quarter of the texture memory. A phone runs out of memory before it runs out of detail, and Android closes apps that use too much. Low was already half and High stays full. Textures can still be set to Full.
+- **Vulkan pre-transform is on** (`vulkanEnablePreTransform`, Player Settings › Android › "Apply display rotation during rendering").
+  - Most phone panels are portrait, so without it the system rotates every frame of a landscape-only game.
+  - Unity documents this option as a performance gain.
+  - If a device shows a rotated or stretched picture, revert that one line in `ProjectSettings.asset`.
+- **Less CPU work per frame.**
+  - The gadget and receipt presenters, the speaking tags and the oil slick searched the whole scene for players every frame. A search by script type walks every script in the scene: the Detroit scene file alone has about 2,700, and the Mansion 5,200. They now read the game's existing list of spawned characters and reuse their bookkeeping sets, so they allocate nothing per frame.
+  - The main menu no longer looks up its canvas by name every frame.
+
+Still expensive. Each of these needs the editor or a device:
+- **Occlusion culling.** Neither map has baked occlusion data, so house interiors are drawn whenever they're in view, even behind walls. Baking it (Window › Rendering › Occlusion Culling) is probably the biggest remaining win, but it's an editor bake that writes scene data.
+- **GPU Resident Drawer** (URP asset; Vulkan) could cut the CPU cost of 14,000 renderers. It needs BatchRendererGroup variants kept and testing alongside static batching.
+- **Lights.** URP's Forward+ shades at most 32 lights per camera on phones (16 on OpenGL ES 3.0), against 256 on desktop. Detroit has 470 realtime lights, so check at night that nearby lights stay lit.
+- **Exposure metering** on the Mansion and main menu renders the scene again at 64×36 every two seconds. Look for a hitch at that interval in the profiler.
+- **Builds.** Android texture import overrides (ASTC), and whether to build Vulkan only.
+
 ## Milestones
 
 1. **Installable dev build, played with a gamepad or touch** (needs the package name decision).
@@ -171,10 +198,10 @@ Desktop is unchanged. All of this applies to phones and tablets only.
 2. **Touch play.** Done (second to fourth passes). Remaining:
    - Layout tuning from playtests (the fourth pass's layout check is geometry, not feel).
    - Safe area for the few HUD pieces outside the role HUD: the HUD-toggle hint, the receipt objective strip and the roster.
-3. **Mobile graphics and performance.**
-   - A mobile preset with a light budget, and Forward vs Forward+.
-   - SSAO, shadows and reflection probes on mobile, and Android texture overrides.
-   - Memory on a low-end target device.
+3. **Mobile graphics and performance.** A first phone tier is in (fifth pass). Remaining:
+   - A profiler capture of Detroit at night on a target device, to confirm what's GPU-bound and what's CPU-bound.
+   - Occlusion culling bake, a light budget, and Forward vs Forward+.
+   - Android texture overrides, and memory on a low-end target device.
    - Host behavior when the app is backgrounded.
 4. **Release.**
    - Release signing, icons, AAB with Play Asset Delivery, and the store target-API requirements.

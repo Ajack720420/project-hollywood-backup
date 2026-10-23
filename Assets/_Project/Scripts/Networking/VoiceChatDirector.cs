@@ -102,10 +102,10 @@ namespace ProjectHollywood.Networking
 
             int used = 0; var camera = Camera.main; var local = NetworkPlayerCharacter.LocalPlayer;
             if (show && camera != null && Voice.IsConnected && Voice.SpeakingDisplayNames.Count > 0)
-                foreach (var player in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
+                foreach (var player in NetworkPlayerCharacter.MechanicsActors)
                 {
                     if (used >= _tags.Count) break;
-                    if (player == local || !player.IsAlive.Value || player.IsHidden.Value || !IsSpeaking(player)) continue;
+                    if (player == null || player == local || !player.IsAlive.Value || player.IsHidden.Value || !IsSpeaking(player)) continue;
                     if (local != null && !VoiceRoutingRules.CanHear(Voice.RoutingProximity, Vector3.Distance(local.transform.position, player.transform.position))) continue;
                     Vector3 screen = camera.WorldToScreenPoint(player.transform.position + Vector3.up * 2.15f);
                     if (screen.z <= 0) continue;

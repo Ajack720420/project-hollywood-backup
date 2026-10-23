@@ -41,6 +41,11 @@ namespace ProjectHollywood.Gameplay
         private readonly List<Transform> _propModels = new List<Transform>();
         private readonly Dictionary<NetworkPlayerCharacter, (GameObject prop, Gadget kind)> _held = new Dictionary<NetworkPlayerCharacter, (GameObject, Gadget)>();
         private readonly Dictionary<NetworkPlayerCharacter, GameObject> _dizzy = new Dictionary<NetworkPlayerCharacter, GameObject>();
+        // Every spawned character comes from NetworkPlayerCharacter.MechanicsActors, and the bookkeeping sets are reused, so
+        // these per-frame passes neither search the scene nor allocate.
+        private static readonly List<NetworkPlayerCharacter> NoCharacters = new List<NetworkPlayerCharacter>();
+        private readonly HashSet<NetworkPlayerCharacter> _seen = new HashSet<NetworkPlayerCharacter>();
+        private readonly List<NetworkPlayerCharacter> _stale = new List<NetworkPlayerCharacter>();
 
         private void OnEnable() => MatchStateNetwork.GadgetUsed += OnGadgetUsed;
         private void OnDisable() => MatchStateNetwork.GadgetUsed -= OnGadgetUsed;
@@ -50,14 +55,13 @@ namespace ProjectHollywood.Gameplay
             var match = MatchStateNetwork.Instance;
             bool live = match != null && match.IsSpawned;
             SyncPickups(match, live);
-            var characters = live ? FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None) : new NetworkPlayerCharacter[0];
-            SyncDizzy(characters);
+            SyncDizzy(live ? NetworkPlayerCharacter.MechanicsActors : NoCharacters);
         }
 
         private void LateUpdate()
         {
             var match = MatchStateNetwork.Instance;
-            SyncHeld(match != null && match.IsSpawned ? FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None) : new NetworkPlayerCharacter[0]);
+            SyncHeld(match != null && match.IsSpawned ? NetworkPlayerCharacter.MechanicsActors : NoCharacters);
         }
 
         // ---------- Pickups ----------
@@ -103,11 +107,13 @@ namespace ProjectHollywood.Gameplay
         private static Transform BuildGadgetModel(Transform parent, Gadget gadget, float scale) =>
             WeaponModelFactory.GadgetModel(parent, gadget, scale);
 
-        private void SyncHeld(NetworkPlayerCharacter[] characters)
+        private void SyncHeld(List<NetworkPlayerCharacter> characters)
         {
-            var seen = new HashSet<NetworkPlayerCharacter>();
+            var seen = _seen;
+            seen.Clear();
             foreach (var c in characters)
             {
+                if (c == null) continue;
                 var kind = c.IsSpawned ? c.HeldGadget.Value : Gadget.None;
                 if (kind == Gadget.None || !c.IsAlive.Value || c.IsHidden.Value) continue;
                 seen.Add(c);
@@ -132,18 +138,20 @@ namespace ProjectHollywood.Gameplay
                     entry.prop.transform.localScale = Vector3.one * .65f;
                 }
             }
-            var stale = new List<NetworkPlayerCharacter>();
+            var stale = _stale;
+            stale.Clear();
             foreach (var pair in _held) if (!seen.Contains(pair.Key)) stale.Add(pair.Key);
             foreach (var key in stale) { if (_held[key].prop != null) Destroy(_held[key].prop); _held.Remove(key); }
         }
 
         // Cartoon "dizzy dollars" spin over anyone who's stunned.
-        private void SyncDizzy(NetworkPlayerCharacter[] characters)
+        private void SyncDizzy(List<NetworkPlayerCharacter> characters)
         {
-            var seen = new HashSet<NetworkPlayerCharacter>();
+            var seen = _seen;
+            seen.Clear();
             foreach (var c in characters)
             {
-                if (!c.IsSpawned || !c.IsStunned.Value || !c.IsAlive.Value || c.IsHidden.Value) continue;
+                if (c == null || !c.IsSpawned || !c.IsStunned.Value || !c.IsAlive.Value || c.IsHidden.Value) continue;
                 seen.Add(c);
                 if (!_dizzy.TryGetValue(c, out var ring) || ring == null)
                 {
@@ -158,7 +166,8 @@ namespace ProjectHollywood.Gameplay
                 ring.transform.position = c.transform.position + Vector3.up * (2.15f + Mathf.Sin(Time.time * 5f) * .05f);
                 ring.transform.rotation = Quaternion.Euler(0f, Time.time * 240f, 0f);
             }
-            var stale = new List<NetworkPlayerCharacter>();
+            var stale = _stale;
+            stale.Clear();
             foreach (var pair in _dizzy) if (!seen.Contains(pair.Key)) stale.Add(pair.Key);
             foreach (var key in stale) { if (_dizzy[key] != null) Destroy(_dizzy[key]); _dizzy.Remove(key); }
         }

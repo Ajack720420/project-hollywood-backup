@@ -93,6 +93,7 @@ namespace ProjectHollywood.UI
         private void Update()
         {
             GameControls.UpdateDevice();
+            RuntimePlayerSettings.FollowScreen();
             if (IsOpen)
             {
                 Cursor.lockState = CursorLockMode.None;
@@ -265,7 +266,7 @@ namespace ProjectHollywood.UI
             // Phones and tablets have no window to size, so their left column skips resolution and display mode.
             bool desktop = RuntimePlayerSettings.DesktopDisplay;
             int left = 0;
-            Row("QualitySetting", "Quality preset", 0, left++, () => presets[Settings.preset], d => { Settings.SetPreset(Cycle(Settings.preset == 3 ? 2 : Settings.preset, d, 3)); Changed(false); });
+            Row("QualitySetting", "Quality preset", 0, left++, () => presets[Settings.preset], d => { Settings.SetPreset(Cycle(Settings.preset == 3 ? 2 : Settings.preset, d, 3), !desktop); Changed(false); });
             if (desktop)
             {
                 Row("ResolutionSetting", "Resolution", 0, left++, () => $"{_resolutions[_resolutionIndex].x} × {_resolutions[_resolutionIndex].y}", d => _resolutionIndex = Cycle(_resolutionIndex, d, _resolutions.Count));
@@ -289,7 +290,7 @@ namespace ProjectHollywood.UI
             {
                 PlayerPrefs.SetInt(GameFeelRules.ScreenEffectsPreference, 1 - PlayerPrefs.GetInt(GameFeelRules.ScreenEffectsPreference, 1)); PlayerPrefs.Save();
             });
-            Label(!desktop ? "Graphics apply as you change them."
+            Label(!desktop ? "Graphics apply as you change them. Phones draw the world at up to 900p (then Render scale); menus and the HUD stay sharp."
                 : Application.isEditor
                 ? "Graphics apply as you change them. In the Unity editor the Game view sets the window size; resolution applies in the built game."
                 : "Graphics apply as you change them. Resolution and display mode apply with APPLY DISPLAY. V-Sync overrides the frame limit.",
