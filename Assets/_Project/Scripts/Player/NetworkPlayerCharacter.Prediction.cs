@@ -120,6 +120,8 @@ namespace ProjectHollywood.Player
             _serverMoveInput = input.move; _serverLookYaw = input.yaw;
             _serverSprintInput = input.sprint; _serverJumpRequested = input.jump;
             _processedSequence = input.sequence;
+            // A waiting input being worked off is input too: TickServerMovement's idle check mustn't zero it.
+            _lastMovementInputTime = Time.unscaledTime;
         }
 
         // After late packets or a host stall: one more waiting input this tick, on foot only, within the buffer's budget.
