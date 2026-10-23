@@ -14,7 +14,7 @@ namespace ProjectHollywood.Editor
     }
 
     /// <summary>Why a renderer got its role (the bake report counts these).</summary>
-    public enum OcclusionReason { Moves, Hidden, SeeThrough, Small, Solid }
+    public enum OcclusionReason { Moves, Hidden, SeeThrough, Small, Solid, Surrounds }
 
     /// <summary>
     /// The occlusion bake's rules (OcclusionCullingBake), kept free of the editor so the headless tests can check them.
@@ -37,6 +37,13 @@ namespace ProjectHollywood.Editor
         /// <summary>...and this high above the highest walkable floor (metres).</summary>
         public const float ViewHeight = 8f;
 
+        /// <summary>
+        /// Nothing in a map is this wide (metres); sky domes and far cloud planes are. They surround the map rather than stand
+        /// in it, so they stay out of the bake: Umbra sizes its grid to every baked piece, and the Mansion's recovered sky
+        /// sphere (scaled 5,000 times) made that grid 125,000 km across and the bake run for hours.
+        /// </summary>
+        public const float LargestPiece = 2000f;
+
         public static bool SeeThrough(int renderQueue) => renderQueue >= SeeThroughQueue;
 
         /// <summary>The second-largest of a box's three sizes: how big its broadest face is the narrow way.</summary>
@@ -49,22 +56,26 @@ namespace ProjectHollywood.Editor
         public static OcclusionReason Classify(bool moves, bool hidden, bool seeThrough, float x, float y, float z)
         {
             if (moves) return OcclusionReason.Moves;
+            if (Mathf.Max(x, Mathf.Max(y, z)) > LargestPiece) return OcclusionReason.Surrounds;
             if (hidden) return OcclusionReason.Hidden;
             if (seeThrough) return OcclusionReason.SeeThrough;
             return Face(x, y, z) < SmallestFace ? OcclusionReason.Small : OcclusionReason.Solid;
         }
 
         public static OcclusionRole Role(OcclusionReason reason) =>
-            reason == OcclusionReason.Moves ? OcclusionRole.Neither : reason == OcclusionReason.Solid ? OcclusionRole.Occluder : OcclusionRole.Occludee;
+            reason == OcclusionReason.Moves || reason == OcclusionReason.Surrounds ? OcclusionRole.Neither
+            : reason == OcclusionReason.Solid ? OcclusionRole.Occluder : OcclusionRole.Occludee;
 
         /// <summary>
         /// Umbra's resolution for a map (metres): the smallest wall that can hide anything, and the widest gap still treated
-        /// as closed. Finer costs bake time and data. The Mansion is all rooms; Detroit is streets, yards and houses.
+        /// as closed. Finer costs bake time and data. The Mansion is all rooms; Detroit is streets, yards and houses. Gaps
+        /// close under 10 cm: at 25 cm the mansion's slatted window screens counted as shut, and what was seen through them
+        /// went missing.
         /// </summary>
         public static void BakeSettings(string sceneName, out float smallestOccluder, out float smallestHole, out float backfaceThreshold)
         {
             smallestOccluder = sceneName == "Mansion" ? 1.5f : 3f;
-            smallestHole = .25f;
+            smallestHole = .1f;
             backfaceThreshold = 100f;
         }
 

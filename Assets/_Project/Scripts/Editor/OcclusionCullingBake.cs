@@ -91,6 +91,7 @@ namespace ProjectHollywood.Editor
                     bool ok = StaticOcclusionCulling.Compute();
                     EditorSceneManager.MarkSceneDirty(scene);
                     EditorSceneManager.SaveScene(scene);
+                    KeepSavedNavigationCurrent(scene.name, report);
                     report.Append(ok
                         ? $" Baked in {clock.Elapsed.TotalMinutes:0.0} min ({StaticOcclusionCulling.umbraDataSize / 1024f / 1024f:0.0} MB of data)."
                         : " BAKE FAILED.");
@@ -120,11 +121,13 @@ namespace ProjectHollywood.Editor
             foreach (var root in scene.GetRootGameObjects())
             {
                 bool perimeter = root.name == PerimeterRoot;
+                // StaticDrawMerge's cells are many small pieces with gaps between them: hidden by walls, hiding nothing.
+                bool merged = root.name == StaticDrawMerge.RootName;
                 foreach (var renderer in root.GetComponentsInChildren<MeshRenderer>(true))
                 {
                     var go = renderer.gameObject;
                     bool hidden = perimeter || !go.activeInHierarchy || !renderer.enabled || renderer.shadowCastingMode == ShadowCastingMode.ShadowsOnly;
-                    var size = renderer.bounds.size;
+                    var size = merged ? Vector3.zero : renderer.bounds.size;
                     var reason = OcclusionBakeRules.Classify(Moves(renderer.transform), hidden, SeeThrough(renderer), size.x, size.y, size.z);
                     counts[(int)reason]++;
                     var role = OcclusionBakeRules.Role(reason);
@@ -139,7 +142,8 @@ namespace ProjectHollywood.Editor
             }
             report.Append($"{counts[(int)OcclusionReason.Solid]} occluders; hidden but hiding nothing: " +
                 $"{counts[(int)OcclusionReason.SeeThrough]} see-through, {counts[(int)OcclusionReason.Small]} small, " +
-                $"{counts[(int)OcclusionReason.Hidden]} switched off at times; left out (they move): {counts[(int)OcclusionReason.Moves]}. " +
+                $"{counts[(int)OcclusionReason.Hidden]} switched off at times; left out: {counts[(int)OcclusionReason.Moves]} that move, " +
+                $"{counts[(int)OcclusionReason.Surrounds]} sky domes and far planes. " +
                 (apply ? $"Flags changed on {changed}." : $"{changed} would change."));
         }
 
@@ -168,6 +172,18 @@ namespace ProjectHollywood.Editor
             foreach (var material in renderer.sharedMaterials)
                 if (material == null || OcclusionBakeRules.SeeThrough(material.renderQueue)) return true;
             return false;
+        }
+
+        // Saving the scene leaves the bots' saved navigation older than the scene file, and editor play then rebuilds it from
+        // collision on every load (BotNavigationWorld compares the file times). The bake changes no collider, so the saved
+        // navigation still fits the scene: it is marked current again, not rebuilt (a rebuild can differ from the one that
+        // builds ship with, as the Mansion's did).
+        private static void KeepSavedNavigationCurrent(string sceneName, StringBuilder report)
+        {
+            string asset = "Assets/_Project/Resources/Navigation/" + sceneName + ".asset";
+            if (!System.IO.File.Exists(asset)) return;
+            System.IO.File.SetLastWriteTimeUtc(asset, DateTime.UtcNow);
+            report.Append(" Saved navigation kept current.");
         }
 
         // One box around where cameras go, from the bots' saved navmesh; without it Unity bakes the whole map up to the

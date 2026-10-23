@@ -88,7 +88,15 @@ namespace ProjectHollywood.Config
         /// True where the player picks a window size and mode (desktop). Phones and tablets always run fullscreen at the
         /// device's own resolution (render scale still applies), so the saved desktop display is neither defaulted nor applied.
         /// </summary>
-        public static bool DesktopDisplay => !Application.isMobilePlatform;
+        public static bool DesktopDisplay => !Application.isMobilePlatform && !EmulatePhone;
+
+#if UNITY_EDITOR
+        // Editor only, to measure phone costs without a device: PH_EMULATE_PHONE=1 runs the phone graphics tier, render cap
+        // and light budget in the editor (PhonePerfEstimate's draw counts).
+        private static readonly bool EmulatePhone = Environment.GetEnvironmentVariable("PH_EMULATE_PHONE") == "1";
+#else
+        private const bool EmulatePhone = false;
+#endif
 
         // A fresh install, or one from before the 900p default, starts on 1600x900 borderless (720p on a smaller screen).
         private static void EnsureDisplayDefaults()

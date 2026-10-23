@@ -22,6 +22,16 @@ namespace ProjectHollywood.Headless.Tests
             Assert.AreEqual(OcclusionReason.Moves, OcclusionBakeRules.Classify(true, true, true, 0f, 0f, 0f), "moving wins over every other reason");
         }
 
+        [Test]
+        public void SkyDomesAndFarPlanesStayOutOfTheBake()
+        {
+            var sky = OcclusionBakeRules.Classify(false, false, false, 1.25e8f, 1.25e8f, 1.25e8f);
+            Assert.AreEqual(OcclusionReason.Surrounds, sky, "the Mansion's recovered sky sphere");
+            Assert.AreEqual(OcclusionRole.Neither, OcclusionBakeRules.Role(sky));
+            Assert.AreEqual(OcclusionReason.Surrounds, OcclusionBakeRules.Classify(false, hidden: true, false, 9000f, 1f, 9000f), "a switched-off cloud disk");
+            Assert.AreEqual(OcclusionReason.Solid, OcclusionBakeRules.Classify(false, false, false, 600f, .5f, 600f), "a ground slab under the whole map");
+        }
+
         [TestCase(2000, false)]
         [TestCase(2449, false)]
         [TestCase(2450, true)]
