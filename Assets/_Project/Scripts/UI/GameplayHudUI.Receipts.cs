@@ -35,7 +35,10 @@ namespace ProjectHollywood.UI
         private RectTransform _introCard;
         private Image _introAccent;
         private Text _introTitle, _introBody;
-        private const float IntroSeconds = 11f, IntroRise = 14f;
+        private const float IntroSeconds = 9f, IntroRise = 14f;
+        // Once the player has moved this far the card has done its job and fades out within IntroLeaveSeconds.
+        private const float IntroLeaveMetres = 6f, IntroLeaveSeconds = 1.2f, IntroMinSeconds = 3.5f;
+        private Vector3 _introFrom; private bool _introHasFrom;
         private MatchPhase _introPhase = MatchPhase.WaitingForPlayers;
 
         private void BuildReceiptHud(Transform parent)
@@ -98,11 +101,11 @@ namespace ProjectHollywood.UI
             // The left side, between the role card and the vitals: the middle of the screen belongs to the crosshair and your
             // character, and the chase and announcement banners used to land on this card when a match opened with Diddy
             // in sight.
-            _introCard = Panel(_receiptRoot, "RoleIntroCard", new Vector2(.018f, .27f), new Vector2(.37f, .64f), new Color(.035f, .045f, .055f, .9f));
+            _introCard = Panel(_receiptRoot, "RoleIntroCard", new Vector2(.018f, .34f), new Vector2(.33f, .64f), new Color(.035f, .045f, .055f, .82f));
             _introAccent = Panel(_introCard, "IntroAccent", new Vector2(0f, 0f), new Vector2(.008f, 1f), HollywoodUiTheme.Coral).GetComponent<Image>();
-            _introTitle = Label(_introCard, "IntroTitle", "", 22, FontStyle.Bold, new Color(1f, .82f, .3f), new Vector2(.06f, .8f), new Vector2(.96f, .96f));
+            _introTitle = Label(_introCard, "IntroTitle", "", 19, FontStyle.Bold, new Color(1f, .82f, .3f), new Vector2(.06f, .8f), new Vector2(.96f, .96f));
             _introTitle.alignment = TextAnchor.MiddleLeft;
-            _introBody = Label(_introCard, "IntroBody", "", 13, FontStyle.Normal, Color.white, new Vector2(.06f, .04f), new Vector2(.95f, .78f));
+            _introBody = Label(_introCard, "IntroBody", "", 12, FontStyle.Normal, Color.white, new Vector2(.06f, .04f), new Vector2(.95f, .78f));
             _introBody.alignment = TextAnchor.UpperLeft;
             _introBody.lineSpacing = 1.12f;
             _introCard.gameObject.SetActive(false);
@@ -167,8 +170,16 @@ namespace ProjectHollywood.UI
         {
             if (match.Phase.Value != _introPhase)
             {
-                if (match.Phase.Value == MatchPhase.Playing) _introUntil = Time.time + IntroSeconds;
+                if (match.Phase.Value == MatchPhase.Playing) { _introUntil = Time.time + IntroSeconds; _introHasFrom = false; }
                 _introPhase = match.Phase.Value;
+            }
+            // Moving off: the player has read it (or doesn't need it); let it go early.
+            if (local != null && local.IsSpawned && Time.time < _introUntil)
+            {
+                if (!_introHasFrom) { _introFrom = local.transform.position; _introHasFrom = true; }
+                float shown = IntroSeconds - (_introUntil - Time.time);
+                if (shown > IntroMinSeconds && (local.transform.position - _introFrom).sqrMagnitude > IntroLeaveMetres * IntroLeaveMetres)
+                    _introUntil = Mathf.Min(_introUntil, Time.time + IntroLeaveSeconds);
             }
             bool show = Time.time < _introUntil && local != null && local.IsSpawned && !PlayerMenuUI.IsOpen;
             _introCard.gameObject.SetActive(show);

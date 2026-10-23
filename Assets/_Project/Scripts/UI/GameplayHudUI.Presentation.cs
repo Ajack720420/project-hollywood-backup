@@ -59,7 +59,7 @@ namespace ProjectHollywood.UI
                 player.IsHidden.Value ? " · HIDDEN" : player.IsOilSlowed.Value ? $" · SLOWED {player.OilSlowRemaining.Value:0.0}s" : "";
             string action = player.ActionBusy ? $" · {player.ActionState.Value.kind}" : "";
             string ready(float seconds) => seconds > 0 ? $"{seconds:0.0}s" : "READY";
-            string text = $"HP {player.Health.Value}/{maxHp}{state}\n";
+            string text = $"<color=#E8573A><b>HEALTH</b></color>  {player.Health.Value}/{maxHp}{state}\n";
             if (player.Role.Value == PlayerRole.Hunter)
             {
                 string spray = OilArsenalRules.SprayUnlocked(player.OilEliminations.Value) ? ready(player.OilSprayCooldown.Value) : "2 eliminations";
@@ -72,8 +72,8 @@ namespace ProjectHollywood.UI
                     YNArsenalRules.SwitchUnlocked(player.OilEliminations.Value) ? $"Switch {player.SwitchCharge.Value * 100:0}% · {ready(player.SwitchRecoveryRemaining.Value)}" : "Switch unlocks after 1 elimination";
             }
             else
-                text += $"{player.EquippedSurvivorWeapon.Value}{action} · {player.MeleeWeaponName} {player.MeleeDurability}/{player.MeleeMaxDurability} · Medkits {player.MedkitCount.Value}\n" +
-                    $"Freeze {player.FreezeCharges.Value} · {ready(player.FreezeFireCooldown.Value)}   Time {player.TimeCharges.Value} · {ready(player.TimeFireCooldown.Value)}";
+                text += $"<color=#E8573A><b>CARRYING</b></color>  {player.MeleeWeaponName} {player.MeleeDurability}/{player.MeleeMaxDurability}{action}  ·  {player.MedkitCount.Value} medkit{(player.MedkitCount.Value == 1 ? "" : "s")}\n" +
+                    $"<color=#E8573A><b>GADGETS</b></color>  Freeze {player.FreezeCharges.Value} ({ready(player.FreezeFireCooldown.Value)})  ·  Time {player.TimeCharges.Value} ({ready(player.TimeFireCooldown.Value)})";
             return text;
         }
     }

@@ -139,25 +139,31 @@ namespace ProjectHollywood.UI
                 Vector2.zero,
                 new Color(.028f, .038f, .048f, .82f));
 
-            _rosterText = UiFactory.CreateText(_rosterPanel, "RosterText", "MATCH ROSTER (0/5)", 13, TextAnchor.UpperLeft,
+            _rosterText = UiFactory.CreateText(_rosterPanel, "RosterText", "", 13, TextAnchor.UpperLeft,
                 new Color(0.88f, 0.92f, 0.96f, 1f),
-                Vector2.zero, Vector2.one, new Vector2(10f, 8f), new Vector2(-10f, -8f));
+                Vector2.zero, Vector2.one, new Vector2(16f, 10f), new Vector2(-12f, -10f));
+            _rosterText.supportRichText = true; _rosterText.lineSpacing = 1.25f;
+            HollywoodUiTheme.ApplyDisplayFont(_rosterText, false);
+            // A coral edge, like the other cards.
+            UiFactory.CreatePanel(_rosterPanel, "RosterAccent", Vector2.zero, new Vector2(0f, 1f), Vector2.zero, new Vector2(4f, 0f), HollywoodUiTheme.Coral);
 
             // Bottom-Left Vitals, Inventory & Controls Legend
             _vitalsPanel = UiFactory.CreatePanel(
                 canvas.transform,
                 "VitalsPanel",
-                new Vector2(0.01f, 0.02f),
-                new Vector2(0.39f, 0.20f),
+                new Vector2(0.01f, 0.025f),
+                new Vector2(0.3f, 0.15f),
                 Vector2.zero,
                 Vector2.zero,
-                new Color(.028f, .038f, .048f, .88f));
+                new Color(.028f, .038f, .048f, .82f));
+            // The pre-match loadout card, styled like the in-match cards: a coral edge and a thin health line.
+            UiFactory.CreatePanel(_vitalsPanel, "VitalsAccent", Vector2.zero, new Vector2(0f, 1f), Vector2.zero, new Vector2(4f, 0f), HollywoodUiTheme.Coral);
 
             RectTransform hpBarBg = UiFactory.CreatePanel(
                 _vitalsPanel,
                 "HealthBarBg",
-                new Vector2(0.03f, 0.78f),
-                new Vector2(0.97f, 0.94f),
+                new Vector2(0.05f, 0.84f),
+                new Vector2(0.96f, 0.9f),
                 Vector2.zero,
                 Vector2.zero,
                 new Color(0.22f, 0.08f, 0.08f, 1f));
@@ -186,14 +192,16 @@ namespace ProjectHollywood.UI
             _vitalsAndInventoryText = UiFactory.CreateText(
                 _vitalsPanel,
                 "VitalsAndInventoryText",
-                "HP: 100/100",
-                13,
+                "",
+                12,
                 TextAnchor.UpperLeft,
-                Color.white,
-                new Vector2(0.03f, 0.04f),
-                new Vector2(0.97f, 0.74f),
+                new Color(.88f, .92f, .96f, 1f),
+                new Vector2(0.05f, 0.04f),
+                new Vector2(0.96f, 0.8f),
                 Vector2.zero,
                 Vector2.zero);
+            _vitalsAndInventoryText.supportRichText = true; _vitalsAndInventoryText.lineSpacing = 1.2f;
+            HollywoodUiTheme.ApplyDisplayFont(_vitalsAndInventoryText, false);
 
             // Center Interaction Prompt
             _promptPanel = UiFactory.CreatePanel(
@@ -307,28 +315,29 @@ namespace ProjectHollywood.UI
             if (_rosterText == null) return;
             int maxCap = GameConfig.Instance != null ? GameConfig.Instance.maxPlayers : 5;
             StringBuilder sb = new StringBuilder();
-            sb.AppendLine($"{MapLabel} ROSTER ({match.Players.Count}/{maxCap}):");
+            bool lobby = match.Phase.Value == MatchPhase.WaitingForPlayers || match.Phase.Value == MatchPhase.Countdown;
+            sb.AppendLine($"<color=#E8573A><b>{MapLabel}</b></color>  <color=#AAB4B8>{(lobby ? "LOBBY" : "PARTY")}  {match.Players.Count}/{maxCap}</color>");
+            sb.AppendLine();
 
             for (int i = 0; i < match.Players.Count; i++)
             {
                 var p = match.Players[i];
-                string roleTag = p.role switch
+                string role = p.role switch
                 {
-                    PlayerRole.Hunter => "[HUNTER: P. Diddy]",
-                    PlayerRole.Survivor => "[SURVIVOR]",
-                    PlayerRole.Spectator => "[SPECTATOR]",
-                    _ => "[UNASSIGNED]"
+                    PlayerRole.Hunter => "<color=#E8573A>DIDDY</color>",
+                    PlayerRole.Survivor => "<color=#9FC7D8>GUEST</color>",
+                    PlayerRole.Spectator => "<color=#AAB4B8>WATCHING</color>",
+                    _ => "<color=#AAB4B8>—</color>"
                 };
 
-                string stateTag = !p.isConnected ? $"RECONNECTING ({Mathf.CeilToInt((float)(p.reconnectDeadline - match.NetworkManager.ServerTime.Time))}s)"
-                    : (match.Phase.Value == MatchPhase.WaitingForPlayers || match.Phase.Value == MatchPhase.Countdown) ? (p.isReady ? "READY" : "NOT READY")
+                string state = !p.isConnected ? $"<color=#F2C14E>RECONNECTING {Mathf.CeilToInt((float)(p.reconnectDeadline - match.NetworkManager.ServerTime.Time))}s</color>"
+                    : lobby ? (p.isReady ? "<color=#7FD38A>READY</color>" : "<color=#AAB4B8>NOT READY</color>")
                     : !p.isAlive
-                    ? (match.IsEscaped(p.clientId) ? "ESCAPED" : "ELIMINATED")
-                    : (p.isHidden ? "HIDDEN" : $"{p.health} HP");
+                    ? (match.IsEscaped(p.clientId) ? "<color=#7FD38A>ESCAPED</color>" : "<color=#E8573A>OUT</color>")
+                    : (p.isHidden ? "<color=#AAB4B8>HIDDEN</color>" : $"<color=#E8EEF0>{p.health} HP</color>");
 
-                sb.AppendLine($"• {p.playerName} {roleTag} - {stateTag}");
+                sb.AppendLine($"{role}   <b>{p.playerName}</b>   {state}");
             }
-
             _rosterText.text = sb.ToString();
         }
 

@@ -91,6 +91,71 @@ namespace ProjectHollywood.Editor.Tests
             File.WriteAllText(System.IO.Path.Combine(MapPolishSurvey.Folder("inspect"), "here.txt"), sb.ToString());
         }
 
+        // What is drawn at given screen points of given survey grid views (renderer bounds hit by the pixel ray).
+        [Test, Explicit]
+        public void WhatIsAtPixels()
+        {
+            var scene = EditorSceneManager.OpenScene("Assets/_Project/Scenes/DetroitNeighborhood.unity", OpenSceneMode.Single);
+            var go = new GameObject("probe cam"); var cam = go.AddComponent<Camera>(); cam.enabled = false; cam.fieldOfView = 70f; cam.aspect = 16f / 9f;
+            var sb = new StringBuilder();
+            var renderers = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<MeshRenderer>()).Where(r => r.enabled).ToArray();
+            foreach (var (name, eye, yaw, px) in new[] {
+                ("g49 line", new Vector3(25f, 0f, 60f), 233f, new Vector2(.2f, .375f)),
+                ("g49 line2", new Vector3(25f, 0f, 60f), 233f, new Vector2(.4f, .39f)),
+                ("g48 line", new Vector3(5f, 0f, 60f), 96f, new Vector2(.64f, .47f)),
+                ("g48 line2", new Vector3(5f, 0f, 60f), 96f, new Vector2(.85f, .44f)) })
+            {
+                Physics.Raycast(eye + Vector3.up * 40f, Vector3.down, out var g, 60f);
+                go.transform.SetPositionAndRotation(g.point + Vector3.up * 1.8f, Quaternion.Euler(6f, yaw, 0f));
+                var ray = cam.ViewportPointToRay(px);
+                sb.AppendLine($"== {name}" + (Physics.Raycast(ray, out var ph, 60f) ? $" physics hit {ph.collider.name} at {ph.point:F2}" : ""));
+                foreach (var (r, d) in renderers.Select(r => { bool hit = r.bounds.IntersectRay(ray, out float d); return (r, hit ? d : -1f); }).Where(x => x.Item2 >= 0 && x.Item2 < 25f).OrderBy(x => x.Item2).Take(8))
+                {
+                    var mesh = r.TryGetComponent<MeshFilter>(out var f) ? f.sharedMesh : null;
+                    sb.AppendLine($"  {d:F1} m {Path(r.transform)} mesh {mesh?.name} v{mesh?.vertexCount} size {r.bounds.size:F2} mats {string.Join(",", r.sharedMaterials.Where(m => m).Select(m => m.name + (m.HasProperty("_BaseMap") && m.GetTexture("_BaseMap") ? "[tex]" : "[flat]")))} col {(r.GetComponent<Collider>() ? "y" : "n")}");
+                }
+            }
+            Object.DestroyImmediate(go);
+            Directory.CreateDirectory(MapPolishSurvey.Folder("inspect"));
+            File.WriteAllText(System.IO.Path.Combine(MapPolishSurvey.Folder("inspect"), "pixels.txt"), sb.ToString());
+        }
+
+        [Test, Explicit]
+        public void InspectTreeTrunks()
+        {
+            var scene = EditorSceneManager.OpenScene("Assets/_Project/Scenes/DetroitNeighborhood.unity", OpenSceneMode.Single);
+            var sb = new StringBuilder();
+            var folder = MapPolishSurvey.Folder("trees"); Directory.CreateDirectory(folder);
+            var trees = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<MeshRenderer>()).Where(r => r.enabled && r.TryGetComponent<MeshFilter>(out var f) && f.sharedMesh && f.sharedMesh.name.StartsWith("DHB_Tree")).ToArray();
+            foreach (var g in trees.GroupBy(r => r.GetComponent<MeshFilter>().sharedMesh))
+            {
+                var mesh = g.Key; var uv = mesh.uv; var v = mesh.vertices;
+                sb.AppendLine($"== {mesh.name}: {g.Count()} in scene, {mesh.vertexCount} verts, {mesh.subMeshCount} submeshes, scale {g.First().transform.lossyScale:F2}, mats {string.Join(",", g.First().sharedMaterials.Select(m => m ? m.name : "-"))}");
+                for (int i = 0; i < mesh.subMeshCount; i++)
+                {
+                    var idx = mesh.GetTriangles(i).Distinct().ToArray();
+                    var b = new Bounds(v[idx[0]], Vector3.zero); foreach (var k in idx) b.Encapsulate(v[k]);
+                    float u0 = idx.Min(k => uv[k].x), u1 = idx.Max(k => uv[k].x), w0 = idx.Min(k => uv[k].y), w1 = idx.Max(k => uv[k].y);
+                    sb.AppendLine($"   sub {i}: {idx.Length} verts, {mesh.GetTriangles(i).Length / 3} tris, local bounds {b.size:F2} at {b.center:F2}, uv {u0:F2}..{u1:F2} x {w0:F2}..{w1:F2}");
+                }
+            }
+            // A close-up of one trunk of each kind, lit.
+            var go = new GameObject("Tree camera"); var cam = go.AddComponent<Camera>(); cam.enabled = false; cam.allowHDR = true; cam.fieldOfView = 50f; cam.nearClipPlane = .05f;
+            go.AddComponent<UniversalAdditionalCameraData>().renderPostProcessing = true;
+            var work = new GameObject("Work light").AddComponent<Light>(); work.type = LightType.Directional; work.intensity = 1.4f; work.shadows = LightShadows.Soft; work.transform.rotation = Quaternion.Euler(35f, 140f, 0f);
+            var rt = new RenderTexture(960, 540, 24) { antiAliasing = 4 }; var tex = new Texture2D(960, 540, TextureFormat.RGB24, false);
+            foreach (var g in trees.GroupBy(r => r.GetComponent<MeshFilter>().sharedMesh))
+            {
+                var r = g.First(); var p = r.transform.position;
+                go.transform.position = p + new Vector3(2.2f, 1.6f, -2.2f); go.transform.LookAt(p + Vector3.up * 1.2f);
+                cam.targetTexture = rt; cam.Render(); cam.Render();
+                RenderTexture.active = rt; tex.ReadPixels(new Rect(0, 0, 960, 540), 0, 0); tex.Apply(); RenderTexture.active = null;
+                File.WriteAllBytes(System.IO.Path.Combine(folder, g.Key.name + ".png"), tex.EncodeToPNG());
+            }
+            cam.targetTexture = null; Object.DestroyImmediate(go); Object.DestroyImmediate(work.gameObject);
+            File.WriteAllText(System.IO.Path.Combine(folder, "trees.txt"), sb.ToString());
+        }
+
         static string Path(Transform t) { var s = t.name; for (var p = t.parent; p; p = p.parent) s = p.name + "/" + s; return s; }
 
         static void Shoot(string folder, string name, Transform target)

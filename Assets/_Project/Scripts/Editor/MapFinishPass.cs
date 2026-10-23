@@ -55,13 +55,17 @@ namespace ProjectHollywood.Editor
                 WalDebt(all);
                 Combover(all);
                 Hills(all);
+                TreeBark();
                 Fences(all);
+                GroundHoles(all);
 
                 foreach (var r in root.GetComponentsInChildren<Renderer>()) r.gameObject.isStatic = true;
                 EditorSceneManager.MarkSceneDirty(scene);
                 EditorSceneManager.SaveScene(scene);
                 AssetDatabase.SaveAssets();
                 log.AppendLine("Scene saved. Root 20 renderers: " + root.GetComponentsInChildren<Renderer>().Length + ", colliders: " + root.GetComponentsInChildren<Collider>().Length);
+                Expansion.ExpansionBuilder.BakePlayerNavigation();
+                log.AppendLine("Navigation re-baked (the ground-hole cells are walkable).");
             }
             catch (Exception e) { log.AppendLine("[MapFinishPass] FAILED: " + e); }
             Debug.Log("[MapFinishPass]\n" + log);
@@ -472,6 +476,89 @@ namespace ProjectHollywood.Editor
             log.AppendLine("Combover: roof membrane, 2 rooftop units, kitchen exhaust.");
         }
 
+        // ------------------------------------------------------------------ tree bark
+        // The house kit's bark is a flat grey-brown noise, so at night every trunk read as a smooth black cone. All kit
+        // trees (and the hill copies) get the mansion's own photographed bark, with its normal map (Unreal's, green
+        // flipped for Unity), tiled about twice round a trunk and every 2 m up it.
+        static void TreeBark()
+        {
+            var bark = Pbr("Detroit tree bark", "TreeBark", new Color(.92f, .84f, .76f), 1f, 1.4f, .35f);
+            bark.SetTexture("_MetallicGlossMap", null); bark.DisableKeyword("_METALLICSPECGLOSSMAP"); bark.SetFloat("_Smoothness", .18f);
+            bark.SetTextureScale("_BaseMap", new Vector2(.34f, .5f));
+            int n = 0;
+            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include))
+            {
+                if (!r.TryGetComponent<MeshFilter>(out var f) || !f.sharedMesh || !f.sharedMesh.name.StartsWith("DHB_Tree")) continue;
+                var list = r.sharedMaterials;
+                for (int i = 0; i < list.Length; i++) if (list[i] && (list[i].name == "Bark" || list[i].name.StartsWith("Bark_"))) { list[i] = bark; n++; }
+                r.sharedMaterials = list;
+            }
+            log.AppendLine($"Tree bark: {n} trunks re-barked.");
+            RootFlares(bark);
+        }
+
+        // The kit trunks go straight into the ground. Each tree gets a root flare: the trunk swelling at its foot into
+        // five surface roots that run out and dive into the soil (one shared mesh per tree kind, sized to its trunk,
+        // turned at random; render only, so walking and navigation are unchanged).
+        static void RootFlares(Material bark)
+        {
+            var g = Group("Tree root flares — render only");
+            var flare = new Dictionary<Mesh, (Mesh mesh, float radius)>();
+            int n = 0;
+            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude))
+            {
+                if (!r.enabled || !r.TryGetComponent<MeshFilter>(out var f) || !f.sharedMesh || !f.sharedMesh.name.StartsWith("DHB_Tree")) continue;
+                var src = f.sharedMesh;
+                if (!flare.TryGetValue(src, out var entry))
+                {
+                    // Trunk radius at the base: the median distance from the axis of the bark vertices within 30 cm of the ground.
+                    var v = src.vertices; var idx = src.GetTriangles(0).Distinct();
+                    var near = idx.Select(k => v[k]).Where(p => p.y < .3f).Select(p => new Vector2(p.x, p.z).magnitude).OrderBy(d => d).ToList();
+                    // Low branches (the spruce sweeps the ground) would inflate it: take the inner quarter and keep it trunk-sized.
+                    float radius = Mathf.Clamp(near.Count > 0 ? near[near.Count / 4] : .2f, .08f, .4f);
+                    entry = (BuildFlare(src.name, radius), radius);
+                    flare[src] = entry;
+                }
+                var t = r.transform;
+                var go = new GameObject("Root flare"); go.transform.SetParent(g, false);
+                float yaw = SdfMesher.Hash(Mathf.RoundToInt(t.position.x * 10), Mathf.RoundToInt(t.position.z * 10), 3) * 360f;
+                go.transform.SetPositionAndRotation(t.position, Quaternion.Euler(0f, yaw, 0f));
+                go.transform.localScale = new Vector3(t.lossyScale.x, t.lossyScale.y, t.lossyScale.z);
+                go.AddComponent<MeshFilter>().sharedMesh = entry.mesh;
+                go.AddComponent<MeshRenderer>().sharedMaterial = bark;
+                n++;
+            }
+            log.AppendLine($"Root flares: {n} trees, kinds " + string.Join(", ", flare.Select(k => $"{k.Key.name} r={k.Value.radius:F2}")));
+        }
+
+        static Mesh BuildFlare(string kind, float radius)
+        {
+            float R = radius;
+            float Sdf(Vector3 p)
+            {
+                // The trunk foot: swells from inside the trunk (0.6 R, 2.2 R up) to 1.4 R at the ground, so its top is hidden.
+                float h = Mathf.Clamp01(p.y / (R * 2.2f));
+                float swell = R * Mathf.Lerp(1.4f, .6f, Mathf.Sqrt(h));
+                float d = Mathf.Max(new Vector2(p.x, p.z).magnitude - swell, p.y - R * 2.2f);
+                // Five surface roots: capsules from inside the trunk out and down into the soil.
+                for (int i = 0; i < 5; i++)
+                {
+                    float a = (i * 72f + SdfMesher.Hash(i, 7, 1) * 30f) * Mathf.Deg2Rad;
+                    Vector3 dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                    Vector3 a0 = dir * R * .3f + Vector3.up * R * .9f, a1 = dir * R * (2.6f + SdfMesher.Hash(i, 3, 2) * 1.2f) + Vector3.down * R * .5f;
+                    Vector3 pa = p - a0, ba = a1 - a0; float k = Mathf.Clamp01(Vector3.Dot(pa, ba) / ba.sqrMagnitude);
+                    float rr = R * Mathf.Lerp(.42f, .1f, k);
+                    d = SdfMesher.SmoothMin(d, (pa - ba * k).magnitude - rr, R * .35f);
+                }
+                // Bark relief and nothing below the soil.
+                d -= (SdfMesher.Fbm(new Vector3(p.x * 6f / R, p.y * 1.5f / R, p.z * 6f / R), 2) - .5f) * R * .12f;
+                return Mathf.Max(d, -(p.y + R * .25f));
+            }
+            float ext = R * 4.2f;
+            var mesh = SdfMesher.Build("Root flare " + kind, Sdf, new Vector3(-ext, -R * .4f, -ext), new Vector3(ext, R * 3.4f, ext), Mathf.Max(.025f, R / 9f), Vector3.zero, .9f);
+            return SaveMesh(mesh, "RootFlare_" + kind);
+        }
+
         // ------------------------------------------------------------------ wood privacy fences
         // The kit's fence stain read as raw orange. The fence pieces (and only they) get weathered-cedar copies of their
         // wood materials: weathered grey boards with a light cedar tint and a low sheen.
@@ -512,6 +599,65 @@ namespace ProjectHollywood.Editor
                 if (changed) { r.sharedMaterials = list; renderers++; }
             }
             log.AppendLine($"Fences: {renderers} wood fence renderers re-stained ({string.Join(", ", copies.Keys.Select(k => k.name))}).");
+        }
+
+        // ------------------------------------------------------------------ ground holes round trees and posts
+        // The former-mansion ground fill skipped every 1 m cell with anything standing in it, so each tree trunk and post
+        // there stood in a black square hole (no ground drawn, no ground to walk on round the trunk). Those cells get
+        // ground too: wherever nothing but small things (trunks, posts) stands over a cell and there is no floor under it.
+        static void GroundHoles(Transform[] all)
+        {
+            var ground = all.FirstOrDefault(t => t.name == "Rolling forest ground with dirt loop");
+            var fill = all.FirstOrDefault(t => t.name == Expansion.EstateSpacingPass.FillName);
+            if (!ground || !fill) { log.AppendLine("Ground holes: ground or fill missing"); return; }
+            var groundCol = ground.GetComponent<MeshCollider>(); var fillCol = fill.GetComponent<MeshCollider>();
+            float flatY = fill.GetComponent<MeshFilter>().sharedMesh.vertices[0].y + fill.position.y;
+            var verts = new List<Vector3>(); var tris = new List<int>(); int cells = 0;
+            for (float x = -50; x < 72; x += 1)
+                for (float z = 36; z < 180; z += 1)
+                {
+                    var down = new Ray(new Vector3(x + .5f, 60, z + .5f), Vector3.down);
+                    if (groundCol.Raycast(down, out _, 120) || fillCol.Raycast(down, out _, 120)) continue;
+                    var hits = Physics.RaycastAll(new Vector3(x + .5f, 30, z + .5f), Vector3.down, 60, ~0, QueryTriggerInteraction.Ignore);
+                    if (hits.Length == 0) continue;   // an open gap the fill would have taken: not ours
+                    bool small = hits.All(h => { var b = h.collider.bounds; return Mathf.Max(b.size.x, b.size.z) < 3f; });
+                    bool floor = hits.Any(h => h.normal.y > .8f && h.point.y < flatY + .6f && h.point.y > flatY - 1.5f && Mathf.Max(h.collider.bounds.size.x, h.collider.bounds.size.z) >= 3f);
+                    if (!small || floor) continue;
+                    int n = verts.Count; cells++;
+                    verts.Add(new Vector3(x, flatY, z)); verts.Add(new Vector3(x, flatY, z + 1)); verts.Add(new Vector3(x + 1, flatY, z + 1)); verts.Add(new Vector3(x + 1, flatY, z));
+                    tris.AddRange(new[] { n, n + 1, n + 2, n, n + 2, n + 3 });
+                }
+            log.AppendLine($"Ground holes: {cells} m² filled round trunks and posts.");
+            // The neighbourhood's original flat ground box (100 x 100 m, untextured) sits flush under the textured lawn; its
+            // edges poked through the woodland ground as dashed dark lines. The lawn draws its top, so only the box's
+            // renderer goes (its collider stays).
+            var box = all.FirstOrDefault(t => t.name == "Ground" && t.parent && t.parent.name == "01 Street and perimeter" && t.TryGetComponent<MeshRenderer>(out _));
+            if (box) { box.GetComponent<MeshRenderer>().enabled = false; log.AppendLine("Ground box under the lawn: renderer off."); }
+            // Hairline cracks where the 1 m fill cells meet the woodland ground's own edge showed as dotted black lines
+            // across the lawn: a grass underlay 3 cm below fills them (render only, hidden everywhere else).
+            var fb = fill.GetComponent<Renderer>().bounds;
+            var under = new Mesh { name = "GroundFill_CrackUnderlay" };
+            Vector3 a0 = new Vector3(fb.min.x - 1f, flatY - .03f, fb.min.z - 1f), a1 = new Vector3(fb.max.x + 1f, flatY - .03f, fb.max.z + 1f);
+            under.SetVertices(new List<Vector3> { a0, new Vector3(a0.x, a0.y, a1.z), a1, new Vector3(a1.x, a0.y, a0.z) });
+            under.SetTriangles(new[] { 0, 1, 2, 0, 2, 3 }, 0);
+            under.SetUVs(0, new List<Vector2> { new Vector2(a0.x, a0.z) * .25f, new Vector2(a0.x, a1.z) * .25f, new Vector2(a1.x, a1.z) * .25f, new Vector2(a1.x, a0.z) * .25f });
+            under.RecalculateNormals(); under.RecalculateBounds(); under.RecalculateTangents();
+            under = SaveMesh(under, "GroundFill_CrackUnderlay");
+            var ul = new GameObject("Ground crack underlay — render only"); ul.transform.SetParent(root, false);
+            ul.AddComponent<MeshFilter>().sharedMesh = under;
+            var ur = ul.AddComponent<MeshRenderer>(); ur.sharedMaterials = fill.GetComponent<MeshRenderer>().sharedMaterials; ur.shadowCastingMode = ShadowCastingMode.Off;
+            if (cells == 0) return;
+            var mesh = new Mesh { name = "GroundFill_TrunkCells", indexFormat = IndexFormat.UInt32 };
+            mesh.SetVertices(verts); mesh.SetTriangles(tris, 0);
+            mesh.SetUVs(0, verts.Select(v => new Vector2(v.x * .25f, v.z * .25f)).ToList());
+            mesh.RecalculateNormals(); mesh.RecalculateBounds(); mesh.RecalculateTangents();
+            mesh = SaveMesh(mesh, "GroundFill_TrunkCells");
+            var go = new GameObject("Ground fill — cells round trunks and posts");
+            go.transform.SetParent(root, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterials = fill.GetComponent<MeshRenderer>().sharedMaterials;
+            go.AddComponent<MeshCollider>().sharedMesh = mesh;   // walkable too: these cells had no ground at all
+            go.layer = ground.gameObject.layer;
         }
 
         // ------------------------------------------------------------------ hills outside the fence
