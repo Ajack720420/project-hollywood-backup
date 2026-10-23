@@ -113,8 +113,18 @@ namespace ProjectHollywood.UI
             if (!local.IsAlive.Value || (local.Role.Value != PlayerRole.Hunter && local.Role.Value != PlayerRole.Survivor))
             {
                 _conditionPanel.gameObject.SetActive(false);
-                _statusPrimary.text = local.HasEscaped.Value ? "ESCAPED · SPECTATING" : "ELIMINATED · SPECTATING";
-                _statusSecondary.text = $"[{GameControls.SpectateLabel}] Cycle living players";
+                var watched = local.SpectatedPlayer;
+                if (watched == null)
+                {
+                    _statusPrimary.text = local.HasEscaped.Value ? "ESCAPED · SPECTATING" : "ELIMINATED · SPECTATING";
+                    _statusSecondary.text = $"[{GameControls.SpectateLabel}] Cycle living players";
+                    return;
+                }
+                // Says who the camera is on, so the view never has to be guessed from a back and a hairstyle.
+                bool watchingHunter = watched.Role.Value == PlayerRole.Hunter;
+                _statusPrimary.text = $"WATCHING {SpectatedName(watched)}";
+                string state = watchingHunter ? "DIDDY" : watched.IsHidden.Value ? "GUEST · HIDDEN" : $"GUEST · {watched.Health.Value} HP";
+                _statusSecondary.text = $"{state}  ·  [{GameControls.SpectateLabel}] Next";
                 return;
             }
             bool hunter = local.Role.Value == PlayerRole.Hunter;
@@ -161,6 +171,17 @@ namespace ProjectHollywood.UI
             _conditionPanel.gameObject.SetActive(condition.Length > 0); _conditionText.text = condition;
             _conditionText.color = local.IsHidden.Value || local.IsCloaked.Value ? new Color(.65f, .87f, .79f) : new Color(1, .68f, .43f);
         }
+        private static string SpectatedName(NetworkPlayerCharacter player)
+        {
+            var match = MatchStateNetwork.Instance;
+            ulong id = player.SessionClientId;
+            if (match != null)
+                for (int i = 0; i < match.Players.Count; i++)
+                    if (match.Players[i].clientId == id && match.Players[i].playerName.Length > 0)
+                        return match.Players[i].playerName.ToString().ToUpperInvariant();
+            return player.Role.Value == PlayerRole.Hunter ? "DIDDY" : "A GUEST";
+        }
+
         // An ability that comes back from a real wait (a cooldown, a recharge, an unlock, a refill) flashes its cell in the
         // role colour, so it reads as ready out of the corner of an eye. Quick waits like the oil gun's refire stay quiet.
         private const float ReadyFlashMinWait = 1.5f, ReadyFlashSeconds = .5f;

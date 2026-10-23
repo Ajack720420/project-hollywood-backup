@@ -1238,6 +1238,18 @@ namespace ProjectHollywood.Player
         private static bool Spectatable(NetworkPlayerCharacter player) =>
             player != null && player.IsSpawned && player.IsAlive.Value && player.Role.Value != PlayerRole.Spectator;
 
+        // Who the spectator camera follows right now, for the HUD: no scan, and it never consumes a cycle request.
+        public NetworkPlayerCharacter SpectatedPlayer
+        {
+            get
+            {
+                for (int i = 0; i < _spectateCandidates.Count; i++)
+                    if (_spectateCandidates[i] != null && _spectateCandidates[i].NetworkObjectId == _spectatedId && Spectatable(_spectateCandidates[i]))
+                        return _spectateCandidates[i];
+                return null;
+            }
+        }
+
         // Follows one player by network id, so another player's death or a respawn never swaps the view.
         // Cycling (and losing the current target) moves to the next living player in id order.
         public NetworkPlayerCharacter SpectatorTarget()
