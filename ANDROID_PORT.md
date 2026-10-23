@@ -116,8 +116,9 @@ Button positions are first guesses tuned in canvas units. Say which ones feel of
 - **Same Wi-Fi:** HOST LOCAL / LAN works both ways. An Android host now shows its Wi-Fi address instead of 127.0.0.1, and the Host IP box accepts the shared `address:port` form.
 
 **Still to watch.**
-- **An Android host pauses whenever the app goes to the background.** Android doesn't run apps in the background, so guests time out if the host is away for more than a few seconds. Mitigations from the third pass:
+- **An Android host pauses whenever the app goes to the background.** Android doesn't run apps in the background, so the game stands still for the guests, and they time out if the host stays away (after up to 30 s). Mitigations:
   - Phone hosts are warned in the lobby, and INVITE says "come straight back".
+  - Guests see how long the host has been quiet, and that a phone host may have the game in the background (eighth pass).
   - If the lobby is lost anyway, the host is sent back to the menu with the reason instead of being left in a dead scene.
 - **Touch vs. mouse balance:** touch players have no aim assist yet.
 
@@ -258,6 +259,19 @@ The sweep found nothing to fix in the following:
 - Async menu code running after its object is gone, and lists changed while being looped over.
 - Per-frame saves, and settings saved under one name but read under another.
 - Disconnects and the solo session's start and end.
+
+## Changed in the eighth pass: online stability
+
+All of this applies to PC and phones alike; phones gain most. None of it has been tried in Unity or on a device.
+- **Movement keeps up on uneven connections.** The host replays each guest's movement inputs in order, one per physics tick.
+  - A late packet (common for a phone on Wi-Fi or mobile data) or a host that stalls (a phone host's hiccup) left inputs waiting. The host never caught up, so that player stayed behind on the host from then on.
+  - Once 12 inputs had piled up the host threw all of them away, which snapped the player back.
+  - Now a late input holds the player still until it arrives, instead of stopping them or letting them fall. Afterwards the host catches up with one extra input per tick.
+  - In the headless test's simulated poor mobile connection, inputs used to wait about 90 ms on average. Now they wait about 17 ms, and half the time not at all.
+  - Extra inputs are paid for out of a budget that only real time earns, so sending inputs early never makes anyone faster than the clock allows (`MovementInputBuffer`).
+- **Slow-loading guests keep the lobby in sync.** A guest starts receiving the lobby's updates (roster, doors, timers) while it is still loading the map. NGO threw those away after 10 s (`SpawnTimeout`), so a phone that took longer to load could keep a wrong roster for the rest of the session. They're now kept for as long as a scene load may take (120 s).
+- **Guests see when the host stops responding.** When the host goes quiet (a phone host that switched apps, or a lost connection), the game stands still until the connection comes back or times out, up to 30 s. A notice above the crosshair now says how long the host has been quiet, and for a phone host that they may have the game in the background.
+- **Going online can't fail over a profile name.** Each copy signs in to Unity's services under a profile named after its process id. If a player build ever couldn't report one, it now uses a random profile instead of failing to sign in.
 
 ## Milestones
 

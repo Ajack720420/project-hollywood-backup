@@ -10,8 +10,9 @@ namespace ProjectHollywood.UI
 {
     public partial class GameplayHudUI
     {
-        private RectTransform _lobbyControls, _hostTools, _lobbyToast;
-        private Text _lobbyInfo, _linkInfo, _lobbyToastText;
+        private RectTransform _lobbyControls, _hostTools, _lobbyToast, _hostSilence;
+        private Text _lobbyInfo, _linkInfo, _lobbyToastText, _hostSilenceText;
+        private int _hostSilenceShown = -1;
         private Button _readyButton, _roleButton, _characterButton, _copyButton, _inviteButton, _advanceButton, _botButton;
         private readonly Button[] _kickButtons = new Button[4];
         private readonly Text[] _kickLabels = new Text[4];
@@ -80,6 +81,14 @@ namespace ProjectHollywood.UI
             _lobbyToastText=UiFactory.CreateText(_lobbyToast,"LobbyToastText","",14,TextAnchor.MiddleCenter,new Color(.95f,.93f,.88f),
                 Vector2.zero,Vector2.one,new Vector2(10,2),new Vector2(-10,-2));
             _lobbyToast.gameObject.SetActive(false);
+
+            // Guests: the host has gone quiet (UpdateHostSilence). Just above the crosshair, clear of the touch buttons.
+            _hostSilence=UiFactory.CreatePanel(parent,"HostSilenceNotice",new Vector2(.25f,.58f),new Vector2(.75f,.645f),
+                Vector2.zero,Vector2.zero,new Color(.022f,.031f,.041f,.92f));
+            _hostSilence.GetComponent<Image>().raycastTarget=false;
+            _hostSilenceText=UiFactory.CreateText(_hostSilence,"HostSilenceText","",14,TextAnchor.MiddleCenter,new Color(1f,.78f,.45f),
+                Vector2.zero,Vector2.one,new Vector2(12,2),new Vector2(-12,-2));
+            _hostSilence.gameObject.SetActive(false);
         }
         private Button OnlineButton(string name,string text,float x0,float y0,float x1,float y1,UnityEngine.Events.UnityAction click)
         {
@@ -126,6 +135,23 @@ namespace ProjectHollywood.UI
             _linkInfo.text=SessionController.Instance!=null&&SessionController.Instance.IsReconnecting?"Reconnecting to host…"
                 :diagnostics?.Status??"Waiting for connection data";
             _linkInfo.color=diagnostics!=null&&diagnostics.PoorConnection?new Color(1,.62f,.3f):new Color(.7f,.9f,.95f);
+            UpdateHostSilence(match,host,diagnostics);
+        }
+
+        // A guest's game stands still while the host is quiet (a phone host that switched apps, or a dropped link) until
+        // the host is back or the connection times out. Say so rather than leave a frozen screen.
+        private void UpdateHostSilence(MatchStateNetwork match,bool host,ConnectionDiagnostics diagnostics)
+        {
+            var manager=NetworkManager.Singleton;
+            double silent=!host&&diagnostics!=null&&manager!=null&&manager.IsConnectedClient?diagnostics.HostSilentSeconds:0;
+            int seconds=silent>=NetDisconnectRules.HostSilentNoticeSeconds?(int)silent:-1;
+            if(seconds==_hostSilenceShown)return;
+            _hostSilenceShown=seconds;
+            _hostSilence.gameObject.SetActive(seconds>=0);
+            if(seconds<0)return;
+            bool phoneHost=false;
+            foreach(var player in match.Players) if(player.clientId==NetworkManager.ServerClientId){phoneHost=player.platform==PlayerPlatform.Phone;break;}
+            _hostSilenceText.text=NetDisconnectRules.HostSilentNotice(silent,phoneHost);
         }
 
         private static string LobbyCharacterText(NetworkPlayerCharacter local)

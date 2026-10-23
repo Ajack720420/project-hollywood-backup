@@ -340,6 +340,7 @@ namespace ProjectHollywood.Player
             {
                 PrepareServerMovement();
                 TickServerMovement(Time.fixedDeltaTime);
+                CatchUpServerMovement(Time.fixedDeltaTime);
                 SessionController.Instance?.CacheRecoveryState(this);
                 SendMovementSnapshot();
             }
@@ -501,7 +502,7 @@ namespace ProjectHollywood.Player
         private void SubmitMovementInputServerRpc(Vector2 move, float yaw, bool sprint, bool jump)
         {
             if (!GameplayPhysics.IsFinite(move) || !GameplayPhysics.IsFinite(yaw)) return;
-            _batchedInput = false; _movementQueue.Clear();
+            _batchedInput = false; _movementInputs.Clear();
             _serverMoveInput = Vector2.ClampMagnitude(move, 1f);
             _serverLookYaw = Mathf.Repeat(yaw, 360f);
             _serverSprintInput = sprint;
@@ -664,7 +665,8 @@ namespace ProjectHollywood.Player
 
         private void TickServerMovement(float dt)
         {
-            if (!IsBot.Value && Time.unscaledTime - _lastMovementInputTime > 0.35f)
+            _steppedOnFoot = false;
+            if (!IsBot.Value && Time.unscaledTime - _lastMovementInputTime > MovementInputBuffer.HoldSeconds)
             {
                 _serverMoveInput = Vector2.zero;
                 _serverSprintInput = false;
@@ -709,11 +711,24 @@ namespace ProjectHollywood.Player
                 return;
             }
 
+            // A remote player's next input is late: they wait where they are instead of stopping or falling.
+            if (_holdOnFoot)
+            {
+                SyncedPosition.Value = transform.position;
+                return;
+            }
+
+            StepOnFootServer(dt);
+        }
+
+        private void StepOnFootServer(float dt)
+        {
             SimulateOnFoot(_serverMoveInput, _serverLookYaw, _serverSprintInput,
                 _serverJumpRequested, ref _verticalVelocity, dt, true);
             _serverJumpRequested = false;
 
             SyncedPosition.Value = transform.position;
+            _steppedOnFoot = true;
         }
 
         private readonly RaycastHit[] _bodyGroundHits = new RaycastHit[8];

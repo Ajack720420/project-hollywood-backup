@@ -171,6 +171,19 @@ namespace ProjectHollywood.Headless.Tests
                 "a kick wins over everything else, so the guest is never offered RECONNECT");
         }
 
+        [Test]
+        public void AGuestIsToldWhyTheGameStoodStill()
+        {
+            Assert.IsNull(NetDisconnectRules.HostSilentNotice(0, false), "the host is talking");
+            Assert.IsNull(NetDisconnectRules.HostSilentNotice(NetDisconnectRules.HostSilentNoticeSeconds - .01, true), "a packet or two late");
+            Assert.IsNull(NetDisconnectRules.HostSilentNotice(double.NaN, true));
+            string pc = NetDisconnectRules.HostSilentNotice(8.9, false), phone = NetDisconnectRules.HostSilentNotice(8.9, true);
+            StringAssert.Contains("8 s", pc);
+            StringAssert.DoesNotContain("phone", pc);
+            StringAssert.Contains("phone", phone, "a phone host has usually just switched apps");
+            StringAssert.Contains("999 s", NetDisconnectRules.HostSilentNotice(1e9, false));
+        }
+
         // ------------------------------------------------------------------ lobby proofs and quick play
 
         [Test]

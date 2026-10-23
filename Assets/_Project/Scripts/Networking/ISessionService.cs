@@ -174,8 +174,7 @@ namespace ProjectHollywood.Networking
                 {
                     var options = new InitializationOptions();
                     // Support multiple local processes signing into distinct anonymous profiles
-                    string profileSuffix = $"proc_{System.Diagnostics.Process.GetCurrentProcess().Id}";
-                    options.SetProfile(profileSuffix);
+                    options.SetProfile(ProcessProfile());
                     await UnityServices.InitializeAsync(options);
                 }
 
@@ -190,6 +189,14 @@ namespace ProjectHollywood.Networking
             {
                 return SessionResult.Fail($"Unity Gaming Services initialization failed: {ex.Message}");
             }
+        }
+
+        // "proc_<process id>". If a player build ever can't report its process id (builds differ in what
+        // System.Diagnostics supports), going online must not fail over a profile name: use a random one instead.
+        private static string ProcessProfile()
+        {
+            try { return $"proc_{System.Diagnostics.Process.GetCurrentProcess().Id}"; }
+            catch (Exception) { return $"proc_r{UnityEngine.Random.Range(0, int.MaxValue)}"; }
         }
 
         public async Task<SessionResult> HostSessionAsync(string address, ushort port, int maxPlayers)

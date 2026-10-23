@@ -12,7 +12,7 @@ namespace ProjectHollywood.Player
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private struct PredictedFrame { public MovementCommand input; public Vector3 position; public float vertical; }
         private readonly List<PredictedFrame> _prediction = new List<PredictedFrame>(MovementProtocol.HistoryLimit);
-        private readonly Queue<MovementCommand> _movementQueue = new Queue<MovementCommand>();
+        private readonly MovementInputBuffer _movementInputs = new MovementInputBuffer();
         private MovementCommand _latestLocal, _previousLocal, _olderLocal;
         private Vector2 _capturedMove;
         private float _capturedYaw;
@@ -21,6 +21,8 @@ namespace ProjectHollywood.Player
         private uint _snapshotSerial;
         private MovementSnapshotOrder _snapshotOrder;
         private bool _batchedInput, _predictionInitialized, _localInputAvailable, _queuedJump;
+        // Host: this tick's remote input is late (hold the player still), and this tick ended in plain on-foot movement.
+        private bool _holdOnFoot, _steppedOnFoot;
         private float _predictedVertical;
         private byte _serverMovementMode;
         private int _snapshotTicks;
@@ -98,20 +100,36 @@ namespace ProjectHollywood.Player
             command.move = Vector2.ClampMagnitude(command.move, 1);
             command.yaw = Mathf.Repeat(command.yaw, 360);
             _batchedInput = true; _acceptedSequence = command.sequence;
-            // No matter how many packets arrive, only one input is simulated per host physics tick.
-            if (_movementQueue.Count >= MovementProtocol.ServerQueueLimit) _movementQueue.Clear();
-            _movementQueue.Enqueue(command); _lastMovementInputTime = Time.unscaledTime;
+            _movementInputs.Add(command, Time.realtimeSinceStartupAsDouble); _lastMovementInputTime = Time.unscaledTime;
         }
 
+        // One input per host physics tick. A late one holds the player still until it comes, and a backlog is worked off
+        // in CatchUpServerMovement (MovementInputBuffer).
         private void PrepareServerMovement()
         {
+            _holdOnFoot = false;
             if (!_batchedInput || IsOwner || IsBot.Value) return;
             _serverMoveInput = Vector2.zero; _serverSprintInput = _serverJumpRequested = false;
-            if (_movementQueue.Count == 0) return;
-            var input = _movementQueue.Dequeue();
+            var tick = _movementInputs.BeginTick(Time.realtimeSinceStartupAsDouble, Time.fixedDeltaTime, out var input);
+            if (tick == MovementTick.Simulate) UseServerInput(input);
+            else _holdOnFoot = tick == MovementTick.Hold;
+        }
+
+        private void UseServerInput(MovementCommand input)
+        {
             _serverMoveInput = input.move; _serverLookYaw = input.yaw;
             _serverSprintInput = input.sprint; _serverJumpRequested = input.jump;
             _processedSequence = input.sequence;
+        }
+
+        // After late packets or a host stall: one more waiting input this tick, on foot only, within the buffer's budget.
+        private void CatchUpServerMovement(float dt)
+        {
+            if (!_steppedOnFoot || IsOwner || IsBot.Value || ServerMovementMode != 0
+                || !_movementInputs.TryCatchUp(out var input)) return;
+            UseServerInput(input);
+            SyncedYaw.Value = _serverLookYaw;
+            StepOnFootServer(dt);
         }
 
         private byte ServerMovementMode => (byte)((!IsAlive.Value || IsHidden.Value || Role.Value == PlayerRole.Spectator
@@ -136,6 +154,7 @@ namespace ProjectHollywood.Player
         private void MovementSnapshotRpc(MovementSnapshot state)
         {
             if (IsServer || IsBot.Value || !IsOwner) return;
+            SessionController.Instance?.Diagnostics?.HeardFromHost();
             if (_predictionInitialized && state.epoch != _localEpoch && !MovementProtocol.Newer(state.epoch, _localEpoch)) return;
             // Input acknowledgements can stay equal while gravity or a movement mode
             // changes. Order snapshots independently before touching prediction state.
@@ -215,7 +234,7 @@ namespace ProjectHollywood.Player
         private void ResetMovementEpochServer()
         {
             MovementEpoch.Value++;
-            _movementQueue.Clear(); _acceptedSequence = _processedSequence = 0;
+            _movementInputs.Clear(); _acceptedSequence = _processedSequence = 0;
             _serverMoveInput = Vector2.zero; _serverJumpRequested = false;
         }
 
