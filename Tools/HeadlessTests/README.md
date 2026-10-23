@@ -37,7 +37,7 @@ You need the .NET 8 SDK. Unity never sees this folder, because it is outside `As
 | `OcclusionBakeRulesTests` | The occlusion bake's sorting: moving parts stay out, see-through, small and switched-off pieces never occlude, the view volume fits the walkable area; drift guards against the bots' movers and the receipt gates' fence. |
 | `ControllerRulesTests` | Controllers on Android: an Escape right after B is the controller's echo, the trigger override's offsets and bits match Unity's own, and only `GameControls` reads triggers directly. |
 | `AutoResolutionRulesTests` | Auto resolution on phones: steps down on slow seconds, undoes steps that don't help, probes back up with a doubling wait, never below 540p, thermal caps, hitch windows dropped. |
-| `PauseClockTests` | A paused solo match's network-clock deadlines (door jams, hiding-spot locks, stations, actions) wait for it. |
+| `RateClockTests` | A solo match's network-clock deadlines and actions (door jams, hiding-spot locks, stations, attacks, vaults) freeze with a pause and speed up with the fast-forward. |
 | `CrossplayInviteTests` | PC and Android invites: a whole pasted invite or lobby line still yields its join code or LAN address and port. |
 | `HarnessIntegrityTests` | Shims behave like Unity; mirrors still match their source. |
 | *(the project's own)* | `OnlineFoundationTests`, `NetBuildStampEditModeTests`, `UniqueItemTests` from `Assets/_Project/Scripts/Editor`, unchanged. |

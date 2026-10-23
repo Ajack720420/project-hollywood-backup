@@ -57,9 +57,21 @@ namespace ProjectHollywood.UI
                 Destroy(canvas.transform.GetChild(i).gameObject);
             }
 
+            // Phones: the panels pinned to the screen's edges (match header, roster, vitals, the lobby's buttons and host
+            // tools) sit inside the safe area, clear of a camera cutout, like the role HUD. Desktop builds them on the canvas.
+            Transform edges = canvas.transform;
+            if (TouchControls.Enabled)
+            {
+                var safe = new GameObject("Edge panels (safe area)", typeof(RectTransform)).GetComponent<RectTransform>();
+                safe.SetParent(canvas.transform, false);
+                safe.anchorMin = Vector2.zero; safe.anchorMax = Vector2.one; safe.offsetMin = safe.offsetMax = Vector2.zero;
+                safe.gameObject.AddComponent<SafeAreaFitter>();
+                edges = safe;
+            }
+
             // Top Match Header Bar
             _topBar = UiFactory.CreatePanel(
-                canvas.transform,
+                edges,
                 "TopMatchHeader",
                 new Vector2(0.01f, 0.935f),
                 new Vector2(0.99f, 0.99f),
@@ -117,7 +129,7 @@ namespace ProjectHollywood.UI
 
             // Role Banner under Top Bar
             _roleBar = UiFactory.CreatePanel(
-                canvas.transform,
+                edges,
                 "RoleBanner",
                 new Vector2(0.32f, 0.84f),
                 new Vector2(0.68f, 0.90f),
@@ -131,7 +143,7 @@ namespace ProjectHollywood.UI
 
             // Left Roster Panel
             _rosterPanel = UiFactory.CreatePanel(
-                canvas.transform,
+                edges,
                 "RosterPanel",
                 new Vector2(0.01f, 0.56f),
                 new Vector2(0.27f, 0.89f),
@@ -145,7 +157,7 @@ namespace ProjectHollywood.UI
 
             // Bottom-Left Vitals, Inventory & Controls Legend
             _vitalsPanel = UiFactory.CreatePanel(
-                canvas.transform,
+                edges,
                 "VitalsPanel",
                 new Vector2(0.01f, 0.02f),
                 new Vector2(0.39f, 0.20f),
@@ -197,7 +209,7 @@ namespace ProjectHollywood.UI
 
             // Center Interaction Prompt
             _promptPanel = UiFactory.CreatePanel(
-                canvas.transform,
+                edges,
                 "PromptPanel",
                 new Vector2(0.30f, 0.14f),
                 new Vector2(0.70f, 0.21f),
@@ -219,7 +231,7 @@ namespace ProjectHollywood.UI
                 Vector2.zero,
                 Vector2.zero);
 
-            BuildOnlineHud(canvas.transform);
+            BuildOnlineHud(edges);
             BuildHelp(canvas.transform);
             BuildRoleHud(canvas.transform);
             BuildReceiptHud(canvas.transform);

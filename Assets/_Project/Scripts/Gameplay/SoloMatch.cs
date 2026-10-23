@@ -137,8 +137,9 @@ namespace ProjectHollywood.Gameplay
         public const float FastForwardSpeed = 3f;
         public static bool FastForward { get; private set; }
         public static SoloResult LastResult { get; private set; }
-        // The network clock keeps running through a pause; this is how long it ran while paused (MatchClock takes it off).
-        private static PauseClock _clock;
+        // The network clock runs at real speed through a pause or a fast-forward; this is how far the match's own time has
+        // drifted from it (MatchClock adds it on).
+        private static RateClock _clock;
 
         /// <summary>Bot tuning for this machine's bots: the chosen difficulty in solo, Normal otherwise.</summary>
         public static BotTuning Tuning => SoloRules.Tuning(Active ? Difficulty : SoloDifficulty.Normal);
@@ -159,8 +160,8 @@ namespace ProjectHollywood.Gameplay
             Active = false; LastResult = default; _clock = default;
         }
 
-        /// <summary>Network-clock seconds this solo match has spent paused (0 outside solo).</summary>
-        public static double PausedNetworkSeconds(double serverNow) => Active ? _clock.PausedSeconds(serverNow) : 0d;
+        /// <summary>How far this solo match's time is from the network clock: behind after pauses, ahead after fast-forwards (0 outside solo).</summary>
+        public static double ClockOffset(double serverNow) => Active ? _clock.Offset(serverNow) : 0d;
 
         private static double NetworkNow()
         {
@@ -176,10 +177,6 @@ namespace ProjectHollywood.Gameplay
             Paused = paused;
             AudioListener.pause = paused;
             ApplyTimeScale();
-            double now = NetworkNow();
-            if (now < 0d) _clock = default;
-            else if (paused) _clock.Pause(now);
-            else _clock.Resume(now);
         }
 
         public static void SetFastForward(bool fast)
@@ -190,7 +187,14 @@ namespace ProjectHollywood.Gameplay
             ApplyTimeScale();
         }
 
-        private static void ApplyTimeScale() => Time.timeScale = Paused ? 0f : FastForward ? FastForwardSpeed : 1f;
+        private static void ApplyTimeScale()
+        {
+            Time.timeScale = Paused ? 0f : FastForward ? FastForwardSpeed : 1f;
+            // The match clock keeps in step: frozen while paused, three times as fast while fast-forwarding.
+            double now = NetworkNow();
+            if (now < 0d) _clock = default;
+            else _clock.SetRate(now, Time.timeScale);
+        }
 
         public static void ClearResult() => LastResult = default;
 

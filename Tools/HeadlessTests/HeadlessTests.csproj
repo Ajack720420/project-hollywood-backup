@@ -37,7 +37,7 @@
     <Compile Include="$(ScriptsRoot)Gameplay/GameplayPhysics.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/InteractionPresentation.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/OilArsenalRules.cs" />
-    <Compile Include="$(ScriptsRoot)Gameplay/PauseClock.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/RateClock.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/PhoneLightRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/ReceiptRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/UniqueItemRules.cs" />

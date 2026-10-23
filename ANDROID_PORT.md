@@ -42,7 +42,7 @@ The table lists Android settings the project already sets, which stay as they ar
 3. **Graphics cost.** DetroitNeighborhood has **471 realtime lights, 88 of them shadow-casting**, and Mansion has 83. Forward+, SSAO, soft shadows and HDR are all expensive on mobile GPUs. The Medium quality level turns on realtime reflection probes. The 8 custom shaders are URP, target 3.5 or lower and use no compute or geometry stages, so they should compile for GLES3 and Vulkan; this is unconfirmed. Building for both Vulkan and GLES3, the default, doubles shader compile time. The fifth pass makes resolution, SSAO, bloom and textures lighter on phones. The sixth adds a phone light budget and an occlusion culling bake, which still has to be run in the editor.
 4. **Host load.** A phone that hosts runs the NGO server, the hunter bot AI and NavMesh on top of rendering.
 5. **Build size and memory.** `Assets` is about 3.9 GB, including 1,825 textures (2.4 GB source, mostly 2048 max, 19 at 4096) and 671 FBX files. No texture has an Android override enabled. The first ASTC import will be long, and an AAB over 200 MB needs Play Asset Delivery. Low-RAM devices will need the texture limit and LOD tuning.
-6. **UI layout.** Every canvas is built in code against a landscape 1280×720 reference; the app is now locked to landscape. The touch controls stay inside `Screen.safeArea`, but the existing HUD canvases don't, and "render outside safe area" is on, so HUD corners can still sit under camera cutouts.
+6. **UI layout.** Every canvas is built in code against a landscape 1280×720 reference; the app is now locked to landscape. The touch controls, the role HUD, the minimap and the panels on the screen's edges in the lobby stay inside `Screen.safeArea`. "Render outside safe area" is on, so the few HUD pieces still outside it can sit under camera cutouts (see Milestones).
 7. **Permissions and voice.** No permissions were added. Vivox's Android library is expected to merge a microphone (`RECORD_AUDIO`) and network permissions into the manifest; check the merged manifest of the first build. The mic also needs a runtime prompt. Because Vivox is reached only by reflection, raising managed stripping above Minimal could strip it; a `link.xml` would be the fix if that happens.
 8. **App lifecycle.** Android ignores `runInBackground`, so a host that switches apps pauses and its clients will time out. Predictive back is on (`androidPredictiveBackSupport: 1`); confirm on a device that Back still reaches the pause menu, which reads the Escape key.
 9. **Not blockers:** Steam (guarded), storage (`PlayerPrefs`), and editor code (no runtime file uses `UnityEditor` unguarded). The Android compile check below confirms these.
@@ -237,7 +237,8 @@ Controllers already worked on Android: pair one over Bluetooth (or plug in over 
 ## Fixed in the bug sweep
 
 A sweep of everything above (and the game systems it touches) found these; all are fixed.
-- **Paused solo matches really stop.** Pausing froze game time, but door jams, hiding-spot locks, hunter-station cooldowns, body actions and the traitor tip run on the network clock, which kept going: a jammed door un-jammed behind the pause menu. Those deadlines now use a match clock (`MatchClock`) that leaves out the time a solo match spent paused. Online it is exactly the network clock, as before.
+- **Paused solo matches really stop.** Pausing froze game time, but door jams, hiding-spot locks, hunter-station cooldowns, body actions and the traitor tip run on the network clock, which kept going: a jammed door un-jammed behind the pause menu. Those deadlines now use a match clock (`MatchClock`) that keeps time with the solo match: it stands still while the match is paused. Online it is exactly the network clock, as before.
+- **Fast-forward speeds up everything.** Once you're out of a solo match it plays out at 3×, but attacks, vaults, dodges and the deadlines above stayed at normal speed, so characters glided along at 3× between slow-motion actions. The match clock now also runs at 3× while the match fast-forwards.
 - **Auto resolution no longer chases high frame limits** down to 540p (it holds up to 60 FPS).
 - **A drifting controller no longer locks a phone out of touch.** A stick now counts as picked up when it moves from where it rested, not whenever it's off-centre. This also stops a drifting stick from flipping PC prompts to controller ones.
 - **Touch ATTACK tells the truth.** A guest with nothing to swing sees ATTACK dimmed instead of a ready-looking BAT, and Diddy's traitor sees DIRTY WORK.
@@ -247,6 +248,7 @@ A sweep of everything above (and the game systems it touches) found these; all a
 - **"Clear occlusion culling data"** also removes the bake's view volume.
 - **Hosting on LAN** after pasting a shared address ("192.168.1.20:7777") used to host on "192.168.1.20:7777:7777", which nobody could join; the address and port are now split. The join-code box remembers the code rather than a whole pasted invite.
 - **Voice status on phones** sat under the touch JUMP and ATTACK buttons; it now sits under the round timer. The voice HUD and achievement toasts now follow Interface size, as every other HUD does.
+- **The lobby clears camera cutouts.** On phones, the match header (PAUSE / MENU and the host buttons), the roster, vitals and interaction prompt, and the lobby's READY / CHANGE ROLE / COPY CODE / INVITE, connection and REMOVE panels now sit inside the safe area, as the in-match HUD does.
 - **Phone wording:** the pause menu's footer says to tap (not D-pad / Enter), and push-to-talk is labelled TALK, not N.
 
 The sweep found nothing to fix in the following:
@@ -266,7 +268,7 @@ The sweep found nothing to fix in the following:
    - Take a first profiler capture of DetroitNeighborhood at night.
 2. **Touch play.** Done (second to fourth passes). Remaining:
    - Layout tuning from playtests (the fourth pass's layout check is geometry, not feel).
-   - Safe area for the few HUD pieces outside the role HUD: the HUD-toggle hint, the receipt objective strip and the roster.
+   - Safe area for the few HUD pieces still outside it: the HUD-toggle hint and the receipt objective strip.
 3. **Mobile graphics and performance.** A first phone tier is in (fifth pass). Remaining:
    - A profiler capture of Detroit at night on a target device, to confirm what's GPU-bound and what's CPU-bound.
    - Run the occlusion bake (sixth pass) and check both maps; tune the light budget on a device; Forward vs Forward+.
