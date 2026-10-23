@@ -16,13 +16,14 @@ using UnityEngine.TestTools;
 namespace ProjectHollywood.Editor.Tests
 {
     // Review shots (opt in) of what a player actually sees: the game camera's frame with every HUD canvas composited on
-    // top, at 1280x720, from a solo match as a guest and a hosted match as Diddy. Written to Recordings/AaaReview_<date>/.
+    // top, at 1280x720, from a solo match as a guest and a hosted match as Diddy. Written to Recordings/AaaReview_<date>/ (or Recordings/$AAA_REVIEW_FOLDER).
     // The world is rendered by the main camera (with its post-processing); the HUD by a second camera that doesn't clear,
     // so post-processing doesn't touch the UI (as in the game, where the canvases are overlays).
     public sealed partial class ControllerMenuPlayTests
     {
         const int ShotWidth = 1280, ShotHeight = 720;
-        static string ReviewFolder => Path.GetFullPath(Path.Combine(Application.dataPath, "../Recordings/AaaReview_2026-10-22"));
+        static string ReviewFolder => Path.GetFullPath(Path.Combine(Application.dataPath, "../Recordings",
+            System.Environment.GetEnvironmentVariable("AAA_REVIEW_FOLDER") is { Length: > 0 } folder ? folder : "AaaReview_2026-10-22"));
 
         sealed class Compositor : MonoBehaviour
         {
