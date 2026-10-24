@@ -46,13 +46,15 @@ namespace ProjectHollywood.Editor
             if (!assetPath.StartsWith(VfxFolder, StringComparison.Ordinal)) return;
             var importer = (TextureImporter)assetImporter;
             bool softSprite = assetPath.IndexOf("/Spark", StringComparison.Ordinal) >= 0 || assetPath.IndexOf("/Smoke", StringComparison.Ordinal) >= 0;
+            // Blood atlases (Tools/build_blood_textures.py): crisp-edged shapes with real alpha, seen up close on floors and on screen.
+            bool blood = assetPath.IndexOf("/Blood", StringComparison.Ordinal) >= 0;
             importer.textureType = TextureImporterType.Default;
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.mipmapEnabled = true;
-            importer.maxTextureSize = 512;
-            importer.alphaSource = softSprite ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
-            importer.alphaIsTransparency = softSprite;
-            // Small soft gradients band badly under block compression; the big starbursts do not.
+            importer.maxTextureSize = blood ? 1024 : 512;
+            importer.alphaSource = softSprite || blood ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
+            importer.alphaIsTransparency = softSprite || blood;
+            // Small soft gradients band badly under block compression; the big starbursts and the blood do not.
             importer.textureCompression = softSprite ? TextureImporterCompression.Uncompressed : TextureImporterCompression.CompressedHQ;
         }
     }
@@ -77,9 +79,51 @@ namespace ProjectHollywood.Editor
             Make(shader, "Vfx_FlashElectric", "Flash_Electric", additive: true);
             Make(shader, "Vfx_Spark", "SparkDot", additive: true);
             Make(shader, "Vfx_Puff", "SmokePuff", additive: false);
+            Make(shader, "Vfx_BloodDrop", "SparkDot", additive: false);
+            MakeBloodDecal();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log("[CombatVfx] materials built in " + VfxFolder);
+        }
+
+        // The marks BloodDecals lays on floors and walls: lit (dark in the dark, glinting under a lamp like wet blood),
+        // alpha blended from the BloodSplats atlas, never casting shadows or writing depth.
+        private static void MakeBloodDecal()
+        {
+            const string path = VfxFolder + "/Vfx_BloodDecal.mat";
+            var shader = UnityEngine.Shader.Find("Universal Render Pipeline/Lit");
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(VfxFolder + "/BloodSplats.png");
+            if (shader == null || texture == null) throw new InvalidOperationException("Need the URP Lit shader and BloodSplats.png (Tools/build_blood_textures.py)");
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null) { material = new Material(shader); AssetDatabase.CreateAsset(material, path); }
+            material.shader = shader;
+            material.SetTexture("_BaseMap", texture);
+            material.SetColor("_BaseColor", Color.white);
+            material.SetFloat("_Smoothness", .82f);
+            material.SetFloat("_Metallic", 0f);
+            material.SetFloat("_SpecularHighlights", 1f);
+            material.SetFloat("_EnvironmentReflections", 1f);
+            material.SetFloat("_Surface", 1f);
+            material.SetFloat("_Blend", 0f);
+            // URP's "Preserve Specular Lighting" (on by default) premultiplies and keeps reflections at full strength where
+            // the alpha is 0, which drew a pale square round every splat. Blood fades its shine with its alpha.
+            material.SetFloat("_BlendModePreserveSpecular", 0f);
+            material.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            material.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_SrcBlendAlpha", (float)BlendMode.One);
+            material.SetFloat("_DstBlendAlpha", (float)BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_ZWrite", 0f);
+            material.SetFloat("_Cull", (float)CullMode.Back);
+            material.SetFloat("_ReceiveShadows", 1f);
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.DisableKeyword("_ALPHATEST_ON");
+            material.SetShaderPassEnabled("ShadowCaster", false);
+            material.SetShaderPassEnabled("DepthOnly", false);
+            // Just after the opaque world: ahead of the glass, water and particles, which draw over it.
+            material.renderQueue = (int)RenderQueue.Transparent - 50;
+            EditorUtility.SetDirty(material);
         }
 
         private static void Make(Shader shader, string materialName, string textureName, bool additive)

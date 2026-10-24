@@ -13,7 +13,8 @@ namespace ProjectHollywood.Gameplay
     /// An ambient Combover/Wal-Debt customer or worker. Purely presentational and local to each peer: no collider, no
     /// network object, not a player, never a spawn, seat or hiding-spot user (seated customers use npcOnly seats). Each
     /// peer picks the same activity at the same moment from the shared server clock and a per-NPC seed, so nothing has
-    /// to be replicated. When the hunter comes close they cower; otherwise they talk, idle or take a phone call.
+    /// to be replicated. They talk, idle or take a phone call. The staff and customers are in on Diddy's plan: they
+    /// never cower from him. When he walks up they cheer him on, and a hit he lands nearby gets applause (a kill, a cheer).
     /// </summary>
     [DefaultExecutionOrder(155)]
     public sealed class AmbientNpc : MonoBehaviour
@@ -24,7 +25,10 @@ namespace ProjectHollywood.Gameplay
         public Color skin = new Color(.6f, .42f, .3f), top = new Color(.55f, .08f, .06f), trousers = new Color(.1f, .1f, .12f), shoes = new Color(.05f, .04f, .03f);
         public int seed = 1;
         public float segmentSeconds = 11f;
-        public float fearRadius = 6f;
+        [UnityEngine.Serialization.FormerlySerializedAs("fearRadius")] public float hypeRadius = 6f;
+        public float hypeCooldown = 25f;
+        /// <summary>How far away a hit Diddy lands still gets a reaction (metres).</summary>
+        public const float ApplauseRadius = 16f;
 
         private readonly List<Object> _owned = new List<Object>();
         private GameObject _visual;
@@ -34,12 +38,15 @@ namespace ProjectHollywood.Gameplay
         private string _key, _previousKey; private float _blend = 1, _clipTime, _previousTime;
         private Transform _handR, _head;
         private GameObject _phone;
-        private float _fear, _fearTime, _fearHold; private bool _scared;
+        // One-shot reaction to Diddy on top of the activity (cheer, applause), with its own clock and weight.
+        private string _reactKey; private float _react, _reactTime, _reactSeconds, _nextHype; private bool _diddyNear;
         private Renderer _renderer;
         private int _frame;
 
         public string CurrentKey => _key;
-        public bool Scared => _scared;
+        /// <summary>The clip of the reaction to Diddy being played now (cheer or applause), or null.</summary>
+        public string ReactionKey => _reactSeconds > 0 ? _reactKey : null;
+        public bool Hyped => _reactSeconds > 0;
 
         /// <summary>The view the update rate is measured from when it is not Camera.main (a recording camera).</summary>
         public static Transform ViewOverride;
@@ -90,10 +97,27 @@ namespace ProjectHollywood.Gameplay
             {
                 var a = actors[i];
                 if (a == null || !a.IsSpawned || a.Role.Value != PlayerRole.Hunter || !a.IsAlive.Value || a.IsCloaked.Value || a.IsHidden.Value) continue;
-                if ((a.transform.position - transform.position).sqrMagnitude > fearRadius * fearRadius) continue;
+                if ((a.transform.position - transform.position).sqrMagnitude > hypeRadius * hypeRadius) continue;
                 if (GameplayPhysics.HasLineOfSight(eye, a.transform.position + Vector3.up * 1.5f, transform, a.transform)) return true;
             }
             return false;
+        }
+
+        private void OnEnable() => MeleeImpactFeel.Landed += OnDiddyLanded;
+        private void OnDisable() => MeleeImpactFeel.Landed -= OnDiddyLanded;
+
+        // Diddy's axe connected somewhere near: applause for a hit, a cheer for a kill.
+        private void OnDiddyLanded(Vector3 position, bool kill)
+        {
+            if ((position - transform.position).sqrMagnitude > ApplauseRadius * ApplauseRadius) return;
+            React(kill ? "emote_cheer" : "emote_clap", kill ? 2.2f : 2.6f);
+        }
+
+        private void React(string key, float seconds)
+        {
+            if (_pack == null || _pack.Get(key) == null) return;
+            if (key != _reactKey || _react <= .001f) _reactTime = 0;
+            _reactKey = key; _reactSeconds = seconds;
         }
 
         private void LateUpdate()
@@ -107,12 +131,16 @@ namespace ProjectHollywood.Gameplay
             if (_frame % every != 0) return;
             float dt = Mathf.Min(.25f, Time.deltaTime * every);
 
-            if (_frame % (every * 6) == 0) _scared = HunterNear();
-            if (_scared) _fearHold = 2f; else _fearHold -= dt;
-            float fearTarget = _fearHold > 0 ? 1 : 0;
-            if (fearTarget > 0 && _fear <= 0.001f) _fearTime = 0;
-            _fear = Mathf.MoveTowards(_fear, fearTarget, dt / .35f);
-            _fearTime += dt;
+            // Diddy walking up: a cheer the moment he arrives (not again until he has been gone a while).
+            if (_frame % (every * 6) == 0)
+            {
+                bool near = HunterNear();
+                if (near && !_diddyNear && Time.time >= _nextHype) { React("emote_cheer", 2f); _nextHype = Time.time + hypeCooldown; }
+                _diddyNear = near;
+            }
+            _reactSeconds = Mathf.Max(0, _reactSeconds - dt);
+            _react = Mathf.MoveTowards(_react, _reactSeconds > 0 ? 1 : 0, dt / .3f);
+            _reactTime += dt;
 
             var activity = ActivityAt(MechanicsWorldDirector.Now);
             if (seat != null) activity = NpcActivity.SeatedTalk;
@@ -138,15 +166,16 @@ namespace ProjectHollywood.Gameplay
             _binding.Apply(_pose, _pelvis, 1f);
             if (seat != null && _binding.pelvis != null) _binding.pelvis.position += Vector3.ClampMagnitude(seat.PelvisTarget - _binding.pelvis.position, .35f);
 
-            // Cower: whole body when standing, upper body only when seated.
-            var fear = _fear > 0.001f ? _pack.Get("react_fear") : null;
-            if (fear != null)
+            // Cheer / applaud Diddy: upper body only, so the feet stay planted (and seated customers stay seated).
+            var react = _react > 0.001f && _reactKey != null ? _pack.Get(_reactKey) : null;
+            if (react != null)
             {
-                _pack.Sample(fear, Mathf.Min(_fearTime, fear.duration), _previous, out var fearPelvis);
-                _binding.Apply(_previous, fearPelvis, Mathf.SmoothStep(0, 1, _fear), seat != null ? _binding.upperBody : null);
+                float t = react.loop ? Mathf.Repeat(_reactTime, react.duration) : Mathf.Min(_reactTime, react.duration);
+                _pack.Sample(react, t, _previous, out var reactPelvis);
+                _binding.Apply(_previous, reactPelvis, Mathf.SmoothStep(0, 1, _react) * .9f, _binding.upperBody);
             }
 
-            bool phone = _key == "ambient_phone" && _fear < .5f && _handR && _head;
+            bool phone = _key == "ambient_phone" && _react < .5f && _handR && _head;
             if (phone && !_phone) _phone = MechanicsPropMeshes.BuildPhone(transform);
             if (_phone) _phone.SetActive(phone);
             if (phone)

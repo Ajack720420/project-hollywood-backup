@@ -25,6 +25,8 @@ namespace ProjectHollywood.Editor.Tests
             { SoundCue.MeleeSwing, 2 }, { SoundCue.MeleeHit, 3 }, { SoundCue.BatStunHit, 2 },
             { SoundCue.PlayerEliminated, 2 }, { SoundCue.BabyOilThrow, 2 }, { SoundCue.BabyOilSplash, 2 },
             { SoundCue.DoorToggle, 2 }, { SoundCue.DoorClose, 3 }, { SoundCue.HideEnterExit, 3 }, { SoundCue.ItemPickup, 3 }, { SoundCue.UiClick, 4 }, { SoundCue.FlashlightClick, 2 },
+            // build_gore_sfx.py: the wet layer under an axe hit.
+            { SoundCue.GoreImpact, 4 },
             // build_cue_sfx.py: the last plain tones, redesigned.
             { SoundCue.RoundHorn, 2 }, { SoundCue.CountdownBeep, 2 }, { SoundCue.HealUse, 2 }, { SoundCue.AbilityActivate, 2 },
             { SoundCue.Leak, 2 }, { SoundCue.Shred, 2 }, { SoundCue.CameraFlash, 2 }, { SoundCue.Explosion, 2 },
@@ -161,8 +163,10 @@ namespace ProjectHollywood.Editor.Tests
 
             GameObject effect = null;
             yield return Until(() => (effect = GameObject.Find("Impact_AxeHit")) != null, "Axe hit effect did not spawn");
-            Assert.AreEqual(SoundCue.MeleeHit, AudioManager.Instance.LastCue);
-            StringAssert.StartsWith("MeleeHit_", AudioManager.Instance.LastClip.name);
+            // The hit lands as the recorded crack with the gore layer under it (MeleeImpactFeel).
+            CollectionAssert.IsSubsetOf(new[] { SoundCue.MeleeHit, SoundCue.GoreImpact }, AudioManager.Instance.RecentCues);
+            Assert.AreEqual(SoundCue.GoreImpact, AudioManager.Instance.LastCue);
+            StringAssert.StartsWith("GoreImpact_", AudioManager.Instance.LastClip.name);
             Vector3 chest = survivor.transform.position + Vector3.up * 1.1f;
             Assert.Less(Vector3.Distance(effect.transform.position, chest), .6f, "Effect should sit on the survivor's chest");
             Assert.Greater(effect.GetComponentsInChildren<ParticleSystem>().Length, 1);
@@ -257,7 +261,19 @@ namespace ProjectHollywood.Editor.Tests
             string path = Path.Combine(folder, "combat_effects.png");
             File.WriteAllBytes(path, sheet.EncodeToPNG());
             Debug.Log("[CombatCapture] " + path);
-            UnityEngine.Object.Destroy(camGo); UnityEngine.Object.Destroy(rt);
+
+            // The aftermath: the splats, the drips and the pool spread under the body, from head height looking down.
+            float settle = Time.time + BloodRules.PoolGrowSeconds;
+            while (Time.time < settle) yield return null;
+            var big = new RenderTexture(960, 540, 24); cam.targetTexture = big; grabber.rt = big; cam.fieldOfView = 55;
+            camGo.transform.position = spot + new Vector3(1.6f, 2.1f, -2.6f);
+            camGo.transform.LookAt(spot + new Vector3(0, .1f, -.5f));
+            grabber.done = false; grabber.requested = true;
+            while (!grabber.done) yield return null;
+            string aftermath = Path.Combine(folder, "blood_aftermath.png");
+            File.WriteAllBytes(aftermath, grabber.result.EncodeToPNG());
+            Debug.Log("[CombatCapture] " + aftermath + " marks=" + BloodDecals.Count);
+            UnityEngine.Object.Destroy(camGo); UnityEngine.Object.Destroy(rt); UnityEngine.Object.Destroy(big);
         }
     }
 }

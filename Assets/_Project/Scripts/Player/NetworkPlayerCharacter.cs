@@ -206,6 +206,7 @@ namespace ProjectHollywood.Player
                     ProjectHollywood.UI.CombatFeedbackHud.Attach(this);
                     ProjectHollywood.UI.ScreenEffectsDirector.Attach(this);
                     ProjectHollywood.UI.ChasePresentation.Attach(this);
+                    ProjectHollywood.UI.BloodScreenOverlay.Attach(this);
                 }
 
                 string desiredName = SessionController.Instance != null ? SessionController.Instance.localPlayerName : $"Player_{OwnerClientId}";
@@ -247,6 +248,7 @@ namespace ProjectHollywood.Player
             {
                 SurvivorWardrobe.Attach(this);
                 SkeletalActionPresentation.Attach(this);
+                BloodPresenter.Attach(this);
             }
             InitializeOilPresentation();
             StealthAudioDirector.Register(this);

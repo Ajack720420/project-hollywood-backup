@@ -4,6 +4,9 @@ namespace ProjectHollywood.Gameplay
 {
     public enum CombatFeedbackKind : byte { Hit, Elimination, Stun, Damage, Heal, NearMiss }
 
+    // Particle burst kinds (CombatImpactEffects); here so the presentation rules (BloodRules) can be tested headless.
+    public enum ImpactEffectKind : byte { AxeHit, BatStun, Elimination, OilSplash, SpatulaSmack, GreaseRepel, HelmetBlock }
+
     public readonly struct CombatFeedback
     {
         public readonly CombatFeedbackKind Kind;
@@ -25,16 +28,16 @@ namespace ProjectHollywood.Gameplay
         public const float LowHealthThreshold = .45f;
         public const string CameraShakePreference = "ProjectHollywood.CameraShake";
 
-        /// <summary>Camera trauma (0-1) added by a confirmed outcome. Taking damage shakes hardest;
-        /// landing a hit only nudges, so the attacker keeps their aim.</summary>
+        /// <summary>Camera trauma (0-1) added by a confirmed outcome. Taking damage shakes hardest; landing a blow
+        /// jolts the view too (it should feel heavy), but briefly enough that the attacker keeps their aim.</summary>
         public static float ShakeTrauma(CombatFeedbackKind kind, int amount)
         {
             switch (kind)
             {
                 case CombatFeedbackKind.Damage: return Mathf.Lerp(.35f, .8f, Mathf.Clamp01(amount / 50f));
-                case CombatFeedbackKind.Elimination: return .45f;
-                case CombatFeedbackKind.Stun: return .3f;
-                case CombatFeedbackKind.Hit: return .18f;
+                case CombatFeedbackKind.Elimination: return .6f;
+                case CombatFeedbackKind.Stun: return .34f;
+                case CombatFeedbackKind.Hit: return .3f;
                 case CombatFeedbackKind.NearMiss: return .22f;
                 default: return 0f;
             }

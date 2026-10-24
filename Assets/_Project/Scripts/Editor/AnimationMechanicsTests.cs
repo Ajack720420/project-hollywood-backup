@@ -397,7 +397,7 @@ namespace ProjectHollywood.Editor.Tests
             yield return GameFrames(3);
             Assert.IsTrue(world.PropAvailable(cart.propIndex), "a pusher's death releases the cart");
 
-            // ---- Ambient staff: present, unarmed, deterministic, and they cower from the hunter.
+            // ---- Ambient staff: present, unarmed, deterministic, and in on the plan: they cheer Diddy on, never cower.
             var npcs = Object.FindObjectsByType<AmbientNpc>();
             Assert.GreaterOrEqual(npcs.Length, 3);
             foreach (var npc in npcs)
@@ -422,7 +422,8 @@ namespace ProjectHollywood.Editor.Tests
             }
             Assert.IsTrue(clear, "a clear spot in view of the cashier");
             yield return Place(hunter, near, Quaternion.LookRotation(cashier.transform.position - near).eulerAngles.y);
-            yield return Until(() => cashier.Scared, "staff cower when the hunter is close", 5);
+            yield return Until(() => cashier.Hyped, "staff cheer when Diddy walks up", 5);
+            Assert.AreEqual("emote_cheer", cashier.ReactionKey, "a cheer, not a cower");
             Assert.AreEqual(MatchStateNetwork.Instance.Players.Count, Object.FindObjectsByType<NetworkPlayerCharacter>().Count(p => !p.IsRecoveryProxy.Value),
                 "ambient characters are never registered as players");
             Directory.CreateDirectory(MechanicsReport);

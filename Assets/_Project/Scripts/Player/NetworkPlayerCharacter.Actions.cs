@@ -107,9 +107,15 @@ namespace ProjectHollywood.Player
         private static Vector3 ImpactPoint(NetworkPlayerCharacter target, Vector3 swingDirection) =>
             target.transform.position + Vector3.up * 1.1f - swingDirection * .3f;
 
+        // Sent by the attacker's avatar; every peer shows the burst, blood, hit-stop and recoil (MeleeImpactFeel).
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
-        private void PlayImpactEffectClientRpc(ImpactEffectKind kind, Vector3 position, Vector3 direction) =>
-            CombatImpactEffects.Play(kind, position, direction);
+        private void PlayImpactEffectClientRpc(ImpactEffectKind kind, Vector3 position, Vector3 direction, ulong targetId)
+        {
+            NetworkPlayerCharacter target = null;
+            if (NetworkManager != null && NetworkManager.SpawnManager != null && NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(targetId, out var targetObject))
+                target = targetObject.GetComponent<NetworkPlayerCharacter>();
+            MeleeImpactFeel.Present(kind, this, target, position, direction);
+        }
 
         // The blade stays live for CombatAimRules.MeleeActiveWindow after contact: a swing that finds nobody at contact
         // checks again a couple of times (someone stepping into it still gets hit) before it counts as a miss.
@@ -150,7 +156,7 @@ namespace ProjectHollywood.Player
                 {
                     ItemNoticeRpc("HIS HOCKEY HELMET TOOK THAT ONE");
                     PlaySoundClientRpc(SoundCue.MeleeHit, target.transform.position);
-                    PlayImpactEffectClientRpc(ImpactEffectKind.HelmetBlock, ImpactPoint(target, swingDirection) + Vector3.up * .5f, swingDirection);
+                    PlayImpactEffectClientRpc(ImpactEffectKind.HelmetBlock, ImpactPoint(target, swingDirection) + Vector3.up * .5f, swingDirection, target.NetworkObjectId);
                 }
                 else if (axe)
                 {
@@ -161,7 +167,7 @@ namespace ProjectHollywood.Player
                     PresentCombatFeedbackRpc(finished ? CombatFeedbackKind.Elimination : CombatFeedbackKind.Hit, target.transform.position, applied);
                     target.PresentCombatFeedbackRpc(CombatFeedbackKind.Damage, transform.position, applied);
                     PlaySoundClientRpc(SoundCue.MeleeHit, target.transform.position);
-                    PlayImpactEffectClientRpc(finished ? ImpactEffectKind.Elimination : ImpactEffectKind.AxeHit, ImpactPoint(target, swingDirection), swingDirection);
+                    PlayImpactEffectClientRpc(finished ? ImpactEffectKind.Elimination : ImpactEffectKind.AxeHit, ImpactPoint(target, swingDirection), swingDirection, target.NetworkObjectId);
                 }
                 else if (spatula)
                 {
@@ -174,7 +180,7 @@ namespace ProjectHollywood.Player
                     SpatulaDurability.Value = Mathf.Max(0, SpatulaDurability.Value - 1);
                     if (SpatulaDurability.Value == 0) ItemNoticeRpc("THE SPATULA SNAPPED");
                     PlaySoundClientRpc(SoundCue.BatStunHit, contact);
-                    PlayImpactEffectClientRpc(ImpactEffectKind.SpatulaSmack, contact, swingDirection); return true;
+                    PlayImpactEffectClientRpc(ImpactEffectKind.SpatulaSmack, contact, swingDirection, target.NetworkObjectId); return true;
                 }
                 else
                 {
@@ -183,7 +189,7 @@ namespace ProjectHollywood.Player
                     PresentCombatFeedbackRpc(CombatFeedbackKind.Stun, target.transform.position, 0);
                     BatDurability.Value = Mathf.Max(0, BatDurability.Value - 1);
                     PlaySoundClientRpc(SoundCue.BatStunHit, target.transform.position);
-                    PlayImpactEffectClientRpc(ImpactEffectKind.BatStun, ImpactPoint(target, swingDirection), swingDirection); return true;
+                    PlayImpactEffectClientRpc(ImpactEffectKind.BatStun, ImpactPoint(target, swingDirection), swingDirection, target.NetworkObjectId); return true;
                 }
             }
             // A guest on the floor lies under the swing's sweep, and the lunge carries him over them: a swing started over
@@ -199,7 +205,7 @@ namespace ProjectHollywood.Player
                     downed.TakeAxeHitServer(cfg.hunterMeleeDamage, OwnerClientId);
                     PresentCombatFeedbackRpc(CombatFeedbackKind.Elimination, downed.transform.position, 0);
                     PlaySoundClientRpc(SoundCue.MeleeHit, downed.transform.position);
-                    PlayImpactEffectClientRpc(ImpactEffectKind.Elimination, downed.transform.position + Vector3.up * .3f, swingDirection);
+                    PlayImpactEffectClientRpc(ImpactEffectKind.Elimination, downed.transform.position + Vector3.up * .3f, swingDirection, downed.NetworkObjectId);
                     return true;
                 }
             }

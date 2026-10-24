@@ -35,10 +35,34 @@ namespace ProjectHollywood.Player
         {
             if (!CameraMotionEnabled) return;
             _fovPunch.Kick(GameFeelRules.FovPunch(kind));
-            if (kind != CombatFeedbackKind.Damage) return;
-            Vector3 local = Quaternion.Inverse(Quaternion.Euler(0, _orbitYaw, 0)) * (worldPosition - transform.position);
-            Vector3 kick = GameFeelRules.DamageKick(local, amount / 50f);
-            _kickPitch.Kick(kick.x); _kickYaw.Kick(kick.y); _kickRoll.Kick(kick.z);
+            Vector3 kick;
+            if (kind == CombatFeedbackKind.Damage)
+            {
+                Vector3 local = Quaternion.Inverse(Quaternion.Euler(0, _orbitYaw, 0)) * (worldPosition - transform.position);
+                kick = GameFeelRules.DamageKick(local, amount / 50f);
+            }
+            else kick = BloodRules.StrikeKick(kind); // landing a blow: the view nods down into it and rolls with the swing
+            KickCamera(kick);
+        }
+
+        private void KickCamera(Vector3 kick) { _kickPitch.Kick(kick.x); _kickYaw.Kick(kick.y); _kickRoll.Kick(kick.z); }
+
+        // Your own swing moves the view: drawn back with the wind-up, whipped across at contact, hit or miss.
+        private uint _swingSequence;
+        private bool _swingSwept;
+        private void StepSwingCameraFeel()
+        {
+            var state = ActionState.Value;
+            if (state.kind != CharacterAction.Axe && state.kind != CharacterAction.Bat) return;
+            float elapsed = ActionElapsed, contact = state.kind == CharacterAction.Axe ? CombatTimeline.AxeContact : CombatTimeline.BatContact;
+            if (state.sequence != _swingSequence)
+            {
+                _swingSequence = state.sequence; _swingSwept = false;
+                if (CameraMotionEnabled && elapsed < .15f) KickCamera(BloodRules.SwingWindUp);
+            }
+            if (_swingSwept || elapsed < contact) return;
+            _swingSwept = true;
+            if (CameraMotionEnabled && elapsed < contact + .2f) KickCamera(BloodRules.SwingSweep);
         }
 
         // Pivot drop (metres, <= 0) after the followed body lands from a jump, vault or fall.
@@ -145,6 +169,7 @@ namespace ProjectHollywood.Player
             camera.transform.position = GameplayPhysics.ResolveCameraPosition(pivot, shoulder - rotation * Vector3.forward * _boomLength, target);
             _boomLength = Mathf.Min(_boomLength, Vector3.Distance(shoulder, camera.transform.position));
             bool ownView = target == transform;
+            if (ownView && IsAlive.Value) StepSwingCameraFeel();
             float roll = StepStrafeRoll(target, _orbitYaw, dt, ownView && IsAlive.Value);
             Quaternion weight = Quaternion.Euler(_kickPitch.Step(dt, 140f, .55f) - landing * 14f,
                 _kickYaw.Step(dt, 140f, .55f), _kickRoll.Step(dt, 140f, .55f) + roll);

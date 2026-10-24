@@ -4,14 +4,14 @@ using UnityEngine.Rendering;
 
 namespace ProjectHollywood.Gameplay
 {
-    public enum ImpactEffectKind : byte { AxeHit, BatStun, Elimination, OilSplash, SpatulaSmack, GreaseRepel, HelmetBlock }
-
     /// <summary>
     /// Short particle bursts for confirmed hits and oil splashes. Presentation only: it is spawned on
     /// every peer from an event the server already decided, and never reads or writes gameplay state.
     /// The particle systems are assembled in code; the starburst art and materials live in
     /// Resources/Vfx (built by Tools > Project Hollywood > Build Combat VFX Materials). If a material
     /// is missing that layer is skipped, so absent art costs the effect and nothing else.
+    /// Axe hits bleed (BloodRules): droplets thrown out through the wound and back at the attacker, a red mist, and
+    /// splats painted on the scenery around (BloodDecals). With the blood switched off they keep the old sparks.
     /// </summary>
     public static class CombatImpactEffects
     {
@@ -23,6 +23,7 @@ namespace ProjectHollywood.Gameplay
             switch (kind)
             {
                 case ImpactEffectKind.Elimination: return 1.3f;
+                case ImpactEffectKind.AxeHit: return BloodDecals.Enabled ? 1.0f : .85f;
                 case ImpactEffectKind.OilSplash:
                 case ImpactEffectKind.GreaseRepel: return 1.0f;
                 default: return .85f;
@@ -40,8 +41,20 @@ namespace ProjectHollywood.Gameplay
 
             var root = new GameObject("Impact_" + kind);
             root.transform.position = position;
+            bool gore = BloodRules.Bleeds(kind) && BloodDecals.Enabled;
             switch (kind)
             {
+                case ImpactEffectKind.AxeHit when gore:
+                    Flash(root.transform, "Vfx_FlashRed", 1.1f, .1f);
+                    Blood(root.transform, kind, direction);
+                    Sparks(root.transform, 5, new Vector2(4f, 8f), spray, 40f, 1.3f, new Vector2(.03f, .06f),
+                        Colours(new Color(1f, .95f, .8f), new Color(1f, .6f, .2f), new Color(.5f, .05f, .02f)));
+                    break;
+                case ImpactEffectKind.Elimination when gore:
+                    Flash(root.transform, "Vfx_FlashRed", 1.6f, .14f);
+                    Blood(root.transform, kind, direction);
+                    Puff(root.transform, 5, new Vector2(.5f, 1f), new Color(.2f, .15f, .15f, .4f), .9f, .16f);
+                    break;
                 case ImpactEffectKind.AxeHit:
                     Flash(root.transform, "Vfx_FlashRed", 1.7f, .16f);
                     Sparks(root.transform, 16, new Vector2(3.5f, 8f), spray, 50f, 1.3f, new Vector2(.05f, .09f),
@@ -84,6 +97,41 @@ namespace ProjectHollywood.Gameplay
             foreach (var system in root.GetComponentsInChildren<ParticleSystem>()) system.Play(false);
             Object.Destroy(root, LifetimeOf(kind) + .2f);
             return root;
+        }
+
+        // Droplets out through the wound and along the swing, a back-spatter at the attacker, a hanging red mist, then splats
+        // on the walls and floor where the spray lands.
+        private static void Blood(Transform root, ImpactEffectKind kind, Vector3 direction)
+        {
+            int droplets = BloodRules.DropletCount(kind);
+            bool kill = kind == ImpactEffectKind.Elimination;
+            var wet = Colours(new Color(.62f, .03f, .03f), new Color(.42f, .015f, .015f), new Color(.22f, .01f, .01f));
+            Droplets(root, droplets, new Vector2(2.5f, kill ? 8f : 6.5f), (direction + Vector3.up * .3f).normalized, 38f, new Vector2(.035f, .075f), wet);
+            Droplets(root, droplets / 3, new Vector2(1.5f, 4f), (-direction + Vector3.up * .6f).normalized, 50f, new Vector2(.03f, .06f), wet);
+            Droplets(root, kill ? 12 : 6, new Vector2(1f, 3f), (direction + Vector3.up).normalized, 30f, new Vector2(.08f, .14f), wet); // heavy gobs
+            Puff(root, kill ? 6 : 4, new Vector2(.35f, kill ? .9f : .65f), new Color(.45f, .02f, .02f, .55f), kill ? 1.1f : .8f, 0f);
+            BloodDecals.Splatter(root.position, direction, BloodRules.SplatCount(kind), Random.Range(0, int.MaxValue));
+        }
+
+        private static void Droplets(Transform root, int count, Vector2 speed, Vector3 axis, float coneAngle, Vector2 size, Gradient colours)
+        {
+            var material = LoadMaterial("Vfx_BloodDrop");
+            if (material == null || count <= 0) return;
+            var system = NewSystem(root, "Blood", material, .9f);
+            system.transform.rotation = Quaternion.LookRotation(axis);
+            var main = system.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(.45f, .9f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(speed.x, speed.y);
+            main.startSize = new ParticleSystem.MinMaxCurve(size.x, size.y);
+            main.gravityModifier = 1.6f; main.maxParticles = count;
+            Burst(system, count);
+            var shape = system.shape; shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Cone; shape.angle = coneAngle; shape.radius = .06f;
+            var fade = system.colorOverLifetime; fade.enabled = true; fade.color = colours;
+            var shrink = system.sizeOverLifetime; shrink.enabled = true;
+            shrink.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1f, .55f)));
+            var renderer = system.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Stretch; renderer.velocityScale = .025f; renderer.lengthScale = 1.3f;
         }
 
         private static Material LoadMaterial(string name)

@@ -55,11 +55,15 @@ namespace ProjectHollywood.Audio
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         public SoundCue LastCue { get; private set; }
         public AudioClip LastClip { get; private set; }
+        /// <summary>The last few cues played, oldest first (layered cues land in the same frame).</summary>
+        public readonly List<SoundCue> RecentCues = new List<SoundCue>();
 #endif
         private void NoteCue(SoundCue cue, AudioClip clip)
         {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             LastCue = cue; LastClip = clip;
+            RecentCues.Add(cue);
+            if (RecentCues.Count > 8) RecentCues.RemoveAt(0);
 #endif
         }
     }

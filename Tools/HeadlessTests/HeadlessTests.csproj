@@ -31,6 +31,7 @@
     <Compile Include="$(ScriptsRoot)Config/GameConfig.cs" />
     <Compile Include="$(ScriptsRoot)Config/PlayerSettingsData.cs" />
     <Compile Include="$(ScriptsRoot)Editor/OcclusionBakeRules.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/BloodRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/CameraRigRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/CharacterAction.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/CombatFeedback.cs" />

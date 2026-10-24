@@ -39,7 +39,7 @@ namespace ProjectHollywood.Audio
         {
             switch (cue)
             {
-                case SoundCue.MeleeSwing: case SoundCue.MeleeHit: case SoundCue.BatStunHit:
+                case SoundCue.MeleeSwing: case SoundCue.MeleeHit: case SoundCue.BatStunHit: case SoundCue.GoreImpact:
                 case SoundCue.BabyOilThrow: case SoundCue.BabyOilSplash: case SoundCue.PlayerEliminated:
                 case SoundCue.RoundHorn: case SoundCue.Explosion: case SoundCue.AirHorn:
                     _combatUntil = Time.unscaledTimeAsDouble + 1.1; break;

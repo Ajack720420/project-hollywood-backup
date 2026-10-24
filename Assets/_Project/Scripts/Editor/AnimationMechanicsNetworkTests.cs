@@ -29,7 +29,7 @@ namespace ProjectHollywood.Editor.Tests
     {
         [Serializable] class ProbeActor { public ulong id, owner; public string role, motionKey, layerKey, prompt, action, hold; public bool bot, alive, local; public int variant, holdId, stamina, soda, health; public uint sequence; public float elapsed, duration, x, y, z, yaw, seatFit; public Vector3 P => new Vector3(x, y, z); }
         [Serializable] class ProbeProp { public int index, flags; public ulong holder; public float x, y, z, yaw, shownX, shownY, shownZ; public Vector3 Shown => new Vector3(shownX, shownY, shownZ); }
-        [Serializable] class ProbeNpc { public string name, key; public bool scared; }
+        [Serializable] class ProbeNpc { public string name, key; public bool hyped; }
         [Serializable] class ProbeSnapshot { public int command; public string lastAction, error, scene, phase; public bool connected; public ulong localObject; public double serverTime; public ProbeActor[] actors; public ProbeProp[] props; public float[] shelfRestockIn; public ProbeNpc[] npcs; }
         [Serializable] class ProbeCommand { public int sequence; public string action, arg; public float x, z, yaw, seconds; }
 

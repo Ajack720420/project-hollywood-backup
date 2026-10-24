@@ -115,8 +115,8 @@ namespace ProjectHollywood.Gameplay
         {
             switch (kind)
             {
-                case CombatFeedbackKind.Elimination: return -55f;
-                case CombatFeedbackKind.Hit:
+                case CombatFeedbackKind.Elimination: return -68f;
+                case CombatFeedbackKind.Hit: return -48f;
                 case CombatFeedbackKind.Stun: return -36f;
                 case CombatFeedbackKind.Damage: return 42f;
                 case CombatFeedbackKind.NearMiss: return 30f; // a flinch: the view pops out as the axe whistles past

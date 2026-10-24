@@ -29,7 +29,7 @@ namespace ProjectHollywood.Networking
             public float x, y, z, yaw, seatFit;
         }
         [Serializable] private class Prop { public int index; public ulong holder; public int flags; public float x, y, z, yaw, shownX, shownY, shownZ; }
-        [Serializable] private class Npc { public string name, key; public bool scared; }
+        [Serializable] private class Npc { public string name, key; public bool hyped; }
         [Serializable] private class Snapshot
         {
             public int command; public string lastAction, error, scene, phase;
@@ -173,7 +173,7 @@ namespace ProjectHollywood.Networking
                         shownX = shown ? shown.position.x : 0, shownY = shown ? shown.position.y : 0, shownZ = shown ? shown.position.z : 0 };
                 }).ToArray(),
                 shelfRestockIn = world == null ? new float[0] : Enumerable.Range(0, ShelfStock.Capacity).Select(i => world.ShelfRestockIn(i)).ToArray(),
-                npcs = FindObjectsByType<AmbientNpc>().Select(n => new Npc { name = n.name, key = n.CurrentKey, scared = n.Scared }).ToArray(),
+                npcs = FindObjectsByType<AmbientNpc>().Select(n => new Npc { name = n.name, key = n.CurrentKey, hyped = n.Hyped }).ToArray(),
             };
             string path = Path.Combine(_directory, _name + ".json");
             File.WriteAllText(path + ".tmp", JsonUtility.ToJson(state, true));
