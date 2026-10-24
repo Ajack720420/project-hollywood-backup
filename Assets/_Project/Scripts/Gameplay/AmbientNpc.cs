@@ -41,6 +41,9 @@ namespace ProjectHollywood.Gameplay
         public string CurrentKey => _key;
         public bool Scared => _scared;
 
+        /// <summary>The view the update rate is measured from when it is not Camera.main (a recording camera).</summary>
+        public static Transform ViewOverride;
+
         private void Start()
         {
             if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null || !visualPrefab) { enabled = false; return; }
@@ -95,11 +98,12 @@ namespace ProjectHollywood.Gameplay
 
         private void LateUpdate()
         {
-            // Modest cost: far or off-screen staff update a few times a second.
+            // Modest cost: anyone on screen animates smoothly (every other frame when far off); off-screen staff update a
+            // few times a second. Every 8th frame read as a stop-motion puppet on camera.
             _frame++;
-            var cam = Camera.main;
-            float distance = cam ? Vector3.Distance(cam.transform.position, transform.position) : 0;
-            int every = distance > 45f ? 8 : _renderer != null && !_renderer.isVisible ? 4 : 1;
+            var view = ViewOverride ? ViewOverride : Camera.main ? Camera.main.transform : null;
+            float distance = view ? Vector3.Distance(view.position, transform.position) : 0;
+            int every = _renderer != null && !_renderer.isVisible ? 4 : distance > 45f ? 2 : 1;
             if (_frame % every != 0) return;
             float dt = Mathf.Min(.25f, Time.deltaTime * every);
 
