@@ -52,7 +52,7 @@ namespace ProjectHollywood.Editor.Tests
             var all = Object.FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None).Where(c => c.IsSpawned).ToList();
             var diddy = all.Single(c => c.Role.Value == PlayerRole.Hunter);
             // The local player becomes a fourth bot guest, so the whole cast is played by the game's own AI and goes by the
-            // four characters: Aubree, Jalen, Nia Long and Ice Spice, in that order.
+            // four characters: Malik (Retail), Malik (Shopper), Nia Long and Ice Spice, in that order.
             var me = NetworkPlayerCharacter.LocalPlayer;
             me.IsBot.Value = true;
             if (!me.GetComponent<SurvivorTactics>()) me.gameObject.AddComponent<SurvivorBotController>();
@@ -205,6 +205,10 @@ namespace ProjectHollywood.Editor.Tests
         private RaidStage _raid; private CharacterActionState _diddyAction;
         private Vector3 _phoneA, _phoneB; private bool _lastCall;
         private readonly float[] _diedAt; private float _now; private bool _montage; private int _montageIndex;
+        // Scripted episodes (ShowcaseEpisode): which guests are in the scene, no fast-forward montage, Diddy's own shots now
+        // and then, a fixed place name, and a hand-picked camera when Manual.
+        public HashSet<NetworkPlayerCharacter> Cast; public bool Montage = true, Manual, QuietHeals, HudOff; public float DiddyShotEvery; public string PlaceOverride;
+        private float _nextDiddyShot, _diddyShotUntil;
         private static readonly Color Red = new Color(1f, .42f, .38f), Gold = new Color(1f, .86f, .4f), Cyan = new Color(.5f, .9f, 1f), Green = new Color(.55f, 1f, .6f), White = Color.white;
 
         public ShowcaseConductor(MatchStateNetwork match, NetworkPlayerCharacter diddy, HunterBotController brain, List<NetworkPlayerCharacter> guests,
@@ -320,7 +324,7 @@ namespace ProjectHollywood.Editor.Tests
                     Say(now, g, $"AXE HIT — {who} DOWN TO {is_.health} HP", Red, false, "hit", true); _bonus[i] += 8f;
                 }
                 else if (is_.alive && is_.helmet < was.helmet) Say(now, g, who + "'S HELMET TAKES THE HIT", Cyan, false, "hit", true);
-                else if (is_.alive && is_.health > was.health) Say(now, g, who + " PATCHES UP", Green);
+                else if (is_.alive && is_.health > was.health && !QuietHeals) Say(now, g, who + " PATCHES UP", Green);
                 if (!was.hidden && is_.hidden)
                 {
                     var spot = Object.FindObjectsByType<HidingSpotInteractable>(FindObjectsSortMode.None).OrderBy(s => Vector3.Distance(s.transform.position, g.transform.position)).FirstOrDefault();
@@ -431,7 +435,7 @@ namespace ProjectHollywood.Editor.Tests
             var g = _guests[i]; shot = ShowcaseDirector.Shot.Follow; anchor = default;
             // Stay on a kill: the fall, and Diddy standing over it, before the camera moves on.
             if (!g.IsAlive.Value && !g.HasEscaped.Value && _diedAt[i] >= 0f && _now - _diedAt[i] < 2.5f) { shot = ShowcaseDirector.Shot.Duel; return 40f; }
-            if (!g.IsAlive.Value || g.HasEscaped.Value) return -1f;
+            if (!g.IsAlive.Value || g.HasEscaped.Value || (Cast != null && !Cast.Contains(g))) return -1f;
             float d = Flat(g.transform.position, _diddy.transform.position), s = _bonus[i];
             if (Time.time >= _losAt[i]) { _losAt[i] = Time.time + .25f; _los[i] = d < 24f && GameplayPhysics.HasLineOfSight(_diddy.transform.position + Vector3.up * 1.4f, g.transform.position + Vector3.up, _diddy.transform, g.transform); }
             if (_diddy.IsStunned.Value && d < 14f) { s += 11f; shot = ShowcaseDirector.Shot.Duel; }
@@ -450,6 +454,13 @@ namespace ProjectHollywood.Editor.Tests
 
         private void Direct(float now)
         {
+            if (Manual) return;
+            // Now and then the camera is Diddy's: the hunt from behind his shoulder.
+            if (now < _diddyShotUntil) return;
+            if (DiddyShotEvery > 0f && _chasing && now > _nextDiddyShot && _diddy.IsAlive.Value)
+            {
+                _nextDiddyShot = now + DiddyShotEvery; _diddyShotUntil = now + 3.2f; _director.TryCut(ShowcaseDirector.Shot.Follow, _diddy, now); return;
+            }
             int best = -1; float bestScore = float.NegativeInfinity; var bestShot = ShowcaseDirector.Shot.Follow; Vector3 bestAnchor = default;
             float currentScore = -1f; int currentIndex = _director.Focus ? _guests.IndexOf(_director.Focus) : -1;
             for (int i = 0; i < _guests.Count; i++)
@@ -461,7 +472,7 @@ namespace ProjectHollywood.Editor.Tests
             if (best < 0) return;
             // Quiet stretches become a fast-forward montage ("meanwhile...").
             if (bestScore < 3.5f) { if (_quietSince < 0f) _quietSince = now; } else if (bestScore >= 5f) { _quietSince = -1f; }
-            bool wantMontage = _quietSince >= 0f && now - _quietSince > 2f && bestScore < 5f;
+            bool wantMontage = Montage && _quietSince >= 0f && now - _quietSince > 2f && bestScore < 5f;
             if (wantMontage != _montage)
             {
                 _montage = wantMontage; _montageNext = now;
@@ -483,16 +494,18 @@ namespace ProjectHollywood.Editor.Tests
             float minHold = _director.Current == ShowcaseDirector.Shot.Duel ? 2.2f : 3.2f;
             if (focusGone || (better && held > minHold && bestScore > currentScore + 1.5f) || (better && bestScore > currentScore + 7f && held > 1.2f) ||
                 (best == currentIndex && bestShot != _director.Current && held > 1.6f && bestScore > 4f))
-                _director.Cut(bestShot, _guests[best], now, bestAnchor);
+                _director.TryCut(bestShot, _guests[best], now, bestAnchor);
             else if (_director.Current == ShowcaseDirector.Shot.Leak || _director.Current == ShowcaseDirector.Shot.Hide || _director.Current == ShowcaseDirector.Shot.Gate)
             { /* anchored shots keep their anchor */ }
         }
 
         private void Hud(float matchTime)
         {
+            if (HudOff) { _overlay.HideHud(); return; }
             int alive = _guests.Count(g => g.IsAlive.Value && !g.HasEscaped.Value);
             _overlay.SetScore($"RECEIPTS {_match.ReceiptsLeaked.Value}/{_match.ReceiptsRequired.Value}   ·   IN PLAY {alive}   ·   ESCAPED {_guests.Count(g => g.HasEscaped.Value)}   ·   {(int)(matchTime / 60):0}:{(int)(matchTime % 60):00}");
-            if (_director.Focus) _overlay.SetPlace(ShowcasePlaces.Name(_director.Focus.transform.position));
+            if (PlaceOverride != null) _overlay.SetPlace(PlaceOverride);
+            else if (_director.Focus) _overlay.SetPlace(ShowcasePlaces.Name(_director.Focus.transform.position));
         }
     }
 }
