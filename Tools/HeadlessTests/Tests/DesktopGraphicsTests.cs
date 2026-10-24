@@ -31,6 +31,16 @@ namespace ProjectHollywood.Headless.Tests
             Assert.IsFalse(phone.FastAmbientOcclusion(phone: true), "phones only have ambient occlusion at High, in full");
         }
 
+        [TestCase(false, 1f, false)]     // a 900p build at full size: no FSR sharpening pass
+        [TestCase(false, .96f, false)]   // URP treats this as full size
+        [TestCase(false, .8f, true)]
+        [TestCase(false, 900f / 1233f, true)]   // the editor's Game view cap
+        [TestCase(true, .7f, false)]     // phones keep the renderer's own filter
+        public void FsrOnlyWhenTheWorldRendersSmaller(bool phone, float renderScale, bool fsr)
+        {
+            Assert.AreEqual(fsr, PlayerSettingsData.UpscalesWithFsr(phone, renderScale));
+        }
+
         [TestCase(720)]
         [TestCase(1080)]
         [TestCase(1440)]

@@ -17,6 +17,7 @@ namespace ProjectHollywood.Config
         public static readonly Vector2Int DefaultResolution = new Vector2Int(1600, 900);
         private static PlayerSettingsData _data;
         private static RenderPipelineAsset _previousPipeline;
+        private static UpscalingFilterSelection _authoredUpscaling;
         private static UniversalRenderPipelineAsset _pipeline;
         private static bool _initialized;
         private static int _originalVSync, _originalFrameLimit, _originalTextureLimit, _originalQuality;
@@ -130,6 +131,7 @@ namespace ProjectHollywood.Config
                 _pipeline = UnityEngine.Object.Instantiate(original);
                 _pipeline.name = "Player graphics (runtime)";
                 _pipeline.hideFlags = HideFlags.DontSave;
+                _authoredUpscaling = _pipeline.upscalingFilter;
             }
             if (_pipeline != null && QualitySettings.renderPipeline != _pipeline)
             {
@@ -142,8 +144,9 @@ namespace ProjectHollywood.Config
                 // Phones render the world at no more than 900p before Render scale (PlayerSettingsData.PhoneRenderHeight).
                 _appliedScreenHeight = Screen.height;
                 _pipeline.renderScale = PhoneRenderScale(phone);
-                // Below full size the desktop upscales with FSR (sharper than bilinear); phones keep URP's own choice.
-                if (!phone) _pipeline.upscalingFilter = UpscalingFilterSelection.FSR;
+                // Below full size the desktop upscales with FSR (sharper than bilinear); at full size, and on phones, the
+                // renderer's own choice (PlayerSettingsData.UpscalesWithFsr).
+                _pipeline.upscalingFilter = PlayerSettingsData.UpscalesWithFsr(phone, _pipeline.renderScale) ? UpscalingFilterSelection.FSR : _authoredUpscaling;
                 _pipeline.shadowDistance = Data.shadows == 0 ? 18 : Data.shadows == 1 ? 32 : 50;
                 _pipeline.mainLightShadowmapResolution = Data.shadows == 0 ? 512 : Data.shadows == 1 ? 1024 : 2048;
                 _pipeline.msaaSampleCount = Data.antiAliasing == 0 ? 1 : Data.antiAliasing == 1 ? 2 : 4;

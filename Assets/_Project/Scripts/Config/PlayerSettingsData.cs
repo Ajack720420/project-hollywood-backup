@@ -69,6 +69,13 @@ namespace ProjectHollywood.Config
         /// <summary>The render scale factor that brings a phone's screen down to PhoneRenderHeight (1 on shorter screens).</summary>
         public static float PhoneResolutionScale(int screenHeight) => HeightScale(PhoneRenderHeight, screenHeight);
 
+        /// <summary>
+        /// Desktop upscales with FSR only when the world really renders smaller than the screen. URP runs FSR's sharpening
+        /// pass even at 100% (0.6 ms of a ROG Ally's frame, and a sharper look than the art was made with), and treats scales
+        /// within 5% of 1 as 1.
+        /// </summary>
+        public static bool UpscalesWithFsr(bool phone, float renderScale) => !phone && renderScale < .95f;
+
         /// <summary>The render scale factor that brings a screen down to renderHeight pixels tall (1 when it already fits).</summary>
         public static float HeightScale(int renderHeight, int screenHeight)
             => screenHeight > renderHeight && renderHeight > 0 ? (float)renderHeight / screenHeight : 1f;

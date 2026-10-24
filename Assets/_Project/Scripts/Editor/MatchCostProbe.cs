@@ -183,6 +183,35 @@ namespace ProjectHollywood.Editor.Tests
                 sb.AppendLine($"    {e.Value / frames,7:F2}  {e.Key}");
         }
 
+        // PERF_GPU_PASSES=1: GPU time of every GPU-timed profiler marker (URP's passes) over 40 frames, heaviest first.
+        static IEnumerator GpuPasses(StringBuilder sb)
+        {
+            var handles = new List<Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle>();
+            Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle.GetAvailable(handles);
+            var recorders = new List<(string name, ProfilerRecorder recorder)>();
+            foreach (var h in handles)
+            {
+                var d = Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle.GetDescription(h);
+                if ((d.Flags & Unity.Profiling.LowLevel.MarkerFlags.SampleGPU) == 0) continue;
+                recorders.Add((d.Name, ProfilerRecorder.StartNew(d.Category, d.Name, 64, ProfilerRecorderOptions.Default | ProfilerRecorderOptions.GpuRecorder)));
+            }
+            try
+            {
+                int until = Time.frameCount + 40;
+                while (Time.frameCount < until) yield return null;
+                var rows = new List<(string name, double ms)>();
+                foreach (var (name, r) in recorders)
+                {
+                    if (r.Count == 0) continue;
+                    double sum = 0; for (int i = 0; i < r.Count; i++) sum += r.GetSample(i).Value;
+                    rows.Add((name, sum / r.Count / 1e6));
+                }
+                sb.AppendLine($"    GPU time by marker ({recorders.Count} GPU markers, ms per frame; markers nest):");
+                foreach (var (name, ms) in rows.OrderByDescending(x => x.ms).Take(30)) sb.AppendLine($"      {ms,6:F2}  {name}");
+            }
+            finally { foreach (var (_, r) in recorders) r.Dispose(); }
+        }
+
         // PERF_EXPERIMENTS=1: on the heaviest views, one change at a time against the settings as set, each timed over 60
         // frames, so what every piece of the Medium look costs on this GPU shows. Everything is put back after each one.
         static IEnumerator Experiments(StringBuilder sb, FrameSampler sampler, Camera cam, UniversalAdditionalCameraData extra,
@@ -210,9 +239,36 @@ namespace ProjectHollywood.Editor.Tests
                 var order = lights.Where(l => l).OrderBy(l => PhoneLightRules.Key(Vector3.Distance(eye, l.transform.position), l.range)).ToArray();   // flashes come and go
                 for (int i = 0; i < order.Length; i++) order[i].enabled = i < keep;
             }
+            // The resident drawer variants need Graphics settings' "BatchRendererGroup Variants" at Keep All (else it logs why
+            // and the variant draws as set). Measured 2026-10-23: render thread -3 ms but GPU +2-3 ms (it skips the baked
+            // occlusion culling), so it isn't used.
+            var exposure = Object.FindAnyObjectByType<SceneExposureBridge>();
+            bool meterWas = exposure && exposure.automatic;
+            var drawerWas = pipeline.gpuResidentDrawerMode; bool gpuOcclusionWas = pipeline.gpuResidentDrawerEnableOcclusionCullingInCameras;
+            void Drawer(GPUResidentDrawerMode mode, bool occlusion) { pipeline.gpuResidentDrawerMode = mode; pipeline.gpuResidentDrawerEnableOcclusionCullingInCameras = occlusion; }
+            // Diagnostics: hide one kind of renderer to see what its drawing costs (not candidate settings).
+            var shown = Object.FindObjectsByType<Renderer>(FindObjectsInactive.Exclude).Where(r => r.enabled).ToArray();
+            bool AlphaTested(Renderer r) => r.sharedMaterials.Any(m => m && (m.IsKeywordEnabled("_ALPHATEST_ON") || m.renderQueue >= 2450 && m.renderQueue < 2500));
+            void Hide(System.Func<Renderer, bool> which) { foreach (var r in shown) if (r && which(r)) r.enabled = false; }
+            void ShowAll() { foreach (var r in shown) if (r) r.enabled = true; }
+            var eyeAt = cam.transform.position;
+            var moon = Object.FindObjectsByType<Light>(FindObjectsInactive.Exclude).FirstOrDefault(l => l.type == LightType.Directional);
+            // 0 = no limit (every layer back to the light's shadow distance).
+            void MoonCasters(float metres) { if (moon) moon.layerShadowCullDistances = Enumerable.Repeat(metres, 32).ToArray(); }
             var variants = new (string name, System.Action on, System.Action off)[]
             {
                 ("as set", null, null),
+                ("check: camera occlusion culling off", () => cam.useOcclusionCulling = false, () => cam.useOcclusionCulling = true),
+                ("moon casters within 100 m", () => MoonCasters(100f), () => MoonCasters(0f)),
+                ("moon casters within 72 m", () => MoonCasters(72f), () => MoonCasters(0f)),
+                ("hide: alpha-tested (foliage, fences)", () => Hide(AlphaTested), ShowAll),
+                ("hide: beyond 50 m", () => Hide(r => r.bounds.SqrDistance(eyeAt) > 50f * 50f), ShowAll),
+                ("hide: skinned characters", () => Hide(r => r is SkinnedMeshRenderer), ShowAll),
+                ("hide: props under 0.5 m", () => Hide(r => r.bounds.size.magnitude < .5f), ShowAll),
+                ("hide: transparents", () => Hide(r => r.sharedMaterials.Any(m => m && m.renderQueue >= 2500)), ShowAll),
+                ("GPU Resident Drawer", () => Drawer(GPUResidentDrawerMode.InstancedDrawing, false), () => Drawer(drawerWas, gpuOcclusionWas)),
+                ("GPU Resident Drawer + GPU occlusion", () => Drawer(GPUResidentDrawerMode.InstancedDrawing, true), () => Drawer(drawerWas, gpuOcclusionWas)),
+                ("exposure meter off", () => { if (exposure) exposure.automatic = false; }, () => { if (exposure) exposure.automatic = meterWas; }),
                 ("SSAO off", () => ssao?.SetActive(false), () => ssao?.SetActive(ssaoWas)),
                 ("SSAO half resolution", () => Ao("Downsample", true), () => Ao("Downsample", downsample)),
                 ("full SSAO (High's, normals prepass)", () => { Ao("Source", 1); Ao("AfterOpaque", false); }, () => { Ao("Source", source); Ao("AfterOpaque", afterOpaque); }),
@@ -224,20 +280,49 @@ namespace ProjectHollywood.Editor.Tests
                 ("decals off", () => decals?.SetActive(false), () => decals?.SetActive(decalsWere)),
                 ("render scale 0.8", () => pipeline.renderScale = .8f, () => pipeline.renderScale = 1f),
             };
+            // PERF_ONLY=a,b: only the variants whose names contain one of these (plus "as set").
+            var only = (System.Environment.GetEnvironmentVariable("PERF_ONLY") ?? "").Split(',').Select(o => o.Trim()).Where(o => o.Length > 0).ToArray();
             foreach (var (name, on, off) in variants)
             {
+                if (only.Length > 0 && name != "as set" && !only.Any(o => name.Contains(o))) continue;
+                bool drawer = name.StartsWith("GPU Resident Drawer");
                 on?.Invoke();
                 try
                 {
-                    int settle = Time.frameCount + 8;
+                    // The resident drawer uploads every instance when it starts; the exposure meter fires every two seconds.
+                    int settle = Time.frameCount + (drawer ? 40 : 8);
                     while (Time.frameCount < settle) yield return null;
                     sampler.Begin();
-                    int until = Time.frameCount + 60;
+                    int until = Time.frameCount + (name == "exposure meter off" || name == "as set" ? 150 : 60);
                     float limit = Time.realtimeSinceStartup + 120f;
                     while (Time.frameCount < until && Time.realtimeSinceStartup < limit) yield return null;
                     sampler.Stop();
-                    sb.AppendLine($"    {name,-32} {Timing(sampler)} | draws {Stat("drawCalls")}");
+                    sb.AppendLine($"    {name,-32} {Timing(sampler)} | draws {Stat("drawCalls")}, {Stat("shadowCasters")} shadow casters");
                     // The two ambient occlusion forms side by side, to see what the fast one changes.
+                    // Against the settings as set with time stopped, so only how it draws can differ.
+                    if (name == "GPU Resident Drawer" || name == "moon casters within 72 m")
+                    {
+                        float scaleWas = Time.timeScale; Time.timeScale = 0f;
+                        var a = new Texture2D(rt.width, rt.height, TextureFormat.RGBA32, false); var b = new Texture2D(rt.width, rt.height, TextureFormat.RGBA32, false);
+                        try
+                        {
+                            int wait = Time.frameCount + 4; while (Time.frameCount < wait) yield return null;
+                            Grab(rt, a);
+                            off?.Invoke();
+                            wait = Time.frameCount + 40; while (Time.frameCount < wait) yield return null;
+                            Grab(rt, b);
+                            string file = view.Replace(' ', '_');
+                            Directory.CreateDirectory(shots);
+                            string variant = name == "GPU Resident Drawer" ? "resident_drawer" : "casters_72m";
+                            File.WriteAllBytes(Path.Combine(shots, $"{file}_{variant}.png"), a.EncodeToPNG());
+                            File.WriteAllBytes(Path.Combine(shots, $"{file}_{variant}_as_set.png"), b.EncodeToPNG());
+                            var pa = a.GetPixels32(); var pb = b.GetPixels32(); int differ = 0;
+                            for (int i = 0; i < pa.Length; i++)
+                                if (Mathf.Max(Mathf.Abs(pa[i].r - pb[i].r), Mathf.Max(Mathf.Abs(pa[i].g - pb[i].g), Mathf.Abs(pa[i].b - pb[i].b))) > 25) differ++;
+                            sb.AppendLine($"      {name} vs as set, time stopped: {100f * differ / pa.Length:F2}% of pixels differ by more than a tenth");
+                        }
+                        finally { Time.timeScale = scaleWas; Object.Destroy(a); Object.Destroy(b); }
+                    }
                     if (name == "as set" || name.StartsWith("full SSAO"))
                     {
                         var frame = new Texture2D(rt.width, rt.height, TextureFormat.RGBA32, false);
@@ -276,6 +361,7 @@ namespace ProjectHollywood.Editor.Tests
             object fastSource = source.GetValue(ao), fastAfter = afterOpaque.GetValue(ao);
             var intensity = ao.GetType().GetField("Intensity", Any); float intensityWas = (float)intensity.GetValue(ao);
             float authored = intensityWas / PlayerSettingsData.FastAmbientOcclusionStrength;   // Medium runs the fast form weaker
+            var downsample = ao.GetType().GetField("Downsample", Any); object downsampleWas = downsample.GetValue(ao);
             Assert.AreEqual(0, System.Convert.ToInt32(fastSource), "Medium reads ambient occlusion from depth");
             var main = Camera.main; bool mainWas = main && main.enabled;
             var go = new GameObject("A/B camera");
@@ -309,10 +395,11 @@ namespace ProjectHollywood.Editor.Tests
                     cam.farClipPlane = NightLightingRules.FarClip(RenderSettings.fog ? RenderSettings.fogDensity : 0f, 320f);
                     // Full first (the reference), then the fast form at Medium's strength and two others, then none, all in this
                     // one frame. Strengths are shares of the renderer's authored intensity.
-                    var forms = new (string label, bool fast, float strength, bool on)[]
+                    var forms = new (string label, bool fast, float strength, bool on, bool half)[]
                     {
-                        ("fast_medium", true, PlayerSettingsData.FastAmbientOcclusionStrength, true), ("fast_x1", true, 1f, true),
-                        ("fast_x0.25", true, .25f, true), ("off", false, 1f, false),
+                        ("fast_medium", true, PlayerSettingsData.FastAmbientOcclusionStrength, true, false),
+                        ("fast_medium_half_res", true, PlayerSettingsData.FastAmbientOcclusionStrength, true, true),
+                        ("fast_x1", true, 1f, true, false), ("off", false, 1f, false, false),
                     };
                     var shots = forms.Select(_ => new Texture2D(1600, 900, TextureFormat.RGBA32, false)).ToArray();
                     shooter.done = false;
@@ -325,10 +412,12 @@ namespace ProjectHollywood.Editor.Tests
                             source.SetValue(ao, forms[f].fast ? fastSource : System.Enum.ToObject(source.FieldType, 1));
                             afterOpaque.SetValue(ao, forms[f].fast ? fastAfter : (object)false);
                             intensity.SetValue(ao, authored * forms[f].strength);
+                            downsample.SetValue(ao, forms[f].half);
                             ssao.SetActive(forms[f].on);
                             cam.Render(); Grab(rt, shots[f]);
                         }
                         source.SetValue(ao, fastSource); afterOpaque.SetValue(ao, fastAfter); intensity.SetValue(ao, intensityWas); ssao.SetActive(true);
+                        downsample.SetValue(ao, downsampleWas);
                     };
                     float until = Time.realtimeSinceStartup + 30f;
                     while (!shooter.done && Time.realtimeSinceStartup < until) yield return null;
@@ -353,6 +442,7 @@ namespace ProjectHollywood.Editor.Tests
             finally
             {
                 source.SetValue(ao, fastSource); afterOpaque.SetValue(ao, fastAfter); intensity.SetValue(ao, intensityWas); ssao.SetActive(true);
+                downsample.SetValue(ao, downsampleWas);
                 if (night) night.viewOverride = null;
                 if (main) main.enabled = mainWas;
                 cam.targetTexture = null; Object.Destroy(go); Object.Destroy(shooter.gameObject); rt.Release(); Object.Destroy(rt);
@@ -371,6 +461,7 @@ namespace ProjectHollywood.Editor.Tests
         {
             string label = System.Environment.GetEnvironmentVariable("PERF_LABEL") is { Length: > 0 } l ? l : "probe";
             bool experiments = System.Environment.GetEnvironmentVariable("PERF_EXPERIMENTS") == "1";
+            bool gpuPasses = System.Environment.GetEnvironmentVariable("PERF_GPU_PASSES") == "1";
             var sb = new StringBuilder();
             sb.AppendLine($"== {label} ({System.DateTime.Now:yyyy-MM-dd HH:mm}) {SystemInfo.processorType}, {SystemInfo.graphicsDeviceName} " +
                           $"({SystemInfo.graphicsMemorySize} MB), {SystemInfo.systemMemorySize} MB RAM, {SystemInfo.graphicsDeviceType}, batch {Application.isBatchMode}");
@@ -386,7 +477,8 @@ namespace ProjectHollywood.Editor.Tests
             yield return Until(() => MatchStateNetwork.Instance && MatchStateNetwork.Instance.IsSpawned && NetworkPlayerCharacter.LocalPlayer, "Solo scene did not load", 900);
             var match = MatchStateNetwork.Instance;
             yield return Until(() => match.Phase.Value == MatchPhase.Playing, "Solo match did not start", 300);
-            sb.AppendLine($"PLAY SOLO -> playing: {load.Elapsed.TotalSeconds:F0} s; local player is {NetworkPlayerCharacter.LocalPlayer.Role.Value}");
+            sb.AppendLine($"PLAY SOLO -> playing: {load.Elapsed.TotalSeconds:F0} s; local player is {NetworkPlayerCharacter.LocalPlayer.Role.Value}; " +
+                          $"occlusion data {UnityEditor.StaticOcclusionCulling.umbraDataSize / 1024} KB");
             var memory = MemoryCounters.Select(n => ProfilerRecorder.StartNew(ProfilerCategory.Memory, n)).ToArray();
             yield return GameSeconds(3f);
 
@@ -438,8 +530,9 @@ namespace ProjectHollywood.Editor.Tests
                     if (night) night.viewOverride = go.transform;
                     yield return GameSeconds(1.5f);
                     if (night && main) cam.farClipPlane = main.farClipPlane; else cam.farClipPlane = NightLightingRules.FarClip(RenderSettings.fog ? RenderSettings.fogDensity : 0f, 320f);
-                    // True 1600x900: the editor's Game view render cap (RuntimePlayerSettings) would scale this camera too.
-                    if (pipeline) pipeline.renderScale = 1f;
+                    // True 1600x900, as a 900p build draws it: the editor's Game view render cap (RuntimePlayerSettings) would
+                    // scale this camera and turn FSR on.
+                    if (pipeline) { pipeline.renderScale = 1f; pipeline.upscalingFilter = UpscalingFilterSelection.Auto; }
                     sampler.Begin();
                     int until = Time.frameCount + 90;
                     float limit = Time.realtimeSinceStartup + 240f;
@@ -447,6 +540,8 @@ namespace ProjectHollywood.Editor.Tests
                     sampler.Stop();
                     sb.AppendLine($"  {name,-24} {Timing(sampler)} | draws {Stat("drawCalls")}, set-pass {Stat("setPassCalls")}, " +
                                   $"{Stat("triangles") / 1000}k tris, {Stat("shadowCasters")} shadow casters, far {cam.farClipPlane:0} m");
+                    if (gpuPasses && (name == "street" || name == "family home" || name == "Combover dining" || name == "club"))
+                        yield return GpuPasses(sb);
                     if (experiments && pipeline && (name == "street" || name == "family home" || name == "estate drive"))
                         yield return Experiments(sb, sampler, cam, extra, pipeline, rt, name,
                             Path.GetFullPath(Path.Combine(Application.dataPath, "../Recordings/Perf_2026-10-23", label + "_shots")));
@@ -464,7 +559,7 @@ namespace ProjectHollywood.Editor.Tests
                 if (main) main.enabled = mainWas;
                 cam.enabled = false;
                 if (main) { main.targetTexture = rt; }
-                if (pipeline) pipeline.renderScale = 1f;
+                if (pipeline) { pipeline.renderScale = 1f; pipeline.upscalingFilter = UpscalingFilterSelection.Auto; }
                 sampler.Begin();
                 var clock = Stopwatch.StartNew();
                 while (clock.ElapsedMilliseconds < 20000) yield return null;
