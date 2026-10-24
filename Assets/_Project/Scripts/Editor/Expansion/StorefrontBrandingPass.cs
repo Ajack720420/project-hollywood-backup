@@ -77,9 +77,10 @@ namespace ProjectHollywood.Editor.Expansion
             {
                 var p=AssetDatabase.GUIDToAssetPath(guid); var i=AssetImporter.GetAtPath(p) as TextureImporter;
                 if(i==null)continue;
-                bool change=i.maxTextureSize!=4096 || !i.mipmapEnabled || i.textureCompression!=TextureImporterCompression.Uncompressed || i.wrapMode!=TextureWrapMode.Clamp || i.anisoLevel!=4;
+                bool change=i.maxTextureSize!=4096 || !i.mipmapEnabled || i.textureCompression!=TextureImporterCompression.CompressedHQ || i.wrapMode!=TextureWrapMode.Clamp || i.anisoLevel!=4;
                 if(!change)continue;
-                i.maxTextureSize=4096; i.mipmapEnabled=true; i.textureCompression=TextureImporterCompression.Uncompressed;
+                // BC7 keeps the printed menus and posters crisp at a quarter of uncompressed RGBA (77 MB of the match's memory before).
+                i.maxTextureSize=4096; i.mipmapEnabled=true; i.textureCompression=TextureImporterCompression.CompressedHQ;
                 i.wrapMode=TextureWrapMode.Clamp; i.anisoLevel=4; i.filterMode=FilterMode.Trilinear; i.SaveAndReimport();
             }
             metal=Solid("Powder coated charcoal",new Color(.035f,.041f,.049f),.32f,.65f);

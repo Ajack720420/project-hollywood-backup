@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -141,6 +142,8 @@ namespace ProjectHollywood.Config
                 // Phones render the world at no more than 900p before Render scale (PlayerSettingsData.PhoneRenderHeight).
                 _appliedScreenHeight = Screen.height;
                 _pipeline.renderScale = PhoneRenderScale(phone);
+                // Below full size the desktop upscales with FSR (sharper than bilinear); phones keep URP's own choice.
+                if (!phone) _pipeline.upscalingFilter = UpscalingFilterSelection.FSR;
                 _pipeline.shadowDistance = Data.shadows == 0 ? 18 : Data.shadows == 1 ? 32 : 50;
                 _pipeline.mainLightShadowmapResolution = Data.shadows == 0 ? 512 : Data.shadows == 1 ? 1024 : 2048;
                 _pipeline.msaaSampleCount = Data.antiAliasing == 0 ? 1 : Data.antiAliasing == 1 ? 2 : 4;
@@ -150,14 +153,55 @@ namespace ProjectHollywood.Config
                     _pipeline.rendererDataList[0].TryGetRendererFeature(out _ambientOcclusion))
                     _ambientOcclusionWasActive = _ambientOcclusion.isActive;
                 // Ambient occlusion (contact shading under furniture, in corners) from Medium up; on phones at High only.
-                if (_ambientOcclusion != null) _ambientOcclusion.SetActive(_ambientOcclusionWasActive && Data.AmbientOcclusion(phone));
+                if (_ambientOcclusion != null)
+                {
+                    _ambientOcclusion.SetActive(_ambientOcclusionWasActive && Data.AmbientOcclusion(phone));
+                    SetFastAmbientOcclusion(Data.FastAmbientOcclusion(phone));
+                }
             }
             if (phone) ApplyPhoneBloom(Data.PhoneQuarterBloom);
         }
 
-        // Render scale, and on phones the 900p cap and Auto resolution on top.
+        // URP keeps ambient occlusion's depth source and pass order internal, so they are reached by name. The fast form
+        // (Medium) reads the depth copied after the opaque pass and shades over the lit scene; the full form (High, as the
+        // renderer asset is authored) first draws every opaque object again for normals. On a ROG Ally at 1600x900 that
+        // prepass was ~40% of the draw calls and 4-5 ms of GPU and render-thread time per frame. Shading over the lit scene
+        // darkens lamp light too, which the full form only does at a quarter strength, so the fast form runs weaker
+        // (PlayerSettingsData.FastAmbientOcclusionStrength). Missing fields (a URP update renamed them) leave the authored form.
+        private const BindingFlags Internal = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+        private static object _aoSettings, _aoSourceWas, _aoAfterOpaqueWas;
+        private static FieldInfo _aoSource, _aoAfterOpaque, _aoIntensity;
+        private static float _aoIntensityWas;
+
+        private static void SetFastAmbientOcclusion(bool fast)
+        {
+            if (_aoSettings == null)
+            {
+                _aoSettings = typeof(ScreenSpaceAmbientOcclusion).GetField("m_Settings", Internal)?.GetValue(_ambientOcclusion);
+                _aoSource = _aoSettings?.GetType().GetField("Source", Internal);
+                _aoAfterOpaque = _aoSettings?.GetType().GetField("AfterOpaque", Internal);
+                _aoIntensity = _aoSettings?.GetType().GetField("Intensity", Internal);
+                if (_aoSource == null || !_aoSource.FieldType.IsEnum || _aoAfterOpaque?.FieldType != typeof(bool) || _aoIntensity?.FieldType != typeof(float))
+                { _aoSettings = null; return; }
+                _aoSourceWas = _aoSource.GetValue(_aoSettings);
+                _aoAfterOpaqueWas = _aoAfterOpaque.GetValue(_aoSettings);
+                _aoIntensityWas = (float)_aoIntensity.GetValue(_aoSettings);
+            }
+            // Source 0 is Depth (1 is DepthNormals).
+            _aoSource.SetValue(_aoSettings, fast ? Enum.ToObject(_aoSource.FieldType, 0) : _aoSourceWas);
+            _aoAfterOpaque.SetValue(_aoSettings, fast || (bool)_aoAfterOpaqueWas);
+            _aoIntensity.SetValue(_aoSettings, _aoIntensityWas * (fast ? PlayerSettingsData.FastAmbientOcclusionStrength : 1f));
+        }
+
+        // Render scale, and on phones the 900p cap and Auto resolution on top. The editor's Game view keeps its own size
+        // (Screen.SetResolution does nothing there), so the saved resolution's height caps how tall the world renders:
+        // playing in the editor costs what the build would, and the Resolution row does something (not in batch runs,
+        // whose review captures keep their own sizes).
         private static float PhoneRenderScale(bool phone) =>
-            Data.renderScale * (phone ? PlayerSettingsData.PhoneResolutionScale(_appliedScreenHeight) * AutoScale : 1f);
+            Data.renderScale * (phone ? PlayerSettingsData.PhoneResolutionScale(_appliedScreenHeight) * AutoScale
+                : EditorGameView ? PlayerSettingsData.HeightScale(SavedResolution.y, _appliedScreenHeight) : 1f);
+
+        private static bool EditorGameView => Application.isEditor && !Application.isBatchMode;
 
         /// <summary>Phones: sets Auto resolution's factor; only the world's render scale changes.</summary>
         public static void SetAutoScale(float scale)
@@ -166,10 +210,10 @@ namespace ProjectHollywood.Config
             if (_pipeline != null && !DesktopDisplay) _pipeline.renderScale = PhoneRenderScale(true);
         }
 
-        /// <summary>Phones: re-applies the render cap when the screen height changes (split screen, a folding phone).</summary>
+        /// <summary>Re-applies the render cap when the screen height changes (split screen, a folding phone, a resized Game view).</summary>
         public static void FollowScreen()
         {
-            if (_initialized && _pipeline != null && !DesktopDisplay && Screen.height != _appliedScreenHeight) Apply();
+            if (_initialized && _pipeline != null && (!DesktopDisplay || EditorGameView) && Screen.height != _appliedScreenHeight) Apply();
         }
 
         // Bloom is the most expensive part of the scene grade on a phone GPU. Its high-quality filter is skipped, and below
@@ -214,6 +258,12 @@ namespace ProjectHollywood.Config
                 UnityEngine.Object.Destroy(_pipeline);
             }
             if (_ambientOcclusion != null) _ambientOcclusion.SetActive(_ambientOcclusionWasActive);
+            if (_aoSettings != null)
+            {
+                _aoSource.SetValue(_aoSettings, _aoSourceWas); _aoAfterOpaque.SetValue(_aoSettings, _aoAfterOpaqueWas);
+                _aoIntensity.SetValue(_aoSettings, _aoIntensityWas);
+            }
+            _aoSettings = null;
             _ambientOcclusion = null;
             if (_phoneBloomVolume != null)
             {

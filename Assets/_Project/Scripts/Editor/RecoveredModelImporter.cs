@@ -149,13 +149,18 @@ namespace ProjectHollywood.Editor
 
     public sealed class RecoveredTextureImporter : AssetPostprocessor
     {
+        public const string ArcadeTextures = "Assets/_Project/Recovered/Textures/RetroArcade/";
+
         private void OnPreprocessTexture()
         {
             if (!assetPath.StartsWith("Assets/_Project/Recovered/Textures/", StringComparison.Ordinal)) return;
             var importer = (TextureImporter)assetImporter;
             string stem = Path.GetFileNameWithoutExtension(assetPath).ToLowerInvariant();
             bool normal = stem.EndsWith("_n") || stem.EndsWith("_nrm") || stem.Contains("normal") || stem.Contains("nmap") || stem.Contains("nor_gl");
-            importer.maxTextureSize = 2048; importer.textureCompression = TextureImporterCompression.Compressed;
+            // The mansion game room's arcade machines and tables are 1024: at 2048 they held ~330 MB, for props a couple
+            // of metres tall.
+            importer.maxTextureSize = assetPath.StartsWith(ArcadeTextures, StringComparison.Ordinal) ? 1024 : 2048;
+            importer.textureCompression = TextureImporterCompression.Compressed;
             importer.mipmapEnabled = true; importer.wrapMode = TextureWrapMode.Repeat;
             importer.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
             importer.flipGreenChannel = normal && !stem.Contains("nor_gl");

@@ -97,7 +97,9 @@ namespace ProjectHollywood.Editor.Tests
             int beforePreset = RuntimePlayerSettings.Data.preset;
             yield return Tap(GamepadButton.DpadRight);
             Assert.AreNotEqual(beforePreset, RuntimePlayerSettings.Data.preset);
-            Assert.AreEqual(RuntimePlayerSettings.Data.renderScale, ((UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline).renderScale);
+            // A windowed editor also caps the Game view at the saved resolution's height (batch runs don't).
+            float cap = Application.isBatchMode ? 1f : PlayerSettingsData.HeightScale(RuntimePlayerSettings.SavedResolution.y, Screen.height);
+            Assert.AreEqual(RuntimePlayerSettings.Data.renderScale * cap, ((UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline).renderScale, 1e-4f);
             Assert.IsTrue(PlayerPrefs.HasKey(RuntimePlayerSettings.PreferenceKey));
             CaptureMenu("visual_settings");
             Select("OpenControlsButton"); yield return Tap(GamepadButton.South);

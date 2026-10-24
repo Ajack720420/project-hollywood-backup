@@ -516,6 +516,7 @@ namespace ProjectHollywood.UI
             PlayerPrefs.SetInt(RuntimePlayerSettings.DisplayDefaultsKey, PlayerSettingsData.CurrentDefaults);
             PlayerPrefs.Save();
             _displayPending = false;
+            RuntimePlayerSettings.Apply();   // in the editor the saved height is the world's render cap
             ReadDisplayOptions(); ShowVideo();
         }
 

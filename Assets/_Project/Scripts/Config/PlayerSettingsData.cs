@@ -67,14 +67,30 @@ namespace ProjectHollywood.Config
         public const int PhoneRenderHeight = 900;
 
         /// <summary>The render scale factor that brings a phone's screen down to PhoneRenderHeight (1 on shorter screens).</summary>
-        public static float PhoneResolutionScale(int screenHeight)
-            => screenHeight > PhoneRenderHeight ? (float)PhoneRenderHeight / screenHeight : 1f;
+        public static float PhoneResolutionScale(int screenHeight) => HeightScale(PhoneRenderHeight, screenHeight);
+
+        /// <summary>The render scale factor that brings a screen down to renderHeight pixels tall (1 when it already fits).</summary>
+        public static float HeightScale(int renderHeight, int screenHeight)
+            => screenHeight > renderHeight && renderHeight > 0 ? (float)renderHeight / screenHeight : 1f;
 
         /// <summary>
         /// Ambient occlusion: on desktop from Medium shadows up; on phones at High only, because it draws the whole scene a
         /// second time (for normals) before each frame.
         /// </summary>
         public bool AmbientOcclusion(bool phone) => phone ? shadows >= 2 : shadows > 0;
+
+        /// <summary>
+        /// Below High, desktop ambient occlusion reads the depth copied after the opaque pass and shades over the lit scene,
+        /// instead of first drawing every opaque object again for normals (High, and phones, which only have it at High).
+        /// </summary>
+        public bool FastAmbientOcclusion(bool phone) => !phone && shadows < 2;
+
+        /// <summary>
+        /// The fast form's share of the authored ambient occlusion strength. It shades lamp light at full strength (the full
+        /// form only at a quarter), so at the authored strength lit corners went black; 0.4 matched the full form's
+        /// brightness within a few percent on indoor and street views drawn both ways in the same frame.
+        /// </summary>
+        public const float FastAmbientOcclusionStrength = .4f;
 
         /// <summary>Phones below High start bloom at quarter resolution instead of half (phones never use its high-quality filter).</summary>
         public bool PhoneQuarterBloom => shadows < 2;
