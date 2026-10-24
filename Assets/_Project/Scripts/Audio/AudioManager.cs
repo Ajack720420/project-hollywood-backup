@@ -33,7 +33,8 @@ namespace ProjectHollywood.Audio
         AirHorn = 25,
         DoorClose = 26,
         FlashlightClick = 27,
-        GoreImpact = 28
+        GoreImpact = 28,
+        BarricadeCrash = 29
     }
 
     /// <summary>
@@ -88,6 +89,7 @@ namespace ProjectHollywood.Audio
             _clips[SoundCue.MeleeSwing] = CreateToneClip("MeleeSwing", 0.16f, 320f, 120f, true);
             _clips[SoundCue.MeleeHit] = CreateToneClip("MeleeHit", 0.24f, 150f, 75f, true);
             _clips[SoundCue.GoreImpact] = CreateToneClip("GoreImpact", 0.2f, 120f, 60f, true);
+            _clips[SoundCue.BarricadeCrash] = CreateToneClip("BarricadeCrash", 0.5f, 110f, 45f, true);
             _clips[SoundCue.BatStunHit] = CreateToneClip("BatStunHit", 0.38f, 440f, 180f, true);
             _clips[SoundCue.BabyOilThrow] = CreateToneClip("BabyOilThrow", 0.18f, 380f, 220f, false);
             _clips[SoundCue.BabyOilSplash] = CreateToneClip("BabyOilSplash", 0.35f, 290f, 140f, true);

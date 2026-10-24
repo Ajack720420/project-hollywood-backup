@@ -393,7 +393,7 @@ namespace ProjectHollywood.UI
                     var slot = match.Receipts[i];
                     // Close-range sparkle only: guests still have to search the houses.
                     if (slot.state != ReceiptState.Available || Vector3.Distance(me, slot.position) > 13f) continue;
-                    used = Marker(used, cam, slot.position + Vector3.up * 1.2f, "$ RECEIPT", new Color(1f, .82f, .35f));
+                    used = Marker(used, cam, slot.position + Vector3.up * 1.2f, ReceiptRules.ItemName(slot.item), new Color(1f, .82f, .35f));
                 }
 
             if (hunter)

@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using ProjectHollywood.Config;
 using ProjectHollywood.Networking;
-using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -31,7 +30,6 @@ namespace ProjectHollywood.Gameplay
         private static BloodDecals _instance;
         private static Material _material;
         private static readonly Mesh[] Meshes = new Mesh[4];
-        private static readonly RaycastHit[] Hits = new RaycastHit[12];
 
         private readonly List<Decal> _decals = new List<Decal>();
         private readonly List<Pending> _pending = new List<Pending>();
@@ -129,21 +127,8 @@ namespace ProjectHollywood.Gameplay
         }
 
         // ---------------------------------------------------------------- placement
-        // Nearest static surface along the ray: characters, network objects (doors, closets, pickups) and rigidbodies are passed over.
-        private static bool Probe(Vector3 from, Vector3 direction, float reach, out RaycastHit best)
-        {
-            best = default;
-            int n = Physics.RaycastNonAlloc(from, direction, Hits, reach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
-            float nearest = float.MaxValue;
-            for (int i = 0; i < n; i++)
-            {
-                var h = Hits[i];
-                if (h.distance >= nearest || h.distance <= 0f || h.collider.attachedRigidbody != null ||
-                    h.collider.GetComponentInParent<NetworkObject>() != null) continue;
-                nearest = h.distance; best = h;
-            }
-            return nearest < float.MaxValue;
-        }
+        // Nearest static surface along the ray (StaticScenery): characters, doors, closets, pickups and rigidbodies are passed over.
+        private static bool Probe(Vector3 from, Vector3 direction, float reach, out RaycastHit best) => StaticScenery.Raycast(from, direction, reach, out best);
 
         private void Queue(RaycastHit hit, Vector3 along, float radius, Mark mark, float delay) =>
             _pending.Add(new Pending { at = Time.time + delay, point = hit.point, normal = hit.normal, along = along, radius = radius, mark = mark });

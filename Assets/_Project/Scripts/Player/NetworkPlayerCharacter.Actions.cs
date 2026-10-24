@@ -209,6 +209,8 @@ namespace ProjectHollywood.Player
                     return true;
                 }
             }
+            // Nobody in the way: a fallen barricade in front of him takes the chop instead (MatchStateNetwork.Barricades).
+            if (axe && !landed && MatchStateNetwork.Instance != null && MatchStateNetwork.Instance.ChopBarricadeServer(this)) return true;
             if (axe && !landed && final) ReportAxeNearMissServer(range);
             return landed;
         }

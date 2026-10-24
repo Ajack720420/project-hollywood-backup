@@ -1,0 +1,86 @@
+using ProjectHollywood.Gameplay;
+using ProjectHollywood.Networking;
+using ProjectHollywood.Player;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace ProjectHollywood.UI
+{
+    /// <summary>
+    /// Owner-only: the moment you grab a receipt, a card punches in under the crosshair saying exactly what you picked up
+    /// ("YOU GRABBED · CRATE OF BABY OIL", the joke, and where to take it), then fades. Reads the replicated carried
+    /// receipt only; never writes gameplay state.
+    /// </summary>
+    public sealed class EvidencePickupCard : MonoBehaviour
+    {
+        public const float Seconds = 3f;
+        private NetworkPlayerCharacter _player;
+        private RectTransform _card;
+        private CanvasGroup _group;
+        private Text _name, _caption;
+        private int _carried = -1;
+        private float _age = 100f;
+
+        public string Shown => _age < Seconds ? _name.text : null;
+
+        public static void Attach(NetworkPlayerCharacter player)
+        {
+            var go = new GameObject("EvidencePickupCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+            go.transform.SetParent(player.transform, false);
+            go.AddComponent<EvidencePickupCard>().Configure(player);
+        }
+
+        private void Configure(NetworkPlayerCharacter player)
+        {
+            _player = player;
+            var canvas = GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 6;
+            var scaler = GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            UiScale.Apply(scaler, new Vector2(1280, 720));
+            scaler.matchWidthOrHeight = .5f;
+            _card = UiFactory.CreatePanel(transform, "EvidenceCard", new Vector2(.5f, .27f), new Vector2(.5f, .27f), new Vector2(-230f, -46f), new Vector2(230f, 46f), new Color(.05f, .04f, .03f, .82f));
+            _card.GetComponent<Image>().raycastTarget = false;
+            _group = _card.gameObject.AddComponent<CanvasGroup>();
+            _group.blocksRaycasts = false; _group.alpha = 0f;
+            var stripe = UiFactory.CreatePanel(_card, "GoldStripe", new Vector2(0f, 0f), new Vector2(0f, 1f), Vector2.zero, new Vector2(6f, 0f), new Color(1f, .78f, .3f, 1f));
+            stripe.GetComponent<Image>().raycastTarget = false;
+            Label("Kicker", "YOU GRABBED", 12, new Color(1f, .78f, .3f), new Vector2(0f, .68f), new Vector2(1f, .95f));
+            _name = Label("ItemName", "", 24, Color.white, new Vector2(0f, .36f), new Vector2(1f, .74f));
+            _name.fontStyle = FontStyle.Bold;
+            _caption = Label("Caption", "", 13, new Color(.85f, .85f, .82f), new Vector2(0f, .06f), new Vector2(1f, .38f));
+            _caption.fontStyle = FontStyle.Italic;
+        }
+
+        private Text Label(string name, string content, int size, Color color, Vector2 min, Vector2 max)
+        {
+            var text = UiFactory.CreateText(_card, name, content, size, TextAnchor.MiddleCenter, color, min, max, new Vector2(14f, 0f), new Vector2(-10f, 0f));
+            text.raycastTarget = false;
+            return text;
+        }
+
+        private void Update()
+        {
+            if (_player == null) return;
+            var match = MatchStateNetwork.Instance;
+            int carried = _player.IsSpawned ? _player.CarriedReceipt.Value : -1;
+            if (carried != _carried)
+            {
+                if (carried >= 0 && match != null && carried < match.Receipts.Count)
+                {
+                    int item = match.Receipts[carried].item;
+                    _name.text = ReceiptRules.ItemName(item);
+                    _caption.text = ReceiptRules.ItemCaption(item) + "  Run it to a tip line.";
+                    _age = 0f;
+                }
+                _carried = carried;
+            }
+            _age += Time.unscaledDeltaTime;
+            float alpha = _age < .12f ? _age / .12f : _age < Seconds - .5f ? 1f : Mathf.Clamp01((Seconds - _age) / .5f);
+            _group.alpha = alpha;
+            float scale = CombatFeedbackRules.Punch(_age, .18f, .2f);
+            _card.localScale = new Vector3(scale, scale, 1f);
+        }
+    }
+}

@@ -207,6 +207,7 @@ namespace ProjectHollywood.Player
                     ProjectHollywood.UI.ScreenEffectsDirector.Attach(this);
                     ProjectHollywood.UI.ChasePresentation.Attach(this);
                     ProjectHollywood.UI.BloodScreenOverlay.Attach(this);
+                    ProjectHollywood.UI.EvidencePickupCard.Attach(this);
                 }
 
                 string desiredName = SessionController.Instance != null ? SessionController.Instance.localPlayerName : $"Player_{OwnerClientId}";

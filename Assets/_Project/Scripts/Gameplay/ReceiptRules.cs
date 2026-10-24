@@ -66,13 +66,30 @@ namespace ProjectHollywood.Gameplay
 
         private static float Flat(Vector3 a, Vector3 b) { a.y = b.y = 0f; return Vector3.Distance(a, b); }
 
+        // The evidence: parody props, each its own 3D model (EvidenceModels) staged on a table, counter or the floor.
         public static readonly string[] ItemNames =
         {
-            "BURNER PHONE", "SECURITY TAPE", "OLD CONTRACT", "THE RECEIPTS",
-            "HARD DRIVE", "VOICEMAIL", "TAX RECORDS", "GROUP CHAT SCREENSHOTS"
+            "CRATE OF BABY OIL", "THE RECEIPTS", "HALLWAY CAM TAPE", "MOUNTAIN OF NDAs",
+            "BOX OF BURNERS", "WHITE PARTY GUEST LIST", "360 DEAL MASTERS", "TAX STUFF HARD DRIVE"
+        };
+
+        // One line of satire under the name: on the floating tag over the prop and on the card when you grab it.
+        public static readonly string[] ItemCaptions =
+        {
+            "A thousand bottles. For one \"party\".",
+            "Wal-Debt Pharmacy. Eleven feet long. Itemized.",
+            "Hotel security. Somebody wrote DO NOT ERASE.",
+            "Signed by every guest. Twice.",
+            "Every one labelled NEW NEW PHONE.",
+            "All-white attire. You know every name on it.",
+            "Certified platinum. Artist's share: 0%.",
+            "Folder: \"tax stuff (NOT tax stuff)\"."
         };
 
         public static string ItemName(int index) => ItemNames[Mathf.Abs(index) % ItemNames.Length];
+        public static string ItemCaption(int index) => ItemCaptions[Mathf.Abs(index) % ItemCaptions.Length];
+        /// <summary>The crate is too big for a table: it always sits on the floor. Everything else looks for a surface first.</summary>
+        public static bool ItemOnFloor(int index) => Mathf.Abs(index) % ItemNames.Length == 0;
 
         public static readonly string[] EliminationLines =
         {

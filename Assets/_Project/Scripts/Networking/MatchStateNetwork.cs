@@ -213,6 +213,7 @@ namespace ProjectHollywood.Networking
                 case MatchPhase.Playing:
                     TickReceiptsServer(dt);
                     if (Phase.Value != MatchPhase.Playing) break;
+                    TickBarricadesServer();
                     TickDealServer();
                     if (Phase.Value != MatchPhase.Playing) break;
                     TickDecoysServer();

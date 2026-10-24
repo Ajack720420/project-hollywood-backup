@@ -88,6 +88,11 @@ namespace ProjectHollywood.Gameplay
                         Colours(new Color(1f, .92f, .5f), new Color(1f, .7f, .15f), new Color(.75f, .4f, .05f)));
                     Puff(root.transform, 5, new Vector2(.45f, .9f), new Color(1f, .78f, .3f, .3f), .8f, 0f);
                     break;
+                case ImpactEffectKind.Splinters: // a barricade chopped or smashed: wood chips flung out and a cloud of dust
+                    Droplets(root.transform, "Splinters", 26, new Vector2(2f, 6f), (direction + Vector3.up * .8f).normalized, 70f, new Vector2(.03f, .07f),
+                        Colours(new Color(.78f, .6f, .38f), new Color(.6f, .43f, .25f), new Color(.4f, .28f, .16f)));
+                    Puff(root.transform, 5, new Vector2(.5f, 1f), new Color(.55f, .48f, .4f, .45f), 1f, 0f);
+                    break;
                 case ImpactEffectKind.HelmetBlock: // axe glances off the helmet: a cold, tight burst of white-blue sparks
                     Flash(root.transform, "Vfx_FlashElectric", 1.6f, .12f);
                     Sparks(root.transform, 18, new Vector2(5f, 10f), (spray + Vector3.up * .5f).normalized, 35f, 1.2f, new Vector2(.03f, .06f),
@@ -106,18 +111,18 @@ namespace ProjectHollywood.Gameplay
             int droplets = BloodRules.DropletCount(kind);
             bool kill = kind == ImpactEffectKind.Elimination;
             var wet = Colours(new Color(.62f, .03f, .03f), new Color(.42f, .015f, .015f), new Color(.22f, .01f, .01f));
-            Droplets(root, droplets, new Vector2(2.5f, kill ? 8f : 6.5f), (direction + Vector3.up * .3f).normalized, 38f, new Vector2(.035f, .075f), wet);
-            Droplets(root, droplets / 3, new Vector2(1.5f, 4f), (-direction + Vector3.up * .6f).normalized, 50f, new Vector2(.03f, .06f), wet);
-            Droplets(root, kill ? 12 : 6, new Vector2(1f, 3f), (direction + Vector3.up).normalized, 30f, new Vector2(.08f, .14f), wet); // heavy gobs
+            Droplets(root, "Blood", droplets, new Vector2(2.5f, kill ? 8f : 6.5f), (direction + Vector3.up * .3f).normalized, 38f, new Vector2(.035f, .075f), wet);
+            Droplets(root, "Blood", droplets / 3, new Vector2(1.5f, 4f), (-direction + Vector3.up * .6f).normalized, 50f, new Vector2(.03f, .06f), wet);
+            Droplets(root, "Blood", kill ? 12 : 6, new Vector2(1f, 3f), (direction + Vector3.up).normalized, 30f, new Vector2(.08f, .14f), wet); // heavy gobs
             Puff(root, kill ? 6 : 4, new Vector2(.35f, kill ? .9f : .65f), new Color(.45f, .02f, .02f, .55f), kill ? 1.1f : .8f, 0f);
             BloodDecals.Splatter(root.position, direction, BloodRules.SplatCount(kind), Random.Range(0, int.MaxValue));
         }
 
-        private static void Droplets(Transform root, int count, Vector2 speed, Vector3 axis, float coneAngle, Vector2 size, Gradient colours)
+        private static void Droplets(Transform root, string name, int count, Vector2 speed, Vector3 axis, float coneAngle, Vector2 size, Gradient colours)
         {
             var material = LoadMaterial("Vfx_BloodDrop");
             if (material == null || count <= 0) return;
-            var system = NewSystem(root, "Blood", material, .9f);
+            var system = NewSystem(root, name, material, .9f);
             system.transform.rotation = Quaternion.LookRotation(axis);
             var main = system.main;
             main.startLifetime = new ParticleSystem.MinMaxCurve(.45f, .9f);

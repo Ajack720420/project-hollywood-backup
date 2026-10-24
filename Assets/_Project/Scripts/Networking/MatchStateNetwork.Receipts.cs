@@ -97,6 +97,7 @@ namespace ProjectHollywood.Networking
         {
             Receipts = new NetworkList<ReceiptSlot>();
             Gadgets = new NetworkList<GadgetSlot>();
+            Barricades = new NetworkList<BarricadeSlot>();
         }
 
         private void EnsureReceiptPresenter()
@@ -107,6 +108,7 @@ namespace ProjectHollywood.Networking
                 presenter.AddComponent<ReceiptWorldPresenter>();
                 presenter.AddComponent<GadgetWorldPresenter>();
                 presenter.AddComponent<DealWorldPresenter>();
+                presenter.AddComponent<BarricadeWorldPresenter>();
                 presenter.AddComponent<DealCarryPresenter>();
                 presenter.AddComponent<HeadLookPresenter>();
                 presenter.AddComponent<CoverShadePresenter>();
@@ -304,6 +306,7 @@ namespace ProjectHollywood.Networking
             ClearReceiptsServer();
             BotNavigationWorld.EnsureReady();
             SpawnGadgetsServer();
+            SpawnBarricadesServer();
             if (!DiscoverReceiptMapServer()) { ReceiptMode.Value = false; return; }
 
             int survivors = 0;
@@ -364,6 +367,7 @@ namespace ProjectHollywood.Networking
         {
             _uploads.Clear(); _escaping.Clear(); _gateCampTime = 0f; _shredRespawnAt.Clear(); _nextRingAt.Clear();
             ClearGadgetsServer();
+            ClearBarricadesServer();
             ClearDealTablesServer();
             ClearDecoysServer();
             EndPartyEventServer(); _nextEventIn = float.MaxValue;

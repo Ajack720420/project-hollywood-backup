@@ -5,7 +5,7 @@ namespace ProjectHollywood.Gameplay
     public enum CombatFeedbackKind : byte { Hit, Elimination, Stun, Damage, Heal, NearMiss }
 
     // Particle burst kinds (CombatImpactEffects); here so the presentation rules (BloodRules) can be tested headless.
-    public enum ImpactEffectKind : byte { AxeHit, BatStun, Elimination, OilSplash, SpatulaSmack, GreaseRepel, HelmetBlock }
+    public enum ImpactEffectKind : byte { AxeHit, BatStun, Elimination, OilSplash, SpatulaSmack, GreaseRepel, HelmetBlock, Splinters }
 
     public readonly struct CombatFeedback
     {

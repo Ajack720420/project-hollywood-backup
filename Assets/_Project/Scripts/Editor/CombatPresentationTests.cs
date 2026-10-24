@@ -27,6 +27,8 @@ namespace ProjectHollywood.Editor.Tests
             { SoundCue.DoorToggle, 2 }, { SoundCue.DoorClose, 3 }, { SoundCue.HideEnterExit, 3 }, { SoundCue.ItemPickup, 3 }, { SoundCue.UiClick, 4 }, { SoundCue.FlashlightClick, 2 },
             // build_gore_sfx.py: the wet layer under an axe hit.
             { SoundCue.GoreImpact, 4 },
+            // build_barricade_sfx.py: a barricade crashing down or splitting under the axe.
+            { SoundCue.BarricadeCrash, 3 },
             // build_cue_sfx.py: the last plain tones, redesigned.
             { SoundCue.RoundHorn, 2 }, { SoundCue.CountdownBeep, 2 }, { SoundCue.HealUse, 2 }, { SoundCue.AbilityActivate, 2 },
             { SoundCue.Leak, 2 }, { SoundCue.Shred, 2 }, { SoundCue.CameraFlash, 2 }, { SoundCue.Explosion, 2 },

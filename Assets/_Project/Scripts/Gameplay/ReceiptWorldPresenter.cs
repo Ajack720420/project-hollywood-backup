@@ -111,20 +111,36 @@ namespace ProjectHollywood.Gameplay
 
         // ---------- Receipts ----------
 
+        // Each slot's root stays on the replicated floor point (the trigger and the pickup range use it); the evidence itself
+        // is staged nearby on a table, counter or desk when one is in reach (EvidenceStaging), else on a labelled box.
+        private readonly List<int> _receiptItems = new List<int>();
+        private readonly List<Vector3> _receiptAt = new List<Vector3>();
+        private readonly List<EvidenceStaging.Staged> _staged = new List<EvidenceStaging.Staged>();
+
         private void SyncReceipts(MatchStateNetwork match, bool active)
         {
             int count = active ? match.Receipts.Count : 0;
-            while (_receiptProps.Count < count) _receiptProps.Add(BuildReceiptProp(_receiptProps.Count));
+            while (_receiptProps.Count < count)
+            {
+                _receiptProps.Add(BuildReceiptProp(_receiptProps.Count));
+                _receiptItems.Add(-1); _receiptAt.Add(new Vector3(float.NaN, 0f, 0f)); _staged.Add(null);
+            }
+            var view = Camera.main != null ? Camera.main.transform : null;
             for (int i = 0; i < _receiptProps.Count; i++)
             {
                 var prop = _receiptProps[i];
                 bool show = i < count && match.Receipts[i].state == ReceiptState.Available;
                 if (prop.activeSelf != show) prop.SetActive(show);
                 if (!show) continue;
-                prop.transform.position = match.Receipts[i].position;
-                var visual = prop.transform.GetChild(0);
-                visual.localPosition = Vector3.up * (.55f + Mathf.Sin(Time.time * 2.2f + i) * .08f);
-                visual.Rotate(0f, 70f * Time.deltaTime, 0f, Space.World);
+                var slot = match.Receipts[i];
+                if (_receiptItems[i] != slot.item || _receiptAt[i] != slot.position)
+                {
+                    if (_staged[i] != null && _staged[i].root != null) Destroy(_staged[i].root.gameObject);
+                    prop.transform.position = slot.position;
+                    _staged[i] = EvidenceStaging.Stage(prop.transform, slot.item, slot.position, i);
+                    _receiptItems[i] = slot.item; _receiptAt[i] = slot.position;
+                }
+                _staged[i]?.Animate(Time.time + i, view);
             }
         }
 
@@ -135,47 +151,36 @@ namespace ProjectHollywood.Gameplay
             var trigger = root.AddComponent<SphereCollider>();
             trigger.isTrigger = true; trigger.radius = .9f; trigger.center = Vector3.up * .6f;
             root.AddComponent<ReceiptProp>().index = index;
-
-            var visual = new GameObject("Visual").transform;
-            visual.SetParent(root.transform, false);
-            Part(visual, "Folder", PrimitiveType.Cube, Vector3.zero, new Vector3(.42f, .05f, .32f), Mat("ManilaFolder", new Color(.93f, .76f, .36f)));
-            Part(visual, "Papers", PrimitiveType.Cube, new Vector3(.02f, .04f, .01f), new Vector3(.36f, .03f, .27f), Mat("Paper", new Color(.97f, .97f, .93f)));
-            Part(visual, "BurnerPhone", PrimitiveType.Cube, new Vector3(-.05f, .09f, 0f), new Vector3(.11f, .03f, .2f), Mat("PhoneBlack", new Color(.06f, .06f, .07f)));
-            Part(visual, "Screen", PrimitiveType.Cube, new Vector3(-.05f, .108f, .015f), new Vector3(.085f, .005f, .12f), Mat("PhoneGlow", new Color(.45f, 1f, .55f)));
-            var light = new GameObject("Glow").AddComponent<Light>();
-            light.transform.SetParent(visual, false); light.transform.localPosition = Vector3.up * .35f;
-            light.type = LightType.Point; light.range = 3.2f; light.intensity = 2.4f; light.color = new Color(1f, .82f, .35f);
-            light.shadows = LightShadows.None;
             return root;
         }
+
+        // What each carrier holds: the hand-sized piece of the evidence they grabbed (EvidenceModels.BuildCarry).
+        private readonly Dictionary<NetworkPlayerCharacter, int> _carryItems = new Dictionary<NetworkPlayerCharacter, int>();
 
         private void SyncCarriers(bool active)
         {
             var seen = _seenCarriers;
             seen.Clear();
+            var match = MatchStateNetwork.Instance;
             if (active)
             {
                 foreach (var character in NetworkPlayerCharacter.MechanicsActors)
                 {
                     if (character == null || !character.IsSpawned || character.CarriedReceipt.Value < 0 || !character.IsAlive.Value || character.IsHidden.Value) continue;
+                    int carried = character.CarriedReceipt.Value;
+                    int item = match != null && carried < match.Receipts.Count ? match.Receipts[carried].item : 0;
                     seen.Add(character);
-                    if (!_carryProps.TryGetValue(character, out var prop) || prop == null)
-                    {
-                        // A burner held in the hand (placed in LateUpdate), its screen lit so carriers still stand out.
-                        prop = new GameObject("CarriedBurner");
-                        Part(prop.transform, "Phone", PrimitiveType.Cube, Vector3.zero, new Vector3(.075f, .15f, .016f), Mat("PhoneBlack", new Color(.06f, .06f, .07f)));
-                        // The screen glows by itself (a light this close to the body floods the whole character green).
-                        var lit = Mat("PhoneScreenLit", new Color(.45f, 1f, .55f));
-                        lit.EnableKeyword("_EMISSION"); lit.SetColor("_EmissionColor", new Color(.45f, 1f, .55f) * 1.3f);
-                        Part(prop.transform, "Screen", PrimitiveType.Cube, new Vector3(0f, .012f, -.0085f), new Vector3(.062f, .11f, .002f), lit);
-                        _carryProps[character] = prop;
-                    }
+                    if (_carryProps.TryGetValue(character, out var prop) && prop != null && _carryItems.TryGetValue(character, out int shown) && shown == item) continue;
+                    if (prop != null) Destroy(prop);
+                    prop = new GameObject("CarriedEvidence");
+                    EvidenceModels.BuildCarry(item, prop.transform);
+                    _carryProps[character] = prop; _carryItems[character] = item;
                 }
             }
             var stale = _staleCarriers;
             stale.Clear();
             foreach (var pair in _carryProps) if (!seen.Contains(pair.Key)) stale.Add(pair.Key);
-            foreach (var key in stale) { if (_carryProps[key] != null) Destroy(_carryProps[key]); _carryProps.Remove(key); }
+            foreach (var key in stale) { if (_carryProps[key] != null) Destroy(_carryProps[key]); _carryProps.Remove(key); _carryItems.Remove(key); }
         }
 
         // ---------- Tip lines ----------
