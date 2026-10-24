@@ -350,9 +350,189 @@ namespace ProjectHollywood.Editor
             Debug.Log("[CC4] preview: " + string.Join(", ", shots) + "\n" + lean);
         }
 
+        // ---------------------------------------------------------------- hockey helmet fit
+
+        /// <summary>
+        /// Measures every look's head on its LOD0 mesh (the vertices skinned to the head and the face bones under it, read
+        /// in the head bone's own space through the bind pose) and stores where the hockey helmet sits on it: rim at the
+        /// brow (just above the eyes), dome clear of the skull and hair by a finger's width, skirt clear of the ears and nape.
+        /// </summary>
+        public static void FitHelmets()
+        {
+            // The meshes are not CPU-readable in the game; open them up just for the measurement.
+            var opened = new List<ModelImporter>();
+            foreach (var (key, _) in Looks)
+            {
+                var importer = (ModelImporter)AssetImporter.GetAtPath(ModelPath(key));
+                if (importer.isReadable) continue;
+                importer.isReadable = true; importer.SaveAndReimport(); opened.Add(importer);
+            }
+            var log = new StringBuilder();
+            try
+            {
+                var root = PrefabUtility.LoadPrefabContents(VisualPath);
+                try
+                {
+                    var looks = root.GetComponent<SurvivorLooks>();
+                    for (int i = 0; i < looks.Count; i++) { looks.Apply(i, true); FitHelmet(root.transform, looks, looks.looks[i], log); }
+                    looks.Apply(0, true);
+                    PrefabUtility.SaveAsPrefabAsset(root, VisualPath);
+                }
+                finally { PrefabUtility.UnloadPrefabContents(root); }
+            }
+            finally { foreach (var importer in opened) { importer.isReadable = false; importer.SaveAndReimport(); } }
+            Directory.CreateDirectory(Report);
+            File.WriteAllText($"{Report}/helmet_fit.txt", log.ToString());
+            Debug.Log("[CC4] helmets fitted\n" + log);
+        }
+
+        private static void FitHelmet(Transform root, SurvivorLooks looks, SurvivorLooks.Look look, StringBuilder log)
+        {
+            var skin = look.lod0.OfType<SkinnedMeshRenderer>().Where(r => r.sharedMesh).OrderByDescending(r => r.sharedMesh.vertexCount).First();
+            var head = looks.HeadBone;
+            int headIndex = Array.IndexOf(skin.bones, head);
+            if (headIndex < 0) throw new InvalidOperationException($"{look.key}: the mesh is not skinned to the head");
+            var onHead = skin.bones.Select(b => b && b.IsChildOf(head)).ToArray();
+            var mesh = skin.sharedMesh; var vertices = mesh.vertices; var weights = mesh.boneWeights; var bind = mesh.bindposes[headIndex];
+
+            // The helmet's frame (x across, y up, z to the front) is the body's at rest, seen from the head bone.
+            Vector3 up = head.InverseTransformDirection(root.up).normalized;
+            Vector3 forward = Vector3.ProjectOnPlane(head.InverseTransformDirection(root.forward), up).normalized;
+            var frame = Quaternion.LookRotation(forward, up); var toFrame = Quaternion.Inverse(frame);
+            float metres = head.lossyScale.x;
+            Vector3 InFrame(Vector3 headSpace) => toFrame * headSpace * metres;
+
+            var points = new List<Vector3>();
+            for (int v = 0; v < vertices.Length; v++)
+            {
+                var w = weights[v];
+                float share = (onHead[w.boneIndex0] ? w.weight0 : 0) + (onHead[w.boneIndex1] ? w.weight1 : 0) + (onHead[w.boneIndex2] ? w.weight2 : 0) + (onHead[w.boneIndex3] ? w.weight3 : 0);
+                if (share >= .5f) points.Add(InFrame(bind.MultiplyPoint3x4(vertices[v])));
+            }
+            float top = points.Max(p => p.y);
+            // The brow line: a little above the eyes, or a hand's width under the crown on a head without eye bones.
+            var eyes = head.GetComponentsInChildren<Transform>(true).Where(t => t.name == "CC_Base_L_Eye" || t.name == "CC_Base_R_Eye").ToList();
+            float brow = eyes.Count > 0 ? eyes.Average(e => InFrame(head.InverseTransformPoint(e.position)).y) + .032f : top - .105f;
+            brow = Mathf.Clamp(brow, top - .14f, top - .07f);
+
+            // A first guess from the extents: the forehead above the brow, the sides and back down to the skirt.
+            var crown = points.Where(p => p.y >= brow).ToList();
+            var band = points.Where(p => p.y >= brow - .07f).ToList();
+            float front = crown.Max(p => p.z), back = band.Min(p => p.z), left = band.Min(p => p.x), right = band.Max(p => p.x);
+            var centre = new Vector3((left + right) * .5f, brow, (front + back) * .5f);
+            var radii = new Vector3((right - left) * .5f, top - brow, (front - back) * .5f);
+            // Then grow it, one axis at a time and only where something pokes through, until the head is inside: the dome
+            // above the brow (a superellipse, as UniqueItemPresentation draws it) and the tucked skirt below it.
+            float Outside(Vector3 p, out bool upward)
+            {
+                var q = p - centre; float nx = q.x / radii.x, ny = q.y / radii.y, nz = q.z / radii.z, h = Mathf.Sqrt(nx * nx + nz * nz);
+                upward = false;
+                if (q.y >= 0f)
+                {
+                    float across = Mathf.Pow(h, 2f / .85f), up = Mathf.Pow(ny, 2f / 1.15f);
+                    upward = up > across; return across + up;
+                }
+                float below = -q.y;
+                if (below > Gameplay.UniqueItemPresentation.HelmetSkirt(Mathf.Atan2(q.x, q.z))) return 0f;
+                float allowed = Gameplay.UniqueItemPresentation.HelmetTuck(below);
+                return h * h / (allowed * allowed);
+            }
+            int grown = 0;
+            for (; grown < 600; grown++)
+            {
+                float worst = 1.0005f; Vector3 worstPoint = default; bool worstUp = false;
+                foreach (var p in band) { float f = Outside(p, out bool upward); if (f > worst) { worst = f; worstPoint = p; worstUp = upward; } }
+                if (worstPoint == default) break;
+                var d = worstPoint - centre;
+                if (worstUp) radii.y *= 1.005f;
+                else
+                {
+                    float sx = d.x * d.x / (radii.x * radii.x), sz = d.z * d.z / (radii.z * radii.z), total = Mathf.Max(1e-6f, sx + sz);
+                    radii.x *= 1f + .01f * sx / total; radii.z *= 1f + .01f * sz / total;
+                }
+            }
+            float grow = grown;
+            const float clearance = .007f;
+            radii += Vector3.one * (clearance + Gameplay.UniqueItemPresentation.HelmetThickness);
+
+            look.helmetCentre = frame * centre / metres; look.helmetRotation = frame; look.helmetRadii = radii;
+            log.AppendLine($"{look.key}: {points.Count} head vertices, crown {top:F3} brow {brow:F3} ({eyes.Count} eye bones), {grow:0} growth steps, " +
+                $"radii {radii.x:F3}/{radii.y:F3}/{radii.z:F3} m, centre {look.helmetCentre:F3} (head space)");
+        }
+
+        /// <summary>Review sheet: every look wearing the fitted helmet, close up from the front, side and three-quarter
+        /// back, in the idle and the sprint pose (the shell must turn and nod with the head).</summary>
+        public static void HelmetPreview()
+        {
+            Directory.CreateDirectory(Report);
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat; RenderSettings.ambientLight = new Color(.5f, .52f, .56f);
+            var sun = new GameObject("Sun").AddComponent<Light>(); sun.type = LightType.Directional; sun.intensity = 1.25f; sun.transform.rotation = Quaternion.Euler(30, 150, 0);
+            var shell = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = new Color(.55f, .05f, .06f) }; shell.SetFloat("_Smoothness", .78f);
+            var rim = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = new Color(.04f, .04f, .045f) }; rim.SetFloat("_Smoothness", .35f);
+            Motion.MotionPack.ClearCache();
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(VisualPath);
+            int count = prefab.GetComponent<SurvivorLooks>().Count;
+            var actors = new List<(GameObject visual, Motion.MotionRigBinding rig, Motion.MotionPack pack, Transform head)>();
+            for (int i = 0; i < count; i++)
+            {
+                var visual = Object.Instantiate(prefab); visual.transform.position = new Vector3((i - (count - 1) * .5f) * 1.2f, 0, 0);
+                var looks = visual.GetComponent<SurvivorLooks>(); looks.Apply(i, true);
+                var look = looks.Active; var head = looks.HeadBone;
+                var helmet = new GameObject("Helmet", typeof(MeshFilter), typeof(MeshRenderer));
+                helmet.GetComponent<MeshFilter>().sharedMesh = Gameplay.UniqueItemPresentation.HelmetMesh(look.helmetRadii);
+                helmet.GetComponent<MeshRenderer>().sharedMaterials = new[] { shell, rim };
+                helmet.transform.SetParent(head, false); helmet.transform.localPosition = look.helmetCentre; helmet.transform.localRotation = look.helmetRotation;
+                helmet.transform.localScale = Vector3.one / head.lossyScale.x;
+                var pack = Motion.MotionPack.Load(looks.PackName);
+                actors.Add((visual, Motion.MotionRigBinding.Bind(visual, pack), pack, head));
+            }
+            var shots = new List<string>(); var baked = new List<Object>();
+            foreach (var (key, phase) in new[] { ("idle", .3f), ("sprint_f", .25f), ("crouch_f", .3f) })
+            {
+                foreach (var b in baked) Object.DestroyImmediate(b);
+                baked.Clear();
+                foreach (var a in actors)
+                {
+                    var clip = a.pack.Get(key) ?? a.pack.Get("run_f"); if (clip != null && a.rig != null) a.rig.ApplyClip(clip, clip.duration * phase);
+                    // Edit mode does not re-skin before a manual render: bake the posed body into plain meshes instead.
+                    var looks = a.visual.GetComponent<SurvivorLooks>(); if (looks.lodGroup) looks.lodGroup.enabled = false;
+                    foreach (var skin in a.visual.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                    {
+                        bool show = looks.Active.lod0.Contains(skin); skin.enabled = false;
+                        if (!show) continue;
+                        var mesh = new Mesh(); skin.BakeMesh(mesh, true);
+                        var go = new GameObject("Baked " + skin.name, typeof(MeshFilter), typeof(MeshRenderer));
+                        go.transform.SetPositionAndRotation(skin.transform.position, skin.transform.rotation);
+                        go.GetComponent<MeshFilter>().sharedMesh = mesh; go.GetComponent<MeshRenderer>().sharedMaterials = skin.sharedMaterials;
+                        baked.Add(go); baked.Add(mesh);
+                    }
+                }
+                for (int i = 0; i < actors.Count; i++)
+                {
+                    var tiles = new List<Texture2D>();
+                    foreach (var yaw in new[] { 0f, 90f, 150f })
+                    {
+                        Vector3 headPos = actors[i].head.position + Vector3.up * .08f;
+                        var camGo = new GameObject("Camera"); var cam = camGo.AddComponent<Camera>(); cam.fieldOfView = 24; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(.16f, .17f, .2f);
+                        cam.nearClipPlane = .05f;
+                        camGo.transform.position = headPos + Quaternion.Euler(0, yaw, 0) * Vector3.forward * 1.35f + Vector3.up * .05f; camGo.transform.LookAt(headPos);
+                        var rt = new RenderTexture(420, 420, 24) { antiAliasing = 4 }; cam.targetTexture = rt; cam.Render();
+                        RenderTexture.active = rt; var tex = new Texture2D(420, 420, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, 420, 420), 0, 0); tex.Apply();
+                        RenderTexture.active = null; Object.DestroyImmediate(camGo); Object.DestroyImmediate(rt); tiles.Add(tex);
+                    }
+                    var sheet = new Texture2D(420 * tiles.Count, 420, TextureFormat.RGB24, false);
+                    for (int t = 0; t < tiles.Count; t++) { sheet.SetPixels(t * 420, 0, 420, 420, tiles[t].GetPixels()); Object.DestroyImmediate(tiles[t]); }
+                    sheet.Apply();
+                    string file = $"{Report}/helmet_{i}_{key}.png"; File.WriteAllBytes(file, sheet.EncodeToPNG()); shots.Add(file); Object.DestroyImmediate(sheet);
+                }
+            }
+            Debug.Log("[CC4] helmet preview: " + string.Join(", ", shots));
+        }
+
         public static void All()
         {
-            Import(); BuildRigs(); Bake(); BuildVisual(); InstallInPlayer();
+            Import(); BuildRigs(); Bake(); BuildVisual(); FitHelmets(); InstallInPlayer();
         }
 
         // ---------------------------------------------------------------- survey

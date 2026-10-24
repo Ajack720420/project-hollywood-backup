@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using ProjectHollywood.Networking;
 using ProjectHollywood.Player;
 using UnityEngine;
@@ -16,6 +17,10 @@ namespace ProjectHollywood.Gameplay
         private TrailRenderer _rush;
         private Material _steel, _wood, _helmetShell, _cage, _gold, _neon, _jugPlastic, _jugCap, _jugLabel;
         private SurvivorArms _arms;
+        private SurvivorLooks _looks; private Transform _headBone; private MeshFilter _helmetFilter; private Mesh _helmetMesh; private int _helmetLook = -2;
+
+        // A head with no fitted measurements gets an average one, centred on the brow just above the head joint.
+        private static readonly Vector3 AverageHead = new Vector3(.1f, .12f, .118f);
 
         public static void Attach(NetworkPlayerCharacter player)
         {
@@ -51,8 +56,8 @@ namespace ProjectHollywood.Gameplay
             _player = player;
             _steel = Make("Spatula steel", new Color(.78f, .8f, .82f), .75f, .9f);
             _wood = Make("Spatula handle", new Color(.16f, .1f, .07f), .35f);
-            _helmetShell = Make("Hockey helmet shell", new Color(.62f, .07f, .08f), .6f);
-            _cage = Make("Hockey helmet cage", new Color(.85f, .85f, .82f), .7f, .8f);
+            _helmetShell = Make("Hockey helmet shell", new Color(.55f, .05f, .06f), .78f);
+            _cage = Make("Hockey helmet rim", new Color(.04f, .04f, .045f), .35f);
             _gold = Make("Cooking oil", new Color(1f, .7f, .16f), .92f, 0, .35f);
             _jugPlastic = Make("Fryer jug plastic", new Color(.95f, .9f, .78f), .55f);
             _jugCap = Make("Fryer jug cap", new Color(.75f, .1f, .08f), .45f);
@@ -76,14 +81,17 @@ namespace ProjectHollywood.Gameplay
             _spatulaGrip = Root("Spatula hand socket", player.survivorVisualRoot.transform);
             WeaponModelFactory.Spatula(_spatulaGrip);
 
-            // Hockey helmet: shell, brim and a wire cage over the face.
+            // Hockey helmet: a shell fitted to the character's own head (SurvivorLooks), hung from the head bone so it turns
+            // and nods with it. Rebuilt when the look changes.
+            _looks = player.survivorVisualRoot.GetComponent<SurvivorLooks>();
+            _headBone = _looks ? _looks.HeadBone : null;
             _helmet = Root("Hockey helmet", player.transform);
-            Part(_helmet, "Helmet shell", PrimitiveType.Sphere, new Vector3(0, .02f, -.01f), new Vector3(.27f, .2f, .3f), _helmetShell);
-            Part(_helmet, "Helmet brim", PrimitiveType.Cube, new Vector3(0, -.03f, .1f), new Vector3(.25f, .03f, .08f), _helmetShell);
-            for (int i = 0; i < 3; i++)
-                Part(_helmet, "Cage bar", PrimitiveType.Cube, new Vector3(0, -.08f - i * .055f, .15f), new Vector3(.2f, .012f, .012f), _cage);
-            foreach (float x in new[] { -.06f, 0f, .06f })
-                Part(_helmet, "Cage strut", PrimitiveType.Cube, new Vector3(x, -.14f, .155f), new Vector3(.012f, .15f, .012f), _cage);
+            var shell = new GameObject("Helmet shell", typeof(MeshFilter), typeof(MeshRenderer));
+            shell.transform.SetParent(_helmet, false);
+            _helmetFilter = shell.GetComponent<MeshFilter>();
+            var shellRenderer = shell.GetComponent<MeshRenderer>();
+            shellRenderer.sharedMaterials = new[] { _helmetShell, _cage };
+            shellRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
             // Fryer oil: a two-litre restaurant jug (cream plastic body with the amber oil showing, handle, red cap, green
             // label). Its origin is the handle, so it hangs from the hip clip and sits in the palm the same way.
@@ -122,11 +130,7 @@ namespace ProjectHollywood.Gameplay
 
             bool helmet = visible && _player.HelmetCharges.Value > 0;
             _helmet.gameObject.SetActive(helmet);
-            if (helmet)
-            {
-                Vector3 top = _head ? _head.position + Vector3.up * .1f : _player.transform.TransformPoint(new Vector3(0, 1.68f, 0));
-                _helmet.SetPositionAndRotation(top, Quaternion.Euler(0, _player.transform.eulerAngles.y, 0));
-            }
+            if (helmet) FitHelmet();
 
             // The fryer jug: clipped to the back of the left hip, label out. To spill it the left arm swings out and back
             // (IK over whatever the legs are doing, so they keep running) and the jug tips until the oil runs out behind them.
@@ -165,8 +169,133 @@ namespace ProjectHollywood.Gameplay
             _rush.emitting = visible && _player.SugarRushRemaining.Value > 0;
         }
 
+        // Sits on this character's own head: parented to the head bone at the measured brow, sized to the measured skull.
+        private void FitHelmet()
+        {
+            var look = _looks ? _looks.Active : null;
+            int index = _looks ? _looks.Current : -1;
+            bool fitted = look != null && _headBone && look.helmetRadii.sqrMagnitude > 0f;
+            if (index != _helmetLook || !_helmetMesh)
+            {
+                _helmetLook = index;
+                if (_helmetMesh) Destroy(_helmetMesh);
+                _helmetMesh = HelmetMesh(fitted ? look.helmetRadii : AverageHead);
+                _helmetFilter.sharedMesh = _helmetMesh;
+                if (fitted)
+                {
+                    _helmet.SetParent(_headBone, false);
+                    _helmet.localPosition = look.helmetCentre; _helmet.localRotation = look.helmetRotation;
+                    float metres = _headBone.lossyScale.x;
+                    _helmet.localScale = Vector3.one / (metres > 1e-5f ? metres : 1f);
+                }
+                else _helmet.SetParent(_player.transform, false);
+            }
+            if (!fitted)
+            {
+                Vector3 brow = _head ? _head.position + Vector3.up * .07f : _player.transform.TransformPoint(new Vector3(0, 1.62f, 0));
+                _helmet.SetPositionAndRotation(brow, Quaternion.Euler(0, _player.transform.eulerAngles.y, 0));
+            }
+        }
+
+        /// <summary>How far the shell's skirt drops below the brow line (metres) at an angle round the head (0 = the front):
+        /// a lip over the forehead, deeper over the ears and deepest at the nape.</summary>
+        public static float HelmetSkirt(float azimuth)
+        {
+            float back = (1f - Mathf.Cos(azimuth)) * .5f;
+            return Mathf.Lerp(.014f, .062f, Mathf.SmoothStep(0f, 1f, back));
+        }
+
+        /// <summary>How much narrower the shell is at the bottom of the skirt than at the brow (it tucks in over the ears and
+        /// nape like a real shell instead of flaring like a bowl): the horizontal radius scale at <paramref name="below"/> m
+        /// under the brow.</summary>
+        public static float HelmetTuck(float below) => 1f - .14f * Mathf.Clamp01(below / .062f);
+
+        public const float HelmetThickness = .009f;
+        private const int HelmetAround = 48, HelmetDome = 12;
+
+        /// <summary>
+        /// The shell in its own frame (origin at the brow-line centre, x across, y up, z to the front): an ellipsoid dome over
+        /// <paramref name="radii"/>, straight sides down to the skirt, a matching inner surface and a dark rubber rim joining
+        /// them. Submesh 0 is the shell, 1 the rim.
+        /// </summary>
+        public static Mesh HelmetMesh(Vector3 radii)
+        {
+            var vertices = new List<Vector3>(); var normals = new List<Vector3>(); var shell = new List<int>(); var rim = new List<int>();
+            int rows = HelmetDome + 3;   // skirt bottom, skirt middle, then the dome from the brow to the crown
+            Vector3 Point(Vector3 r, int row, int column, out Vector3 normal)
+            {
+                float a = column * Mathf.PI * 2f / HelmetAround, s = Mathf.Sin(a), c = Mathf.Cos(a);
+                if (row < 2)
+                {
+                    float below = HelmetSkirt(a) * (row == 0 ? 1f : .5f), tuck = HelmetTuck(below);
+                    normal = (new Vector3(s / r.x, 0f, c / r.z).normalized + Vector3.down * .25f).normalized;
+                    return new Vector3(r.x * s * tuck, -below, r.z * c * tuck);
+                }
+                // The dome is a little flatter on top than an ellipsoid (a superellipse), the way a shell sits on a skull.
+                float lat = (row - 2) * Mathf.PI * .5f / HelmetDome, cl = Mathf.Pow(Mathf.Cos(lat), .85f), sl = Mathf.Pow(Mathf.Sin(lat), 1.15f);
+                var p = new Vector3(r.x * cl * s, r.y * sl, r.z * cl * c);
+                normal = new Vector3(p.x / (r.x * r.x), p.y / (r.y * r.y), p.z / (r.z * r.z)).normalized;
+                return p;
+            }
+            void Surface(Vector3 r, bool inside)
+            {
+                int start = vertices.Count;
+                for (int row = 0; row < rows; row++)
+                    for (int column = 0; column <= HelmetAround; column++)
+                    { vertices.Add(Point(r, row, column, out var n)); normals.Add(inside ? -n : n); }
+                for (int row = 0; row < rows - 1; row++)
+                    for (int column = 0; column < HelmetAround; column++)
+                    {
+                        int a = start + row * (HelmetAround + 1) + column, b = a + 1, d = a + HelmetAround + 1, e = d + 1;
+                        if (inside) shell.AddRange(new[] { a, d, b, b, d, e }); else shell.AddRange(new[] { a, b, d, b, e, d });
+                    }
+            }
+            var inner = new Vector3(radii.x - HelmetThickness, radii.y - HelmetThickness, radii.z - HelmetThickness);
+            Surface(radii, false); Surface(inner, true);
+            // The rim: a flat band under the skirt from the outer edge to the inner one, plus a thin rubber edge outside.
+            int band = vertices.Count;
+            for (int column = 0; column <= HelmetAround; column++)
+            {
+                var o = Point(radii, 0, column, out var n); var i = Point(inner, 0, column, out _);
+                vertices.Add(o + n * .0025f + Vector3.up * .007f); normals.Add(n);
+                vertices.Add(o + n * .0025f - Vector3.up * .002f); normals.Add(Vector3.down);
+                vertices.Add(i - Vector3.up * .002f); normals.Add(Vector3.down);
+            }
+            for (int column = 0; column < HelmetAround; column++)
+            {
+                int a = band + column * 3, b = a + 3;
+                rim.AddRange(new[] { a, a + 1, b, b, a + 1, b + 1 });
+                rim.AddRange(new[] { a + 1, a + 2, b + 1, b + 1, a + 2, b + 2 });
+            }
+            // Three vent slots over the crown, front to back: dark strips laid just proud of the shell.
+            foreach (float across in new[] { -.32f, 0f, .32f })
+            {
+                int start = vertices.Count, steps = 10;
+                for (int k = 0; k <= steps; k++)
+                {
+                    float t = Mathf.Lerp(-.55f, .45f, k / (float)steps);   // fraction of the way from the back to the front
+                    foreach (float edge in new[] { -1f, 1f })
+                    {
+                        // On the dome: horizontal reach h = cos(lat)^.85, height = sin(lat)^1.15 (as in Point).
+                        float x = across + edge * .045f, z = t, h = Mathf.Min(.999f, Mathf.Sqrt(x * x + z * z));
+                        float cl = Mathf.Pow(h, 1f / .85f), y = Mathf.Pow(Mathf.Sqrt(1f - cl * cl), 1.15f);
+                        var p = new Vector3(radii.x * x, radii.y * y, radii.z * z);
+                        var n = new Vector3(p.x / (radii.x * radii.x), p.y / (radii.y * radii.y), p.z / (radii.z * radii.z)).normalized;
+                        vertices.Add(p + n * .0015f); normals.Add(n);
+                    }
+                }
+                for (int k = 0; k < steps; k++) { int a = start + k * 2; rim.AddRange(new[] { a, a + 2, a + 1, a + 1, a + 2, a + 3 }); }
+            }
+            var mesh = new Mesh { name = "Hockey helmet (fitted)" };
+            mesh.SetVertices(vertices); mesh.SetNormals(normals);
+            mesh.subMeshCount = 2; mesh.SetTriangles(shell, 0); mesh.SetTriangles(rim, 1);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
         private void OnDestroy()
         {
+            if (_helmetMesh) Destroy(_helmetMesh);
             foreach (var m in new[] { _steel, _wood, _helmetShell, _cage, _gold, _neon, _jugPlastic, _jugCap, _jugLabel }) if (m) Destroy(m);
         }
     }

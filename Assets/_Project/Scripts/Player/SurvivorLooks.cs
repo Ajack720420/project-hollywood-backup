@@ -22,7 +22,14 @@ namespace ProjectHollywood.Player
             public Quaternion[] restRotations;
             public Vector3[] restScales;
             public bool[] hasRest;
+            // The hockey helmet fitted to this head (CC4Survivors.FitHelmets): the shell's centre (at the brow) and axes
+            // (x across, y up, z to the front) in the head bone's space, and its radii in metres. Zero radii = not fitted.
+            public Vector3 helmetCentre, helmetRadii;
+            public Quaternion helmetRotation = Quaternion.identity;
         }
+
+        /// <summary>The shared head bone everything worn on the head hangs from.</summary>
+        public Transform HeadBone => bones == null ? null : Array.Find(bones, b => b && b.name == "head");
 
         public Transform[] bones;
         public Look[] looks;
