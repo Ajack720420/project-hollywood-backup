@@ -90,6 +90,85 @@ namespace ProjectHollywood.Editor.Tests
             var t = typeof(NetworkPlayerCharacter);
             t.GetField("_orbitYaw", BindingFlags.Instance | BindingFlags.NonPublic)?.SetValue(player, yaw);
             t.GetField("_orbitPitch", BindingFlags.Instance | BindingFlags.NonPublic)?.SetValue(player, pitch);
+            // The look itself too: the orbit eases toward it every frame, so setting only the orbit swung straight back.
+            t.GetField("_localCameraYaw", BindingFlags.Instance | BindingFlags.NonPublic)?.SetValue(player, yaw);
+            t.GetField("_localCameraPitch", BindingFlags.Instance | BindingFlags.NonPublic)?.SetValue(player, pitch);
+        }
+
+        // Camera pass 2026-10-24: the close over-the-shoulder rig (CameraRigRules) from the player's own camera, standing,
+        // sprinting, crouched, against a wall on the right (it should cross to the left shoulder), indoors and with Diddy close.
+        [UnityTest, Explicit, Timeout(900000)]
+        public IEnumerator OverShoulderCameraShots()
+        {
+            SceneManager.sceneLoaded += PrepareSceneIdsForEditor;
+            var start = SessionController.Instance.StartSoloAsync("DetroitNeighborhood", SoloRole.Survivor, SoloDifficulty.Normal, 3, 18793);
+            yield return Until(() => start.IsCompleted, "Solo host did not start");
+            Assert.IsTrue(start.Result.success, start.Result.errorMessage);
+            yield return Until(() => MatchStateNetwork.Instance && MatchStateNetwork.Instance.IsSpawned && NetworkPlayerCharacter.LocalPlayer, "Solo scene did not load", 180);
+            var match = MatchStateNetwork.Instance;
+            yield return Until(() => match.Phase.Value == MatchPhase.Playing, "Solo match did not start", 150);
+            var local = NetworkPlayerCharacter.LocalPlayer;
+            var diddy = Object.FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None).First(c => c.Role.Value == PlayerRole.Hunter);
+            diddy.GetComponent<HunterBotController>().enabled = false;
+            diddy.TeleportServer(FloorAt(new Vector3(60f, 0f, 60f)), 0f);
+            var log = new System.Text.StringBuilder();
+            void Note(string shot)
+            {
+                var cam = Camera.main.transform; Vector3 head = local.transform.position + Vector3.up * 1.6f;
+                float across = Vector3.Dot(cam.position - head, Quaternion.Euler(0f, local.transform.eulerAngles.y, 0f) * Vector3.right);
+                log.AppendLine($"{shot}: camera {Vector3.Distance(cam.position, head):F2} m from the head, {across:+0.00;-0.00} m across (+ right), height {cam.position.y - local.transform.position.y:F2}");
+            }
+
+            Vector3 street = FloorAt(new Vector3(-4f, 0f, -2f));
+            local.TeleportServer(street, 0f); yield return GameFrames(3);
+            Aim(local, 0f, 6f); yield return GameSeconds(1.5f);
+            yield return Shot("ots_01_street"); Note("ots_01_street");
+
+            // Sprinting is worked out from input every tick: drive it as a bot for this one.
+            local.IsBot.Value = true;
+            float sprintUntil = Time.time + 1.4f;
+            while (Time.time < sprintUntil) { local.SetBotInputServer(Vector2.up, 0f, true); yield return null; }
+            yield return Shot("ots_02_sprint"); Note($"ots_02_sprint (sprinting {local.IsSprinting.Value})");
+            local.SetBotInputServer(Vector2.zero, 0f, false); local.IsBot.Value = false;
+            local.TeleportServer(street, 0f); yield return GameFrames(3); Aim(local, 0f, 6f);
+
+            local.IsCrouching.Value = true; yield return GameSeconds(1.2f);
+            yield return Shot("ots_03_crouch"); Note("ots_03_crouch");
+            local.IsCrouching.Value = false; yield return GameSeconds(.6f);
+
+            Aim(local, 0f, 40f); yield return GameSeconds(1.2f);
+            yield return Shot("ots_04_look_down"); Note("ots_04_look_down");
+
+            // Indoors: the mansion foyer.
+            Vector3 foyer = FloorAt(new Vector3(0f, 0f, 96f));
+            local.TeleportServer(foyer, 0f); yield return GameFrames(3);
+            Aim(local, 0f, 6f); yield return GameSeconds(1.5f);
+            yield return Shot("ots_05_foyer"); Note("ots_05_foyer");
+
+            // Shoulder to a wall on the right: the nearest wall round the foyer spot, 0.3 m off it, walking along it.
+            Vector3 chest = foyer + Vector3.up * 1.5f; float nearest = float.MaxValue; Vector3 wallDir = Vector3.right;
+            for (int i = 0; i < 16; i++)
+            {
+                Vector3 dir = Quaternion.Euler(0f, i * 22.5f, 0f) * Vector3.forward;
+                if (Physics.Raycast(chest, dir, out var hit, 6f, ~0, QueryTriggerInteraction.Ignore) && !hit.transform.IsChildOf(local.transform) && hit.distance < nearest)
+                { nearest = hit.distance; wallDir = dir; }
+            }
+            Vector3 byWall = FloorAt(foyer + wallDir * Mathf.Max(0f, nearest - .45f));
+            float along = Mathf.Atan2(wallDir.x, wallDir.z) * Mathf.Rad2Deg - 90f;   // facing so the wall is on the right
+            local.TeleportServer(byWall, along); yield return GameFrames(3);
+            Aim(local, along, 6f); yield return GameSeconds(1.5f);
+            yield return Shot("ots_06_wall_on_right"); Note("ots_06_wall_on_right (wall " + nearest.ToString("F2") + " m off at the start)");
+
+            // Diddy close, coming at us over the shoulder.
+            local.TeleportServer(street, 0f); yield return GameFrames(3);
+            Vector3 front = street + Vector3.forward * 5.5f + Vector3.right * .8f;
+            diddy.TeleportServer(FloorAt(front), 180f); yield return GameFrames(3);
+            Aim(local, YawTo(street, front), 4f); yield return GameSeconds(1.5f);
+            yield return Shot("ots_07_diddy_close"); Note("ots_07_diddy_close");
+
+            Directory.CreateDirectory(ReviewFolder);
+            File.WriteAllText(Path.Combine(ReviewFolder, "ots_camera.txt"), log.ToString());
+            Debug.Log("[AaaReview] over-the-shoulder camera\n" + log);
         }
 
         static float YawTo(Vector3 from, Vector3 to) { Vector3 d = to - from; return Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; }
