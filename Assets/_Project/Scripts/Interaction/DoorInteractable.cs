@@ -32,6 +32,11 @@ namespace ProjectHollywood.Interaction
         // inside just pulls the chair away. Server time it gives way on its own, and the kicks it has taken.
         public NetworkVariable<double> BracedUntil = new NetworkVariable<double>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         public NetworkVariable<byte> BraceKicks = new NetworkVariable<byte>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        // When Diddy began his latest kick, and when a kick last burst the door open (server clock): the kick animation, the
+        // shudder, the dust and the fast swing-open on every peer follow these.
+        public NetworkVariable<double> KickWindupAt = new NetworkVariable<double>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        public NetworkVariable<double> BurstAt = new NetworkVariable<double>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        private double _kickDue; private bool _burstSwing;
         public bool Braced => IsSpawned && !IsOpen.Value && MatchClock.Now(NetworkManager) < BracedUntil.Value;
         private double _braceReadyAt, _kickReadyAt;
         private int _houseIndex = -2;
@@ -65,18 +70,37 @@ namespace ProjectHollywood.Interaction
         public int KicksLeft => HouseEscapeRules.KicksLeft(BraceKicks.Value);
 
         // Diddy kicks a braced door: every few tenths of a second one lands; the last bursts it open.
+        // Diddy starts a kick: his leg goes up (every peer plays it from KickWindupAt), and the kick lands a moment later
+        // (TickKick). Returns false: the door has not given way yet.
+        private NetworkPlayerCharacter _kicker;
         private bool KickServer(NetworkPlayerCharacter hunter)
         {
             double now = MatchClock.Now(NetworkManager);
-            if (now < _kickReadyAt) return false;
+            if (_kickDue > 0 || now < _kickReadyAt) return false;
             _kickReadyAt = now + HouseEscapeRules.KickSeconds;
-            hunter.PresentInteractionServer(InteractionKind.Door);
+            _kickDue = now + HouseEscapeRules.KickWindupSeconds; _kicker = hunter;
+            KickWindupAt.Value = now;
+            return false;
+        }
+
+        // The kick lands: the brace takes it, or (the last one) the door bursts open.
+        private void TickKick()
+        {
+            if (_kickDue <= 0) return;
+            double now = MatchClock.Now(NetworkManager);
+            if (now < _kickDue) return;
+            var hunter = _kicker; _kickDue = 0; _kicker = null;
+            if (!Braced) return;   // it gave way (or was pulled away) in the meantime
             BraceKicks.Value = (byte)Mathf.Min(255, BraceKicks.Value + 1);
-            if (BraceKicks.Value < HouseEscapeRules.KicksToBreak) { hunter.ItemNoticeRpc($"KICK IT · {KicksLeft} MORE"); return false; }
+            if (BraceKicks.Value < HouseEscapeRules.KicksToBreak)
+            {
+                if (hunter != null) hunter.ItemNoticeRpc($"KICK IT · {KicksLeft} MORE");
+                return;
+            }
             BracedUntil.Value = 0; BraceKicks.Value = 0;
             _braceReadyAt = now + HouseEscapeRules.BraceCooldown;
+            BurstAt.Value = now;
             IsOpen.Value = true;
-            return true;
         }
 
         private void BraceServer(NetworkPlayerCharacter guest)
@@ -231,12 +255,16 @@ namespace ProjectHollywood.Interaction
 
         private void Update()
         {
+            if (IsServer && IsSpawned) TickKick();
             if (hingePivot == null) return;
             float target = IsSpawned && IsOpen.Value ? 1f : 0f, arc = Mathf.Abs(openAngleYaw);
             if (target != _swingTarget)
             {
                 _swingFrom = _swing; _swingTarget = target; _swingElapsed = 0f; _reboundElapsed = -1f;
                 _swingDuration = DoorSwingFeel.Duration((target - _swing) * arc, rotationSpeed);
+                // Kicked open: the leaf flies back, then bounces hard off its stop.
+                _burstSwing = target > .5f && IsSpawned && BurstAt.Value > 0 && MatchClock.Now(NetworkManager) - BurstAt.Value < .6;
+                if (_burstSwing) _swingDuration *= HouseEscapeRules.BurstSwingFactor;
             }
             else if (_swing == target && _reboundElapsed < 0f) return; // settled
 
@@ -259,7 +287,7 @@ namespace ProjectHollywood.Interaction
         private void Latched(float travelled)
         {
             bool opened = _swingTarget > .5f;
-            _reboundDegrees = DoorSwingFeel.ReboundDegrees(travelled, opened);
+            _reboundDegrees = DoorSwingFeel.ReboundDegrees(travelled, opened) * (opened && _burstSwing ? HouseEscapeRules.BurstReboundFactor : 1f);
             _reboundElapsed = _reboundDegrees > 0f ? 0f : -1f;
             if (!opened && travelled > 5f && AudioManager.Instance != null)
                 AudioManager.Instance.Play3D(SoundCue.DoorClose, transform.position);
