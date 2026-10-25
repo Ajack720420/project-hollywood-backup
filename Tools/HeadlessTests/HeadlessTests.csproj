@@ -58,6 +58,7 @@
     <Compile Include="$(ScriptsRoot)Networking/NetVoiceRules.cs" />
     <Compile Include="$(ScriptsRoot)Networking/PlayerRole.cs" />
     <Compile Include="$(ScriptsRoot)Networking/RecoveryLedger.cs" />
+    <Compile Include="$(ScriptsRoot)Player/BloodTrailRules.cs" />
     <Compile Include="$(ScriptsRoot)Player/ControllerRules.cs" />
     <Compile Include="$(ScriptsRoot)Player/TouchControlRules.cs" />
     <Compile Include="$(ScriptsRoot)Platform/IPlatformServices.cs" />

@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace ProjectHollywood.Player
 {
-    public enum HunterLeadSource { Sight, Footstep, HidingNoise, Ring }
+    public enum HunterLeadSource { Sight, Footstep, HidingNoise, Ring, Blood }
 
     public struct HunterLead
     {
@@ -45,6 +45,7 @@ namespace ProjectHollywood.Player
             HunterLeadSource.Sight => 20f,
             HunterLeadSource.Footstep => 9f,
             HunterLeadSource.HidingNoise => 30f,
+            HunterLeadSource.Blood => 15f,
             _ => 25f
         };
 
@@ -54,6 +55,7 @@ namespace ProjectHollywood.Player
             HunterLeadSource.Sight => 1f,
             HunterLeadSource.Footstep => .7f,
             HunterLeadSource.HidingNoise => .9f,
+            HunterLeadSource.Blood => .85f,
             _ => .95f
         };
 

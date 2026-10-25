@@ -19,10 +19,10 @@ namespace ProjectHollywood.UI
     [DefaultExecutionOrder(-200)]
     public sealed partial class PlayerMenuUI : MonoBehaviour
     {
-        private enum Page { Closed, Pause, Video, Controls, DisplayConfirmation, LeaveConfirmation, Keyboard, Voice, Stats, HowToPlay }
+        private enum Page { Closed, Pause, Video, Controls, DisplayConfirmation, LeaveConfirmation, Keyboard, Voice, Stats, HowToPlay, Gameplay, Map }
         public static PlayerMenuUI Instance { get; private set; }
         public static bool IsOpen => Instance != null && Instance._page != Page.Closed;
-        public static bool BlocksGameplay => IsOpen || Time.frameCount <= _blockThroughFrame;
+        public static bool BlocksGameplay => IsOpen || PhotoMode.Active || Time.frameCount <= _blockThroughFrame;
         public static bool HasInputFocus => Application.isFocused
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             || AllowUnfocusedReviewInput
@@ -107,10 +107,17 @@ namespace ProjectHollywood.UI
                 }
                 if (!HasInputFocus) return;
                 if (GameControls.BackPressed || GameControls.Pressed(UnityEngine.InputSystem.Gamepad.current?.startButton)) { Back(); return; }
+                // M shuts the map it opened (from the pause menu's MAP button it goes back there, like Back).
+                if (_page == Page.Map && GameControls.MapPressed) { Back(); return; }
                 if (_panel != null) UiNavigation.RestoreFocus(_panel);
+                UpdateGameplayHint();
+                UpdateMap();
             }
+            else if (PhotoMode.Active) { }   // photo mode reads its own keys (Esc / B go back to this menu)
             else if (HasInputFocus && GameControls.PausePressed && NetworkPlayerCharacter.LocalPlayer != null)
                 OpenPause();
+            else if (HasInputFocus && GameControls.MapPressed && NetworkPlayerCharacter.LocalPlayer != null && MapAvailable)
+                OpenMap();
         }
 
         private void OnApplicationFocus(bool focused)
@@ -217,21 +224,27 @@ namespace ProjectHollywood.UI
             string dare = DiddyDares.Mine == DiddyDare.None ? "" : "\n" + DiddyDares.Status + (SoloMatch.Active ? $" (+{DiddyDareRules.SoloBonus:N0})" : " (secret)");
             Label((SoloMatch.Active ? $"Solo match paused · {SoloMatch.Difficulty}. Diddy is frozen mid-step until you resume."
                 : "The multiplayer match continues while this menu is open.") + dare, .045f, .78f, .96f, .89f, dare.Length > 0 ? 15 : 17);
-            Button("ResumeButton", "RESUME GAME", .26f, .68f, .74f, .77f, () => Close());
-            Button("VisualSettingsButton", "VISUAL SETTINGS", .26f, .55f, .49f, .64f, () => { ReadDisplayOptions(); ShowVideo(); });
-            Button("ControlsButton", "CONTROLS & AUDIO", .51f, .55f, .74f, .64f, ShowControls);
+            Button("ResumeButton", "RESUME GAME", .15f, .68f, .85f, .77f, () => Close());
+            // Three settings pages side by side; then the map (once the match has one) beside the stats.
+            Button("VisualSettingsButton", "VISUAL SETTINGS", .15f, .55f, .37f, .64f, () => { ReadDisplayOptions(); ShowVideo(); });
+            Button("ControlsButton", "CONTROLS & AUDIO", .39f, .55f, .61f, .64f, ShowControls);
+            Button("GameplaySettingsButton", "GAMEPLAY", .63f, .55f, .85f, .64f, ShowGameplay);
             bool soloMatch = SoloMatch.Active && MatchStateNetwork.Instance != null && MatchStateNetwork.Instance.IsSpawned &&
                 MatchStateNetwork.Instance.Phase.Value != MatchPhase.WaitingForPlayers;
-            Button("StatsButton", "STATS & ACHIEVEMENTS", .26f, .42f, soloMatch ? .49f : .74f, .51f, ShowStats);
-            if (soloMatch) Button("RestartSoloButton", "RESTART MATCH", .51f, .42f, .74f, .51f, () => { Close(); MatchStateNetwork.Instance?.RestartSoloServer(); });
+            bool map = MapAvailable;
+            if (map) Button("MapButton", "MAP", .15f, .42f, .49f, .51f, () => ShowMap(false));
+            Button("StatsButton", "STATS & ACHIEVEMENTS", map ? .51f : .15f, .42f, .85f, .51f, ShowStats);
             Button hudButton = null;
-            hudButton = Button("GameplayHudButton", $"GAMEPLAY HUD: {(GameplayHudUI.IsGameplayHudVisible ? "ON" : "OFF")}", .26f, .29f, .49f, .38f, () =>
+            bool photo = PhotoMode.Available;
+            hudButton = Button("GameplayHudButton", $"GAMEPLAY HUD: {(GameplayHudUI.IsGameplayHudVisible ? "ON" : "OFF")}", .15f, .29f, photo ? .37f : .49f, .38f, () =>
             {
                 GameplayHudUI.ToggleGameplayHud();
                 hudButton.GetComponentInChildren<Text>().text = $"GAMEPLAY HUD: {(GameplayHudUI.IsGameplayHudVisible ? "ON" : "OFF")}";
             });
-            Button("HowToPlayButton", "HOW TO PLAY", .51f, .29f, .74f, .38f, ShowHowToPlay);
-            Button("LeaveSessionButton", "LEAVE MATCH", .26f, .16f, .74f, .25f, ShowLeaveConfirmation);
+            if (photo) Button("PhotoModeButton", "PHOTO MODE", .39f, .29f, .61f, .38f, () => { Close(); PhotoMode.Instance?.Enter(); });
+            Button("HowToPlayButton", "HOW TO PLAY", photo ? .63f : .51f, .29f, .85f, .38f, ShowHowToPlay);
+            if (soloMatch) Button("RestartSoloButton", "RESTART MATCH", .15f, .16f, .49f, .25f, () => { Close(); MatchStateNetwork.Instance?.RestartSoloServer(); });
+            Button("LeaveSessionButton", "LEAVE MATCH", soloMatch ? .51f : .15f, .16f, .85f, .25f, ShowLeaveConfirmation);
             // Touch screens have none of those keys: they tap, and PAUSE or Back resumes.
             Label(TouchControls.Active ? "Tap an option    ·    PAUSE or Back resumes"
                 : $"[{GameControls.PauseLabel} / Esc] Resume    ·    [D-pad / ↑↓] Navigate    ·    [{GameControls.South} / Enter] Select", .08f, .055f, .96f, .12f, 15);
@@ -582,7 +595,9 @@ namespace ProjectHollywood.UI
             if (_displayPending) { RevertDisplay(); return; }
             if (_page == Page.LeaveConfirmation) { ShowPause(); return; }
             if (_page == Page.Voice) { ShowControls(); return; }
-            if ((_page == Page.Video || _page == Page.Controls || _page == Page.Stats || _page == Page.HowToPlay) && _fromPause) { ShowPause(); return; }
+            // The map M opened shuts back into the match; the one from the pause menu returns to it.
+            if (_page == Page.Map && _mapDirect) { Close(); return; }
+            if ((_page == Page.Video || _page == Page.Controls || _page == Page.Stats || _page == Page.HowToPlay || _page == Page.Gameplay || _page == Page.Map) && _fromPause) { ShowPause(); return; }
             Close();
         }
 

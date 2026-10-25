@@ -57,6 +57,27 @@ namespace ProjectHollywood.Gameplay
         /// <summary>Metres crawled between smears while down.</summary>
         public const float SmearSpacing = .45f;
 
+        // ---------------------------------------------------------------- bloody footprints
+        /// <summary>A pool or a splatter on the floor is wet enough to step in for this long after it was spilled (seconds).</summary>
+        public const float WetSeconds = 150f;
+        /// <summary>Prints left after stepping in blood, fading as the soles run dry.</summary>
+        public const int FootprintSteps = 10;
+        /// <summary>A print's half-length (the quad's radius; the sole fills the middle of it) and how far each foot sits off the line walked.</summary>
+        public const float FootprintSize = .17f, FootSpread = .11f;
+        /// <summary>Faster than this (m/s) up or down, the feet are off the ground (a jump, a fall): no print.</summary>
+        public const float AirborneSpeed = 1.6f;
+
+        /// <summary>Metres between one foot coming down and the other at this speed (m/s): short walking steps, long running strides.</summary>
+        public static float StrideLength(float speed) => Mathf.Lerp(.62f, 1.1f, Mathf.InverseLerp(1.2f, 6.5f, speed));
+
+        /// <summary>How faint the print is (0 a full print .. 3 the last broken smudge) with this many prints left on the soles.</summary>
+        public static int FootprintLevel(int stepsLeft) => Mathf.Clamp((FootprintSteps - Mathf.Clamp(stepsLeft, 1, FootprintSteps)) * 4 / FootprintSteps, 0, 3);
+
+        /// <summary>Whether a foot coming down at <paramref name="feet"/> is in a mark of this size and age: inside most of a pool,
+        /// or the middle of a splatter on the floor (a few drops don't count), while it's wet.</summary>
+        public static bool StepsIn(float horizontalDistance, float verticalDistance, float markRadius, bool pool, float age) =>
+            age >= 0f && age < WetSeconds && Mathf.Abs(verticalDistance) < .35f && horizontalDistance < markRadius * (pool ? .85f : .55f);
+
         // ---------------------------------------------------------------- the bloody axe
         /// <summary>How much blood the blade picks up from a hit or a kill (it saturates at 1 and stays all match).</summary>
         public const float AxeBloodPerHit = .4f, AxeBloodPerKill = .75f;

@@ -58,5 +58,21 @@ namespace ProjectHollywood.Headless.Tests
             Assert.Less(BloodRules.ScreenBloodAlpha(2f, .9f), .9f);
             Assert.AreEqual(0f, BloodRules.ScreenBloodAlpha(BloodRules.ScreenBloodSeconds, .9f));
         }
+
+        [Test]
+        public void StepsInAPoolLeaveFadingPrints()
+        {
+            Assert.AreEqual(0, BloodRules.FootprintLevel(BloodRules.FootprintSteps));
+            Assert.AreEqual(3, BloodRules.FootprintLevel(1));
+            Assert.AreEqual(3, BloodRules.FootprintLevel(0), "clamped");
+            for (int s = BloodRules.FootprintSteps; s > 1; s--) Assert.LessOrEqual(BloodRules.FootprintLevel(s), BloodRules.FootprintLevel(s - 1));
+            Assert.That(BloodRules.StrideLength(1.4f), Is.InRange(.55f, .8f), "a walking step");
+            Assert.That(BloodRules.StrideLength(6.5f), Is.InRange(.9f, 1.2f), "a running stride");
+            Assert.IsTrue(BloodRules.StepsIn(.5f, 0f, 1f, true, 0f));
+            Assert.IsFalse(BloodRules.StepsIn(.9f, 0f, 1f, true, 0f), "the thin rim of a pool");
+            Assert.IsTrue(BloodRules.StepsIn(.1f, 0f, .4f, false, 30f), "the middle of a splatter");
+            Assert.IsFalse(BloodRules.StepsIn(.1f, 0f, .4f, false, BloodRules.WetSeconds), "dry by now");
+            Assert.IsFalse(BloodRules.StepsIn(.1f, -1f, 1f, true, 0f), "upstairs over a pool");
+        }
     }
 }

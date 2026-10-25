@@ -288,6 +288,16 @@ namespace ProjectHollywood.Headless.Tests
             Assert.AreEqual(TouchControlRules.InterfaceScale(1), TouchControlRules.InterfaceScale(7));
         }
 
+        [Test]
+        public void DesktopInterfaceSizeGoesAStepFurther()
+        {
+            Assert.AreEqual(1f, TouchControlRules.DesktopInterfaceScale(0));
+            Assert.AreEqual(TouchControlRules.InterfaceScale(1), TouchControlRules.DesktopInterfaceScale(1), "Large matches the phones' Large");
+            Assert.Greater(TouchControlRules.DesktopInterfaceScale(2), TouchControlRules.DesktopInterfaceScale(1));
+            Assert.LessOrEqual(TouchControlRules.DesktopInterfaceScale(9), 1.25f);
+            Assert.AreEqual(3, TouchControlRules.DesktopInterfaceNames.Length);
+        }
+
         // ------------------------------------------------------------------ frame rate
 
         [Test]

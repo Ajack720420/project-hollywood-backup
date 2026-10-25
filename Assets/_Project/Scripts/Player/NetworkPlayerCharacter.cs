@@ -174,6 +174,9 @@ namespace ProjectHollywood.Player
         private float _localCameraPitch = 16f;
         private bool _cursorLocked;
         public string CurrentInteractionPrompt { get; private set; } = string.Empty;
+        /// <summary>The door, closet, seat or item the interact button would use right now (owner only; InteractionHighlight
+        /// glows it). Null when the prompt is about something else (a downed guest, hiding, spectating) or there is none.</summary>
+        public Component CurrentInteractableTarget { get; private set; }
 
         private void Awake()
         {
@@ -593,6 +596,7 @@ namespace ProjectHollywood.Player
 
         private void UpdateLocalInteractionPrompt()
         {
+            CurrentInteractableTarget = null;
             if (!IsAlive.Value || Role.Value == PlayerRole.Spectator)
             {
                 CurrentInteractionPrompt = $"SPECTATING — Press [{GameControls.SpectateLabel}] to cycle living players";
@@ -610,6 +614,7 @@ namespace ProjectHollywood.Player
 
             IInteractable best = FindBestInteractable(out _);
             CurrentInteractionPrompt = best != null ? best.GetPromptText(this).Replace("[F]", $"[{GameControls.InteractLabel}]") : string.Empty;
+            if (best != null && CurrentInteractionPrompt.Length > 0) CurrentInteractableTarget = best as Component;
             if (best == null && TryStealthPrompt(out string stealthPrompt)) CurrentInteractionPrompt = stealthPrompt;
         }
 
@@ -1220,7 +1225,7 @@ namespace ProjectHollywood.Player
             Camera cam = Camera.main;
             if (cam == null) return;
             cam.fieldOfView = RuntimePlayerSettings.Data.fieldOfView + SpeedFovKick() + FovPunch(Mathf.Min(Time.unscaledDeltaTime, .05f));
-            if (PlayerMenuUI.IsOpen) return;
+            if (PlayerMenuUI.IsOpen || PhotoMode.Active) return;   // photo mode flies the camera itself
 
             Transform targetTransform = transform;
             if (!IsAlive.Value || Role.Value == PlayerRole.Spectator)

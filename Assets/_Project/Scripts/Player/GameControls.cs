@@ -77,6 +77,8 @@ namespace ProjectHollywood.Player
 
         public static bool PausePressed => SystemBackPressed || Pressed(Gamepad.current?.startButton) || TouchControls.Consume(TouchButton.Pause);
         public static bool BackPressed => SystemBackPressed || Pressed(Gamepad.current?.buttonEast);
+        /// <summary>The full-screen map (PlayerMenuUI's MAP page). Every pad button is taken, so pads and touch open it from the pause menu.</summary>
+        public static bool MapPressed => Pressed(Keyboard.current?.mKey);
 
         // ------------------------------------------------------------------ controllers on Android
 

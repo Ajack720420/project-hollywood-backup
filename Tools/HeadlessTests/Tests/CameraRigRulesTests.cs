@@ -42,5 +42,32 @@ namespace ProjectHollywood.Headless.Tests
             Assert.AreEqual(1f, CameraRigRules.Shoulder(-1f, CameraRigRules.SwapBackRoom, open), "back once the right opens up");
             Assert.AreEqual(1f, CameraRigRules.Shoulder(-1f, .3f, .05f), "the left is the tighter side now");
         }
+
+        [Test]
+        public void TheDistanceSettingStepsBackAndUp()
+        {
+            Assert.AreEqual(CameraRigRules.BoomLength(0f, 0f), CameraRigRules.BoomLength(0f, 0f, 0), 1e-5, "Close is the default rig");
+            Assert.AreEqual(CameraRigRules.PivotHeight(false), CameraRigRules.PivotHeight(false, 0), 1e-5);
+            Assert.AreEqual(CameraRigRules.ShoulderOffset, CameraRigRules.ShoulderFor(0), 1e-5);
+            for (int d = 1; d < CameraRigRules.DistanceNames.Length; d++)
+            {
+                Assert.Greater(CameraRigRules.BoomLength(10f, 0f, d), CameraRigRules.BoomLength(10f, 0f, d - 1) + .5f, CameraRigRules.DistanceNames[d]);
+                Assert.GreaterOrEqual(CameraRigRules.PivotHeight(true, d), CameraRigRules.PivotHeight(true, d - 1));
+                Assert.Less(CameraRigRules.ShoulderFor(d), CameraRigRules.ShoulderFor(d - 1));
+            }
+            Assert.Less(CameraRigRules.BoomLength(90f, 1f, 2), 5f, "Far is still a third-person camera, not an aerial");
+            Assert.AreEqual(0, CameraRigRules.ClampDistance(-3)); Assert.AreEqual(2, CameraRigRules.ClampDistance(7));
+        }
+
+        [Test]
+        public void ALeftShoulderPreferenceMirrorsTheSwap()
+        {
+            float open = CameraRigRules.ShoulderOffset;
+            Assert.AreEqual(-1f, CameraRigRules.Shoulder(-1f, open, open, -1f), "rests on the left");
+            Assert.AreEqual(1f, CameraRigRules.Shoulder(-1f, open, .1f, -1f), "a wall on the left sends it right");
+            Assert.AreEqual(1f, CameraRigRules.Shoulder(1f, open, CameraRigRules.SwapRoom + .05f, -1f), "not back yet");
+            Assert.AreEqual(-1f, CameraRigRules.Shoulder(1f, open, CameraRigRules.SwapBackRoom, -1f), "back to the left once it opens up");
+            Assert.AreEqual(CameraRigRules.Shoulder(1f, .1f, open), CameraRigRules.Shoulder(1f, .1f, open, 1f), "right preference is the old rule");
+        }
     }
 }

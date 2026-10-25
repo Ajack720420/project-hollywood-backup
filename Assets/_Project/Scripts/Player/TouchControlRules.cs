@@ -65,6 +65,13 @@ namespace ProjectHollywood.Player
         /// </summary>
         public static float InterfaceScale(int setting) => setting >= 1 ? 1.15f : 1f;
 
+        /// <summary>
+        /// The same setting on a PC or handheld (GAMEPLAY settings): Standard, Large or Extra large. No thumb cluster to clear,
+        /// so it goes a step further, for a 7-inch handheld like the ROG Ally or a TV across the room.
+        /// </summary>
+        public static readonly string[] DesktopInterfaceNames = { "Standard", "Large", "Extra large" };
+        public static float DesktopInterfaceScale(int setting) => setting <= 0 ? 1f : setting == 1 ? 1.15f : 1.25f;
+
         /// <summary>Screen heights the finger slides on the EMOTE button per unit of the emote wheel's cursor (it picks past .35).</summary>
         public const float WheelPerScreen = 4f;
 

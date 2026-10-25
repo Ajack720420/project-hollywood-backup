@@ -23,9 +23,14 @@ namespace ProjectHollywood.UI
     {
         private const float ViewRadius = 45f, FrameSize = 210f;
         private const int SnapshotSize = 1024, IconPool = 32;
-        private static readonly Color PhoneColor = new Color(1f, .82f, .3f), ReceiptColor = new Color(.95f, .95f, .95f),
-            MateColor = new Color(.35f, .75f, 1f), DownColor = new Color(1f, .55f, .2f), DiddyColor = new Color(1f, .3f, .25f),
-            ExitColor = new Color(.35f, 1f, .45f), TableColor = new Color(.97f, .78f, .34f);
+
+        /// <summary>The match's minimap, whose snapshot the full map (PlayerMenuUI's MAP page) shows too.</summary>
+        public static MinimapHud Active { get; private set; }
+        /// <summary>The top-down picture of the whole map, once taken; WorldMin/WorldSpan say what part of the world it covers.</summary>
+        public Texture Snapshot => _snapshotTaken ? _snapshot : null;
+        public Vector2 WorldMin => _min;
+        public float WorldSpan => _span;
+        private readonly List<MapMarker> _markers = new List<MapMarker>();
 
         private Canvas _canvas;
         private RectTransform _frame, _map, _arrow;
@@ -48,7 +53,7 @@ namespace ProjectHollywood.UI
         private float _retryAt;
         private static Sprite _circle, _triangle;
 
-        private void Awake() => Build();
+        private void Awake() { Active = this; Build(); }
 
         private void Build()
         {
@@ -116,8 +121,9 @@ namespace ProjectHollywood.UI
             bool show = local != null && local.IsSpawned && local.IsAlive.Value && local.Role.Value != PlayerRole.Spectator && cam != null &&
                 match != null && match.IsSpawned && (match.Phase.Value == MatchPhase.Playing || match.Phase.Value == MatchPhase.Countdown) &&
                 !PlayerMenuUI.IsOpen && SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null;
+            // Taken even with the corner map switched off (GAMEPLAY settings): the full map uses the same picture.
             if (show && !_snapshotTaken && Time.unscaledTime >= _retryAt) TakeSnapshot();
-            show &= _snapshot != null;
+            show &= _snapshot != null && GameplayPreferences.Minimap;
             if (_canvas.enabled != show) _canvas.enabled = show;
             if (!show) return;
             Place(local.Role.Value == PlayerRole.Hunter);
@@ -132,33 +138,9 @@ namespace ProjectHollywood.UI
             _arrow.localEulerAngles = new Vector3(0f, 0f, camYaw - local.transform.eulerAngles.y);
 
             _iconsUsed = 0;
-            bool hunter = local.Role.Value == PlayerRole.Hunter, traitor = local.IsTraitor.Value;
-            if (match.ReceiptMode.Value)
-            {
-                // Phones sit at the origin until the match places them.
-                if (match.TipLine(0) != Vector3.zero) Icon(match.TipLine(0), PhoneColor, 11f, true, me, camYaw, ppm);
-                if (match.TipLine(1) != Vector3.zero) Icon(match.TipLine(1), PhoneColor, 11f, true, me, camYaw, ppm);
-                if (match.Raid.Value != RaidStage.None) Icon(match.EscapePoint, ExitColor, 13f, true, me, camYaw, ppm);
-                for (int i = 0; i < match.Receipts.Count; i++)
-                    if (match.Receipts[i].state == ReceiptState.Available) Icon(match.Receipts[i].position, ReceiptColor, 7f, false, me, camYaw, ppm);
-            }
-            foreach (var other in NetworkPlayerCharacter.MechanicsActors)
-            {
-                if (other == null || other == local || !other.IsSpawned || !other.IsAlive.Value || other.HasEscaped.Value) continue;
-                if (other.Role.Value == PlayerRole.Survivor)
-                {
-                    if (hunter) { if (other.IsTraitor.Value) Icon(other.transform.position, TableColor, 9f, true, me, camYaw, ppm); continue; }
-                    if (other.IsHidden.Value) continue;
-                    Icon(other.transform.position, other.IsDowned ? DownColor : MateColor, 9f, other.IsDowned, me, camYaw, ppm);
-                }
-                else if (other.Role.Value == PlayerRole.Hunter && traitor && !other.IsHidden.Value)
-                    Icon(other.transform.position, DiddyColor, 10f, true, me, camYaw, ppm);
-            }
-            foreach (var ping in PartyEventPresenter.Pings)
-                if (ping.forDiddy == hunter && ping.until > Time.time) Icon(ping.at, ping.color, 11f, true, me, camYaw, ppm);
-            if (hunter && local.IsCarryingGuest)
-                for (int i = 0; i < match.DealTables.Count; i++)
-                    if (match.TableFree(i)) Icon(match.DealTables[i].position, TableColor, 9f, true, me, camYaw, ppm);
+            _markers.Clear();
+            MapMarkers.Collect(local, match, _markers);
+            foreach (var marker in _markers) Icon(marker.world, marker.color, marker.size, marker.pinned, me, camYaw, ppm);
             for (int i = _iconsUsed; i < _icons.Count; i++) if (_icons[i].gameObject.activeSelf) _icons[i].gameObject.SetActive(false);
             _status.text = KitLine(local, match);
         }
@@ -264,12 +246,16 @@ namespace ProjectHollywood.UI
             _mapImage.texture = _snapshot;
         }
 
-        private void OnDestroy() { if (_snapshot != null) { _snapshot.Release(); Destroy(_snapshot); } }
+        private void OnDestroy()
+        {
+            if (Active == this) Active = null;
+            if (_snapshot != null) { _snapshot.Release(); Destroy(_snapshot); }
+        }
 
         // ---------------------------------------------------------------- generated sprites
-        private static Sprite Circle => _circle ??= MakeSprite(64, (x, y, r) => Mathf.Clamp01(r * 32f - Mathf.Sqrt(x * x + y * y) * 32f + .5f));
-        private static Sprite Ring => MakeSprite(128, (x, y, r) => { float d = Mathf.Sqrt(x * x + y * y); return Mathf.Clamp01(1f - Mathf.Abs(d - .97f) * 64f); });
-        private static Sprite Triangle => _triangle ??= MakeSprite(32, (x, y, r) => y > -1f && Mathf.Abs(x) < (1f - y) * .5f ? 1f : 0f);
+        internal static Sprite Circle => _circle ??= MakeSprite(64, (x, y, r) => Mathf.Clamp01(r * 32f - Mathf.Sqrt(x * x + y * y) * 32f + .5f));
+        internal static Sprite Ring => MakeSprite(128, (x, y, r) => { float d = Mathf.Sqrt(x * x + y * y); return Mathf.Clamp01(1f - Mathf.Abs(d - .97f) * 64f); });
+        internal static Sprite Triangle => _triangle ??= MakeSprite(32, (x, y, r) => y > -1f && Mathf.Abs(x) < (1f - y) * .5f ? 1f : 0f);
 
         // Coordinates are -1..1 across the sprite; r is the radius (1).
         private static Sprite MakeSprite(int size, System.Func<float, float, float, float> alpha)

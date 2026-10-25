@@ -25,6 +25,15 @@ namespace ProjectHollywood.Player
         private BotPathFollower _route;
         private readonly HunterSearchMemory _memory = new HunterSearchMemory();
         private readonly Dictionary<NetworkPlayerCharacter, Track> _tracks = new Dictionary<NetworkPlayerCharacter, Track>();
+        // Where each wounded guest has been while bleeding (BloodTrailRules), and the lead being walked to (its source and who).
+        private sealed class BloodTrail { public readonly List<Vector3> points = new List<Vector3>(); public readonly List<float> times = new List<float>(); }
+        private readonly Dictionary<NetworkPlayerCharacter, BloodTrail> _trails = new Dictionary<NetworkPlayerCharacter, BloodTrail>();
+        private HunterLeadSource _leadSource;
+        private long _leadSubject = HunterSearchMemory.NoSubject;
+        /// <summary>Blood leads he has picked up this match (tests and the benchmark).</summary>
+        /// <summary>The benchmark's A/B switch for blood trails (BENCH_NOBLOOD); always on in the game.</summary>
+        public static bool BloodTrailsAllowed = true;
+        public int BloodLeads { get; private set; }
         private readonly List<HidingSpotInteractable> _searchQueue = new List<HidingSpotInteractable>(SearchSpots);
         private UnityEngine.AI.NavMeshPath _scratch;
         private Vector3 _lastSeen, _chasePoint, _leadPoint, _searchDestination;
@@ -386,6 +395,7 @@ namespace ProjectHollywood.Player
             _senseAt = Time.time + tuning.hunterSenseInterval;
             var everyone = FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None);
             TrackSurvivors(everyone);
+            if (tuning.hunterReadsBlood && BloodTrailsAllowed) RecordTrails(everyone);
             if (tuning.hunterIntuitionSeconds > 0 && Time.time >= _hunchAt) Hunch(everyone, tuning.hunterIntuitionSeconds);
             if (_target && (!_target.IsAlive.Value || _target.Role.Value != PlayerRole.Survivor)) _target = null;
             if (!_target || (!Sees(_target) && Time.time - _seenAt > 4))
@@ -409,7 +419,7 @@ namespace ProjectHollywood.Player
                     Mathf.Abs(walkable.y - _lastSeen.y) < .6f)
                     _chasePoint = walkable;
             }
-            if (Time.time >= _listenAt) { _listenAt = Time.time + .5f; Listen(everyone); }
+            if (Time.time >= _listenAt) { _listenAt = Time.time + .5f; Listen(everyone); if (tuning.hunterReadsBlood && BloodTrailsAllowed) ReadTrails(); }
             SweepPatrolPoints();
         }
 
@@ -509,17 +519,75 @@ namespace ProjectHollywood.Player
                 _leadAt = Time.time + (_followingLead ? 2f : .5f);
                 if (!_memory.TryBest(Time.time, PathLength, out var lead) || !_route.SetDestination(lead.position, true))
                 { _followingLead = false; return false; }
-                _followingLead = true; _leadPoint = lead.position;
+                _followingLead = true; _leadPoint = lead.position; _leadSource = lead.source; _leadSubject = lead.subject;
             }
             if (_route.Reached || Vector3.Distance(transform.position, _leadPoint) < 1.2f)
             {
                 _followingLead = false;
                 _memory.Resolve(_leadPoint, HunterSearchMemory.MergeRadius);
+                // On a blood trail that goes on, keep following it; where it stops, they're hiding close by.
+                if (_leadSource == HunterLeadSource.Blood && FollowTrailOn(_leadSubject)) return true;
                 BeginSearch(_leadPoint, Vector3.zero);
                 return true;
             }
             far = Vector3.Distance(transform.position, _leadPoint) > 8f;
             return true;
+        }
+
+        // ---------------------------------------------------------------- blood trails
+        // A wounded guest leaves drops wherever they go while hurt. The host keeps those places (not the painted blood, so
+        // nobody's gore setting changes the bot) and Diddy reads them like a player would: fresh drops he can see near him,
+        // followed on the way the guest went.
+        private void RecordTrails(NetworkPlayerCharacter[] everyone)
+        {
+            int full = GameConfig.Instance != null ? GameConfig.Instance.survivorMaxHealth : 100;
+            foreach (var survivor in everyone)
+            {
+                if (!survivor || !survivor.IsSpawned || survivor.Role.Value != PlayerRole.Survivor) continue;
+                bool bleeding = survivor.IsAlive.Value && !survivor.IsDealt && !survivor.IsTraitor.Value && !survivor.IsHidden.Value &&
+                    !survivor.IsSwimming && !survivor.HasEscaped.Value && survivor.Health.Value < full;
+                if (!_trails.TryGetValue(survivor, out var trail))
+                {
+                    if (!bleeding) continue;
+                    _trails[survivor] = trail = new BloodTrail();
+                }
+                BloodTrailRules.Prune(trail.points, trail.times, Time.time);
+                if (bleeding) BloodTrailRules.Record(trail.points, trail.times, survivor.transform.position, Time.time);
+            }
+        }
+
+        private void ReadTrails()
+        {
+            Vector3 eye = transform.position + Vector3.up * 1.5f;
+            foreach (var entry in _trails)
+            {
+                var survivor = entry.Key;
+                if (!survivor || !survivor.IsAlive.Value || survivor.Role.Value != PlayerRole.Survivor || survivor.IsTraitor.Value || survivor.IsDealt || Sees(survivor)) continue;
+                var trail = entry.Value;
+                if (!BloodTrailRules.Read(trail.points, trail.times, transform.position, Time.time, SoloMatch.Tuning.hunterSight, out int spotted, out int lead, out float confidence)) continue;
+                // He has to actually see the drops he picks the trail up from.
+                if (!GameplayPhysics.HasLineOfSight(eye, trail.points[spotted] + Vector3.up * .15f, transform, survivor.transform)) continue;
+                if (Vector3.Distance(trail.points[lead], transform.position) < 1.5f) continue;
+                _memory.Report(trail.points[lead], HunterLeadSource.Blood, confidence, Time.time, (long)survivor.NetworkObjectId);
+                BloodLeads++;
+            }
+        }
+
+        // Standing where the last blood lead pointed: if the trail carries on from here, head straight for the next stretch.
+        private bool FollowTrailOn(long subject)
+        {
+            foreach (var entry in _trails)
+            {
+                if (!entry.Key || (long)entry.Key.NetworkObjectId != subject || !entry.Key.IsAlive.Value) continue;
+                var trail = entry.Value;
+                if (!BloodTrailRules.Read(trail.points, trail.times, transform.position, Time.time, SoloMatch.Tuning.hunterSight, out _, out int lead, out float confidence)) return false;
+                if (Vector3.Distance(trail.points[lead], transform.position) < BloodTrailRules.GoesOn) return false;
+                _memory.Report(trail.points[lead], HunterLeadSource.Blood, confidence, Time.time, subject);
+                BloodLeads++;
+                _leadAt = 0f;   // pick it up straight away
+                return true;
+            }
+            return false;
         }
 
         // Queue the closest hiding spots around where the survivor vanished, favouring the way they were heading.

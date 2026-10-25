@@ -25,6 +25,8 @@ namespace ProjectHollywood.Editor.Tests
         static string ReviewFolder => Path.GetFullPath(Path.Combine(Application.dataPath, "../Recordings",
             System.Environment.GetEnvironmentVariable("AAA_REVIEW_FOLDER") is { Length: > 0 } folder ? folder : "AaaReview_2026-10-22"));
 
+        // Runs after everything else in LateUpdate, so draws queued there (InteractionHighlight's Graphics.RenderMesh) are in the shot.
+        [DefaultExecutionOrder(30000)]
         sealed class Compositor : MonoBehaviour
         {
             public string pending; public bool done;

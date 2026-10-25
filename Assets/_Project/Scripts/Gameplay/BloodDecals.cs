@@ -13,14 +13,17 @@ namespace ProjectHollywood.Gameplay
     /// surface from a 2x2 atlas (Resources/Vfx/BloodSplats). Only static scenery takes paint: anything with a
     /// NetworkObject (doors, closets, players, pickups) or a rigidbody is skipped, so nothing floats when a door swings.
     /// A fixed budget recycles the oldest marks, and everything is wiped when the next match counts down.
+    /// Footprints: anyone who walks through a wet pool or splatter leaves a few prints that fade as their soles run dry
+    /// (BloodPresenter steps, BloodRules numbers), drawn from a small sole atlas made here at runtime.
     /// </summary>
     public sealed class BloodDecals : MonoBehaviour
     {
-        public enum Mark { Splat = 0, Splatter = 1, Pool = 2, Drips = 3 }
+        public enum Mark { Splat = 0, Splatter = 1, Pool = 2, Drips = 3, Footprint = 4 }
 
         private sealed class Decal
         {
-            public GameObject go; public MeshFilter filter;
+            public GameObject go; public MeshFilter filter; public MeshRenderer renderer;
+            public Mark mark;
             public float full, born, grow;
             public bool spreading;
         }
@@ -28,8 +31,10 @@ namespace ProjectHollywood.Gameplay
         private struct Pending { public float at; public Vector3 point, normal, along; public float radius; public Mark mark; }
 
         private static BloodDecals _instance;
-        private static Material _material;
+        private static Material _material, _footMaterial;
+        private static Texture2D _footAtlas;
         private static readonly Mesh[] Meshes = new Mesh[4];
+        private static readonly Mesh[] FootMeshes = new Mesh[8];
 
         private readonly List<Decal> _decals = new List<Decal>();
         private readonly List<Pending> _pending = new List<Pending>();
@@ -45,7 +50,7 @@ namespace ProjectHollywood.Gameplay
             int count = 0;
             if (_instance != null)
                 foreach (var d in _instance._decals)
-                    if (d.go != null && d.go.activeSelf && (mark == null || d.filter.sharedMesh == MeshFor(mark.Value))) count++;
+                    if (d.go != null && d.go.activeSelf && (mark == null || d.mark == mark.Value)) count++;
             return count;
         }
         /// <summary>Radius of the biggest pool showing now (metres). For tests.</summary>
@@ -56,7 +61,7 @@ namespace ProjectHollywood.Gameplay
                 float largest = 0f;
                 if (_instance != null)
                     foreach (var d in _instance._decals)
-                        if (d.go != null && d.go.activeSelf && d.filter.sharedMesh == MeshFor(Mark.Pool)) largest = Mathf.Max(largest, d.go.transform.localScale.x);
+                        if (d.go != null && d.go.activeSelf && d.mark == Mark.Pool) largest = Mathf.Max(largest, d.go.transform.localScale.x);
                 return largest;
             }
         }
@@ -118,6 +123,32 @@ namespace ProjectHollywood.Gameplay
             Instance.Place(floor.point, floor.normal, along, Random.Range(.28f, .4f), Mark.Splatter, 0);
         }
 
+        /// <summary>A foot coming down here lands in wet blood: most of a pool, or the middle of a splatter on the floor.</summary>
+        public static bool WetBloodAt(Vector3 feet)
+        {
+            if (!Enabled || _instance == null) return false;
+            float now = Time.time;
+            foreach (var d in _instance._decals)
+            {
+                if (d.go == null || !d.go.activeSelf || (d.mark != Mark.Pool && d.mark != Mark.Splatter && d.mark != Mark.Splat)) continue;
+                var t = d.go.transform;
+                if (t.up.y < .7f) continue; // a splat on a wall
+                Vector3 offset = feet - t.position;
+                float across = new Vector2(offset.x, offset.z).magnitude;
+                if (BloodRules.StepsIn(across, offset.y, t.localScale.x, d.mark == Mark.Pool, now - d.born)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>One bloody print under a foot coming down, toes along <paramref name="forward"/>; level 0 is a full print, 3 the last smudge.</summary>
+        public static void Footprint(Vector3 foot, Vector3 forward, bool left, int level)
+        {
+            if (!Enabled) return;
+            forward.y = 0f;
+            if (forward.sqrMagnitude < .0001f || !Probe(foot + Vector3.up * .45f, Vector3.down, 1.1f, out var floor) || floor.normal.y < .75f) return;
+            Instance.PlaceFootprint(floor.point, floor.normal, forward.normalized, left, Mathf.Clamp(level, 0, 3));
+        }
+
         public static void Clear()
         {
             Generation++;
@@ -146,9 +177,31 @@ namespace ProjectHollywood.Gameplay
             // Later marks sit a hair higher, so overlapping blood stacks in the order it was spilled.
             t.SetPositionAndRotation(point + normal * (BloodRules.SurfaceOffset + (_placed++ % 16) * .0004f), Quaternion.LookRotation(tangent.normalized, normal));
             decal.filter.sharedMesh = MeshFor(mark);
+            decal.mark = mark;
+            if (decal.renderer.sharedMaterial != LoadMaterial()) decal.renderer.sharedMaterial = LoadMaterial();
             decal.full = radius; decal.born = Time.time; decal.grow = grow; decal.spreading = grow > 0;
             float start = decal.spreading ? BloodRules.PoolRadius(0, radius, grow) : radius;
             t.localScale = new Vector3(start, 1, start);
+            decal.go.SetActive(true);
+        }
+
+        private void PlaceFootprint(Vector3 point, Vector3 normal, Vector3 forward, bool left, int level)
+        {
+            var material = FootMaterial();
+            if (material == null) return;
+            // Over a ledge or a stair edge a print just isn't made (no shrinking: a half-size shoe would look wrong).
+            if (FitToSurface(point, normal, BloodRules.FootprintSize * .5f, 1) <= 0f) return;
+            Vector3 tangent = Vector3.ProjectOnPlane(forward, normal);
+            if (tangent.sqrMagnitude < .0001f) return;
+            var decal = Next();
+            var t = decal.go.transform;
+            // Prints go on top of the pool they came out of, so they sit a little higher than the other marks.
+            t.SetPositionAndRotation(point + normal * (BloodRules.SurfaceOffset + .007f + (_placed++ % 16) * .0004f), Quaternion.LookRotation(tangent.normalized, normal));
+            decal.filter.sharedMesh = FootMesh(level, left);
+            decal.mark = Mark.Footprint;
+            if (decal.renderer.sharedMaterial != material) decal.renderer.sharedMaterial = material;
+            decal.full = BloodRules.FootprintSize; decal.born = Time.time; decal.grow = 0f; decal.spreading = false;
+            t.localScale = new Vector3(BloodRules.FootprintSize, 1, BloodRules.FootprintSize);
             decal.go.SetActive(true);
         }
 
@@ -182,7 +235,7 @@ namespace ProjectHollywood.Gameplay
                 renderer.sharedMaterial = LoadMaterial();
                 renderer.shadowCastingMode = ShadowCastingMode.Off;
                 renderer.lightProbeUsage = LightProbeUsage.BlendProbes;
-                var created = new Decal { go = go, filter = filter };
+                var created = new Decal { go = go, filter = filter, renderer = renderer };
                 _decals.Add(created);
                 return created;
             }
@@ -195,6 +248,86 @@ namespace ProjectHollywood.Gameplay
         {
             if (_material == null) _material = Resources.Load<Material>("Vfx/Vfx_BloodDecal");
             return _material;
+        }
+
+        // The prints' material: the blood decal's, with the sole atlas instead of the splats.
+        private static Material FootMaterial()
+        {
+            if (_footMaterial != null) return _footMaterial;
+            var source = LoadMaterial();
+            if (source == null) return null;
+            _footMaterial = new Material(source) { name = "Blood footprints (runtime)" };
+            var atlas = FootAtlas();
+            if (_footMaterial.HasProperty("_BaseMap")) _footMaterial.SetTexture("_BaseMap", atlas);
+            if (_footMaterial.HasProperty("_MainTex")) _footMaterial.SetTexture("_MainTex", atlas);
+            return _footMaterial;
+        }
+
+        /// <summary>
+        /// A 2x2 atlas of a left shoe's sole printed in blood, toes up: a full print, then three ever fainter and more broken
+        /// ones as the blood runs out. Made once in code (a small texture, no import settings to keep right).
+        /// </summary>
+        public static Texture2D FootAtlas()
+        {
+            if (_footAtlas != null) return _footAtlas;
+            const int cell = 128, size = cell * 2;
+            var pixels = new Color32[size * size];
+            float[] strength = { 1f, .78f, .55f, .34f }, dropout = { .0f, .18f, .38f, .58f };
+            for (int level = 0; level < 4; level++)
+            {
+                int ox = level % 2 * cell, oy = level / 2 * cell;
+                for (int y = 0; y < cell; y++)
+                    for (int x = 0; x < cell; x++)
+                    {
+                        float u = (x + .5f) / cell * 2f - 1f, v = (y + .5f) / cell * 2f - 1f;
+                        float a = SoleCoverage(u, v);
+                        if (a > 0f)
+                        {
+                            // Tread lines across the sole, blotchy coverage, and more of it missing the drier the shoe.
+                            float tread = .62f + .38f * Mathf.Clamp01(Mathf.Sin(v * 46f) * 3f + 1.2f);
+                            float blot = Mathf.PerlinNoise(x * .11f + level * 17.3f, y * .11f + level * 5.1f);
+                            float speck = Mathf.PerlinNoise(x * .37f + 91f, y * .37f + level * 23f);
+                            float keep = Mathf.Clamp01((blot * .7f + speck * .3f - dropout[level]) * 4f);
+                            a *= tread * keep * strength[level];
+                        }
+                        float shade = .78f + .22f * Mathf.PerlinNoise(x * .05f + 40f, y * .05f);
+                        pixels[(oy + y) * size + ox + x] = new Color32((byte)(96 * shade), (byte)(5 * shade), (byte)(7 * shade), (byte)(Mathf.Clamp01(a) * 235f));
+                    }
+            }
+            _footAtlas = new Texture2D(size, size, TextureFormat.RGBA32, true) { name = "Blood footprints", wrapMode = TextureWrapMode.Clamp, anisoLevel = 4, filterMode = FilterMode.Trilinear };
+            _footAtlas.SetPixels32(pixels);
+            _footAtlas.Apply(true, false);   // kept readable (256 px, small) so tests can check the prints
+            return _footAtlas;
+        }
+
+        // How much of a left sole covers (u, v), both -1..1 across the cell, toes at +v: a forefoot that bulges to the
+        // outside, a narrow arch that barely touches, and a round heel. Soft edges.
+        private static float SoleCoverage(float u, float v)
+        {
+            float Ellipse(float cu, float cv, float ru, float rv) { float du = (u - cu) / ru, dv = (v - cv) / rv; return 1f - Mathf.Sqrt(du * du + dv * dv); }
+            float fore = Ellipse(-.04f, .42f, .36f, .5f);
+            float toe = Ellipse(.02f, .78f, .27f, .17f);
+            float heel = Ellipse(.01f, -.66f, .25f, .28f);
+            float arch = v > -.42f && v < .02f ? (1f - Mathf.Abs(u + .1f) / .13f) * .45f : -1f;
+            float shape = Mathf.Max(Mathf.Max(fore, toe), Mathf.Max(heel, arch));
+            return Mathf.Clamp01(shape * 9f);
+        }
+
+        // A print's quad: one cell of the sole atlas, mirrored for the right foot.
+        private static Mesh FootMesh(int level, bool left)
+        {
+            int index = level * 2 + (left ? 0 : 1);
+            if (FootMeshes[index] != null) return FootMeshes[index];
+            float u0 = level % 2 * .5f, v0 = level / 2 * .5f, u1 = u0 + .5f, v1 = v0 + .5f;
+            if (!left) (u0, u1) = (u1, u0);
+            var mesh = new Mesh { name = "Blood footprint " + level + (left ? " L" : " R") };
+            mesh.vertices = new[] { new Vector3(-1, 0, -1), new Vector3(1, 0, -1), new Vector3(1, 0, 1), new Vector3(-1, 0, 1) };
+            mesh.uv = new[] { new Vector2(u0, v0), new Vector2(u1, v0), new Vector2(u1, v1), new Vector2(u0, v1) };
+            mesh.normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up };
+            mesh.tangents = new[] { new Vector4(1, 0, 0, 1), new Vector4(1, 0, 0, 1), new Vector4(1, 0, 0, 1), new Vector4(1, 0, 0, 1) };
+            mesh.triangles = new[] { 0, 2, 1, 0, 3, 2 };
+            mesh.RecalculateBounds();
+            return FootMeshes[index] = mesh;
         }
 
         // Quads on the XZ plane (radius 1) showing one cell of the 2x2 atlas.

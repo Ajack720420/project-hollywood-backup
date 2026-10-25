@@ -22,12 +22,25 @@ namespace ProjectHollywood.Gameplay
 
         public static float PivotHeight(bool crouching) => crouching ? CrouchingPivot : StandingPivot;
 
+        // ---------------------------------------------------------------- the Camera distance setting (Gameplay settings)
+        /// <summary>Close is the over-the-shoulder rig above (the default). Standard and Far step back and up for players who
+        /// want to see more round them: higher, nearer the middle of the screen and further back.</summary>
+        public static readonly string[] DistanceNames = { "Close", "Standard", "Far" };
+        private static readonly float[] DistanceBoom = { Boom, 2.85f, 3.7f }, DistanceShoulder = { ShoulderOffset, .48f, .38f },
+            DistanceLift = { 0f, .08f, .2f };
+
+        public static int ClampDistance(int distance) => distance < 0 ? 0 : distance >= DistanceNames.Length ? DistanceNames.Length - 1 : distance;
+        public static float PivotHeight(bool crouching, int distance) => PivotHeight(crouching) + DistanceLift[ClampDistance(distance)];
+        public static float ShoulderFor(int distance) => DistanceShoulder[ClampDistance(distance)];
+
         /// <summary>How far behind the shoulder the camera wants to be. Pitch in degrees, positive looking down (Unity's
         /// convention); sprint is how far into a sprint the blend is (0-1).</summary>
-        public static float BoomLength(float pitchDegrees, float sprint)
+        public static float BoomLength(float pitchDegrees, float sprint) => BoomLength(pitchDegrees, sprint, 0);
+
+        public static float BoomLength(float pitchDegrees, float sprint, int distance)
         {
             float down = Clamp01((pitchDegrees - 10f) / 40f);
-            return Boom + SprintBoom * Clamp01(sprint) + LookDownBoom * down;
+            return DistanceBoom[ClampDistance(distance)] + SprintBoom * Clamp01(sprint) + LookDownBoom * down;
         }
 
         /// <summary>
@@ -39,6 +52,11 @@ namespace ProjectHollywood.Gameplay
             if (current > 0f) return rightRoom < SwapRoom && leftRoom > rightRoom + .15f ? -1f : 1f;
             return rightRoom >= SwapBackRoom || (leftRoom < SwapRoom && rightRoom > leftRoom + .15f) ? 1f : -1f;
         }
+
+        /// <summary>The same with a preferred side (+1 right, -1 left, from the Shoulder setting): the camera rests over that
+        /// shoulder and crosses to the other only while a wall leaves the lens no room.</summary>
+        public static float Shoulder(float current, float rightRoom, float leftRoom, float preferred) =>
+            preferred >= 0f ? Shoulder(current, rightRoom, leftRoom) : -Shoulder(-current, leftRoom, rightRoom);
 
         private static float Clamp01(float value) => value < 0f ? 0f : value > 1f ? 1f : value;
     }

@@ -137,14 +137,17 @@ namespace ProjectHollywood.Player
             var followed = target == transform ? this : target.GetComponentInParent<NetworkPlayerCharacter>();
             _cameraSwim = Mathf.MoveTowards(_cameraSwim, followed != null && followed.IsSwimming ? 1f : 0f, dt / Gameplay.SwimRules.BlendSeconds);
             // Eye level, close over the shoulder (GTA V / God of War framing), not a chase camera over the head.
-            Vector3 pivot = target.position + Vector3.up * (CameraRigRules.PivotHeight(crouching) + landing - _cameraSwim * Gameplay.SwimRules.CameraDrop) +
+            // Distance and the resting shoulder come from the GAMEPLAY settings page (Close, right shoulder by default).
+            int distance = GameplayPreferences.CameraDistance;
+            float preferredShoulder = GameplayPreferences.PreferredShoulder;
+            Vector3 pivot = target.position + Vector3.up * (CameraRigRules.PivotHeight(crouching, distance) + landing - _cameraSwim * Gameplay.SwimRules.CameraDrop) +
                 (target == transform ? _predictionCameraOffset : Vector3.zero);
             if (!_orbitInitialized || _orbitTarget != target || Vector3.Distance(pivot, _orbitPivot) > 5)
             {
                 _orbitInitialized = true; _orbitTarget = target; _orbitPivot = pivot;
                 _orbitYaw = _localCameraYaw; _orbitPitch = _localCameraPitch;
-                _pivotVelocity = Vector3.zero; _yawVelocity = _pitchVelocity = 0; _boomVelocity = 0; _boomLength = CameraRigRules.Boom;
-                _shoulderTarget = _shoulderSide = 1f; _shoulderVelocity = 0f; _sprintBoom = 0f;
+                _pivotVelocity = Vector3.zero; _yawVelocity = _pitchVelocity = 0; _boomVelocity = 0; _boomLength = CameraRigRules.BoomLength(0f, 0f, distance);
+                _shoulderTarget = _shoulderSide = preferredShoulder; _shoulderVelocity = 0f; _sprintBoom = 0f;
             }
             _orbitPivot = Vector3.SmoothDamp(_orbitPivot, pivot, ref _pivotVelocity, .045f, 40, dt);
             _orbitYaw = Mathf.SmoothDampAngle(_orbitYaw, _localCameraYaw, ref _yawVelocity, .065f, 540, dt);
@@ -154,16 +157,16 @@ namespace ProjectHollywood.Player
             // Keep a lagging pivot on the avatar side of a corner before extending the shoulder.
             Vector3 safePivot = GameplayPhysics.ResolveCameraPosition(pivot, _orbitPivot, target);
             // Over the right shoulder; hugging a wall on the right, it slides across to the left one and back when there's room.
-            Vector3 side = rotation * Vector3.right * CameraRigRules.ShoulderOffset;
+            Vector3 side = rotation * Vector3.right * CameraRigRules.ShoulderFor(distance);
             float rightRoom = Vector3.Distance(safePivot, GameplayPhysics.ResolveCameraPosition(safePivot, safePivot + side, target));
             float leftRoom = Vector3.Distance(safePivot, GameplayPhysics.ResolveCameraPosition(safePivot, safePivot - side, target));
-            _shoulderTarget = CameraRigRules.Shoulder(_shoulderTarget, rightRoom, leftRoom);
+            _shoulderTarget = CameraRigRules.Shoulder(_shoulderTarget, rightRoom, leftRoom, preferredShoulder);
             _shoulderSide = Mathf.SmoothDamp(_shoulderSide, _shoulderTarget, ref _shoulderVelocity, CameraRigRules.SwapSeconds * .5f, 12f, dt);
             Vector3 shoulder = GameplayPhysics.ResolveCameraPosition(safePivot, safePivot + side * _shoulderSide, target);
             // A little further out to sprint or to look down at the ground; eased so the pull never jolts.
             bool sprinting = _orbitActor != null && _orbitActor.IsSprinting.Value && !crouching;
             _sprintBoom = Mathf.MoveTowards(_sprintBoom, sprinting ? 1f : 0f, dt / (sprinting ? .7f : .5f));
-            Vector3 desired = shoulder - rotation * Vector3.forward * CameraRigRules.BoomLength(_orbitPitch > 180f ? _orbitPitch - 360f : _orbitPitch, Mathf.SmoothStep(0f, 1f, _sprintBoom));
+            Vector3 desired = shoulder - rotation * Vector3.forward * CameraRigRules.BoomLength(_orbitPitch > 180f ? _orbitPitch - 360f : _orbitPitch, Mathf.SmoothStep(0f, 1f, _sprintBoom), distance);
             Vector3 clear = GameplayPhysics.ResolveCameraPosition(shoulder, desired, target);
             float allowed = Vector3.Distance(shoulder, clear);
             _boomLength = Mathf.SmoothDamp(_boomLength, allowed, ref _boomVelocity, allowed < _boomLength ? .045f : .32f, 35, dt);

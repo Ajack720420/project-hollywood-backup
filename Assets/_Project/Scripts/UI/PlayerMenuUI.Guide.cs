@@ -67,6 +67,7 @@ namespace ProjectHollywood.UI
                    "• Closets hide you and muffle your phone, but a traitor can lock you in.\n" +
                    "• Decoy burners ring just like a receipt. Throw them away from where you're going.\n" +
                    "• Stun him with a camera, subpoena or air horn. Bats are rare and break in one hit.\n" +
+                   "• Hurt, you drip blood and he can follow the trail. A medkit stops the bleeding.\n" +
                    "• Downed? Crawl away. A teammate can help you up, or free you from a signing table.";
         }
 
@@ -116,8 +117,8 @@ namespace ProjectHollywood.UI
         // Short lines: the column is narrow, and a wrapped binding reads as two.
         private static string KeyboardGuide(bool diddy) => diddy
             ? "KEYBOARD & MOUSE · DIDDY\nWASD Move · Mouse Look · Shift Sprint · Space Jump\nC Crouch · F Interact / pick up · LMB / V Attack\n" +
-              "1-3 Weapons · G Oil gun · B Oil bottle · R Spray\nT Rush · Z TAKE THAT! · H Pink cocaine\nI Invisibility · L Light · Enter Reveal · Alt Dodge\nHold J Emote · Esc Pause · F3 HUD"
+              "1-3 Weapons · G Oil gun · B Oil bottle · R Spray\nT Rush · Z TAKE THAT! · H Pink cocaine · M Map\nI Invisibility · L Light · Enter Reveal · Alt Dodge\nHold J Emote · Esc Pause · F3 HUD"
             : "KEYBOARD & MOUSE · GUEST\nWASD Move · Mouse Look · Space Jump / vault\nC Crouch (cover) · F Interact · LMB / V Attack\n" +
-              "1-3 Weapons · G Freeze ray · Y Time gun\nZ Gadget / cooking oil · B Spill oil · X Decoy\nH Heal · R Energy drink · Alt Dodge · L Light\nEnter Reveal · Hold J Emote · Tab Spectate · Esc Pause";
+              "1-3 Weapons · G Freeze ray · Y Time gun · M Map\nZ Gadget / cooking oil · B Spill oil · X Decoy\nH Heal · R Energy drink · Alt Dodge · L Light\nEnter Reveal · Hold J Emote · Tab Spectate · Esc Pause";
     }
 }

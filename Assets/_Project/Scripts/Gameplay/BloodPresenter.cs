@@ -8,7 +8,9 @@ namespace ProjectHollywood.Gameplay
     /// <summary>
     /// Per-character blood from replicated state, on every peer. Guests: drips while hurt (faster the worse they are, so a
     /// wounded guest leaves a trail), a pool that spreads under them when they go down or die, and smears as they crawl.
-    /// Diddy: his axe blade picks up blood with every hit and darkens as it dries. Reads state only; never writes it.
+    /// Diddy: his axe blade picks up blood with every hit and darkens as it dries. Anyone who walks through a wet pool or
+    /// splatter tracks bloody footprints for a few steps (Diddy leaving a kill, a guest stepping over a teammate).
+    /// Reads state only; never writes it.
     /// Everything resets when BloodDecals wipes the world for the next match.
     /// </summary>
     public sealed class BloodPresenter : MonoBehaviour
@@ -22,6 +24,10 @@ namespace ProjectHollywood.Gameplay
         private bool _wasAlive = true, _deathPooled, _downPooled;
         private float _deathAt, _dripClock, _travel;
         private Vector3 _lastPosition;
+        // Footprints: distance since the last foot came down, which foot is next, prints left on the soles, smoothed speed.
+        private float _stepTravel, _speed, _lastY;
+        private bool _leftFoot;
+        private int _bloodySteps;
         private Transform _pelvis;
         // The axe.
         private float _axeBlood, _lastAxeHit;
@@ -40,6 +46,7 @@ namespace ProjectHollywood.Gameplay
             {
                 presenter = actor.gameObject.AddComponent<BloodPresenter>();
                 presenter._actor = actor; presenter._generation = BloodDecals.Generation; presenter._lastPosition = actor.transform.position;
+                presenter._footPosition = actor.transform.position; presenter._lastY = actor.transform.position.y;
             }
             return presenter;
         }
@@ -53,10 +60,14 @@ namespace ProjectHollywood.Gameplay
             PaintAxe();
         }
 
+        /// <summary>Prints still to come off this character's soles (for tests).</summary>
+        public int BloodySteps => _bloodySteps;
+
         private void Update()
         {
             if (_actor == null || !_actor.IsSpawned) return;
             if (_generation != BloodDecals.Generation) NewMatch();
+            Footprints();
             if (_actor.Role.Value == PlayerRole.Survivor) Guest();
             else _wasAlive = _actor.IsAlive.Value;
             if (_axeBlood > 0f && _actor.Role.Value == PlayerRole.Hunter && Time.frameCount % 15 == 0) PaintAxe();
@@ -67,8 +78,42 @@ namespace ProjectHollywood.Gameplay
             _generation = BloodDecals.Generation;
             // A body already lying there when the blood is wiped does not get a fresh pool.
             _wasAlive = _actor.IsAlive.Value; _deathPooled = !_wasAlive; _downPooled = _actor.IsDowned; _dripClock = _travel = 0f;
+            _bloodySteps = 0; _stepTravel = 0f;
             _axeBlood = 0f; PaintAxe();
         }
+
+        // A foot comes down every stride (shorter walking, longer running). Landing in wet blood loads the soles; each
+        // print after that is fainter, alternating left and right of the line walked, toes the way the body faces.
+        private void Footprints()
+        {
+            Vector3 position = _actor.transform.position;
+            float dt = Mathf.Max(Time.deltaTime, 1e-4f);
+            Vector3 moved = position - _footPosition; moved.y = 0f;
+            float rise = (position.y - _lastY) / dt;
+            _footPosition = position; _lastY = position.y;
+            float step = moved.magnitude < 3f ? moved.magnitude : 0f; // a respawn or a teleport is not a walk
+            _speed = Mathf.Lerp(_speed, step / dt, 1f - Mathf.Exp(-dt * 6f));
+            bool onFeet = _actor.IsAlive.Value && !_actor.IsDowned && !_actor.IsDealt && !_actor.IsHidden.Value && !_actor.IsSwimming &&
+                Mathf.Abs(rise) < BloodRules.AirborneSpeed && BloodDecals.Enabled;
+            if (!onFeet) { _stepTravel = 0f; if (!_actor.IsAlive.Value || _actor.IsSwimming) _bloodySteps = 0; return; }
+            // Standing or walking in wet blood loads the soles (checked a few times a second, not only as a foot lands: a
+            // running stride is longer than a small pool is wide).
+            if (Time.time >= _wetCheckAt) { _wetCheckAt = Time.time + .1f; if (BloodDecals.WetBloodAt(position)) _bloodySteps = BloodRules.FootprintSteps; }
+            _stepTravel += step;
+            if (_stepTravel < BloodRules.StrideLength(_speed)) return;
+            _stepTravel = 0f;
+            _leftFoot = !_leftFoot;
+            if (_bloodySteps <= 0) return;
+            Vector3 facing = _actor.transform.forward; facing.y = 0f;
+            if (facing.sqrMagnitude < .01f) facing = moved;
+            facing.Normalize();
+            Vector3 side = Vector3.Cross(Vector3.up, facing) * (_leftFoot ? -BloodRules.FootSpread : BloodRules.FootSpread);
+            BloodDecals.Footprint(position + side, facing, _leftFoot, BloodRules.FootprintLevel(_bloodySteps));
+            _bloodySteps--;
+        }
+
+        private Vector3 _footPosition;
+        private float _wetCheckAt;
 
         private void Guest()
         {

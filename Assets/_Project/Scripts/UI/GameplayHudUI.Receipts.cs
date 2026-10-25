@@ -521,8 +521,10 @@ namespace ProjectHollywood.UI
             bool behind = screen.z < .1f;
             // Behind the camera the projection comes out mirrored through the centre: flip it back.
             if (behind) { screen.x = Screen.width - screen.x; screen.y = Screen.height - screen.y; }
-            var safe = Rect.MinMaxRect(Screen.width * MarkerSideBand, Screen.height * MarkerBottomBand,
-                Screen.width * (1f - MarkerSideBand), Screen.height * (1f - MarkerTopBand));
+            // The bands grow with the Interface size setting, as the panels in them do.
+            float grow = UiScale.Factor;
+            var safe = Rect.MinMaxRect(Screen.width * MarkerSideBand, Screen.height * MarkerBottomBand * grow,
+                Screen.width * (1f - MarkerSideBand), Screen.height * (1f - MarkerTopBand * grow));
             Vector2 point = new Vector2(screen.x, screen.y);
             bool edge = behind || !safe.Contains(point);
             Vector2 toward = Vector2.zero;
