@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using ProjectHollywood.Config;
 using ProjectHollywood.Gameplay;
 using ProjectHollywood.Interaction;
@@ -30,6 +31,19 @@ namespace ProjectHollywood.Player
         private HidingSpotInteractable _hiding;
         private WorldItemPickup _pickup;
         private VaultObstacle _vault;
+        // A back window being run for (MatchStateNetwork.EscapeWindows), -1 for none, and when to brace doors on the way.
+        private int _window = -1;
+        private bool _windowInside;
+        private float _windowSince;
+        private float _windowRetryAfter, _braceCheckAt;
+        /// <summary>Back-window dives and door braces this bot has made (tests and the benchmark).</summary>
+        public int WindowDives { get; private set; }
+        public int DoorsBraced { get; private set; }
+        /// <summary>Tests: write each escape decision's window reasoning to LastEscapeTrace.</summary>
+        public static bool TraceEscapes;
+        public string LastEscapeTrace { get; private set; } = "";
+        private readonly System.Text.StringBuilder _trace = new System.Text.StringBuilder();
+        private void Trace(string line) { if (TraceEscapes) _trace.Append(line).Append("; "); }
         private float _vaultRetryAfter, _drinkCheckAt, _dodgeAt;
         // One read per swing of his: either this guest saw it coming (BotTuning.guestDodgeSkill) or not.
         private bool _swingSeen, _readThisSwing;
@@ -93,6 +107,8 @@ namespace ProjectHollywood.Player
             }
             if (CloseQuarters()) return;
             if (_actor.ActionBusy || _actor.IsVaulting) { _route.Stop(); return; }
+            // Committed to a back window: nothing else (an objective, cover, a decoy) takes the turn until we're through.
+            if (_window >= 0 && MatchStateNetwork.Instance != null && WindowTick(MatchStateNetwork.Instance)) return;
             // He's close but hasn't spotted us: tucked into cover, keep still and let him pass; otherwise a decoy burner
             // thrown off to the side pulls him away (StealthRules).
             if (Threat == SurvivorThreat.Alert && Known(4f) && SinceSeen > 3f && _actor.CarriedReceipt.Value < 0 && _actor.UploadProgress.Value <= 0f)
@@ -137,7 +153,7 @@ namespace ProjectHollywood.Player
             // Waiting out of his reach by the open gate: the moment the Feds tase him (or he leaves), run for it.
             if (_lurking && _hunter && (_hunter.IsStunned.Value || SurvivorTacticsRules.Flat(_hunter.transform.position, match != null ? match.EscapePoint : transform.position) > 12f))
                 _decisionAt = 0;
-            if (Time.time >= _decisionAt || !_route.HasRoute || _route.Reached || (chased && RouteCutOff()))
+            if (!WindowCommitted() && (Time.time >= _decisionAt || !_route.HasRoute || _route.Reached || (chased && RouteCutOff())))
             {
                 _decisionAt = Time.time + (chased ? .6f : Threat == SurvivorThreat.Alert ? 1.5f : 3.5f) * tuning.guestDecisionScale;
                 if (chased) DecideEscape(); else Decide();
@@ -310,16 +326,81 @@ namespace ProjectHollywood.Player
                 if (_actor.IsOilSlowed.Value) speed = cfg != null ? cfg.survivorOilSlowSpeed : 2f;
                 if (_actor.ShookRemaining.Value > 0f) speed *= ReceiptRules.ShookSpeedFactor;
                 if (_actor.CarriedReceipt.Value >= 0) speed *= ReceiptRules.CarrySpeedFactor;
+                speed *= UniqueItemRules.LoadSpeedFactor(_actor.ItemsInHand);
                 return speed;
             }
         }
+        // Would picking this up put a new thing in their hands (rather than refill or replace what they hold)?
+        private bool AddsToHands(PickupItemType type) => type switch
+        {
+            PickupItemType.BaseballBat or PickupItemType.Spatula => !_actor.HasMeleeWeapon,
+            PickupItemType.CookingOil => _actor.GreaseCharges.Value <= 0,
+            _ => false,
+        };
+
+        // On the way through a house to its back window: don't re-plan (he's outside, maybe at the braced door) unless he
+        // has got into that house, or it's taking too long.
+        private bool WindowCommitted()
+        {
+            var match = MatchStateNetwork.Instance;
+            if (_window < 0 || match == null || _window >= match.EscapeWindows.Count) return false;
+            if (Time.time - _windowSince > 12f) { _window = -1; return false; }
+            var slot = match.EscapeWindows[_window];
+            var house = slot.house < HouseLayout.All.Count ? HouseLayout.All[slot.house] : null;
+            if (house != null && _hunter && HouseLayout.At(_hunter.transform.position, .2f) == house && _windowInside) { _window = -1; return false; }
+            return _windowInside;
+        }
+
+        // Running for a back window: shut and brace the house's door behind us once inside (with him still outside), then
+        // dive out once there. True when it acted this frame.
+        private bool WindowTick(MatchStateNetwork match)
+        {
+            if (_window >= match.EscapeWindows.Count) { _window = -1; return false; }
+            var slot = match.EscapeWindows[_window];
+            if (Time.time >= _braceCheckAt)
+            {
+                _braceCheckAt = Time.time + .25f;
+                foreach (var door in FindObjectsByType<DoorInteractable>(FindObjectsSortMode.None))
+                {
+                    if (!door.IsSpawned || !door.IsOpen.Value || door.OutsideHouse == null || door.OutsideHouse.index != slot.house) continue;
+                    if (SurvivorTacticsRules.Flat(door.TraversalCenter, transform.position) > 2.6f || !door.CanBraceFrom(_actor) || door.InsideHouse(_threat)) continue;
+                    if (!_hunter || SurvivorTacticsRules.Flat(_hunter.transform.position, transform.position) > 18f) continue;
+                    if (door.ClosingBlockedByCharacter(_actor) || !door.CanInteract(_actor)) continue;
+                    door.InteractServer(_actor);
+                    if (door.Braced) { DoorsBraced++; return true; }
+                }
+            }
+            // Through the front door: once at it (or in), on to the window.
+            var home = slot.house < HouseLayout.All.Count ? HouseLayout.All[slot.house] : null;
+            bool indoors = home != null && home.walls.Contains(new Vector3(transform.position.x, home.walls.center.y, transform.position.z));
+            if (!_windowInside && (indoors || SurvivorTacticsRules.Flat(transform.position, slot.front) < 1.3f || slot.front == Vector3.zero))
+            {
+                _windowInside = true; _destination = slot.inside;
+                _route.SetDestination(slot.inside, true);
+                _decisionAt = Time.time + 2.5f;   // committed: don't re-weigh the escape halfway through the house
+            }
+            if (!_windowInside) return false;
+            if (!match.CanDiveWindow(_actor, _window, out bool fromInside) || !fromInside)
+            {
+                // Stopped short of it (the route ended a little away): step right up to the window.
+                if (_route.Reached) _route.SetDestination(slot.inside, true);
+                return false;
+            }
+            int window = _window;
+            _window = -1; _windowRetryAfter = Time.time + 3f;
+            if (!match.DiveWindowServer(_actor, window)) return false;
+            WindowDives++;
+            _route.Clear(); _decisionAt = Time.time + .5f;
+            return true;
+        }
+
         private static float HunterSpeed => GameConfig.Instance != null ? GameConfig.Instance.hunterSprintSpeed : 5.25f;
 
-        private struct Choice { public float score; public Vector3 destination; public HidingSpotInteractable hiding; public VaultObstacle vault; public WorldItemPickup pickup; public SurvivorPlan plan; }
+        private struct Choice { public float score; public Vector3 destination; public HidingSpotInteractable hiding; public VaultObstacle vault; public WorldItemPickup pickup; public SurvivorPlan plan; public int window; }
 
-        private void Consider(ref Choice best, float score, Vector3 destination, SurvivorPlan plan, HidingSpotInteractable hiding = null, VaultObstacle vault = null, WorldItemPickup pickup = null)
+        private void Consider(ref Choice best, float score, Vector3 destination, SurvivorPlan plan, HidingSpotInteractable hiding = null, VaultObstacle vault = null, WorldItemPickup pickup = null, int window = -1)
         {
-            if (score > best.score) best = new Choice { score = score, destination = destination, hiding = hiding, vault = vault, pickup = pickup, plan = plan };
+            if (score > best.score) best = new Choice { score = score, destination = destination, hiding = hiding, vault = vault, pickup = pickup, plan = plan, window = window };
         }
 
         private void DecideEscape()
@@ -344,6 +425,35 @@ namespace ProjectHollywood.Player
                     float length = BotNavigationWorld.Length(_path);
                     if (length < 4) continue;
                     Consider(ref best, EscapeScore(corners, sampled, length, speed, hunterSpeed, others), sampled, SurvivorPlan.Flee);
+                }
+
+            // A house with an open back window: in the front, door braced behind us, out the back while he goes round
+            // (HouseEscapeRules). Not the house he's in, and only along a route he can't cut off.
+            var windowMatch = MatchStateNetwork.Instance;
+            _trace.Clear();
+            if (windowMatch != null && windowMatch.EscapeWindows != null && Time.time >= _windowRetryAfter)
+                for (int i = 0; i < windowMatch.EscapeWindows.Count; i++)
+                {
+                    var slot = windowMatch.EscapeWindows[i];
+                    if (SurvivorTacticsRules.Flat(slot.inside, here) > 30f) continue;
+                    var house = slot.house < HouseLayout.All.Count ? HouseLayout.All[slot.house] : null;
+                    if (house != null && HouseLayout.At(_threat, .3f) == house) { Trace($"w{i} he's in that house"); continue; }
+                    // In by the front door (he's left outside it, braced), out of the back window. Already inside: straight there.
+                    bool inThere = house != null && house.walls.Contains(new Vector3(here.x, house.walls.center.y, here.z));
+                    Vector3 via = inThere || slot.front == Vector3.zero ? slot.inside : slot.front;
+                    if (!BotNavigationWorld.Path(here, via, _path, out var sampled) || SurvivorTacticsRules.Flat(sampled, via) > .9f) { Trace($"w{i} no path"); continue; }
+                    var corners = BotNavigationWorld.Corners(_path);
+                    float length = BotNavigationWorld.Length(_path);
+                    if (length > 26f) { Trace($"w{i} path {length:F0} m"); continue; }
+                    // Only the run to the door has to be clear of him: inside, the door is braced behind us.
+                    float margin = via == slot.inside && inThere ? 10f : SurvivorTacticsRules.InterceptMargin(corners, _threat, speed, hunterSpeed);
+                    // Already on the way: keep going unless he's truly in front of us (we're faster; the door gets braced).
+                    bool committed = _window == i;
+                    if (margin < (committed ? -.5f : SurvivorTacticsRules.ReachMargin)) { Trace($"w{i} cut off (margin {margin:F1})"); continue; }
+                    // Best when he's close behind, which is when plain running stops working.
+                    float score = 24f + Mathf.Min(slot.walkAround, 30f) * .4f + Mathf.Max(0f, Mathf.Min(margin, 10f)) - length * .35f + (ThreatDistance < 15f ? 14f : 0f) + (committed ? 10f : 0f);
+                    Trace($"w{i} score {score:F1} (to {(via == slot.inside ? "window" : "front door")} {length:F0} m, margin {margin:F1})");
+                    Consider(ref best, score, sampled, SurvivorPlan.Vault, window: i);
                 }
 
             // A vault panel: he has to go round by the gate.
@@ -382,6 +492,7 @@ namespace ProjectHollywood.Player
                     float score = 20f + Mathf.Min(SurvivorTacticsRules.Flat(sampled, _threat), 30f) * .6f - length * .6f;
                     Consider(ref best, score, sampled, SurvivorPlan.Hide, spot);
                 }
+            if (TraceEscapes) LastEscapeTrace = $"t={Time.time:F1} chose {best.plan}{(best.window >= 0 ? " window " + best.window : "")} score {best.score:F1} | {_trace}";
             Commit(best);
         }
 
@@ -436,6 +547,9 @@ namespace ProjectHollywood.Player
         private void Commit(Choice best)
         {
             _hiding = best.hiding; _vault = best.vault; _pickup = best.pickup;
+            int window = best.score > float.NegativeInfinity ? best.window : -1;
+            if (window != _window) { _windowInside = false; _windowSince = Time.time; }
+            _window = window;
             if (best.score > float.NegativeInfinity)
             {
                 Plan = best.plan; _destination = best.destination;
@@ -518,6 +632,8 @@ namespace ProjectHollywood.Player
                         (pickup.itemType == PickupItemType.Medkit && _actor.MedkitCount.Value >= 3) ||
                         (pickup.itemType == PickupItemType.CookingOil && _actor.GreaseCharges.Value >= UniqueItemRules.MaxGrease) ||
                         (pickup.itemType == PickupItemType.Helmet && _actor.HelmetCharges.Value >= UniqueItemRules.MaxHelmet)) continue;
+                    // One thing in hand at a time: a second would slow them to his pace (UniqueItemRules.LoadSpeedFactor).
+                    if (_actor.ItemsInHand >= 1 && AddsToHands(pickup.itemType)) continue;
                     if (!pickup.IsAvailable.Value || !BotNavigationWorld.InteractionPath(transform.position, pickup.transform, _path, out var sampled)) continue;
                     float length = BotNavigationWorld.Length(_path);
                     if (length > 20) continue;
@@ -537,6 +653,8 @@ namespace ProjectHollywood.Player
                     bool wanted = slot.gadget == Gadget.FreezeRay ? _actor.FreezeCharges.Value < YNArsenalRules.MaxFreezeCharges
                         : slot.gadget == Gadget.TimeGun ? _actor.TimeCharges.Value < YNArsenalRules.MaxTimeCharges
                         : _actor.HeldGadget.Value == Gadget.None;
+                    bool newInHand = slot.gadget == Gadget.FreezeRay ? _actor.FreezeCharges.Value <= 0 : slot.gadget == Gadget.TimeGun ? _actor.TimeCharges.Value <= 0 : true;
+                    if (newInHand && _actor.ItemsInHand >= 1) wanted = false;
                     if (!slot.available || !wanted || !BotNavigationWorld.Path(transform.position, slot.position, _path, out var sampled)) continue;
                     float length = BotNavigationWorld.Length(_path), reach = arsenal ? 40f : 24f;
                     if (length > reach) continue;

@@ -247,7 +247,7 @@ namespace ProjectHollywood.Editor.Tests
                 $"survivorSecondsAlive={aliveSeconds:F0} hunterChaseSeconds={seenSeconds:F0} chases={chases} chasesLost={escapes}",
                 $"hits={hits} hidden={hitsHidden} shook={hitsShook} facing={hitsFighting} running={hitsOpen} shouts={shouts}",
                 $"hunterTravel={hunterTravel:F0}m hides={hides} leftOrPulledNearHunter={pulledOut} secondsWithin9mUnhidden={near.Values.Sum():F0}",
-                $"rayFinds={rayFinds} diddyFrozen={freezes} diddySlowed={slows} phoneMoves={phoneMoves} lastCall={lastCall} swings={swings} bloodLeads={(brain != null ? brain.BloodLeads : 0)}",
+                $"rayFinds={rayFinds} diddyFrozen={freezes} diddySlowed={slows} phoneMoves={phoneMoves} lastCall={lastCall} swings={swings} bloodLeads={(brain != null ? brain.BloodLeads : 0)} windowDives={match.WindowDives} doorsBraced={Object.FindObjectsByType<SurvivorTactics>(FindObjectsSortMode.None).Sum(t => t.DoorsBraced)}",
                 $"deal: downs={downs} pickups={pickups} tablings={tablings} freedFromTable={freed} helpedUpOrCameTo={helpedOrCameTo} brokeLooseWhileCarried={carryEscapes} finishedOnTheSpot={finished} turnedTraitor={turned} knockdowns={knockdowns} lockedIn={locks}",
                 "guestSecondsByPlace " + string.Join(" ", placeSeconds.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key.Replace(' ', '_')}={kv.Value:F0}")),
                 "receiptsByPlace " + string.Join(" ", receiptPlaces.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key.Replace(' ', '_')}={kv.Value}")),

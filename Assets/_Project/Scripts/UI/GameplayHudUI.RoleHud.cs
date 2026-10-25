@@ -284,7 +284,11 @@ namespace ProjectHollywood.UI
                 : "FIND THE RECEIPTS · LEAK THEM TO THE FEDS";
             int maxHealth = GameConfig.Instance != null ? GameConfig.Instance.survivorMaxHealth : 100;
             int health = Mathf.Clamp(player.Health.Value, 0, maxHealth);
-            _statusPrimary.text = $"HEALTH {health}/{maxHealth}  ·  MEDKITS {player.MedkitCount.Value}";
+            // Arms full: say so, in the colour of a warning, so the slowdown never feels like lag.
+            int inHand = player.ItemsInHand;
+            string load = inHand >= 2 ? $"  ·  <color=#FF9A5C>HANDS FULL ({inHand}) · SLOWER</color>" : "";
+            _statusPrimary.supportRichText = true;
+            _statusPrimary.text = $"HEALTH {health}/{maxHealth}  ·  MEDKITS {player.MedkitCount.Value}{load}";
             string melee = player.HoldingSpatula ? "SPATULA" : "BAT";
             // Shop items only appear while held; the line shrinks to fit (best fit) when several are.
             string items = (player.HelmetCharges.Value > 0 ? "  ·  HELMET" : "") +

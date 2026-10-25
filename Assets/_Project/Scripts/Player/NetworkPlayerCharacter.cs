@@ -562,7 +562,9 @@ namespace ProjectHollywood.Player
         private IInteractable FindBestInteractable(out float bestDist)
         {
             bestDist = GameConfig.Instance != null ? GameConfig.Instance.interactDistance : 2.6f;
+            float reach = bestDist, bestScore = float.MaxValue;
             IInteractable best = null;
+            Vector3 forward = transform.forward; forward.y = 0f; forward = forward.sqrMagnitude > .001f ? forward.normalized : Vector3.forward;
 
             Vector3 centre = transform.position + Vector3.up * 0.9f;
             int count = Physics.OverlapSphereNonAlloc(centre, bestDist, _interactHits);
@@ -583,9 +585,14 @@ namespace ProjectHollywood.Player
                         float d = Vector3.Distance(transform.position, interactables[j].transform.position);
                         Vector3 eye = transform.position + Vector3.up * 0.9f;
                         Vector3 target = hits[i].ClosestPoint(eye);
-                        if (d <= bestDist && GameplayPhysics.HasLineOfSight(eye, target, transform, interactables[j].transform))
+                        // Nearest wins, but what you're facing counts for most of a metre: a door and a window side by
+                        // side, the one in front of you is the one the prompt is about.
+                        Vector3 toward = target - transform.position; toward.y = 0f;
+                        float facing = toward.sqrMagnitude > .0001f ? Mathf.Clamp01(Vector3.Dot(forward, toward.normalized)) : 1f;
+                        float score = d - .8f * facing;
+                        if (d <= reach && score < bestScore && GameplayPhysics.HasLineOfSight(eye, target, transform, interactables[j].transform))
                         {
-                            bestDist = d;
+                            bestScore = score; bestDist = d;
                             best = candidate;
                         }
                     }
@@ -692,17 +699,24 @@ namespace ProjectHollywood.Player
             if (TickOilMovementServer(dt)) return;
             if (TickMechanicsMovementServer(dt)) return;
 
+            // A window dive cut short (frozen, pulled, teleported) must never leave anyone inside the wall: finish it.
+            if (_vaultThroughWall && _vaultTimer <= 0f)
+            {
+                _vaultThroughWall = false; _vaultArc = 0f;
+                if (Vector3.Distance(transform.position, _vaultTargetPos) < 4f) transform.position = _vaultTargetPos;
+                RefreshVisualState();
+            }
             if (_vaultTimer > 0f)
             {
                 _vaultTimer -= dt;
                 float t = Mathf.Clamp01(1f - _vaultTimer / _vaultDuration);
-                Vector3 next = Vector3.Lerp(_vaultStartPos, _vaultTargetPos, t) + Vector3.up * (Mathf.Sin(t * Mathf.PI) * 0.8f);
-                if (!GameplayPhysics.CanOccupy(next, _cc.height, _cc.radius, transform, _vaultObstacle))
+                Vector3 next = Vector3.Lerp(_vaultStartPos, _vaultTargetPos, t) + Vector3.up * (Mathf.Sin(t * Mathf.PI) * (_vaultArc > 0f ? _vaultArc : 0.8f));
+                if (!_vaultThroughWall && !GameplayPhysics.CanOccupy(next, _cc.height, _cc.radius, transform, _vaultObstacle))
                 {
                     _vaultTimer = 0;
                 }
                 else transform.position = next;
-                if (_vaultTimer <= 0f) RefreshVisualState();
+                if (_vaultTimer <= 0f) { _vaultArc = 0f; _vaultThroughWall = false; RefreshVisualState(); }
                 SyncedPosition.Value = transform.position;
                 return;
             }
@@ -760,6 +774,8 @@ namespace ProjectHollywood.Player
 
         private bool TryTriggerForwardVaultServer()
         {
+            // A back window right in front: dive out of it (HouseEscapeRules).
+            if (TryDiveWindowByJumpServer()) return true;
             if (Physics.Raycast(transform.position + Vector3.up * 0.6f, transform.forward, out RaycastHit hit, 2.0f))
             {
                 var vault = hit.collider.GetComponentInParent<VaultObstacle>();
@@ -797,6 +813,7 @@ namespace ProjectHollywood.Player
             _vaultObstacle = obstacle;
             _vaultDuration = Mathf.Max(0.1f, GameConfig.Instance != null ? GameConfig.Instance.vaultDurationSeconds : 0.45f);
             _vaultTimer = _vaultDuration;
+            _vaultArc = 0f; _vaultThroughWall = false;
             _cc.enabled = false;
         }
 
@@ -1193,7 +1210,7 @@ namespace ProjectHollywood.Player
             CancelOilMotionForTeleport();
             CancelSwitchServer();
             // A vault in progress would otherwise carry on toward its old landing spot from the new position.
-            _vaultTimer = 0f;
+            _vaultTimer = 0f; _vaultThroughWall = false; _vaultArc = 0f;
             ResetMovementEpochServer();
             if (_cc != null) _cc.enabled = false;
             transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));

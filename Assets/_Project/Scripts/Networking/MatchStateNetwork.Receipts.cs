@@ -98,6 +98,7 @@ namespace ProjectHollywood.Networking
             Receipts = new NetworkList<ReceiptSlot>();
             Gadgets = new NetworkList<GadgetSlot>();
             Barricades = new NetworkList<BarricadeSlot>();
+            EscapeWindows = new NetworkList<EscapeWindowSlot>();
         }
 
         private void EnsureReceiptPresenter()
@@ -109,6 +110,8 @@ namespace ProjectHollywood.Networking
                 presenter.AddComponent<GadgetWorldPresenter>();
                 presenter.AddComponent<DealWorldPresenter>();
                 presenter.AddComponent<BarricadeWorldPresenter>();
+                presenter.AddComponent<EscapeWindowPresenter>();
+                presenter.AddComponent<DoorBracePresenter>();
                 presenter.AddComponent<DealCarryPresenter>();
                 presenter.AddComponent<HeadLookPresenter>();
                 presenter.AddComponent<CoverShadePresenter>();
@@ -308,6 +311,7 @@ namespace ProjectHollywood.Networking
             BotNavigationWorld.EnsureReady();
             // Barricades first, so gadgets and receipts are never placed inside one or where one will fall.
             SpawnBarricadesServer();
+            SpawnEscapeWindowsServer();
             SpawnGadgetsServer();
             if (!DiscoverReceiptMapServer()) { ReceiptMode.Value = false; return; }
 

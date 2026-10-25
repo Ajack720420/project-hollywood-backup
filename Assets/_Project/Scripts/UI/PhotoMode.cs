@@ -162,7 +162,7 @@ namespace ProjectHollywood.UI
             {
                 move += GameControls.Deadzone(pad.leftStick.ReadUnprocessedValue(), RuntimePlayerSettings.Data.stickDeadzone);
                 look += GameControls.Deadzone(pad.rightStick.ReadUnprocessedValue(), RuntimePlayerSettings.Data.stickDeadzone, true) * 120f * dt;
-                lift += pad.rightTrigger.ReadValue() - pad.leftTrigger.ReadValue();
+                lift += (GameControls.TriggerHeld(pad, true) ? 1f : 0f) - (GameControls.TriggerHeld(pad, false) ? 1f : 0f);
                 roll += (Held(pad.leftShoulder) ? 1 : 0) - (Held(pad.rightShoulder) ? 1 : 0);
                 if (pad.dpad.up.isPressed) zoom -= 40f * dt;
                 if (pad.dpad.down.isPressed) zoom += 40f * dt;

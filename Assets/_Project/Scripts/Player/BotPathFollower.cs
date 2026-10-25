@@ -274,6 +274,8 @@ namespace ProjectHollywood.Player
             }
             if (_door)
             {
+                // Diddy at a braced door keeps kicking until it gives (RequestOpenServer lands each kick) instead of giving up.
+                if (_door.Braced && _actor.Role.Value == Networking.PlayerRole.Hunter) _doorDeadline = Mathf.Max(_doorDeadline, Time.time + .5f);
                 if (Time.time > _doorDeadline)
                 { if (_recoveryStarted < 0) _recoveryStarted = _doorDeadline - DoorWaitLimit; _door = null; Recover(); return; }
                 if (!_door.IsOpen.Value)

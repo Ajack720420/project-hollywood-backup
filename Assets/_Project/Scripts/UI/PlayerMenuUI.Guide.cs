@@ -68,6 +68,8 @@ namespace ProjectHollywood.UI
                    "• Decoy burners ring just like a receipt. Throw them away from where you're going.\n" +
                    "• Stun him with a camera, subpoena or air horn. Bats are rare and break in one hit.\n" +
                    "• Hurt, you drip blood and he can follow the trail. A medkit stops the bleeding.\n" +
+                   "• Chased? Run into a house and shut the door: it's braced, he has to kick it in. Then dive out a back window. He can't fit, so he goes round.\n" +
+                   "• One thing in your hands at a time: carry two and you're no faster than him.\n" +
                    "• Downed? Crawl away. A teammate can help you up, or free you from a signing table.";
         }
 

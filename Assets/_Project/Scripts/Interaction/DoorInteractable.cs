@@ -27,6 +27,67 @@ namespace ProjectHollywood.Interaction
         public NetworkVariable<double> JammedUntil = new NetworkVariable<double>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         public bool Jammed => IsSpawned && MatchClock.Now(NetworkManager) < JammedUntil.Value;
 
+        // Braced from inside a house (HouseEscapeRules): a guest who shuts one of a house's outside doors from inside wedges
+        // a chair under the handle. Guests outside can't open it; Diddy has to kick it in (KicksToBreak kicks); a guest
+        // inside just pulls the chair away. Server time it gives way on its own, and the kicks it has taken.
+        public NetworkVariable<double> BracedUntil = new NetworkVariable<double>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        public NetworkVariable<byte> BraceKicks = new NetworkVariable<byte>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        public bool Braced => IsSpawned && !IsOpen.Value && MatchClock.Now(NetworkManager) < BracedUntil.Value;
+        private double _braceReadyAt, _kickReadyAt;
+        private int _houseIndex = -2;
+
+        /// <summary>The house this is an outside door of (on its wall line), or null for any other door.</summary>
+        public HouseLayout.House OutsideHouse
+        {
+            get
+            {
+                if (_houseIndex == -2) { var house = HouseLayout.OutsideDoorHouse(TraversalCenter); _houseIndex = house != null ? house.index : -1; }
+                return _houseIndex >= 0 && _houseIndex < HouseLayout.All.Count ? HouseLayout.All[_houseIndex] : null;
+            }
+        }
+
+        /// <summary>Is <paramref name="point"/> on the house's side of this outside door?</summary>
+        public bool InsideHouse(Vector3 point)
+        {
+            var house = OutsideHouse;
+            if (house == null) return false;
+            Vector3 normal = TraversalNormal; normal.y = 0f;
+            Vector3 inward = normal * Mathf.Sign(Vector3.Dot(house.walls.center - TraversalCenter, normal));
+            return Vector3.Dot(point - TraversalCenter, inward) > 0f;
+        }
+
+        /// <summary>Would shutting it now brace it? A loyal guest inside, at an outside door, not braced too recently.</summary>
+        public bool CanBraceFrom(NetworkPlayerCharacter player) =>
+            IsSpawned && IsOpen.Value && player != null && player.IsLoyalGuest && OutsideHouse != null && InsideHouse(player.transform.position) &&
+            MatchClock.Now(NetworkManager) >= _braceReadyAt;
+
+        /// <summary>Kicks still needed to break the brace.</summary>
+        public int KicksLeft => HouseEscapeRules.KicksLeft(BraceKicks.Value);
+
+        // Diddy kicks a braced door: every few tenths of a second one lands; the last bursts it open.
+        private bool KickServer(NetworkPlayerCharacter hunter)
+        {
+            double now = MatchClock.Now(NetworkManager);
+            if (now < _kickReadyAt) return false;
+            _kickReadyAt = now + HouseEscapeRules.KickSeconds;
+            hunter.PresentInteractionServer(InteractionKind.Door);
+            BraceKicks.Value = (byte)Mathf.Min(255, BraceKicks.Value + 1);
+            if (BraceKicks.Value < HouseEscapeRules.KicksToBreak) { hunter.ItemNoticeRpc($"KICK IT · {KicksLeft} MORE"); return false; }
+            BracedUntil.Value = 0; BraceKicks.Value = 0;
+            _braceReadyAt = now + HouseEscapeRules.BraceCooldown;
+            IsOpen.Value = true;
+            return true;
+        }
+
+        private void BraceServer(NetworkPlayerCharacter guest)
+        {
+            double now = MatchClock.Now(NetworkManager);
+            BracedUntil.Value = now + HouseEscapeRules.BraceSeconds;
+            BraceKicks.Value = 0;
+            _braceReadyAt = now + HouseEscapeRules.BraceSeconds + HouseEscapeRules.BraceCooldown;
+            guest.ItemNoticeRpc("DOOR BRACED · GET OUT THE BACK");
+        }
+
         public void JamServer(float seconds)
         {
             if (!IsServer) return;
@@ -88,6 +149,13 @@ namespace ProjectHollywood.Interaction
         {
             if (!IsServer || !IsSpawned || player == null || !player.CanActServer || !CanInteract(player)) return false;
             if (!IsOpen.Value && Jammed && player.IsLoyalGuest) return false;
+            if (Braced)
+            {
+                // Diddy's bot kicks it in like a player; a guest bot outside waits, one inside pulls the chair away.
+                if (player.Role.Value == Networking.PlayerRole.Hunter) return KickServer(player);
+                if (!InsideHouse(player.transform.position)) return false;
+                BracedUntil.Value = 0; BraceKicks.Value = 0;
+            }
             if (!IsOpen.Value) player.PresentInteractionServer(InteractionKind.Door);
             IsOpen.Value = true;
             return true;
@@ -208,6 +276,12 @@ namespace ProjectHollywood.Interaction
         {
             bool open = IsSpawned && IsOpen.Value;
             if (!open && Jammed && player != null && player.IsLoyalGuest) return "THE DOOR WON'T BUDGE — IT'S JAMMED";
+            if (!open && Braced && player != null)
+            {
+                if (player.Role.Value == Networking.PlayerRole.Hunter) return $"[F] KICK IT IN  ({KicksLeft} left)";
+                return InsideHouse(player.transform.position) ? "[F] Pull the chair away and open" : "IT'S BRACED FROM INSIDE";
+            }
+            if (open && CanBraceFrom(player)) return "[F] Slam the door and brace it";
             return open ? "[F] Close Door" : "[F] Open Door";
         }
 
@@ -225,7 +299,16 @@ namespace ProjectHollywood.Interaction
             if (!IsServer || player == null || !player.CanActServer || !CanInteract(player)) return;
             if (IsOpen.Value && ClosingBlockedByCharacter(player)) { player.ItemNoticeRpc("SOMEONE IS IN THE DOORWAY"); return; }
             if (!IsOpen.Value && Jammed && player.IsLoyalGuest) { player.ItemNoticeRpc("IT'S JAMMED — IT WON'T OPEN"); return; }
+            if (Braced)
+            {
+                if (player.Role.Value == Networking.PlayerRole.Hunter) { KickServer(player); return; }
+                if (!InsideHouse(player.transform.position)) { player.ItemNoticeRpc("IT'S BRACED FROM INSIDE"); return; }
+                BracedUntil.Value = 0; BraceKicks.Value = 0;   // pulled the chair away
+                _braceReadyAt = MatchClock.Now(NetworkManager) + 3.0;
+            }
+            bool brace = IsOpen.Value && CanBraceFrom(player);
             IsOpen.Value = !IsOpen.Value;
+            if (brace) BraceServer(player);
             player.PresentInteractionServer(InteractionKind.Door);
         }
     }

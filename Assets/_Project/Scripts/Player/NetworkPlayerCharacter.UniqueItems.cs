@@ -25,7 +25,12 @@ namespace ProjectHollywood.Player
         public int MeleeDurability => HoldingSpatula ? SpatulaDurability.Value : BatDurability.Value;
         public int MeleeMaxDurability => HoldingSpatula ? UniqueItemRules.SpatulaHits
             : GameConfig.Instance != null ? GameConfig.Instance.baseballBatMaxDurability : 2;
-        private float ItemSpeedFactor() => UniqueItemRules.SpeedFactor(SugarRushRemaining.Value);
+        private float ItemSpeedFactor() => UniqueItemRules.SpeedFactor(SugarRushRemaining.Value) *
+            (Role.Value == PlayerRole.Survivor ? UniqueItemRules.LoadSpeedFactor(ItemsInHand) : 1f);
+
+        /// <summary>How many things a guest has in hand (UniqueItemRules.ItemsInHand): more than one slows them down.</summary>
+        public int ItemsInHand => UniqueItemRules.ItemsInHand(HasMeleeWeapon, GreaseCharges.Value > 0, HeldGadget.Value != Gadget.None && GadgetCharges.Value > 0,
+            FreezeCharges.Value > 0, TimeCharges.Value > 0);
 
         private bool CollectUniqueItemServer(PickupItemType type)
         {

@@ -96,6 +96,7 @@ namespace ProjectHollywood.Gameplay
             Transform[] roots;
             if (target is DoorInteractable door) roots = new[] { door.hingePivot != null ? door.hingePivot : door.transform };
             else if (target is BuiltInClosetDoor closet && closet.leafPivots != null && closet.leafPivots.Length > 0) roots = closet.leafPivots;
+            else if (target is IHighlightRoot elsewhere && elsewhere.HighlightRoot != null) roots = new[] { elsewhere.HighlightRoot };
             else roots = new[] { target.transform };
             var bounds = new Bounds();
             bool any = false;
@@ -154,6 +155,8 @@ namespace ProjectHollywood.Gameplay
         {
             mesh = null;
             if (renderer == null || !renderer.enabled || renderer.isPartOfStaticBatch || renderer.name == GlowName) return false;   // a batch would draw its neighbours too
+            // Only the detailed level of a LOD group (the others would draw a second, coarser outline on top).
+            if (renderer.name.StartsWith("LOD") && renderer.name != "LOD0") return false;
             if (renderer.bounds.size.magnitude > MaxPartSize) return false;
             if (renderer.GetComponentInParent<NetworkPlayerCharacter>() != null) return false;           // someone hiding inside
             if (!renderer.TryGetComponent<MeshFilter>(out var filter) || filter.sharedMesh == null) return false;

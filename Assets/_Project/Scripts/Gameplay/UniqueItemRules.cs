@@ -32,6 +32,19 @@ namespace ProjectHollywood.Gameplay
 
         public static float SpeedFactor(float sugarRushRemaining) => sugarRushRemaining > 0f ? SugarRushSpeed : 1f;
 
+        // ---------------------------------------------------------------- carrying too much
+        // A guest can still pick up whatever they find, but arms full of kit cost speed: one thing in hand is free; two
+        // bring a guest (6 m/s) down to Diddy's sprint (5.25 m/s), so they can no longer outrun him; three or more, slower
+        // still. A receipt has its own slowdown (ReceiptRules.CarrySpeedFactor) and a helmet is worn, so neither counts.
+        public const float TwoItemSpeed = .88f, ThreeItemSpeed = .8f, ManyItemSpeed = .74f;
+
+        /// <summary>Hand-held things: a melee weapon (bat or spatula), the cooking-oil jug, a gadget, each ray gun.</summary>
+        public static int ItemsInHand(bool melee, bool oil, bool gadget, bool freezeRay, bool timeGun) =>
+            (melee ? 1 : 0) + (oil ? 1 : 0) + (gadget ? 1 : 0) + (freezeRay ? 1 : 0) + (timeGun ? 1 : 0);
+
+        public static float LoadSpeedFactor(int itemsInHand) =>
+            itemsInHand <= 1 ? 1f : itemsInHand == 2 ? TwoItemSpeed : itemsInHand == 3 ? ThreeItemSpeed : ManyItemSpeed;
+
         public static bool IsUnique(PickupItemType type) =>
             type == PickupItemType.Spatula || type == PickupItemType.CookingOil || type == PickupItemType.EnergyDrink || type == PickupItemType.Helmet;
 
