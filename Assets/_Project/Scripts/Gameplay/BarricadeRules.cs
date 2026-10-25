@@ -12,6 +12,10 @@ namespace ProjectHollywood.Gameplay
     /// aisle, a press wall or a speaker stack
     /// across a wide alley, each exactly tall enough to reach the far wall. Never a doorway or a gap in a wall, where a
     /// small thing lying across a big opening would not convince anybody.
+    /// Doors get their own kind (door blockers): a heavy piece that belongs where it stands (a dresser in a house, a
+    /// vending machine in a store) against the wall beside a real door, on the side the door doesn't swing into. A guest
+    /// shoves it sideways across the doorway; it doesn't topple, so it stuns nobody, but Diddy has to chop it apart to get
+    /// through, and guests on its side can slide it back.
     /// </summary>
     public static class BarricadeRules
     {
@@ -22,8 +26,10 @@ namespace ProjectHollywood.Gameplay
             public readonly float width, depth;
             /// <summary>The heights this piece is believable at (its height is its reach across the corridor once down).</summary>
             public readonly float minHeight, maxHeight;
-            public Kind(string name, float width, float depth, float minHeight, float maxHeight)
-            { this.name = name; this.width = width; this.depth = depth; this.minHeight = minHeight; this.maxHeight = maxHeight; }
+            /// <summary>A door blocker: slides across a doorway (its height is fixed) instead of toppling across a corridor.</summary>
+            public readonly bool door;
+            public Kind(string name, float width, float depth, float minHeight, float maxHeight, bool door = false)
+            { this.name = name; this.width = width; this.depth = depth; this.minHeight = minHeight; this.maxHeight = maxHeight; this.door = door; }
         }
 
         public static readonly Kind[] Kinds =
@@ -35,7 +41,47 @@ namespace ProjectHollywood.Gameplay
             new Kind("SPEAKER STACK", 1.6f, .7f, 2.2f, 3.6f),
             // A house hallway: a tall glass-door drinks fridge, the right size to wedge a narrow corridor shut.
             new Kind("CHAMPAGNE FRIDGE", .95f, .55f, .98f, 1.4f),
+            // Door blockers, by where they belong (DoorKindsFor).
+            new Kind("OAK DRESSER", 1.15f, .55f, 1.15f, 1.15f, true),
+            new Kind("CHINA CABINET", 1.1f, .45f, 1.95f, 1.95f, true),
+            new Kind("VENDING MACHINE", 1.05f, .8f, 1.85f, 1.85f, true),
+            new Kind("SODA COOLER", 1.05f, .72f, 1.95f, 1.95f, true),
+            new Kind("TROPHY CABINET", 1.2f, .5f, 2f, 2f, true),
+            new Kind("SPEAKER CABINET", 1.15f, .7f, 1.6f, 1.6f, true),
         };
+
+        public const int Dresser = 6, ChinaCabinet = 7, VendingMachine = 8, SodaCooler = 9, TrophyCabinet = 10, SpeakerCabinet = 11;
+        public static bool IsDoor(int kind) => Of(kind).door;
+
+        /// <summary>
+        /// Door blockers that make sense in an area of the map (MapLandmarks.Area): furniture in the houses and the mansion,
+        /// vending machines and coolers in the stores, a speaker cabinet in the club.
+        /// </summary>
+        public static int[] DoorKindsFor(string area)
+        {
+            switch (area)
+            {
+                case MapLandmarks.Houses: return new[] { Dresser, ChinaCabinet };
+                case MapLandmarks.WalDebt: return new[] { VendingMachine, SodaCooler };
+                case MapLandmarks.Combover: return new[] { SodaCooler, VendingMachine };
+                case MapLandmarks.Mansion: return new[] { TrophyCabinet, ChinaCabinet, Dresser };
+                case MapLandmarks.Club: return new[] { SpeakerCabinet };
+                default: return new[] { SodaCooler };
+            }
+        }
+
+        /// <summary>Does a door blocker this wide cover a door leaf this wide, without looking like a wall of its own?</summary>
+        public static bool CoversDoor(int kind, float doorWidth) => Width(kind) >= doorWidth + .06f && Width(kind) <= doorWidth + .75f;
+
+        /// <summary>Most doors with a blocker on one map, and how far apart they are kept.</summary>
+        public const int MaxDoorBlockers = 10;
+        public const float DoorSpacing = 10f;
+        /// <summary>The shove across a doorway (seconds); it is in place a little before it settles.</summary>
+        public const float SlideSeconds = .55f, SlideImpactSeconds = SlideSeconds * .9f;
+        /// <summary>A door blocker sliding: eased out, it slows into place against the frame.</summary>
+        public static float SlideCurve(float elapsed) { float t = Mathf.Clamp01(elapsed / SlideSeconds); return 1f - (1f - t) * (1f - t) * (1f - t); }
+        /// <summary>Axe chops to break a piece: door blockers are solid furniture and take one more.</summary>
+        public static int ChopsFor(int kind) => IsDoor(kind) ? ChopsToBreak + 1 : ChopsToBreak;
 
         public static Kind Of(int kind) => Kinds[Mathf.Abs(kind) % Kinds.Length];
         public static string Name(int kind) => Of(kind).name;
@@ -65,6 +111,7 @@ namespace ProjectHollywood.Gameplay
             for (int i = 0; i < Kinds.Length; i++)
             {
                 kind = (Mathf.Abs(pick) + i) % Kinds.Length;
+                if (Kinds[kind].door) continue;
                 height = HeightFor(kind, passage);
                 if (height >= Kinds[kind].minHeight && height <= Kinds[kind].maxHeight) return true;
             }
@@ -75,6 +122,10 @@ namespace ProjectHollywood.Gameplay
         // Using it.
         /// <summary>A guest within this of the standing piece can pull it.</summary>
         public const float PullReach = 1.3f, FallSeconds = .42f;
+        /// <summary>When the toppling piece hits whoever is under it (seconds after the pull): just before it settles.</summary>
+        public const float ImpactSeconds = FallSeconds * .85f;
+        /// <summary>Carrying a guest, Diddy can't swing: he kicks a fallen one instead, one kick this often.</summary>
+        public const float KickSeconds = .9f;
         /// <summary>Diddy caught under it is stunned this long (seconds).</summary>
         public const float StunSeconds = 2.4f;
         /// <summary>Axe chops it takes to clear a fallen one.</summary>
@@ -90,6 +141,8 @@ namespace ProjectHollywood.Gameplay
 
         // Bot guests pull one when Diddy is this close and about to come through.
         public const float BotDropRange = 5f, BotUseReach = 1.3f;
+        /// <summary>A bot guest shut in behind a door blocker slides it back once it has held this long and Diddy is this far off.</summary>
+        public const float BotUnblockSeconds = 8f, BotUnblockRange = 14f;
 
         /// <summary>
         /// Should a guest at <paramref name="guestAlong"/> pull it on Diddy at <paramref name="diddyAlong"/>? Positions are

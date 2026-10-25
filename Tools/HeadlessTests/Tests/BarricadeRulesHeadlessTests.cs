@@ -25,6 +25,23 @@ namespace ProjectHollywood.Headless.Tests
         }
 
         [Test]
+        public void DoorBlockersSuitTheirAreaAndNeverGoInCorridors()
+        {
+            foreach (var area in new[] { MapLandmarks.Houses, MapLandmarks.WalDebt, MapLandmarks.Combover, MapLandmarks.Mansion, MapLandmarks.Club, MapLandmarks.Outside })
+                foreach (int kind in BarricadeRules.DoorKindsFor(area))
+                {
+                    Assert.IsTrue(BarricadeRules.IsDoor(kind), area);
+                    Assert.IsTrue(BarricadeRules.CoversDoor(kind, .9f), BarricadeRules.Name(kind));
+                }
+            for (float passage = BarricadeRules.MinPassage; passage <= BarricadeRules.MaxPassage; passage += .05f)
+                for (int pick = 0; pick < BarricadeRules.Kinds.Length; pick++)
+                    if (BarricadeRules.Choose(passage, pick, out int kind, out _)) Assert.IsFalse(BarricadeRules.IsDoor(kind));
+            float last = 0f;
+            for (float t = 0f; t <= BarricadeRules.SlideSeconds; t += .05f) { float s = BarricadeRules.SlideCurve(t); Assert.GreaterOrEqual(s, last); last = s; }
+            Assert.AreEqual("WAL-DEBT", MapLandmarks.Area(new UnityEngine.Vector3(74.8f, 0f, -25f)));
+        }
+
+        [Test]
         public void TheToppleSpeedsUpAndLandsFlat()
         {
             float last = 0f, lastStep = 0f;

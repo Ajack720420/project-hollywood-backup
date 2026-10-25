@@ -31,6 +31,37 @@ namespace ProjectHollywood.Editor.Tests
         }
 
         [Test]
+        public void DoorBlockersBelongWhereTheyStandAndCoverTheirDoor()
+        {
+            foreach (var area in new[] { MapLandmarks.Houses, MapLandmarks.WalDebt, MapLandmarks.Combover, MapLandmarks.Mansion, MapLandmarks.Club, MapLandmarks.Outside })
+            {
+                var kinds = BarricadeRules.DoorKindsFor(area);
+                Assert.IsNotEmpty(kinds, area);
+                foreach (int kind in kinds)
+                {
+                    Assert.IsTrue(BarricadeRules.IsDoor(kind), BarricadeRules.Name(kind) + " is a door blocker");
+                    Assert.IsTrue(BarricadeRules.CoversDoor(kind, .9f), BarricadeRules.Name(kind) + " covers an ordinary door");
+                    Assert.GreaterOrEqual(BarricadeRules.Of(kind).minHeight, 1.1f, "waist high or more: furniture you'd shove against a door");
+                }
+            }
+            CollectionAssert.Contains(BarricadeRules.DoorKindsFor(MapLandmarks.Houses), BarricadeRules.Dresser, "a dresser in a house");
+            CollectionAssert.Contains(BarricadeRules.DoorKindsFor(MapLandmarks.WalDebt), BarricadeRules.VendingMachine, "a vending machine in the store");
+            Assert.IsFalse(BarricadeRules.CoversDoor(BarricadeRules.Dresser, 1.8f), "a double door is too wide for one piece");
+            Assert.Greater(BarricadeRules.ChopsFor(BarricadeRules.Dresser), BarricadeRules.ChopsFor(0), "solid furniture takes an extra chop");
+            for (float passage = BarricadeRules.MinPassage; passage <= BarricadeRules.MaxPassage; passage += .1f)
+                for (int pick = 0; pick < BarricadeRules.Kinds.Length; pick++)
+                    if (BarricadeRules.Choose(passage, pick, out int kind, out _)) Assert.IsFalse(BarricadeRules.IsDoor(kind), "corridors never get a door blocker");
+            Assert.AreEqual(0f, BarricadeRules.SlideCurve(0f));
+            Assert.AreEqual(1f, BarricadeRules.SlideCurve(BarricadeRules.SlideSeconds), 1e-4);
+            Assert.Greater(BarricadeRules.SlideCurve(BarricadeRules.SlideSeconds * .3f), .3f, "it gets going fast and slows into place");
+            Assert.AreEqual(MapLandmarks.Houses, MapLandmarks.Area(new Vector3(10f, 0f, 10f)));
+            Assert.AreEqual(MapLandmarks.WalDebt, MapLandmarks.Area(new Vector3(74.8f, 0f, -25f)));
+            Assert.AreEqual(MapLandmarks.Combover, MapLandmarks.Area(new Vector3(67.5f, 0f, 23f)));
+            Assert.AreEqual(MapLandmarks.Mansion, MapLandmarks.Area(new Vector3(7f, 5.3f, 114f)));
+            Assert.AreEqual(MapLandmarks.Club, MapLandmarks.Area(new Vector3(0f, -7f, 160f)));
+        }
+
+        [Test]
         public void BarricadesFitTheirPassageAndFallLikeTheyMeanIt()
         {
             Assert.IsFalse(BarricadeRules.Choose(1.4f, 0, out _, out _), "a squeeze too narrow for real furniture gets nothing");
@@ -77,8 +108,28 @@ namespace ProjectHollywood.Editor.Tests
             log.Add("planner: " + BarricadePlanner.LastReport);
             File.WriteAllLines(ReceiptsBarricadesReport + "/planner_rejects.tsv", BarricadePlanner.Rejected.Select(r =>
                 $"{r.reason}	{r.point.x:0.0}	{r.point.y:0.0}	{r.point.z:0.0}	{r.width:0.00}	{MapLandmarks.PhoneLabel(r.point)}"));
-            Assert.GreaterOrEqual(match.Barricades.Count, 3, "Detroit has real corridors for barricades: " + BarricadePlanner.LastReport);
-            for (int i = 0; i < match.Barricades.Count; i++)
+            log.Add("doors: " + BarricadePlanner.LastDoorReport);
+            var corridorPieces = Enumerable.Range(0, match.Barricades.Count).Where(i => !match.Barricades[i].Door).ToList();
+            var doorPieces = Enumerable.Range(0, match.Barricades.Count).Where(i => match.Barricades[i].Door).ToList();
+            Assert.GreaterOrEqual(corridorPieces.Count, 3, "Detroit has real corridors for barricades: " + BarricadePlanner.LastReport);
+            Assert.GreaterOrEqual(doorPieces.Count, 4, "and some doors get a blocker: " + BarricadePlanner.LastDoorReport);
+            Assert.AreEqual(Enumerable.Range(0, corridorPieces.Count), corridorPieces, "corridor pieces come first");
+            foreach (int i in doorPieces)
+            {
+                var s = match.Barricades[i];
+                log.Add($"door blocker {i} {BarricadeRules.Name(s.kind)} in {MapLandmarks.Area(s.FallenCentre)} at {s.position} slides {s.height:0.00}");
+                Assert.IsTrue(BarricadeRules.IsDoor(s.kind));
+                CollectionAssert.Contains(BarricadeRules.DoorKindsFor(MapLandmarks.Area(s.FallenCentre)), (int)s.kind, "a piece that belongs in this part of the map");
+                var root = GameObject.Find("Barricade_" + i);
+                Assert.IsNotNull(root, "every peer builds door blocker " + i);
+                Assert.IsTrue(root.GetComponent<BoxCollider>().enabled);
+                // Its back to the wall, beside the doorway it covers once shoved across.
+                Assert.IsTrue(StaticScenery.Raycast(s.position + Vector3.up, -s.Room, s.Depth * .5f + .4f, out _), $"door blocker {i} stands against the wall");
+            }
+            for (int d = 0; d < doorPieces.Count; d++)
+                for (int e = d + 1; e < doorPieces.Count; e++)
+                    Assert.Greater(Vector3.Distance(match.Barricades[doorPieces[d]].position, match.Barricades[doorPieces[e]].position), BarricadeRules.DoorSpacing - 1.5f, "door blockers are spread out");
+            foreach (int i in corridorPieces)
             {
                 var s = match.Barricades[i];
                 log.Add($"barricade {i} {BarricadeRules.Name(s.kind)} at {s.position} yaw {s.yaw:0} height {s.height:0.00}");
@@ -94,8 +145,8 @@ namespace ProjectHollywood.Editor.Tests
                         $"barricade {i}: walls carry on either side (a corridor, not a doorway)");
                 }
             }
-            for (int i = 0; i < match.Barricades.Count; i++)
-                for (int j = i + 1; j < match.Barricades.Count; j++)
+            for (int i = 0; i < corridorPieces.Count; i++)
+                for (int j = i + 1; j < corridorPieces.Count; j++)
                     Assert.Greater(Vector3.Distance(match.Barricades[i].position, match.Barricades[j].position), BarricadeRules.Spacing - .01f, "spread out");
 
             // ---- A guest pulls one onto Diddy.
@@ -110,7 +161,8 @@ namespace ProjectHollywood.Editor.Tests
             match.PullBarricadeServer(survivor, 0);
             slot = match.Barricades[0];
             Assert.AreEqual(BarricadeState.Down, slot.state);
-            Assert.IsTrue(hunter.IsStunned.Value, "Diddy under it is stunned");
+            Assert.IsFalse(hunter.IsStunned.Value, "nothing yet: it is still toppling");
+            yield return Until(() => hunter.IsStunned.Value, "Diddy still under it when it lands is stunned", 1.5f);
             Assert.Greater(Mathf.Abs(Along(hunter)), slot.Width * .5f, "and pushed out from under it");
             yield return Frames(3);
             var body = GameObject.Find("Barricade_0").GetComponent<BoxCollider>();
@@ -120,6 +172,9 @@ namespace ProjectHollywood.Editor.Tests
 
             // ---- The guest vaults it (Diddy, pushed out on one side, sent off first so he isn't stood in the way).
             yield return Place(hunter, OnFloor(slot.FallenCentre + slot.Along * 14f), 0f);
+            // The bot guest beside it may already be hopping it by itself: let that finish, then vault from wherever it is.
+            yield return Until(() => !survivor.IsVaulting, "any vault in progress finishes", 2);
+            yield return Frames(2);
             float before = Along(survivor);
             match.VaultBarricadeServer(survivor, 0, BarricadeWorldPresenter.FallenBody(0));
             yield return Until(() => Mathf.Sign(Along(survivor)) != Mathf.Sign(before) && !survivor.IsVaulting, "the guest vaults over it", 3);
@@ -144,8 +199,81 @@ namespace ProjectHollywood.Editor.Tests
             yield return Place(survivor, OnFloor(other.position + other.Fall * (other.Depth * .5f + .4f) - other.Along * (other.Width * .5f + .9f)), other.yaw);
             yield return Place(hunter, OnFloor(other.FallenCentre + other.Along * .2f), other.yaw - 90f);
             yield return Until(() => match.Barricades[1].state == BarricadeState.Down, "the bot guest pulls it on Diddy", 3);
-            Assert.IsTrue(hunter.IsStunned.Value);
+            yield return Until(() => hunter.IsStunned.Value, "and it lands on him", 1.5f);
             log.Add("bot guest dropped 1 on Diddy");
+
+            // ---- Carrying a guest Diddy can't swing: he kicks through instead, one kick at a time.
+            other = match.Barricades[1];
+            yield return Place(survivor, OnFloor(other.FallenCentre + other.Along * 14f), 0f);
+            yield return Until(() => !hunter.IsStunned.Value, "Diddy's stun wears off", BarricadeRules.StunSeconds + 2f);
+            float hunterSide = Mathf.Sign(Vector3.Dot(hunter.transform.position - other.FallenCentre, other.Along));
+            yield return Place(hunter, OnFloor(other.FallenCentre + other.Along * hunterSide * (other.Width * .5f + .7f)), 0f);
+            hunter.CarriedGuest.Value = survivor.NetworkObjectId;
+            Assert.IsTrue(hunter.MechanicsBlocksCombat, "carrying, the axe is out of play");
+            match.BreakThroughBarricadeServer(hunter, 1);
+            Assert.AreEqual(1, match.Barricades[1].chops, "a kick lands at once");
+            match.BreakThroughBarricadeServer(hunter, 1);
+            Assert.AreEqual(1, match.Barricades[1].chops, "but not twice in a row");
+            hunter.CarriedGuest.Value = DealRules.NoOne;
+            yield return WaitGameSeconds(BarricadeRules.KickSeconds + .1f);
+            hunter.CarriedGuest.Value = survivor.NetworkObjectId;
+            match.BreakThroughBarricadeServer(hunter, 1);
+            hunter.CarriedGuest.Value = DealRules.NoOne;
+            Assert.AreEqual(BarricadeState.Broken, match.Barricades[1].state, "the second kick breaks it");
+            log.Add("kicked 1 in two while carrying");
+
+            // ---- The topple is a tell: Diddy who steps out from under it before it lands is not hit.
+            var third = match.Barricades[2];
+            yield return Place(hunter, OnFloor(third.FallenCentre + third.Along * 14f), 0f);
+            yield return Place(survivor, OnFloor(third.position + third.Fall * (third.Depth * .5f + .4f) - third.Along * (third.Width * .5f + .9f)), third.yaw);
+            hunter.TeleportServer(OnFloor(third.FallenCentre), third.yaw); Physics.SyncTransforms();
+            match.PullBarricadeServer(survivor, 2);
+            hunter.TeleportServer(OnFloor(third.FallenCentre + third.Along * (third.Width * .5f + 2f)), third.yaw); Physics.SyncTransforms();
+            yield return WaitGameSeconds(BarricadeRules.FallSeconds + .3f);
+            Assert.AreEqual(BarricadeState.Down, match.Barricades[2].state);
+            Assert.IsFalse(hunter.IsStunned.Value, "he dodged it");
+            log.Add("Diddy dodged 2");
+
+            // ---- A door blocker: shoved across its doorway from the room side, it shuts the door for everyone; the guest
+            // can't hop it but can slide it back; a bot guest shuts Diddy out by itself; Diddy needs three chops.
+            int di = doorPieces[0];
+            var door = match.Barricades[di];
+            Vector3 inRoom = OnFloor(door.position + door.Room * (door.StandingHalf.x + .6f));
+            Vector3 outside = OnFloor(door.FallenCentre - door.Room * (door.DownHalf.x + 2.2f));
+            yield return Place(hunter, OnFloor(new Vector3(-40f, 0f, -30f)), 0f);
+            yield return Place(survivor, inRoom, Quaternion.LookRotation(-door.Room).eulerAngles.y);
+            Assert.IsTrue(match.CanPullBarricade(survivor, di), "the guest in the room can reach it");
+            match.PullBarricadeServer(survivor, di);
+            yield return WaitGameSeconds(BarricadeRules.SlideSeconds + .2f);
+            door = match.Barricades[di];
+            Assert.AreEqual(BarricadeState.Down, door.state);
+            var doorBody = GameObject.Find("Barricade_" + di).GetComponent<BoxCollider>();
+            Assert.IsTrue(doorBody.bounds.Contains(door.FallenCentre + Vector3.up), "it fills the doorway");
+            Assert.Greater(doorBody.bounds.size.y, 1f, "too tall to step over");
+            Assert.IsFalse(match.CanCrossBarricade(survivor, di), "nobody vaults a dresser in a doorway");
+            Assert.IsTrue(match.CanUnblockDoor(survivor, di), "the guest who shut it can open it again");
+            match.UnblockDoorServer(survivor, di);
+            Assert.AreEqual(BarricadeState.Standing, match.Barricades[di].state);
+            log.Add($"door {di}: shoved across and slid back");
+            yield return WaitGameSeconds(BarricadeRules.SlideSeconds + .2f);
+            // Diddy coming to the door from outside: the bot guest in the room shuts him out.
+            yield return Place(hunter, outside, Quaternion.LookRotation(door.Room).eulerAngles.y);
+            yield return Until(() => match.Barricades[di].state == BarricadeState.Down, "the bot guest blocks the door on Diddy", 3);
+            yield return WaitGameSeconds(BarricadeRules.SlideSeconds + .2f);
+            log.Add($"door {di}: bot guest shut Diddy out");
+            // Diddy chops his way in.
+            yield return Place(hunter, OnFloor(door.FallenCentre - door.Room * (door.DownHalf.x + 1f)), Quaternion.LookRotation(door.Room).eulerAngles.y);
+            for (int chop = 1; chop <= BarricadeRules.ChopsFor(door.kind); chop++)
+            {
+                hunter.PerformPrimaryAttackServer();
+                int expected = chop;
+                yield return Until(() => match.Barricades[di].chops >= expected || match.Barricades[di].state == BarricadeState.Broken, $"chop {chop} lands", 2);
+                yield return WaitGameSeconds(1.1f);
+            }
+            Assert.AreEqual(BarricadeState.Broken, match.Barricades[di].state, "three chops and it is firewood");
+            yield return Frames(3);
+            Assert.IsFalse(GameObject.Find("Barricade_" + di).GetComponent<BoxCollider>().enabled);
+            log.Add($"door {di}: chopped through in {BarricadeRules.ChopsFor(door.kind)}");
 
             // ---- The evidence: every prop builds, sized as promised; the staged ones carry their own model and tag.
             var bench = new GameObject("Evidence bench").transform;
@@ -175,6 +303,7 @@ namespace ProjectHollywood.Editor.Tests
                 Assert.IsNotNull(staged.Find("Evidence_" + ReceiptRules.ItemName(receipt.item)), "as its own prop");
                 Assert.IsTrue(staged.GetComponentsInChildren<TextMesh>(true).Any(t => t.text == ReceiptRules.ItemName(receipt.item)), "with its name tag");
                 Assert.Less(Vector3.Distance(Ground(staged.position), Ground(receipt.position)), 1.2f, "within reach of where it was dropped");
+                Assert.IsFalse(match.NearBarricade(receipt.position, 1f), "never inside a barricade or where one falls");
                 log.Add($"receipt {i} {ReceiptRules.ItemName(receipt.item)} staged {(staged.position.y - receipt.position.y > .3f ? "on a surface" : "on the floor")} at {staged.position}");
                 shown++;
             }
@@ -230,6 +359,12 @@ namespace ProjectHollywood.Editor.Tests
             foreach (int index in Enumerable.Range(0, match.Barricades.Count).GroupBy(i => match.Barricades[i].kind).Select(g => g.First()))
             {
                 var s = match.Barricades[index]; int kind = s.kind;
+                if (s.Door)
+                {
+                    Vector3 piece = s.position + Vector3.up * (s.Tall * .5f);
+                    yield return ReviewShot($"door_{kind}_{BarricadeRules.Name(kind).Replace(' ', '_')}_standing", piece + s.Fall * (s.height * .4f), piece + s.Room * 2.6f + s.Fall * (s.height * .5f) + Vector3.up * .4f, 60);
+                    continue;
+                }
                 Vector3 mid = s.position + Vector3.up * (s.height * .55f);
                 yield return ReviewShot($"barricade_{kind}_{BarricadeRules.Name(kind).Replace(' ', '_')}_standing", mid, mid + s.Along * (s.Width * .5f + 2.6f) + s.Fall * 1.4f + Vector3.up * .3f, 55);
             }

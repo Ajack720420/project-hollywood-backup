@@ -108,7 +108,7 @@ namespace ProjectHollywood.Gameplay
                     if (lift < MinLift || lift > MaxLift || hit.normal.y < .95f) continue;
                     Vector3 toFloor = floor - hit.point; toFloor.y = 0f;
                     var facing = Quaternion.LookRotation(toFloor.sqrMagnitude > .0001f ? toFloor.normalized : Vector3.forward);
-                    if (!Flat(hit.point, facing, half) ||
+                    if (BarricadeAt(hit.point, Mathf.Max(half.x, half.y)) || !Flat(hit.point, facing, half) ||
                         StaticScenery.Blocked(hit.point + Vector3.up * (height * .5f + .03f), new Vector3(half.x, height * .5f, half.y), facing) ||
                         StaticScenery.Between(floor + Vector3.up * 1.2f, hit.point + Vector3.up * .15f)) continue;
                     top = hit.point; yaw = facing.eulerAngles.y;
@@ -128,11 +128,16 @@ namespace ProjectHollywood.Gameplay
                 for (int k = 0; k < (radius == 0f ? 1 : 10); k++)
                 {
                     Vector3 p = floor + Quaternion.Euler(0f, k * 36f, 0f) * Vector3.forward * radius;
-                    if (!StaticScenery.Raycast(p + Vector3.up * .5f, Vector3.down, 1.2f, out var hit) || Mathf.Abs(hit.point.y - floor.y) > .2f) continue;
+                    if (!StaticScenery.Raycast(p + Vector3.up * .5f, Vector3.down, 1.2f, out var hit) || Mathf.Abs(hit.point.y - floor.y) > .2f ||
+                        BarricadeAt(hit.point, Mathf.Max(half.x, half.y) + .1f)) continue;
                     if (!StaticScenery.Blocked(hit.point + Vector3.up * (height * .5f + .04f), new Vector3(Mathf.Max(half.x, .31f), height * .5f, Mathf.Max(half.y, .25f)), facing)) return hit.point;
                 }
             return StaticScenery.Raycast(floor + Vector3.up * .5f, Vector3.down, 1.5f, out var under) ? under.point : floor;
         }
+
+        // Barricades are left out of StaticScenery (they move), so ask the match: not inside one, nor where one will fall.
+        private static bool BarricadeAt(Vector3 point, float pad) =>
+            Networking.MatchStateNetwork.Instance != null && Networking.MatchStateNetwork.Instance.NearBarricade(point, pad);
 
         // All four corners of the footprint land on the same surface.
         private static bool Flat(Vector3 centre, Quaternion facing, Vector2 half)

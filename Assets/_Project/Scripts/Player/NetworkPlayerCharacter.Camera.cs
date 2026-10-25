@@ -105,6 +105,9 @@ namespace ProjectHollywood.Player
             return _fovKick;
         }
 
+        /// <summary>Shake this player's own camera (something heavy landed nearby). Follows the Camera shake setting.</summary>
+        public void Jolt(float trauma) => AddCameraShake(trauma);
+
         private void AddCameraShake(float trauma)
         {
             if (PlayerPrefs.GetInt(CombatFeedbackRules.CameraShakePreference, 1) == 0) return;

@@ -263,6 +263,7 @@ namespace ProjectHollywood.Networking
                     if (Receipts[i].state == ReceiptState.Available && Vector3.Distance(Receipts[i].position, hit.position) < 6f) crowded = true;
                 for (int i = 0; i < Gadgets.Count && !crowded; i++)
                     if (Gadgets[i].available && Vector3.Distance(Gadgets[i].position, hit.position) < 3f) crowded = true;
+                if (!crowded && NearBarricade(hit.position, 1.2f)) crowded = true;
                 if (crowded) continue;
                 usedSpots.Add(spot);
                 position = hit.position;
@@ -305,8 +306,9 @@ namespace ProjectHollywood.Networking
         {
             ClearReceiptsServer();
             BotNavigationWorld.EnsureReady();
-            SpawnGadgetsServer();
+            // Barricades first, so gadgets and receipts are never placed inside one or where one will fall.
             SpawnBarricadesServer();
+            SpawnGadgetsServer();
             if (!DiscoverReceiptMapServer()) { ReceiptMode.Value = false; return; }
 
             int survivors = 0;

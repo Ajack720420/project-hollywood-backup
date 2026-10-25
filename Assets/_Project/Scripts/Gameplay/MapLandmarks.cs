@@ -82,6 +82,19 @@ namespace ProjectHollywood.Gameplay
         }
 
         public static bool OnTheStreet(Vector3 p) => PhoneLabel(p) == "THE BLOCK";
+        public const string Houses = "HOUSES", WalDebt = "WAL-DEBT", Combover = "COMBOVER", Mansion = "MANSION", Club = "CLUB", Outside = "OUTSIDE";
+
+        /// <summary>Which part of the map a point is in, from its rough bounds (the stash and phone surveys).</summary>
+        public static string Area(Vector3 p)
+        {
+            if (p.y < -3f) return Club;
+            if (InStreetBlock(p)) return Houses;
+            if (p.x > 52f && p.x < 98f && p.z > -52f && p.z < -8f) return WalDebt;
+            if (p.x > 52f && p.x < 92f && p.z > 4f && p.z < 36f) return Combover;
+            if (p.x > -45f && p.x < 40f && p.z > 85f && p.z < 165f) return Mansion;
+            return Outside;
+        }
+
         /// <summary>The original eight-house block around Eight Mile Court.</summary>
         public static bool InStreetBlock(Vector3 p) => Mathf.Abs(p.x) < 45f && Mathf.Abs(p.z) < 40f;
     }

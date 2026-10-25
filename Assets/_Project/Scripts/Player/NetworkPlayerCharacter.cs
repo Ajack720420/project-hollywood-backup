@@ -763,6 +763,14 @@ namespace ProjectHollywood.Player
                     vault.InteractServer(this);
                     return true;
                 }
+                // A knocked-over barricade in the way: jump hops it like the interact does.
+                var barricade = hit.collider.GetComponentInParent<BarricadeProp>();
+                if (barricade != null && MatchStateNetwork.Instance != null && MatchStateNetwork.Instance.CanCrossBarricade(this, barricade.index))
+                {
+                    var before = transform.position;
+                    MatchStateNetwork.Instance.VaultBarricadeServer(this, barricade.index, barricade.transform);
+                    return _vaultTimer > 0f || transform.position != before;
+                }
             }
             return false;
         }
@@ -1179,6 +1187,8 @@ namespace ProjectHollywood.Player
             CancelCombatServer();
             CancelOilMotionForTeleport();
             CancelSwitchServer();
+            // A vault in progress would otherwise carry on toward its old landing spot from the new position.
+            _vaultTimer = 0f;
             ResetMovementEpochServer();
             if (_cc != null) _cc.enabled = false;
             transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));

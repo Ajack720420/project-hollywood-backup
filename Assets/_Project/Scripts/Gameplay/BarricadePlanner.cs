@@ -17,16 +17,23 @@ namespace ProjectHollywood.Gameplay
     {
         public readonly struct Spot
         {
-            /// <summary>Floor point under the middle of the standing piece; it falls toward <see cref="fall"/>.</summary>
+            /// <summary>
+            /// Floor point under the middle of the standing piece. A corridor piece falls toward <see cref="fall"/> and
+            /// <see cref="height"/> is how tall it is; a door blocker slides <see cref="height"/> metres along
+            /// <see cref="fall"/> to cover the doorway.
+            /// </summary>
             public readonly Vector3 position, fall;
             public readonly float height;
             public readonly int kind;
-            public Spot(Vector3 position, Vector3 fall, float height, int kind) { this.position = position; this.fall = fall; this.height = height; this.kind = kind; }
+            /// <summary>0 a corridor piece; door blockers 1 (front faces +Along, into the room) or 2 (front faces -Along).</summary>
+            public readonly byte mode;
+            public Spot(Vector3 position, Vector3 fall, float height, int kind, byte mode = 0)
+            { this.position = position; this.fall = fall; this.height = height; this.kind = kind; this.mode = mode; }
             public float Yaw => Quaternion.LookRotation(fall).eulerAngles.y;
-            /// <summary>Along the corridor (the way people run through it).</summary>
+            /// <summary>Along the corridor (the way people run through it); for a door blocker, through the door.</summary>
             public Vector3 Along => Vector3.Cross(Vector3.up, fall).normalized;
-            /// <summary>Middle of the fallen piece, on the floor.</summary>
-            public Vector3 FallenCentre => position + fall * (BarricadeRules.Depth(kind) * .5f + height * .5f);
+            /// <summary>Middle of the fallen piece (or of a door blocker across its doorway), on the floor.</summary>
+            public Vector3 FallenCentre => mode != 0 ? position + fall * height : position + fall * (BarricadeRules.Depth(kind) * .5f + height * .5f);
         }
 
         private const float Cell = 1.1f, Eye = 1f, Head = 1.5f;
@@ -87,6 +94,102 @@ namespace ProjectHollywood.Gameplay
             LastReport = $"sampled {_sampled}: no walls {_noWalls}, no piece fits {_width}, low walls {_low}, closed ends {_closed}, doorways {_doorway}, no room {_blocked}; " +
                          $"corridors {candidates.Count}, placed {chosen.Count}";
             return chosen;
+        }
+
+        /// <summary>Why doors were turned down on the last <see cref="FindDoors"/>.</summary>
+        public static string LastDoorReport { get; private set; } = "";
+
+        /// <summary>
+        /// Door blockers: for each real door (DoorInteractable), a piece that belongs in that part of the map
+        /// (BarricadeRules.DoorKindsFor), standing flush against the wall beside the doorway on the side the door doesn't
+        /// swing into, with room to slide across it and room in front for a guest to reach it. Never one leaf of a double
+        /// door (the other would stay open). Some doors, not all:
+        /// spread out by DoorSpacing, kept off the corridor pieces and <paramref name="keepClear"/> (spawns, phones, pickups).
+        /// </summary>
+        public static List<Spot> FindDoors(IEnumerable<Vector3> keepClear, IEnumerable<Spot> taken, int seed)
+        {
+            var doors = new List<Interaction.DoorInteractable>(Object.FindObjectsByType<Interaction.DoorInteractable>(FindObjectsSortMode.None));
+            doors.Sort((a, b) => a.TraversalCenter.x != b.TraversalCenter.x ? a.TraversalCenter.x.CompareTo(b.TraversalCenter.x) : a.TraversalCenter.z.CompareTo(b.TraversalCenter.z));
+            var random = new System.Random(seed ^ 0x2545f491);
+            for (int i = doors.Count - 1; i > 0; i--) { int j = random.Next(i + 1); (doors[i], doors[j]) = (doors[j], doors[i]); }
+            var clear = new List<Vector3>(keepClear);
+            foreach (var hide in Object.FindObjectsByType<Interaction.HidingSpotInteractable>(FindObjectsSortMode.None))
+            { clear.Add(hide.transform.position); if (hide.entryPoint) clear.Add(hide.entryPoint.position); }
+            var chosen = new List<Spot>();
+            int swingless = 0, wide = 0, crowded = 0, noFit = 0, paired = 0;
+            foreach (var door in doors)
+            {
+                if (chosen.Count >= BarricadeRules.MaxDoorBlockers) break;
+                if (!DoorFrame(door, out Vector3 centre, out Vector3 room, out float leaf)) { swingless++; continue; }
+                // One leaf of a double door: covering it would leave its twin wide open. Doors like that are left alone.
+                bool twin = false;
+                foreach (var other in doors)
+                    if (other != door && Near(other.TraversalCenter, door.TraversalCenter, 2.2f)) { twin = true; break; }
+                if (twin) { paired++; continue; }
+                bool near = false;
+                foreach (var c in clear) if (Near(c, centre, BarricadeRules.KeepClear)) { near = true; break; }
+                foreach (var s in taken) if (!near && Near(s.position, centre, 4f)) near = true;
+                foreach (var s in chosen) if (!near && Near(s.position, centre, BarricadeRules.DoorSpacing)) near = true;
+                if (near) { crowded++; continue; }
+                bool fits = false, coverable = false;
+                var kinds = BarricadeRules.DoorKindsFor(MapLandmarks.Area(centre));
+                for (int k = 0; k < kinds.Length && !fits; k++)
+                {
+                    // Take turns through the area's pieces, so a street of identical houses doesn't get identical dressers.
+                    int kind = kinds[(k + chosen.Count) % kinds.Length];
+                    if (!BarricadeRules.CoversDoor(kind, leaf)) continue;
+                    coverable = true;
+                    foreach (int side in random.Next(2) == 0 ? new[] { 1, -1 } : new[] { -1, 1 })
+                        if (TryDoorSpot(centre, room, leaf, kind, side, out var spot)) { chosen.Add(spot); fits = true; break; }
+                }
+                if (!coverable) wide++; else if (!fits) noFit++;
+            }
+            LastDoorReport = $"doors {doors.Count}: no swing side {swingless}, double doors {paired}, too wide {wide}, crowded {crowded}, no room beside {noFit}; placed {chosen.Count}";
+            return chosen;
+        }
+
+        // The doorway on the floor, the side away from the door's swing (where a blocker can stand), and the leaf's width.
+        private static bool DoorFrame(Interaction.DoorInteractable door, out Vector3 centre, out Vector3 room, out float leaf)
+        {
+            centre = door.TraversalCenter; room = Vector3.zero; leaf = 0f;
+            Vector3 normal = door.TraversalNormal; normal.y = 0f;
+            if (normal.sqrMagnitude < .01f || door.blockingCollider == null) return false;
+            normal.Normalize();
+            float swing = Vector3.Dot(door.OpenLeafCenter - door.TraversalCenter, normal);
+            if (Mathf.Abs(swing) < .1f) return false;
+            room = -Mathf.Sign(swing) * normal;
+            if (!StaticScenery.Raycast(centre + Vector3.up * .3f, Vector3.down, 3f, out var floor)) return false;
+            centre = floor.point;
+            Vector3 size = door.blockingCollider.bounds.size, wall = Vector3.Cross(Vector3.up, normal);
+            leaf = Mathf.Abs(size.x * wall.x) + Mathf.Abs(size.z * wall.z);
+            return leaf > .5f;
+        }
+
+        // Against the wall beside the doorway on <paramref name="side"/>, sliding across it: every volume it uses is empty,
+        // the wall is right behind it, the floor is flat and there is room in front for a guest.
+        private static bool TryDoorSpot(Vector3 doorway, Vector3 room, float leaf, int kind, int side, out Spot spot)
+        {
+            spot = default;
+            float width = BarricadeRules.Width(kind), depth = BarricadeRules.Depth(kind), height = BarricadeRules.Of(kind).minHeight;
+            Vector3 wall = Vector3.Cross(Vector3.up, room);
+            Vector3 blocked = doorway + room * (depth * .5f + .08f);
+            float slide = leaf * .5f + width * .5f + .06f;
+            Vector3 standing = blocked + wall * (side * slide);
+            var facing = Quaternion.LookRotation(room);
+            Vector3 half = new Vector3(width * .5f - .04f, height * .5f - .04f, depth * .5f - .04f);
+            // Back to the wall, standing and slid across.
+            if (!StaticScenery.Raycast(standing + Vector3.up, -room, depth * .5f + .35f, out var back) || Vector3.Dot(back.normal, room) < .7f) return false;
+            if (StaticScenery.Blocked(standing + Vector3.up * (height * .5f + .04f), half, facing) ||
+                StaticScenery.Blocked(blocked + Vector3.up * (height * .5f + .04f), half, facing) ||
+                StaticScenery.Blocked((standing + blocked) * .5f + Vector3.up * (height * .5f + .04f), new Vector3(slide * .5f + half.x, half.y, half.z), facing)) return false;
+            if (StaticScenery.Raycast(standing + Vector3.up * .2f, Vector3.up, height, out _)) return false;
+            // Room in front to walk up to it.
+            if (StaticScenery.Blocked(standing + room * (depth * .5f + .55f) + Vector3.up * .9f, new Vector3(width * .5f, .7f, .4f), facing)) return false;
+            foreach (var p in new[] { standing, blocked, (standing + blocked) * .5f })
+                if (!StaticScenery.Raycast(p + Vector3.up * .4f, Vector3.down, .8f, out var under) || Mathf.Abs(under.point.y - doorway.y) > .06f) return false;
+            Vector3 slideDirection = -wall * side;
+            spot = new Spot(standing, slideDirection, slide, kind, (byte)(side > 0 ? 1 : 2));
+            return true;
         }
 
         private static bool Near(Vector3 a, Vector3 b, float distance) => Mathf.Abs(a.y - b.y) < 2.5f && new Vector2(a.x - b.x, a.z - b.z).sqrMagnitude < distance * distance;
