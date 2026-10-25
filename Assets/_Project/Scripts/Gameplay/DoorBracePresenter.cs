@@ -22,7 +22,7 @@ namespace ProjectHollywood.Gameplay
     [DefaultExecutionOrder(188)]
     public sealed class DoorBracePresenter : MonoBehaviour
     {
-        public const float PlaceSeconds = .62f, HandsOnSeconds = .32f, KickAnimSeconds = .66f, TiltDegrees = 28f, FallenSeconds = 9f;
+        public const float PlaceSeconds = .62f, HandsOnSeconds = .32f, KickAnimSeconds = 1.05f, TiltDegrees = 28f, FallenSeconds = 9f;
 
         private enum ChairState { None, Placing, Resting, Falling, Fallen }
 
@@ -46,7 +46,7 @@ namespace ProjectHollywood.Gameplay
 
         private sealed class Rig
         {
-            public Transform spine1, upperL, lowerL, handL, upperR, lowerR, handR, thighL, calfL, thighR, calfR;
+            public Transform pelvis, spine1, upperL, lowerL, handL, upperR, lowerR, handR, thighL, calfL, thighR, calfR;
             public bool Arms => upperL && lowerL && handL && upperR && lowerR && handR;
             public bool Legs => thighL && calfL && thighR && calfR;
             private static readonly Dictionary<GameObject, Rig> Cache = new Dictionary<GameObject, Rig>();
@@ -58,6 +58,7 @@ namespace ProjectHollywood.Gameplay
                 foreach (var t in root.GetComponentsInChildren<Transform>(true))
                     switch (t.name.ToLowerInvariant())
                     {
+                        case "pelvis": rig.pelvis ??= t; break;
                         case "spine_01": rig.spine1 ??= t; break;
                         case "upperarm_l": rig.upperL ??= t; break;
                         case "lowerarm_l": rig.lowerL ??= t; break;
@@ -356,24 +357,30 @@ namespace ProjectHollywood.Gameplay
 
         private void Jolt(Wedge w, float degrees) { w.jolt = Time.time; w.joltDegrees = degrees; }
 
-        // The right leg comes up with the knee folded, then drives straight into the door; he leans back; the left leg takes the weight.
+        // Diddy's baked kick clip (Mixamo front kick) plays over his body; its foot-meets-door moment is held to the server's
+        // landing time, so the wind-up is the clip's knee lift and the recovery is its leg coming back down.
         private void PoseKick(Kick k, float age)
         {
             var actor = k.actor;
             if (actor == null || !actor.IsSpawned || !actor.hunterVisualRoot || !actor.hunterVisualRoot.activeInHierarchy) return;
+            var presentation = actor.GetComponent<SkeletalActionPresentation>();
+            var motion = presentation ? presentation.Motion : null;
+            if (motion == null) return;
+            float windup = HouseEscapeRules.KickWindupSeconds;
+            motion.OverlayFullBody("kick_door", 0f, 0f, out float duration, out float contact);
+            if (duration <= 0f) return;
+            float time = age <= windup ? age / windup * contact : contact + (age - windup) / Mathf.Max(.05f, KickAnimSeconds - windup) * (duration - contact);
+            float weight = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(Mathf.Min(age / .08f, (KickAnimSeconds - age) / .14f)));
             var rig = Rig.Of(actor.hunterVisualRoot);
-            if (rig == null || !rig.Legs || rig.spine1 == null) return;
-            float up = age < .30f ? Mathf.SmoothStep(0f, 1f, age / .13f) : 1f - Mathf.SmoothStep(0f, 1f, (age - .30f) / .36f);
-            float extend = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.12f, .22f, age)) * (age < .30f ? 1f : 1f - Mathf.SmoothStep(0f, 1f, (age - .30f) / .2f));
-            // The thrust itself: a snap forward at the landing.
-            float knee = Mathf.Lerp(86f, 4f, extend) * up;
-            Vector3 right = Vector3.Cross(Vector3.up, k.toDoor).normalized;
-            Fresh(rig.spine1); Fresh(rig.thighR); Fresh(rig.calfR); Fresh(rig.thighL); Fresh(rig.calfL);
-            rig.spine1.rotation = Quaternion.AngleAxis(-(10f + 5f * extend) * up, right) * rig.spine1.rotation;
-            rig.thighR.rotation = Quaternion.AngleAxis(-88f * up, right) * rig.thighR.rotation;
-            rig.calfR.rotation = Quaternion.AngleAxis(knee, right) * rig.calfR.rotation;
-            rig.thighL.rotation = Quaternion.AngleAxis(-7f * up, right) * rig.thighL.rotation;
-            rig.calfL.rotation = Quaternion.AngleAxis(13f * up, right) * rig.calfL.rotation;
+            if (rig != null && rig.pelvis != null) Fresh(rig.pelvis);
+            motion.OverlayFullBody("kick_door", time, weight, out _, out _);
+            // Square his hips up to the door (the clip kicks straight ahead of him), a visual turn only.
+            if (rig != null && rig.pelvis != null)
+            {
+                Vector3 facing = Vector3.ProjectOnPlane(actor.hunterVisualRoot.transform.forward, Vector3.up);
+                float turn = facing.sqrMagnitude > .01f ? Mathf.Clamp(Vector3.SignedAngle(facing, k.toDoor, Vector3.up), -75f, 75f) : 0f;
+                rig.pelvis.rotation = Quaternion.AngleAxis(turn * weight, Vector3.up) * rig.pelvis.rotation;
+            }
         }
 
         // ---------------------------------------------------------------- the leaf

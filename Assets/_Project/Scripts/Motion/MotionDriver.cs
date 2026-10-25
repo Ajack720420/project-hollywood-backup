@@ -106,6 +106,21 @@ namespace ProjectHollywood.Motion
         private static string ActionKey(CharacterAction kind) =>
             kind == CharacterAction.Bat ? "bat_swing" : kind == CharacterAction.Throw ? "throw" : kind == CharacterAction.Fire ? "fire" : null;
 
+        // A one-shot full-body clip another presenter plays over the base pose (Diddy's door kick). Call after Apply in the same
+        // frame. Returns false when the active pack has no such clip; contact is the clip's key moment in seconds.
+        public bool OverlayFullBody(string key, float time, float weight, out float duration, out float contact)
+        {
+            duration = contact = 0;
+            var rig = _active;
+            var clip = rig != null ? rig.pack.Get(key) : null;
+            if (clip == null) return false;
+            duration = clip.duration; contact = clip.contact > 0 ? clip.contact : clip.duration * 0.4f;
+            if (weight <= 0.001f) return true;
+            rig.pack.Sample(clip, Mathf.Clamp(time, 0f, clip.duration), rig.layer, out var pelvis);
+            rig.binding.Apply(rig.layer, pelvis, weight);
+            return true;
+        }
+
         public void Apply(float dt)
         {
             var role = _actor.Role.Value;

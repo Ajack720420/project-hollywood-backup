@@ -880,6 +880,18 @@
    "trimStart": 0,
    "trimEnd": 0,
    "contact": 0
+  },
+  {
+   "key": "kick_door",
+   "source": "mixamo-all/melee-combat/Mixamo_standing_melee_attack_kick_ver__1_mixamo_Motion.Fbx",
+   "category": "melee-combat",
+   "loop": false,
+   "rootMode": "inplace",
+   "yMode": "keep",
+   "faceForward": true,
+   "trimStart": 0.3,
+   "trimEnd": 1.5,
+   "contact": 0.4
   }
  ]
 }

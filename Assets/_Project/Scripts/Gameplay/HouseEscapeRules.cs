@@ -37,7 +37,7 @@ namespace ProjectHollywood.Gameplay
         public const int KicksToBreak = 3;
         /// <summary>From Diddy starting a kick to it landing (seconds): his leg goes up, then in. The door's shudder, the dust and
         /// the leaf bursting open all happen at the landing, on every peer.</summary>
-        public const float KickWindupSeconds = .22f;
+        public const float KickWindupSeconds = .4f;
         /// <summary>A door kicked open swings this much faster than a hand-opened one, and bounces off its stop this much harder.</summary>
         public const float BurstSwingFactor = .32f, BurstReboundFactor = 1.9f;
         /// <summary>After a brace gives way (kicked in or worn off) the same door can't be braced again for this long.</summary>
