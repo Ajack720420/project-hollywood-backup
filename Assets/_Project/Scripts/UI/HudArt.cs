@@ -118,4 +118,73 @@ namespace ProjectHollywood.UI
             return strokes.ToArray();
         }
     }
+
+    /// <summary>Builders and colours shared by every HUD surface dressed in the party-pass look (match HUD, lobby bar,
+    /// chase banners, verdict, results card).</summary>
+    public static class HudKit
+    {
+        public static readonly Color Gold = new Color(.902f, .761f, .478f), Paper = new Color(.95f, .93f, .89f), Muted = new Color(.66f, .64f, .6f);
+        public static readonly Color Red = new Color(.89f, .15f, .18f);
+        public static readonly Color InkTop = new Color(.071f, .067f, .086f, .94f), InkBottom = new Color(.031f, .031f, .043f, .9f);
+
+        /// <summary>A UI graphic on its own object (CanvasRenderer added explicitly: see HudShape).</summary>
+        public static T Make<T>(Transform parent, string name) where T : Graphic
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(T));
+            go.transform.SetParent(parent, false);
+            var g = go.GetComponent<T>();
+            g.raycastTarget = false;
+            return g;
+        }
+
+        public static T Fill<T>(T g, float left = 0, float bottom = 0, float right = 0, float top = 0) where T : Graphic
+        {
+            var r = g.rectTransform;
+            r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one;
+            r.offsetMin = new Vector2(left, bottom); r.offsetMax = new Vector2(-right, -top);
+            return g;
+        }
+
+        /// <summary>A dark gradient card filling its parent, drawn behind the parent's other children.</summary>
+        public static HudShape Card(Transform parent, string name, float alpha = 1f)
+        {
+            var shape = Fill(Make<HudShape>(parent, name));
+            shape.Set(new Color(InkTop.r, InkTop.g, InkTop.b, InkTop.a * alpha), new Color(InkBottom.r, InkBottom.g, InkBottom.b, InkBottom.a * alpha));
+            shape.transform.SetAsFirstSibling();
+            return shape;
+        }
+
+        /// <summary>Gold corner brackets, top left and bottom right.</summary>
+        public static void Brackets(RectTransform parent, float size = 17f, float thickness = 2f)
+        {
+            foreach (var corner in new[] { new Vector2(0f, 1f), new Vector2(1f, 0f) })
+            {
+                foreach (var dims in new[] { new Vector2(size, thickness), new Vector2(thickness, size) })
+                {
+                    var bar = Make<HudShape>(parent, "Bracket");
+                    var r = bar.rectTransform; r.anchorMin = r.anchorMax = r.pivot = corner; r.anchoredPosition = Vector2.zero; r.sizeDelta = dims;
+                    bar.color = Gold;
+                }
+            }
+        }
+
+        /// <summary>A gold foil hairline along the top (or bottom) edge, fading out to the right.</summary>
+        public static HudShape Foil(RectTransform parent, bool top = true, float inset = 0f)
+        {
+            var hair = Make<HudShape>(parent, "Foil");
+            hair.horizontal = true; hair.Set(Gold, new Color(Gold.r, Gold.g, Gold.b, 0f));
+            var r = hair.rectTransform;
+            r.anchorMin = new Vector2(0f, top ? 1f : 0f); r.anchorMax = new Vector2(1f, top ? 1f : 0f);
+            r.offsetMin = new Vector2(inset, top ? -1.5f : 0f); r.offsetMax = new Vector2(0f, top ? 0f : 1.5f);
+            return hair;
+        }
+
+        /// <summary>A rubber-stamp frame: an outline only, in the stamp's colour.</summary>
+        public static HudShape Frame(Transform parent, string name, Color colour, float thickness)
+        {
+            var frame = Make<HudShape>(parent, name);
+            frame.fill = false; frame.Outline(thickness, colour);
+            return frame;
+        }
+    }
 }

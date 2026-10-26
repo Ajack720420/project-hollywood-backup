@@ -175,8 +175,8 @@ namespace ProjectHollywood.UI
                 _ => "MATCH COMPLETE"
             };
             _resultsEyebrowText.text = SoloMatch.Active
-                ? $"MATCH REPORT   /   {MapLabel}   ·   SOLO {SoloMatch.Difficulty.ToString().ToUpperInvariant()}"
-                : $"MATCH REPORT   /   {MapLabel}   ·   ONLINE";
+                ? $"THE DAILY RECEIPT  ·  LATE EDITION   /   {MapLabel}   ·   SOLO {SoloMatch.Difficulty.ToString().ToUpperInvariant()}"
+                : $"THE DAILY RECEIPT  ·  LATE EDITION   /   {MapLabel}   ·   ONLINE";
             _resultsSummaryText.text = reason switch
             {
                 MatchWinReason.HunterEliminatedAll when match.ReceiptMode.Value => "Every guest was caught before the raid could reach the mansion.",

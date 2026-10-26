@@ -17,6 +17,7 @@ namespace ProjectHollywood.UI
         private const float MusicVolume = .8f;
         private NetworkPlayerCharacter _player;
         private Text _banner, _subline;
+        private HudShape _stamp, _chip;
         private AudioSource _music, _cue;
         private AudioClip _loop, _stinger, _escape;
         private float _bannerAge = 100f, _bannerLife, _level, _lastStinger = -100f, _chaseStarted, _lastElimination = -100f;
@@ -48,6 +49,16 @@ namespace ProjectHollywood.UI
             _banner = Label("ChaseBanner", 42, new Vector2(.2f, .6f), new Vector2(.8f, .7f));
             _banner.fontStyle = FontStyle.Bold;
             _subline = Label("ChaseSubline", 16, new Vector2(.2f, .555f), new Vector2(.8f, .6f));
+            // Tabloid stamp: heavy type a few degrees off square inside a frame of its colour (a child, so it punches and
+            // fades with it); the line under it on a dark slanted chip drawn just behind it.
+            HudFonts.Use(_banner, true, 44, Color.clear);
+            _banner.rectTransform.localEulerAngles = new Vector3(0f, 0f, 4f);
+            _stamp = HudKit.Frame(_banner.transform, "StampFrame", Color.white, 3.5f);
+            HudFonts.Use(_subline, false, 15, Color.clear, FontStyle.Bold, 1f);
+            _chip = HudKit.Make<HudShape>(transform, "SublineChip");
+            _chip.transform.SetSiblingIndex(_subline.transform.GetSiblingIndex());
+            _chip.Slant(10, 0, 10, 0).Set(HudKit.InkTop, HudKit.InkBottom);
+            var chip = _chip.rectTransform; chip.anchorMin = chip.anchorMax = new Vector2(.5f, .5775f); chip.pivot = new Vector2(.5f, .5f);
             _loop = Resources.Load<AudioClip>("Audio/Music/ChaseLoop");
             _stinger = Resources.Load<AudioClip>("Audio/Music/ChaseStinger");
             _escape = Resources.Load<AudioClip>("Audio/Music/ChaseEscape");
@@ -83,6 +94,10 @@ namespace ProjectHollywood.UI
             _banner.text = banner; _subline.text = subline;
             _banner.color = color; _subline.color = new Color(.92f, .9f, .86f);
             _bannerAge = 0f; _bannerLife = life;
+            var frame = _stamp.rectTransform;
+            frame.anchorMin = frame.anchorMax = frame.pivot = new Vector2(.5f, .5f); frame.anchoredPosition = Vector2.zero;
+            frame.sizeDelta = new Vector2(_banner.preferredWidth + 34f, 56f);
+            _chip.rectTransform.sizeDelta = new Vector2(_subline.preferredWidth + _subline.text.Length * 1f + 44f, 26f);
         }
 
         private void Cue(AudioClip clip, float volume)
@@ -139,6 +154,8 @@ namespace ProjectHollywood.UI
             bool visible = GameplayHudUI.IsGameplayHudVisible && !PlayerMenuUI.IsOpen && _bannerAge < _bannerLife;
             float alpha = visible ? Mathf.Clamp01((_bannerLife - _bannerAge) * 3f) : 0f;
             Fade(_banner, alpha); Fade(_subline, alpha * .9f);
+            _stamp.outlineColor = _banner.color; _stamp.SetVerticesDirty();
+            _chip.color = new Color(1f, 1f, 1f, alpha * .9f);
             _banner.rectTransform.localScale = Vector3.one * CombatFeedbackRules.Punch(_bannerAge, .35f, .22f);
         }
 

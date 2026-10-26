@@ -244,6 +244,8 @@ namespace ProjectHollywood.UI
             BuildRoleHud(canvas.transform);
             BuildReceiptHud(canvas.transform);
             BuildResultsOverlay(canvas.transform);
+            SkinLobbyHud();
+            SkinResults();
         }
 
         private void Update()

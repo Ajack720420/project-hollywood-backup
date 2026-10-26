@@ -45,6 +45,41 @@ namespace ProjectHollywood.UI
             _verdictSub = Label(go.transform, "VerdictLine", 26, TextAnchor.UpperCenter, new Vector2(.55f, .42f), new Vector2(.98f, .5f));
             _verdictSub.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, .85f);
             _big.gameObject.SetActive(false); _verdict.gameObject.SetActive(false); _verdictSub.gameObject.SetActive(false);
+            StampVerdict();
+        }
+
+        // The verdict as a rubber stamp: heavy type in a thick frame of its colour, set a few degrees off square (the frame
+        // is its child, so it scales and fades with it), with its line on a slanted dark chip drawn just behind the line.
+        private HudShape _verdictFrame, _verdictChip;
+
+        private void StampVerdict()
+        {
+            if (HudFonts.Display != null) { _big.font = HudFonts.Display; _verdict.font = HudFonts.Display; _big.fontStyle = _verdict.fontStyle = FontStyle.Normal; }
+            _verdict.fontSize = 124;
+            _verdict.alignment = TextAnchor.MiddleCenter;
+            _verdict.rectTransform.localEulerAngles = new Vector3(0f, 0f, 5f);
+            _verdictFrame = HudKit.Frame(_verdict.transform, "StampFrame", Color.white, 7f);
+            HudFonts.Use(_verdictSub, false, 26, HollywoodUiTheme.Paper, FontStyle.Bold, 2f);
+            _verdictChip = HudKit.Make<HudShape>(_verdictSub.transform.parent, "VerdictChip");
+            _verdictChip.transform.SetSiblingIndex(_verdictSub.transform.GetSiblingIndex());
+            _verdictChip.Slant(14, 0, 14, 0).Set(HudKit.InkTop, HudKit.InkBottom);
+            _verdictChip.gameObject.SetActive(false);
+        }
+
+        private void FitStamp()
+        {
+            if (_verdictFrame == null) return;
+            var frame = _verdictFrame.rectTransform;
+            frame.anchorMin = frame.anchorMax = frame.pivot = new Vector2(.5f, .5f);
+            frame.anchoredPosition = new Vector2(0f, -4f);
+            frame.sizeDelta = new Vector2(_verdict.preferredWidth + 60f, _verdict.fontSize * 1.08f);
+            _verdictFrame.outlineColor = _verdict.color; _verdictFrame.SetVerticesDirty();
+            var sub = _verdictSub.rectTransform; var chip = _verdictChip.rectTransform;
+            chip.anchorMin = chip.anchorMax = new Vector2((sub.anchorMin.x + sub.anchorMax.x) * .5f, sub.anchorMax.y);
+            chip.pivot = new Vector2(.5f, 1f);
+            chip.anchoredPosition = new Vector2(0f, 6f);
+            chip.sizeDelta = new Vector2(_verdictSub.preferredWidth + 60f + 2f * _verdictSub.text.Length, 44f);
+            _verdictChip.gameObject.SetActive(true);
         }
 
         private static Text Label(Transform parent, string name, int size, TextAnchor anchor, Vector2 min, Vector2 max)
@@ -97,6 +132,8 @@ namespace ProjectHollywood.UI
             _verdict.rectTransform.localScale = Vector3.one * (1f + .45f * (1f - t) * (1f - t));
             _verdict.canvasRenderer.SetAlpha(t);
             _verdictSub.canvasRenderer.SetAlpha(Mathf.Clamp01((_verdictAge - .3f) / .3f));
+            if (_verdictFrame != null) _verdictFrame.canvasRenderer.SetAlpha(t);
+            if (_verdictChip != null) _verdictChip.canvasRenderer.SetAlpha(.9f * Mathf.Clamp01((_verdictAge - .3f) / .3f));
         }
 
         private void Big(string text, Color color, float life, float alpha)
@@ -148,12 +185,14 @@ namespace ProjectHollywood.UI
                 : hunter ? "THE RECEIPTS GOT OUT" : traitor ? "THE GUESTS GOT AWAY FROM HIM" : "THE PARTY NEVER ENDS";
             _verdictSub.color = HollywoodUiTheme.Paper;
             _verdict.gameObject.SetActive(true); _verdictSub.gameObject.SetActive(true);
+            FitStamp();
             _verdictAge = 0f;
             PlayStinger(won.Value ? "Result_Win" : "Result_Lose");
         }
 
         private void HideVerdict()
         {
+            if (_verdictChip != null && _verdictChip.gameObject.activeSelf) _verdictChip.gameObject.SetActive(false);
             if (_verdict.gameObject.activeSelf) _verdict.gameObject.SetActive(false);
             if (_verdictSub.gameObject.activeSelf) _verdictSub.gameObject.SetActive(false);
         }
