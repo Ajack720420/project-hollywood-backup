@@ -36,8 +36,11 @@ namespace ProjectHollywood.UI
             public Text Input;
             public Text Status;
             public Text Title;
-            public Image Background;
+            public Graphic Background;   // the ticket shape once the skin is on (GameplayHudUI.Skin)
             public Image Selection;
+            public HudShape Flash, KeyCap;
+            public HudStrokes Icon;
+            public string Key;
             public float WaitingSince = -1f, ReadyFlashAt = -10f;
         }
 
@@ -206,6 +209,7 @@ namespace ProjectHollywood.UI
                     ? $"FAST-FORWARD x{SoloMatch.FastForwardSpeed:0} · watching the AI guests finish the party."
                     : "Use the camera cycle control to watch the remaining players.";
                 _statusFill.rectTransform.anchorMax = new Vector2(0f, 1f);
+                if (_statusValue != null) _statusValue.text = "";
                 _hunterTray.gameObject.SetActive(false);
                 _survivorTray.gameObject.SetActive(false);
             }
@@ -226,8 +230,8 @@ namespace ProjectHollywood.UI
             {
                 string round = match.CurrentRound.Value switch
                 {
-                    RoundStage.Round1 => "ROUND 1 / 3",
-                    RoundStage.Round2 => "ROUND 2 / 3",
+                    RoundStage.Round1 => "ROUND 1",
+                    RoundStage.Round2 => "ROUND 2",
                     RoundStage.Round3 => "FINAL ROUND",
                     _ => "MATCH"
                 };
@@ -251,8 +255,9 @@ namespace ProjectHollywood.UI
             int pressure = player.OilGunPressure.Value;
             int capacity = Mathf.Max(1, player.OilGunCapacity);
             int kills = player.OilEliminations.Value;
-            _statusPrimary.text = $"SURVIVORS {survivors}  ·  ELIMS {kills}";
-            _statusSecondary.text = $"PRESSURE {pressure}/{capacity}  ·  OIL {player.BabyOilCount.Value}";
+            _statusPrimary.text = $"GUESTS LEFT {survivors}  ·  ELIMS {kills}";
+            _statusSecondary.text = $"BABY OIL {player.BabyOilCount.Value}";
+            if (_statusValue != null) _statusValue.text = BigNumber(pressure, capacity);
             _statusFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01((float)pressure / capacity), 1f);
 
             string attackKey = GameControls.UsingController ? GameControls.RT : "LMB / V";
@@ -288,7 +293,8 @@ namespace ProjectHollywood.UI
             int inHand = player.ItemsInHand;
             string load = inHand >= 2 ? $"  ·  <color=#FF9A5C>HANDS FULL ({inHand}) · SLOWER</color>" : "";
             _statusPrimary.supportRichText = true;
-            _statusPrimary.text = $"HEALTH {health}/{maxHealth}  ·  MEDKITS {player.MedkitCount.Value}{load}";
+            _statusPrimary.text = $"<color=#E3262E>+</color> MEDKIT ×{player.MedkitCount.Value}{load}";
+            if (_statusValue != null) _statusValue.text = BigNumber(health, maxHealth);
             string melee = player.HoldingSpatula ? "SPATULA" : "BAT";
             // Shop items only appear while held; the line shrinks to fit (best fit) when several are.
             string items = (player.HelmetCharges.Value > 0 ? "  ·  HELMET" : "") +

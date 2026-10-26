@@ -110,6 +110,7 @@ namespace ProjectHollywood.UI
             _introBody.lineSpacing = 1.12f;
             _introCard.gameObject.SetActive(false);
             BuildCompactObjectivePresentation();
+            SkinReceiptHud();
 
             MatchStateNetwork.GadgetUsed += OnGadgetUsedHud;
             MatchStateNetwork.SnitchSpotted += OnSnitchSpotted;
@@ -189,8 +190,8 @@ namespace ProjectHollywood.UI
             string gadgetKey = GameControls.Hint(GameControls.RB, "GADGET", "Z");
             if (match.ReceiptMode.Value)
             {
-                _introTitle.text = hunter ? "YOU'RE DIDDY. NOBODY LEAVES." : "YOU'RE AT DIDDY'S PARTY. GET OUT.";
-                _introBody.text = hunter
+                SetIntroHeadline(hunter ? "YOU'RE DIDDY. NOBODY LEAVES." : "YOU'RE AT DIDDY'S PARTY. GET OUT.");
+                _introBody.text = IntroBodyText(hunter
                     ? string.Join("\n", "Guests are hunting for receipts to leak to the Feds.",
                         "Listen for ringing burner phones. Shred any receipt you find.",
                         $"Down a guest, then finish them, or [{GameControls.InteractLabel}] carry them to a signing table: one 360 Deal a match buys a secret traitor.",
@@ -200,15 +201,15 @@ namespace ProjectHollywood.UI
                         "2. Leak them at an FBI TIP LINE payphone.",
                         "3. When the Feds blow the gate, RUN for the EXIT.",
                         $"Crouch by a wall or under a table to vanish into cover.  [{GameControls.DecoyLabel}] throws a decoy burner.",
-                        $"Stun him with a camera, subpoena or air horn [{gadgetKey}].  Watch out for party events!");
+                        $"Stun him with a camera, subpoena or air horn [{gadgetKey}].  Watch out for party events!"));
             }
             else
             {
-                _introTitle.text = hunter ? "YOU'RE DIDDY." : "SURVIVE DIDDY.";
-                _introBody.text = hunter
+                SetIntroHeadline(hunter ? "YOU'RE DIDDY." : "SURVIVE DIDDY.");
+                _introBody.text = IntroBodyText(hunter
                     ? string.Join("\n", "Track down every guest.", $"[{shout}] TAKE THAT! shakes up anyone nearby.")
                     : string.Join("\n", "Hide, heal and outlast all three rounds.",
-                        $"Grab a camera, subpoena or air horn and stun him with [{gadgetKey}].");
+                        $"Grab a camera, subpoena or air horn and stun him with [{gadgetKey}]."));
             }
             float alpha = Mathf.Clamp01(_introUntil - Time.time);
             // In: a quick fade and a small rise into place. Out: the last second fades.
@@ -216,10 +217,14 @@ namespace ProjectHollywood.UI
             float arrive = Mathf.Clamp01(age / .35f);
             alpha = Mathf.Min(alpha, arrive);
             _introCard.anchoredPosition = new Vector2(0f, -IntroRise * (1f - arrive) * (1f - arrive));
-            _introCard.GetComponent<Image>().canvasRenderer.SetAlpha(alpha);
-            _introAccent.canvasRenderer.SetAlpha(alpha);
-            _introTitle.canvasRenderer.SetAlpha(alpha);
-            _introBody.canvasRenderer.SetAlpha(alpha);
+            if (_introGroup != null) SetIntroAlpha(alpha);
+            else
+            {
+                _introCard.GetComponent<Image>().canvasRenderer.SetAlpha(alpha);
+                _introAccent.canvasRenderer.SetAlpha(alpha);
+                _introTitle.canvasRenderer.SetAlpha(alpha);
+                _introBody.canvasRenderer.SetAlpha(alpha);
+            }
         }
 
         private void OnShoutHeard(Vector3 position, string line)
@@ -257,9 +262,13 @@ namespace ProjectHollywood.UI
             {
                 // Each announcement lands: a quick fade up and a punch from slightly large, then the usual fade at the end.
                 float arrive = Mathf.Clamp01((Time.time - _bannerShownAt) / .22f);
-                _bannerText.canvasRenderer.SetAlpha(Mathf.Min(Mathf.Clamp01(arrive * 1.8f), Mathf.Clamp01(bannerLeft * 2f)));
-                _bannerText.rectTransform.localScale = Vector3.one * (1f + .16f * (1f - arrive) * (1f - arrive));
+                float bannerAlpha = Mathf.Min(Mathf.Clamp01(arrive * 1.8f), Mathf.Clamp01(bannerLeft * 2f));
+                float bannerScale = 1f + .16f * (1f - arrive) * (1f - arrive);
+                _bannerText.canvasRenderer.SetAlpha(bannerAlpha);
+                _bannerText.rectTransform.localScale = Vector3.one * bannerScale;
+                UpdateBannerPlate(true, bannerAlpha, bannerScale);
             }
+            else UpdateBannerPlate(false, 0f, 1f);
 
             _feed.RemoveAll(entry => Time.time - entry.at > 10f);
             var feed = new System.Text.StringBuilder();
@@ -318,11 +327,12 @@ namespace ProjectHollywood.UI
                 fill = 1f; fillColor = Mathf.Repeat(Time.time, .5f) < .25f ? new Color(1f, .25f, .25f) : new Color(.3f, .45f, 1f);
             }
             else if (hunter)
-                text = $"STOP THE LEAKS  ·  {leaked}/{required} UPLOADED";
+                text = _slipRow != null ? "STOP THE LEAKS  ·  LISTEN FOR RINGING BURNERS" : $"STOP THE LEAKS  ·  {leaked}/{required} UPLOADED";
             else if (local.CarriedReceipt.Value >= 0)
-                text = $"CARRYING {ReceiptRules.ItemName(match.Receipts[local.CarriedReceipt.Value].item)}\nREACH A TIP LINE  ·  {leaked}/{required} UPLOADED";
+                text = _slipRow != null ? $"CARRYING {ReceiptRules.ItemName(match.Receipts[local.CarriedReceipt.Value].item)}  ·  REACH A TIP LINE"
+                    : $"CARRYING {ReceiptRules.ItemName(match.Receipts[local.CarriedReceipt.Value].item)}\nREACH A TIP LINE  ·  {leaked}/{required} UPLOADED";
             else
-                text = $"SEARCH THE HOUSES  ·  {leaked}/{required} UPLOADED";
+                text = _slipRow != null ? "SEARCH THE HOUSES  ·  YOUR BURNER RINGS NEAR ONE" : $"SEARCH THE HOUSES  ·  {leaked}/{required} UPLOADED";
             _objectiveText.text = text;
 
             // An upload lands as a gold flash and a small punch on the card while the bar eases up to the new count, so the
@@ -336,7 +346,9 @@ namespace ProjectHollywood.UI
             float flash = 1f - Mathf.Clamp01((now - _leakLandedAt) / .6f);
             float punch = flash * flash;
             if (_objectiveStripImage == null) _objectiveStripImage = _objectiveStrip.GetComponent<Image>();
-            _objectiveStripImage.color = Color.Lerp(HudInk, new Color(.98f, .8f, .3f, .9f), .5f * punch);
+            _objectiveStripImage.color = _slipRow != null ? Color.clear : Color.Lerp(HudInk, new Color(.98f, .8f, .3f, .9f), .5f * punch);
+            UpdateSlips(leaked, required, hunter, now - _leakLandedAt);
+            if (_slipRow != null) _objectiveFill.transform.parent.gameObject.SetActive(match.Raid.Value != RaidStage.None);
             _objectiveStrip.localScale = Vector3.one * (1f + .06f * punch);
             _objectiveFill.color = Color.Lerp(fillColor, Color.white, punch);
             _objectiveFill.rectTransform.anchorMax = new Vector2(_shownObjectiveFill, 1f);

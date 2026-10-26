@@ -8,6 +8,7 @@ using NUnit.Framework;
 using ProjectHollywood.Gameplay;
 using ProjectHollywood.Networking;
 using ProjectHollywood.Player;
+using ProjectHollywood.UI;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
@@ -178,6 +179,7 @@ namespace ProjectHollywood.Editor.Tests
         [UnityTest, Explicit, Timeout(900000)]
         public IEnumerator AaaReviewGuestShots()
         {
+            GameplayHudUI.SetGameplayHudVisible(true);   // a test elsewhere may have left the HUD hidden
             SceneManager.sceneLoaded += PrepareSceneIdsForEditor;
             var start = SessionController.Instance.StartSoloAsync("DetroitNeighborhood", SoloRole.Survivor, SoloDifficulty.Normal, 3, 18793);
             yield return Until(() => start.IsCompleted, "Solo host did not start");
@@ -230,6 +232,7 @@ namespace ProjectHollywood.Editor.Tests
         [UnityTest, Explicit, Timeout(900000)]
         public IEnumerator AaaReviewDiddyShots()
         {
+            GameplayHudUI.SetGameplayHudVisible(true);   // a test elsewhere may have left the HUD hidden
             yield return StartExpandedMatch(7919);
             var match = MatchStateNetwork.Instance;
             var diddy = NetworkPlayerCharacter.LocalPlayer;

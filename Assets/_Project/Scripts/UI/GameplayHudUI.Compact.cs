@@ -52,6 +52,7 @@ namespace ProjectHollywood.UI
             _promptKeyText.alignment = TextAnchor.MiddleCenter;
             FitLabel(_interactionPromptText, 14); _interactionPromptText.color = HudPaper;
             _interactionPromptText.fontStyle = FontStyle.Normal;
+            SkinRoleHud();
             LayoutCompactHud();
         }
         private static void CompactAbility(RoleAbilityCell cell)
@@ -84,23 +85,30 @@ namespace ProjectHollywood.UI
             if (size.x < 1 || (size == _compactCanvasSize && topReach == _compactTopReach)) return;
             _compactCanvasSize = size; _compactTopReach = topReach;
             float margin = Mathf.Clamp(size.x * .02f, 18, 30);
-            float statusWidth = size.x < 1000 ? 212 : 242;
-            float trayWidth = Mathf.Min(700, size.x - statusWidth - margin * 3);
-            Place(_identityPanel, Vector2.up, Vector2.up, new Vector2(margin, -20), new Vector2(248, 46));
-            Place((RectTransform)_roundLabel.transform.parent, new Vector2(.5f, 1), new Vector2(.5f, 1), new Vector2(0, -18), new Vector2(176, 50));
-            Place(_statusPanel, Vector2.zero, Vector2.zero, new Vector2(margin, 20), new Vector2(statusWidth, 64));
-            Place(_abilityTray, Vector2.right, Vector2.right, new Vector2(-margin, 20), new Vector2(trayWidth, 58));
-            Place(_hudTogglePanel, Vector2.up, Vector2.up, new Vector2(margin, -72), new Vector2(280, 18));
-            Place(_conditionPanel, Vector2.zero, Vector2.zero, new Vector2(margin, 91), new Vector2(statusWidth, 23));
+            float statusWidth = size.x < 1000 ? 290 : 330;
+            float trayWidth = Mathf.Min(650, size.x - statusWidth - margin * 3);
+            // Sizes follow the HUD design (Skin): the pass, the marquee, the vitals card over its strip, the ticket tray.
+            Place(_identityPanel, Vector2.up, Vector2.up, new Vector2(margin, -18), new Vector2(312, 78));
+            Place((RectTransform)_roundLabel.transform.parent, new Vector2(.5f, 1), new Vector2(.5f, 1), new Vector2(0, -12), new Vector2(228, 98));
+            Place(_statusPanel, Vector2.zero, Vector2.zero, new Vector2(margin, 18), new Vector2(statusWidth, 84));
+            Place(_abilityTray, Vector2.right, Vector2.right, new Vector2(-margin, 18), new Vector2(trayWidth, 68));
+            Place(_hudTogglePanel, Vector2.up, Vector2.up, new Vector2(margin + 2, -100), new Vector2(300, 18));
+            Place(_conditionPanel, Vector2.zero, Vector2.zero, new Vector2(margin, 108), new Vector2(190, 22));
             if (_objectiveStrip != null)
             {
                 // Beside the touch row, the card narrows to stay clear of the round timer.
-                float stripWidth = Mathf.Min(330, size.x * .28f);
-                if (topReach > 0) stripWidth = Mathf.Max(150, Mathf.Min(stripWidth, size.x / 2 - 88 - topReach - margin - 16));
-                Place(_objectiveStrip, Vector2.one, Vector2.one, new Vector2(-margin - topReach, -20), new Vector2(stripWidth, 52));
+                float stripWidth = Mathf.Min(300, size.x * .26f);
+                if (topReach > 0) stripWidth = Mathf.Max(150, Mathf.Min(stripWidth, size.x / 2 - 118 - topReach - margin - 16));
+                Place(_objectiveStrip, Vector2.one, Vector2.one, new Vector2(-margin - topReach, -18), new Vector2(stripWidth, 104));
             }
         }
         private void UpdateCompactRolePresentation(NetworkPlayerCharacter local, bool playing)
+        {
+            UpdateCompactRoleTexts(local, playing);
+            UpdateHudSkin(local, playing);
+        }
+
+        private void UpdateCompactRoleTexts(NetworkPlayerCharacter local, bool playing)
         {
             LayoutCompactHud();
             if (playing && !_compactWasPlaying) _hudEnteredAt = Time.unscaledTime;
@@ -116,12 +124,14 @@ namespace ProjectHollywood.UI
                 var watched = local.SpectatedPlayer;
                 if (watched == null)
                 {
+                    if (_statusValue != null) _statusValue.text = "";
                     _statusPrimary.text = local.HasEscaped.Value ? "ESCAPED · SPECTATING" : "ELIMINATED · SPECTATING";
                     _statusSecondary.text = $"[{GameControls.SpectateLabel}] Cycle living players";
                     return;
                 }
                 // Says who the camera is on, so the view never has to be guessed from a back and a hairstyle.
                 bool watchingHunter = watched.Role.Value == PlayerRole.Hunter;
+                if (_statusValue != null) _statusValue.text = "";
                 _statusPrimary.text = $"WATCHING {SpectatedName(watched)}";
                 string state = watchingHunter ? "DIDDY" : watched.IsHidden.Value ? "GUEST · HIDDEN" : $"GUEST · {watched.Health.Value} HP";
                 _statusSecondary.text = $"{state}  ·  [{GameControls.SpectateLabel}] Next";
@@ -134,13 +144,14 @@ namespace ProjectHollywood.UI
             {
                 bool locked = cell.Status.text.Contains("UNLOCK");
                 cell.Input.text = cell.Input.text.Replace("D-PAD UP", "↑").Replace("D-PAD DOWN", "↓").Replace("D-PAD L", "←").Replace("D-PAD R", "→");
-                cell.Background.color = new Color(.025f, .032f, .039f, locked ? .48f : .72f);
+                if (cell.KeyCap == null) cell.Background.color = new Color(.025f, .032f, .039f, locked ? .48f : .72f);
                 cell.Title.color = locked ? new Color(.64f, .66f, .65f) : HudPaper;
                 cell.Input.color = locked ? new Color(.63f, .59f, .53f) : accent;
                 cell.Selection.color = Color.clear;
                 if (locked) cell.Status.text = cell.Status.text.Replace("UNLOCK AT ", "LOCK · ").Replace(" ELIMINATIONS", " ELIMS");
             }
-            cells[0].Selection.color = accent; cells[0].Background.color = new Color(.06f, .075f, .08f, .9f);
+            cells[0].Selection.color = accent;
+            if (cells[0].KeyCap == null) cells[0].Background.color = new Color(.06f, .075f, .08f, .9f);
             if (hunter)
             {
                 cells[0].Title.text = local.ActiveHunterEquipment.Value switch { HunterEquipment.OilGun => "FIRE OIL", HunterEquipment.Throwable => "THROW OIL", _ => "AXE" };
@@ -162,6 +173,7 @@ namespace ProjectHollywood.UI
                 _identityObjective.text = MatchStateNetwork.Instance.ReceiptMode.Value ? "Stay quiet · search for receipts" : "Hide · heal · outlast the hunter";
             }
             if (cells[0].Status.text.StartsWith("NO ") || cells[0].Status.text.Contains("EMPTY")) cells[0].Status.color = new Color(.95f, .62f, .47f);
+            SkinTickets(cells, accent);
             foreach (var cell in cells) FlashWhenReady(cell, accent);
             string condition = local.FrozenRemaining.Value > 0 ? $"FROZEN  {local.FrozenRemaining.Value:0.0}s" :
                 local.IsStunned.Value ? $"STUNNED  {local.StunRemaining.Value:0.0}s" :
@@ -204,7 +216,8 @@ namespace ProjectHollywood.UI
             }
             float flash = 1f - Mathf.Clamp01((now - cell.ReadyFlashAt) / ReadyFlashSeconds);
             float punch = flash * flash;
-            cell.Background.color = Color.Lerp(cell.Background.color, new Color(accent.r, accent.g, accent.b, .85f), .55f * punch);
+            if (cell.Flash != null) cell.Flash.color = new Color(accent.r, accent.g, accent.b, .5f * punch);
+            else cell.Background.color = Color.Lerp(cell.Background.color, new Color(accent.r, accent.g, accent.b, .85f), .55f * punch);
             cell.Status.color = Color.Lerp(cell.Status.color, Color.white, punch);
             cell.Title.rectTransform.localScale = Vector3.one * (1f + .14f * punch);
         }
@@ -270,11 +283,11 @@ namespace ProjectHollywood.UI
             // Touch screens: the centred prompt stops short of the thumb cluster on the right (and so, mirrored, the stick).
             if (TouchControls.Active) maxWidth = Mathf.Max(150, Mathf.Min(maxWidth, _compactCanvasSize.x - 2 * TouchControlsHud.ClusterReach));
             float width = Mathf.Clamp(_interactionPromptText.preferredWidth + keyWidth + 36, 150, maxWidth);
-            Place(_promptPanel, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 111), new Vector2(width, 40));
-            Place(_promptKeyPanel, new Vector2(0, .5f), new Vector2(0, .5f), new Vector2(7, 0), new Vector2(keyWidth, 26));
+            Place(_promptPanel, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 118), new Vector2(width + 10, 36));
+            Place(_promptKeyPanel, new Vector2(0, .5f), new Vector2(0, .5f), new Vector2(14, 0), new Vector2(keyWidth, 22));
             _interactionPromptText.rectTransform.anchorMin = Vector2.zero; _interactionPromptText.rectTransform.anchorMax = Vector2.one;
-            _interactionPromptText.rectTransform.offsetMin = new Vector2(keyWidth + (keyWidth > 0 ? 19 : 12), 3);
-            _interactionPromptText.rectTransform.offsetMax = new Vector2(-12, -3);
+            _interactionPromptText.rectTransform.offsetMin = new Vector2(keyWidth + (keyWidth > 0 ? 26 : 18), 3);
+            _interactionPromptText.rectTransform.offsetMax = new Vector2(-16, -3);
         }
     }
 }
