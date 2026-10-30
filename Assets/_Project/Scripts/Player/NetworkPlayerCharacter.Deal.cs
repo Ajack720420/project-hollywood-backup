@@ -68,6 +68,11 @@ namespace ProjectHollywood.Player
         private double _tripReadyAt, _lockReadyAt, _oilReadyAt, _trippedAt = double.NegativeInfinity;
         /// <summary>Seconds until the traitor's trip is ready again (0 when ready). Host only.</summary>
         public float TripCooldown => Mathf.Max(0f, (float)(_tripReadyAt - PresentationTime));
+        /// <summary>Host: whether this traitor's dirty work would land on <paramref name="mark"/> now: a trip for a guest on
+        /// their feet who hasn't been tripped lately (DealRules.TripSameGuestSeconds), a lock for one hiding.</summary>
+        public bool TraitorReadyFor(NetworkPlayerCharacter mark) =>
+            IsTraitor.Value && mark != null && (mark.IsHidden.Value ? PresentationTime >= _lockReadyAt
+                : PresentationTime >= _tripReadyAt && PresentationTime - mark._trippedAt >= DealRules.TripSameGuestSeconds);
 
         private static bool DealActive => MatchStateNetwork.Instance != null && MatchStateNetwork.Instance.DealActive;
 
@@ -93,7 +98,7 @@ namespace ProjectHollywood.Player
         /// instead (the whole hit, never a partial one), and a swing at a guest already on the floor finishes them;
         /// otherwise it is ordinary damage. His own traitor takes nothing.
         /// </summary>
-        public void TakeAxeHitServer(int damage, ulong attackerId)
+        public void TakeAxeHitServer(int damage, ulong attackerId, Vector3 swingDirection = default)
         {
             if (!IsServer || !IsAlive.Value || Role.Value != PlayerRole.Survivor || IsTraitor.Value) return;
             if (IsDowned && !IsFalling) { FinishDownedServer(attackerId); return; }
@@ -105,6 +110,9 @@ namespace ProjectHollywood.Player
                 DownServer(attackerId); return;
             }
             ApplyDamageServer(damage, attackerId);
+            // A hit that leaves them standing throws them across the street; one that can't (already down, mid-vault) still
+            // buys them the moment to get going.
+            if (IsAlive.Value && swingDirection.sqrMagnitude > .01f && !LaunchServer(swingDirection)) ShieldFromAxeServer();
         }
 
         public void DownServer(ulong attackerId)
@@ -226,7 +234,7 @@ namespace ProjectHollywood.Player
             Vector3 a = from + Vector3.up * .3f, d = to + Vector3.up * .3f - a;
             float length = d.magnitude;
             if (length < .01f) return true;
-            foreach (var hit in Physics.RaycastAll(a, d / length, length, ~0, QueryTriggerInteraction.Ignore))
+            foreach (var hit in Physics.RaycastAll(a, d / length, length, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 if (!hit.collider.transform.IsChildOf(transform) && !hit.collider.GetComponentInParent<NetworkPlayerCharacter>()) return false;
             return true;
         }

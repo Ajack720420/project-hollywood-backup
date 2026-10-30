@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace ProjectHollywood.UI
 {
-    public enum MapMarkerKind : byte { Phone, Exit, Receipt, Teammate, Downed, Traitor, Diddy, Event, Table }
+    public enum MapMarkerKind : byte { Phone, Exit, Receipt, Teammate, Downed, Traitor, Diddy, Event, Table, Trap, Ping }
 
     public struct MapMarker
     {
@@ -28,7 +28,7 @@ namespace ProjectHollywood.UI
     {
         public static readonly Color PhoneColor = new Color(1f, .82f, .3f), ReceiptColor = new Color(.95f, .95f, .95f),
             MateColor = new Color(.35f, .75f, 1f), DownColor = new Color(1f, .55f, .2f), DiddyColor = new Color(1f, .3f, .25f),
-            ExitColor = new Color(.35f, 1f, .45f), TableColor = new Color(.97f, .78f, .34f);
+            ExitColor = new Color(.35f, 1f, .45f), TableColor = new Color(.97f, .78f, .34f), TrapColor = new Color(1f, .5f, .85f);
 
         public static void Collect(NetworkPlayerCharacter local, MatchStateNetwork match, List<MapMarker> into)
         {
@@ -37,11 +37,15 @@ namespace ProjectHollywood.UI
             if (match.ReceiptMode.Value)
             {
                 // Phones sit at the origin until the match places them.
-                if (match.TipLine(0) != Vector3.zero) Add(into, match.TipLine(0), PhoneColor, 11f, true, MapMarkerKind.Phone);
-                if (match.TipLine(1) != Vector3.zero) Add(into, match.TipLine(1), PhoneColor, 11f, true, MapMarkerKind.Phone);
-                if (match.Raid.Value != RaidStage.None) Add(into, match.EscapePoint, ExitColor, 13f, true, MapMarkerKind.Exit);
-                for (int i = 0; i < match.Receipts.Count; i++)
-                    if (match.Receipts[i].state == ReceiptState.Available) Add(into, match.Receipts[i].position, ReceiptColor, 7f, false, MapMarkerKind.Receipt);
+                if (match.Raid.Value == RaidStage.None)
+                {
+                    if (match.TipLine(0) != Vector3.zero) Add(into, match.TipLine(0), PhoneColor, 11f, true, MapMarkerKind.Phone);
+                    if (match.TipLine(1) != Vector3.zero) Add(into, match.TipLine(1), PhoneColor, 11f, true, MapMarkerKind.Phone);
+                    for (int i = 0; i < match.Receipts.Count; i++)
+                        if (match.Receipts[i].state == ReceiptState.Available) Add(into, match.Receipts[i].position, ReceiptColor, 7f, false, MapMarkerKind.Receipt);
+                }
+                for (int b = 0; b < match.BreachCount; b++)
+                    if (!hunter || match.DiddyKnowsBreach(b)) Add(into, match.BreachExit(b), ExitColor, 13f, true, MapMarkerKind.Exit);
             }
             foreach (var other in NetworkPlayerCharacter.MechanicsActors)
             {
@@ -57,7 +61,10 @@ namespace ProjectHollywood.UI
                     Add(into, other.transform.position, DiddyColor, 10f, true, MapMarkerKind.Diddy);
             }
             foreach (var ping in PartyEventPresenter.Pings)
-                if (ping.forDiddy == hunter && ping.until > Time.time) Add(into, ping.at, ping.color, 11f, true, MapMarkerKind.Event);
+                if (ping.forDiddy == hunter && ping.until > Time.time)
+                    Add(into, ping.at, ping.color, 11f, true, ping.sender != 0 ? MapMarkerKind.Ping : MapMarkerKind.Event);
+            if (hunter && match.OilTraps != null)
+                for (int i = 0; i < match.OilTraps.Count; i++) Add(into, match.OilTraps[i].position, TrapColor, 7f, false, MapMarkerKind.Trap);
             if (hunter && local.IsCarryingGuest)
                 for (int i = 0; i < match.DealTables.Count; i++)
                     if (match.TableFree(i)) Add(into, match.DealTables[i].position, TableColor, 9f, true, MapMarkerKind.Table);
@@ -68,7 +75,7 @@ namespace ProjectHollywood.UI
         {
             switch (kind)
             {
-                case MapMarkerKind.Phone: return "FBI tip line payphone";
+                case MapMarkerKind.Phone: return "Payphone (send receipts here)";
                 case MapMarkerKind.Exit: return "The way out";
                 case MapMarkerKind.Receipt: return "Receipt lying about";
                 case MapMarkerKind.Teammate: return "Guest";
@@ -77,6 +84,8 @@ namespace ProjectHollywood.UI
                 case MapMarkerKind.Diddy: return "Diddy";
                 case MapMarkerKind.Event: return "Party event";
                 case MapMarkerKind.Table: return "Free signing table";
+                case MapMarkerKind.Trap: return "Your slip trap";
+                case MapMarkerKind.Ping: return "Guest's ping (red: danger)";
                 default: return "";
             }
         }

@@ -14,8 +14,11 @@ namespace ProjectHollywood.Player
         private static readonly bool[] HeldDown = new bool[ButtonCount];
         private static Vector2 _stickOffset, _lookPixels, _wheelPixels;
         private static float _stickRadius;
-        private static bool _stickHeld;
+        private static bool _stickHeld, _stickSprinting;
+        private static TouchPointerCapture _lookPointer;
         private static int _lookAt = -1;
+        // Pointer owners must release too; resetting only the input arrays leaves a stale finger in the UI.
+        public static event System.Action Cancelled;
 
         /// <summary>Phones and tablets, and the editor's Device Simulator.</summary>
         public static bool Enabled => Application.isMobilePlatform;
@@ -41,6 +44,7 @@ namespace ProjectHollywood.Player
         }
 
         public static float ButtonScale => TouchControlRules.ButtonScale(ButtonSize);
+        public static bool StickSprinting => Active && _stickHeld && _stickSprinting;
 
         private const string HintMatchesKey = "ProjectHollywood.Touch.HintMatches";
         private const int HintMatches = 3;
@@ -55,14 +59,38 @@ namespace ProjectHollywood.Player
             return true;
         }
 
-        /// <summary>The on-screen hold-to-talk button, for push-to-talk voice.</summary>
-        public static bool TalkHeld => IsHeld(TouchButton.Talk);
+        private static bool _talkOn;
 
-        public static void Press(TouchButton button) => PressedAt[(int)button] = Time.frameCount;
+        /// <summary>The on-screen TALK button, for push-to-talk voice: a tap turns the mic on, another turns it off.</summary>
+        public static bool TalkHeld => _talkOn && Active;
+
+        public static void Press(TouchButton button)
+        {
+            PressedAt[(int)button] = Time.frameCount;
+            if (button == TouchButton.Talk) _talkOn = !_talkOn;
+        }
 
         /// <summary>A button held rather than pressed (TALK, EMOTE).</summary>
         public static void SetHeld(TouchButton button, bool down) => HeldDown[(int)button] = down;
-        public static bool IsHeld(TouchButton button) => HeldDown[(int)button] && Active;
+        public static bool IsHeld(TouchButton button) => (HeldDown[(int)button] || (button == TouchButton.Emote && _emoteLatched)) && Active;
+
+        private static bool _emoteLatched, _wheelTapPending;
+        private static Vector2 _wheelTap;
+
+        /// <summary>A quick tap on EMOTE leaves the wheel open for a tap on a slot, rather than needing the finger held down.</summary>
+        public static bool EmoteLatched => _emoteLatched && Active;
+        public static void LatchEmote(bool on) { _emoteLatched = on; _wheelTapPending = false; }
+
+        /// <summary>A tap while the wheel is latched open, as pixels from the screen centre (y up).</summary>
+        public static void TapWheel(Vector2 fromCentre) { _wheelTap = fromCentre; _wheelTapPending = true; }
+
+        public static bool ConsumeWheelTap(out Vector2 fromCentre)
+        {
+            fromCentre = _wheelTap;
+            bool pending = _wheelTapPending && Active;
+            _wheelTapPending = false;
+            return pending;
+        }
 
         /// <summary>The finger sliding on the held EMOTE button, in pixels; it steers the emote wheel.</summary>
         public static void AddWheelDrag(Vector2 pixels) => _wheelPixels += pixels;
@@ -89,13 +117,23 @@ namespace ProjectHollywood.Player
             _stickOffset = offset;
             _stickRadius = radius;
             _stickHeld = true;
+            _stickSprinting = TouchControlRules.Sprinting(offset, radius, _stickSprinting);
         }
 
         public static void ReleaseStick()
         {
             _stickHeld = false;
+            _stickSprinting = false;
             _stickOffset = Vector2.zero;
         }
+
+        // Look zones and action-button drags share one owner, so two fingers never add their camera turns together.
+        public static bool BeginLook(int pointer) => Active && _lookPointer.TryCapture(pointer);
+        public static void DragLook(int pointer, Vector2 pixels)
+        {
+            if (Active && _lookPointer.Owns(pointer)) AddLook(pixels);
+        }
+        public static void EndLook(int pointer) => _lookPointer.Release(pointer);
 
         /// <summary>A look drag in pixels. Drags nothing read (a menu was open) are dropped rather than turning the camera later.</summary>
         public static void AddLook(Vector2 pixels)
@@ -109,10 +147,13 @@ namespace ProjectHollywood.Player
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         public static void Reset()
         {
+            Cancelled?.Invoke();
             for (int i = 0; i < PressedAt.Length; i++) PressedAt[i] = -1;
             for (int i = 0; i < HeldDown.Length; i++) HeldDown[i] = false;
             ReleaseStick();
+            _lookPointer.Cancel();
             _lookPixels = _wheelPixels = Vector2.zero;
+            _emoteLatched = _wheelTapPending = _talkOn = false;
             _lookAt = -1;
         }
 
@@ -123,10 +164,10 @@ namespace ProjectHollywood.Player
             if (_stickHeld)
             {
                 input.move += TouchControlRules.Stick(_stickOffset, _stickRadius);
-                input.sprint |= TouchControlRules.Sprinting(_stickOffset, _stickRadius);
+                input.sprint |= _stickSprinting;
             }
             if (TouchControlRules.IsFresh(_lookAt, Time.frameCount))
-                input.look += TouchControlRules.LookDegrees(_lookPixels, Screen.height, settings.lookSensitivity, settings.invertLookY);
+                input.look += TouchControlRules.LookDegrees(_lookPixels, Screen.height, settings.TouchSensitivity, settings.InvertTouchY);
             _lookPixels = Vector2.zero;
             _lookAt = -1;
             input.jump |= Consume(TouchButton.Jump);
@@ -136,6 +177,7 @@ namespace ProjectHollywood.Player
             input.oilGun |= Consume(TouchButton.OilGun);
             input.spray |= Consume(TouchButton.Spray);
             input.rush |= Consume(TouchButton.Rush);
+            input.ping |= Consume(TouchButton.Ping);
             input.cloak |= Consume(TouchButton.Cloak);
             input.shout |= Consume(TouchButton.Shout);
             input.boost |= Consume(TouchButton.Boost);
@@ -147,7 +189,9 @@ namespace ProjectHollywood.Player
             input.dodge |= Consume(TouchButton.Dodge);
             input.drink |= Consume(TouchButton.Drink);
             input.oilBottle |= Consume(TouchButton.OilBottle);
+            input.oilBottleHeld |= IsHeld(TouchButton.OilBottle);
             input.reveal |= Consume(TouchButton.Reveal);
+            input.lockOn |= Consume(TouchButton.LockOn);
             input.emote |= IsHeld(TouchButton.Emote);
         }
 

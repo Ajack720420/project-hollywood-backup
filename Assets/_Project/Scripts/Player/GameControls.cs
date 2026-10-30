@@ -1,21 +1,11 @@
 using ProjectHollywood.Config;
+using ProjectHollywood.Gameplay;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 
 namespace ProjectHollywood.Player
 {
-    public struct GameplayInput
-    {
-        public Vector2 move, look;
-        public bool sprint, jump, crouch, interact, attack, oilGun, oilBottle, spray, rush, heal, reveal, cloak, flashlight, spectate, shout, gadget;
-        // Animation mechanics: emote wheel (held), dodge (Left Alt; the left-stick click only counts for guests, whose
-        // stick click is not a sprint), and drinking a soda (the guest's spray buttons, R / D-pad left).
-        public bool emote, dodge, dodgeStick, drink;
-        // Diddy's one-shot boost (H / Y) and a guest's decoy burner (X / D-pad up, which only Diddy uses otherwise).
-        public bool boost, decoy;
-    }
-
     /// <summary>One mapping for gameplay and its prompts. Works without a keyboard or mouse attached, and adds the on-screen controls on touch screens.</summary>
     public static class GameControls
     {
@@ -44,6 +34,13 @@ namespace ProjectHollywood.Player
         public static bool Held(ButtonControl button) => button != null && button.isPressed;
 
         public static void ResetDevice() { UsingController = false; }
+
+        private static SprintLatch _sprintLatch;
+        private static int _sprintFrame = -1;
+        private static bool _sprinting;
+
+        /// <summary>Ends a toggled sprint (a menu opened, the player died, the round ended).</summary>
+        public static void ResetSprintToggle() { _sprintLatch = default; _sprinting = false; }
 
         public static void UpdateDevice()
         {
@@ -177,6 +174,7 @@ namespace ProjectHollywood.Player
                 input.attack = TriggerPressed(pad, true);
                 input.oilGun = TriggerPressed(pad, false);
                 input.oilBottle = Pressed(pad.rightShoulder);
+                input.oilBottleHeld = Held(pad.rightShoulder);
                 input.reveal = Pressed(pad.leftShoulder);
                 input.cloak = Pressed(pad.dpad.up);
                 input.heal = Pressed(pad.dpad.down);
@@ -184,6 +182,8 @@ namespace ProjectHollywood.Player
                 input.gadget = Pressed(pad.rightShoulder);
                 input.spray = Pressed(pad.dpad.left);
                 input.rush = Pressed(pad.dpad.right);
+                input.ping = Pressed(pad.dpad.right);
+                input.sprintPressed = Pressed(pad.leftStickButton);
                 input.flashlight = Pressed(pad.rightStickButton);
                 input.spectate = Pressed(pad.selectButton);
                 input.emote = Held(pad.selectButton);
@@ -203,8 +203,11 @@ namespace ProjectHollywood.Player
                 input.attack |= Pressed(kb.vKey);
                 input.oilGun |= Pressed(kb.gKey);
                 input.oilBottle |= Pressed(kb.bKey);
+                input.oilBottleHeld |= Held(kb.bKey);
                 input.spray |= Pressed(kb.rKey);
                 input.rush |= Pressed(kb.tKey);
+                input.ping |= Pressed(kb.tKey);
+                input.sprintPressed |= Pressed(kb.leftShiftKey);
                 input.heal |= Pressed(kb.hKey);
                 input.reveal |= Pressed(kb.enterKey) || Pressed(kb.numpadEnterKey);
                 input.cloak |= Pressed(kb.iKey);
@@ -226,7 +229,18 @@ namespace ProjectHollywood.Player
                     input.look += new Vector2(delta.x * .16f, delta.y * (settings.invertMouseY ? -.14f : .14f)) * settings.mouseSensitivity;
                 }
                 input.oilGun |= Pressed(mouse.middleButton);
+                // A mouse's thumb buttons dodge too: easier mid-fight than reaching for Alt.
+                input.dodge |= Pressed(mouse.backButton) || Pressed(mouse.forwardButton);
             }
+            // Toggle sprint latches the keyboard's and pad's button; the touch stick's rim sprint (added next) stays as it is.
+            // Once a frame: a second read in the same frame must not see the same press and toggle it back off.
+            if (_sprintFrame != Time.frameCount)
+            {
+                _sprintFrame = Time.frameCount;
+                _sprinting = SprintToggleRules.Step(ref _sprintLatch, GameplayAssistPreferences.ToggleSprint, input.sprintPressed,
+                    input.sprint, input.move, deltaTime);
+            }
+            input.sprint = _sprinting;
             TouchControls.Apply(ref input, settings);
             input.move = Vector2.ClampMagnitude(input.move, 1);
             return input;

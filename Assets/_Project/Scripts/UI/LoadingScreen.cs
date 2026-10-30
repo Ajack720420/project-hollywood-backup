@@ -32,7 +32,7 @@ namespace ProjectHollywood.UI
             "BASS DROP: the DJ drowns out every phone and footstep. Run with that receipt.",
             "PAPARAZZI: the press flashes Diddy wherever he goes. Invisible Diddys don't get photographed.",
             "SECURITY SWEEP: Diddy's cameras see every guest in the open. Get in a closet.",
-            "Leak receipts at a tip-line payphone. Enough leaks and the Feds raid the party.",
+            "Find receipts and send them at a payphone. Send enough to open an escape gate.",
             "When the gate blows, half the party has to make it out, or the party never ends.",
             "Survive an axe hit and you get a sugar rush. Use it to get away.",
             "The club under the mansion has phones and stashes. Don't get cornered on the dance floor.",

@@ -49,6 +49,9 @@ namespace ProjectHollywood.Motion
         // Animation mechanics (MechanicsRules): a blend time forced by the current mechanic transition, and the
         // upper-body hold layers (carry, cart push) with their own weights and clocks.
         private float _blendOverride, _carryWeight, _pushWeight, _carryTime, _pushTime;
+        // The dodge last seen, and a request to blend into the same clip again from the start (a chained dodge).
+        private uint _dodgeSequence;
+        private bool _restartClip;
 
         private static readonly RaycastHit[] Hits = new RaycastHit[8];
         private static readonly string[] HitKeys = { "hit_a", "hit_b", "hit_c", "hit_d" };
@@ -156,7 +159,7 @@ namespace ProjectHollywood.Motion
                 // combat (swings, flinches) still shows, and only while treading upright.
                 bool afloat = _cur != null && (_cur.key == "swim" || _cur.key == "swim_idle");
                 if (!afloat) { ApplyMechanicsLayers(rig, dt); ApplyInteractionLayer(rig, dt); }
-                if (!_actor.IsKnockedDown && !_actor.IsDodging && !(afloat && _cur.key == "swim")) { ApplyActionLayer(rig); ApplyHitLayer(rig); }
+                if (!_actor.IsKnockedDown && !_actor.ShownDodging && !(afloat && _cur.key == "swim")) { ApplyActionLayer(rig); ApplyHitLayer(rig); }
             }
             if (rig == _hunter) RelaxHunterArms(rig);
         }
@@ -266,7 +269,7 @@ namespace ProjectHollywood.Motion
         private bool ProbeGround(Vector3 pos)
         {
             Vector3 origin = pos + Vector3.up * 0.3f;
-            int count = Physics.RaycastNonAlloc(origin, Vector3.down, Hits, 0.3f + 0.4f, ~0, QueryTriggerInteraction.Ignore);
+            int count = Physics.RaycastNonAlloc(origin, Vector3.down, Hits, 0.3f + 0.4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 var hit = Hits[i];
@@ -389,8 +392,9 @@ namespace ProjectHollywood.Motion
         // ---------------------------------------------------------------- base channel
         private void AdvanceBase(MotionClipData clip, float dt, bool driven, float drivenTime)
         {
-            if (clip != _cur)
+            if (clip != _cur || _restartClip)
             {
+                _restartClip = false;
                 float phase = 0;
                 if (_cur != null && _cur.loop && clip.loop && !driven && FamilyOf(_cur.key) == FamilyOf(clip.key)) phase = _curTime / _cur.duration;
                 _prev = _cur; _prevTime = _curTime; _blend = _prev == null ? 1 : 0;
@@ -538,11 +542,12 @@ namespace ProjectHollywood.Motion
             return null;
         }
 
-        // Full-body mechanic clips from the replicated BodyAction/Hold. Null falls through to airborne/stun/locomotion.
+        // Full-body mechanic clips from the replicated BodyAction/Hold (ShownBodyAction: on a guest's own client, a dodge of
+        // theirs that runs ahead of the host). Null falls through to airborne/stun/locomotion.
         private string SelectMechanicsBase(Rig rig, out bool driven, out float time)
         {
             driven = true; time = 0;
-            var state = _actor.BodyAction.Value; bool busy = _actor.BodyActionBusy; float e = _actor.BodyActionElapsed;
+            var state = _actor.ShownBodyAction; bool busy = _actor.ShownBodyActionBusy; float e = _actor.ShownBodyActionElapsed;
             if (busy && state.kind == BodyActionKind.OilKnockdown)
             {
                 var phase = MechanicsRules.Knockdown(state.variant, e, out float phaseTime);
@@ -551,13 +556,18 @@ namespace ProjectHollywood.Motion
                 _blendOverride = MechanicsRules.KnockdownDown(state.variant);
                 if (phase == MechanicsRules.KnockdownPhase.Falling)
                 { time = Fit(rig.pack.Get(fall), phaseTime, MechanicsRules.KnockdownFall(state.variant)); return fall; }
-                time = phase == MechanicsRules.KnockdownPhase.GettingUp ? Fit(rig.pack.Get("oil_get_up"), phaseTime, MechanicsRules.KnockdownGetUp) : 0;
+                time = phase == MechanicsRules.KnockdownPhase.GettingUp ? Fit(rig.pack.Get("oil_get_up"), phaseTime, MechanicsRules.KnockdownGetUpSeconds(state.variant)) : 0;
                 return "oil_get_up";
             }
             if (busy && state.kind == BodyActionKind.Dodge)
             {
-                string key = state.variant == (byte)DodgeDirection.Left ? "dodge_left" : state.variant == (byte)DodgeDirection.Right ? "dodge_right" : "dodge_forward";
-                time = Fit(rig.pack.Get(key), e, state.duration);
+                var kind = EvadeRules.KindOf(state.variant);
+                string key = kind == DodgeDirection.Left ? "dodge_left" : kind == DodgeDirection.Right ? "dodge_right" : "dodge_forward";
+                // Through the same warp the host moves the capsule along (EvadeRules): wind-up skipped, burst first.
+                var clip = rig.pack.Get(key);
+                time = clip != null ? clip.duration * EvadeRules.ClipPhase(EvadeRules.Envelope(kind), e / Mathf.Max(.01f, state.duration)) : 0;
+                // A dodge chained out of another one of the same kind starts its clip again from a blend, not a pop.
+                if (state.sequence != _dodgeSequence) { _dodgeSequence = state.sequence; _restartClip = _cur != null && _cur.key == key; }
                 return key;
             }
             if (_actor.Hold.Value.kind == HoldKind.Seat)

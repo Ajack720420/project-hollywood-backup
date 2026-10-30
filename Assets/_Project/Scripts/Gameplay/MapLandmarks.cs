@@ -69,20 +69,41 @@ namespace ProjectHollywood.Gameplay
             new Spot("THE CLUB", new Vector3(0f, -7.12f, 165f)),
         };
 
-        /// <summary>Name of the phone spot nearest <paramref name="p"/> (for announcements and the HUD).</summary>
-        public static string PhoneLabel(Vector3 p)
+        // Signing tables around the estate: floor points with the desk and chair clear of every prop and both sides on the
+        // navmesh (found by the DealCapture survey; each is checked against the navmesh again at match start). Yaw is the
+        // way the seated guest faces, across the desk toward whoever comes for them. None in the middle of the block: "THE
+        // BLOCK PARTY" at (0, .08, 0) was always a short carry from where guests go down, so the first one down signed and
+        // the traitor took the rest apart (Diddy won 8 of 8 bot matches); as on the After-Party, the deal is a real carry.
+        public static readonly (string label, Vector3 position, float yaw)[] DealTables =
         {
-            string best = "THE BLOCK"; float bestDistance = 12f;
-            foreach (var phone in Phones)
+            ("THE MANSION OFFICE", new Vector3(8.35f, 5.21f, 115.38f), 180f),
+            ("THE CLUB VIP BOOTH", new Vector3(16.75f, -6.21f, 151f), 180f),
+            ("THE ARCADE", new Vector3(-24.75f, .23f, 107.3f), 90f),
+            ("THE POOL CABANA", new Vector3(54.35f, -.03f, 103.63f), 270f),
+            ("WAL-DEBT SECURITY", new Vector3(84f, .02f, -38f), 0f),
+            ("COMBOVER BACK OFFICE", new Vector3(74.38f, .04f, 21.65f), 270f),
+            ("THE FORECOURT FOUNTAIN", new Vector3(-6.75f, -.03f, 76.53f), 90f),
+            ("THE WEST LAWN", new Vector3(-36f, .01f, 128f), 90f),
+        };
+
+        /// <summary>Name of the phone spot nearest <paramref name="p"/> (for announcements and the HUD).</summary>
+        public static string PhoneLabel(Vector3 p) => NearestLabel(Phones, p, "THE BLOCK");
+
+        private static string NearestLabel(Spot[] phones, Vector3 p, string street)
+        {
+            string best = street; float bestDistance = 12f;
+            foreach (var phone in phones)
             {
                 float d = Vector2.Distance(new Vector2(p.x, p.z), new Vector2(phone.position.x, phone.position.z));
                 if (d < bestDistance && Mathf.Abs(p.y - phone.position.y) < 3f) { bestDistance = d; best = phone.label; }
             }
-            return best.StartsWith("THE BLOCK") ? "THE BLOCK" : best;
+            return best.StartsWith(street) ? street : best;
         }
 
         public static bool OnTheStreet(Vector3 p) => PhoneLabel(p) == "THE BLOCK";
         public const string Houses = "HOUSES", WalDebt = "WAL-DEBT", Combover = "COMBOVER", Mansion = "MANSION", Club = "CLUB", Outside = "OUTSIDE";
+        public const string Dispensary = "DISPENSARY", Salvage = "SALVAGE", PartyLot = "PARTY LOT";
+        public const string Subway = "SUBWAY", Shops = "SHOPS", ParkArea = "PARK";
 
         /// <summary>Which part of the map a point is in, from its rough bounds (the stash and phone surveys).</summary>
         public static string Area(Vector3 p)
@@ -97,5 +118,89 @@ namespace ProjectHollywood.Gameplay
 
         /// <summary>The original eight-house block around Eight Mile Court.</summary>
         public static bool InStreetBlock(Vector3 p) => Mathf.Abs(p.x) < 45f && Mathf.Abs(p.z) < 40f;
+
+        // ---------- Maps ----------
+
+        /// <summary>
+        /// One receipts map's landmarks: where its tip-line phones, receipt stashes, arsenal caches, signing tables and party
+        /// speakers are, and how its parts are named. Detroit's data is the static fields above; other maps bring their own.
+        /// </summary>
+        public sealed class Map
+        {
+            public string scene, displayName, hudLabel;
+            /// <summary>What a point away from every phone is called ("THE BLOCK").</summary>
+            public string streetLabel;
+            /// <summary>Detroit's two payphones on the block's sidewalks are always on offer.</summary>
+            public bool streetPayphones;
+            /// <summary>What the houses' street is called on the map page ("THE BLOCK", "FREAK ST").</summary>
+            public string houseStreet;
+            /// <summary>Places named on the full-screen map (label, x, z).</summary>
+            public (string label, Vector3 at)[] places;
+            public Spot[] phones, stashes, arsenal;
+            public (string label, Vector3 position, float yaw)[] dealTables;
+            public (Vector3 at, float range, float volume)[] speakers;
+            /// <summary>Where the night insects chirp (four woodland clusters).</summary>
+            public Vector3[] ambience;
+            public System.Func<Vector3, bool> houseBlock;
+            public System.Func<Vector3, string> area;
+            /// <summary>For a house's centre, the direction its back faces (away from its street).</summary>
+            public System.Func<Vector3, Vector3> houseBack;
+            /// <summary>Balance for a small map: Diddy starts at least this far from every guest (the furthest spot there is
+            /// when none is that far), and receipts turn up at least this far from him. 0 keeps the defaults (Detroit).</summary>
+            public float diddyStartGap, receiptDiddyGap;
+            /// <summary>A winter map: snow falls, breath steams, and no insects sing in the cold.</summary>
+            public bool winter;
+            /// <summary>How the map page says where a point is ("in <b>THE BODEGA</b>"); null uses the shared phrases.</summary>
+            public System.Func<Vector3, string> areaPhrase;
+            /// <summary>
+            /// Places worth going out of the way through when Diddy holds the direct route to a goal (the White Party's
+            /// subway back entrances): bot guests weigh "via here" against the straight way (SurvivorTactics).
+            /// </summary>
+            public Vector3[] detours = System.Array.Empty<Vector3>();
+
+            public string PhoneLabel(Vector3 p) => NearestLabel(phones, p, streetLabel);
+            public bool OnTheStreet(Vector3 p) => streetPayphones && PhoneLabel(p) == streetLabel;
+            public bool InHouseBlock(Vector3 p) => houseBlock(p);
+            public string Area(Vector3 p) => area(p);
+            public Vector3 HouseBack(Vector3 centre) => houseBack(centre);
+        }
+
+        public static readonly Map Detroit = new Map
+        {
+            scene = Scene, displayName = "Detroit Neighborhood", hudLabel = "NEIGHBORHOOD", streetLabel = "THE BLOCK", streetPayphones = true, houseStreet = "THE BLOCK",
+            places = new[]
+            {
+                ("THE BLOCK", new Vector3(-2f, 0f, 22f)), ("WAL-DEBT", new Vector3(76f, 0f, -30f)), ("COMBOVER BURGER", new Vector3(72f, 0f, 28f)),
+                ("THE MANSION", new Vector3(0f, 0f, 104f)), ("POOL", new Vector3(57f, 0f, 133f)), ("THE CLUB (BELOW)", new Vector3(0f, 0f, 160f)),
+            },
+            phones = Phones, stashes = Stashes, arsenal = Arsenal, dealTables = DealTables,
+            speakers = new[]
+            {
+                (new Vector3(.2f, -5.4f, 167f), 52f, 1f),    // the club's dance floor
+                (new Vector3(-21f, 1.8f, 120f), 40f, .75f),  // the mansion lounge
+                (new Vector3(44.6f, 1.4f, 108f), 36f, .65f), // the pool bar
+            },
+            ambience = new[] { new Vector3(-54, 1.1f, -39), new Vector3(54, 1.1f, 39), new Vector3(-33, 1.1f, 55), new Vector3(33, 1.1f, -55) },
+            houseBlock = InStreetBlock, area = Area,
+            // The street runs east-west through the middle of the block: the back is away from it.
+            houseBack = c => new Vector3(0f, 0f, c.z >= 0f ? 1f : -1f),
+        };
+
+        public static readonly Map AfterParty = AfterPartyLayout.Landmarks();
+        public static readonly Map WhiteParty = WhitePartyLayout.Landmarks();
+
+        public static readonly Map[] Maps = { Detroit, AfterParty, WhiteParty };
+
+        /// <summary>The receipts map a scene is, or null for maps without landmarks (the Mansion, the test arena).</summary>
+        public static Map For(string scene)
+        {
+            foreach (var map in Maps) if (map.scene == scene) return map;
+            return null;
+        }
+
+        /// <summary>The active scene's name (kept by MapLandmarksScene at run time).</summary>
+        public static string ActiveScene;
+        /// <summary>The landmarks of the map being played; Detroit's anywhere else, as before there were other maps.</summary>
+        public static Map Current => For(ActiveScene) ?? Detroit;
     }
 }

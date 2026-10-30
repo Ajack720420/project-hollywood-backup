@@ -10,7 +10,6 @@ namespace ProjectHollywood.Gameplay
     // DealHelp / DealFree: a guest kneeling to help a downed teammate up, or tearing up a teammate's contract (DealRules).
     public enum BodyActionKind : byte { None, Emote, Dodge, OilStumble, OilKnockdown, Reaction, Search, Drink, SeatEnter, SeatExit, PushEnter, PushExit, DealHelp, DealFree }
     public enum EmoteId : byte { None, SillyDance, Chicken, Point, Clap, Shrug, Taunt, Cheer, Victory, Disappointed }
-    public enum DodgeDirection : byte { Forward, Left, Right }
     public enum ReactionKind : byte { Fear, Disappointed }
     public enum SearchKind : byte { Shelf, Pockets }
     // Persistent "what is this body attached to" state. Exclusive: one seat, one carton or one cart at a time.
@@ -73,52 +72,44 @@ namespace ProjectHollywood.Gameplay
         public static float EmoteSeconds(EmoteId id, MechanicsTuning tuning) =>
             TryGetEmote(id, out var e) ? (e.loop ? Mathf.Max(1f, tuning.loopingEmoteSeconds) : e.seconds) : 0f;
 
-        // Dodge envelopes are fitted to each clip's own measured pelvis travel (Recordings/MechanicAnimationBake_2026-10-20/
-        // analysis): the dive roll covers 3.81 m of source travel over its 2.2 s trim, nearly linearly; the standing side
-        // evades cover 1.91 m over 0.9 s with a soft start. Distances are scaled to the survivor rig (pelvis ratio .95) and
-        // the clips are played a little faster than recorded; the host moves the capsule along Travel, never the animation.
-        public struct DodgeEnvelope { public float distance, seconds; public Vector2[] travel; }
-        private static readonly Vector2[] RollTravel = { new Vector2(0, 0), new Vector2(.09f, .085f), new Vector2(.27f, .26f), new Vector2(.45f, .45f), new Vector2(.64f, .64f), new Vector2(.82f, .82f), new Vector2(1, 1) };
-        private static readonly Vector2[] SideTravel = { new Vector2(0, 0), new Vector2(.06f, .025f), new Vector2(.17f, .13f), new Vector2(.39f, .37f), new Vector2(.61f, .62f), new Vector2(.83f, .857f), new Vector2(.94f, .967f), new Vector2(1, 1) };
-        public static DodgeEnvelope Envelope(DodgeDirection direction) => direction == DodgeDirection.Forward
-            ? new DodgeEnvelope { distance = 3.6f, seconds = 1.35f, travel = RollTravel }
-            : new DodgeEnvelope { distance = 1.8f, seconds = .75f, travel = SideTravel };
-
-        // Fraction of the envelope distance covered at normalised time t (0..1).
-        public static float DodgeProgress(DodgeEnvelope envelope, float t)
-        {
-            t = Mathf.Clamp01(t); var k = envelope.travel;
-            for (int i = 1; i < k.Length; i++)
-                if (t <= k[i].x) return Mathf.Lerp(k[i - 1].y, k[i].y, Mathf.InverseLerp(k[i - 1].x, k[i].x, t));
-            return 1f;
-        }
-
-        public static Vector3 DodgeVector(DodgeDirection direction, Quaternion facing) =>
-            facing * (direction == DodgeDirection.Forward ? Vector3.forward : direction == DodgeDirection.Left ? Vector3.left : Vector3.right);
-
-        // Stick/keys -> dodge: mostly sideways input picks a side evade; anything else is the forward dive roll.
-        public static DodgeDirection DirectionFromInput(Vector2 move)
-        {
-            if (Mathf.Abs(move.x) > .35f && Mathf.Abs(move.x) >= Mathf.Abs(move.y) * .8f) return move.x < 0 ? DodgeDirection.Left : DodgeDirection.Right;
-            return DodgeDirection.Forward;
-        }
+        // Dodges (the direction enum, envelopes, evade window and timing) live in EvadeRules; these keep the older names.
+        public static DodgeEnvelope Envelope(DodgeDirection direction) => EvadeRules.Envelope(direction);
+        public static float DodgeProgress(DodgeEnvelope envelope, float t) => EvadeRules.Progress(envelope, t);
+        public static DodgeDirection DirectionFromInput(Vector2 move) => EvadeRules.Plan(move, 0f).kind;
 
         // Oil knockdown: fall, stay down briefly, get up. Fixed length, never refreshed by further oil, and followed by
         // MechanicsTuning.knockdownImmunity. Variant 0 is the puddle slip (feet fly out, onto the back); variant 1 is the
         // stumble backwards from a second direct splash, whose end pose (sitting, torso 30 deg back) is the get-up's first
         // frame. Taking damage while down skips straight to getting up.
-        public const byte SlipKnockdown = 0, StumbleKnockdown = 1;
+        public const byte SlipKnockdown = 0, StumbleKnockdown = 1, LaunchKnockdown = 2;
         public const float KnockdownGetUp = 1.6f;
-        public static float KnockdownFall(byte variant) => variant == StumbleKnockdown ? 1.8f : .95f;
-        public static float KnockdownDown(byte variant) => variant == StumbleKnockdown ? .2f : .55f;
-        public static float KnockdownSeconds(byte variant) => KnockdownFall(variant) + KnockdownDown(variant) + KnockdownGetUp;
+        // Variant 2 is a launch: Diddy's axe throws a guest across the street (the host flies the capsule on an arc and it
+        // slides to a stop), the body flopping as a ragdoll until the short get-up. While it flies they can't be hit again.
+        public const float LaunchSpeed = 8.5f, LaunchUp = 5.2f, LaunchFriction = 2.6f;
+        /// <summary>The axe can't touch a thrown guest for the whole throw and get-up and this long after: the throw clears
+        /// them out of reach. (With protection only while airborne, Diddy reached them mid get-up nearly every time, and a
+        /// hit became a down: Diddy won every After-Party bot match.)</summary>
+        public const float LaunchGrace = .6f;
+        public static float LaunchShieldSeconds => KnockdownSeconds(LaunchKnockdown) + LaunchGrace;
+        /// <summary>A hit that leaves a guest standing but can't throw them (already on the floor, mid-vault, pulled by the
+        /// oil, seated) still keeps the axe off them this long: time to get up and go, not a free second swing. (Without it,
+        /// a slip or a vault turned one hit into a down a second later.)</summary>
+        public const float HitShieldSeconds = KnockdownGetUp + LaunchGrace;
+        /// <summary>A slip at a run carries this share of the running speed into a slide along the ground (capped).</summary>
+        public const float SlipCarry = 1.1f, SlipMaxSpeed = 9f;
+        public static float KnockdownFall(byte variant) => variant == StumbleKnockdown ? 1.8f : variant == LaunchKnockdown ? 1.15f : .95f;
+        public static float KnockdownDown(byte variant) => variant == StumbleKnockdown ? .2f : variant == LaunchKnockdown ? .4f : .55f;
+        public static float KnockdownGetUpSeconds(byte variant) => variant == LaunchKnockdown ? 1f : KnockdownGetUp;
+        public static float KnockdownSeconds(byte variant) => KnockdownFall(variant) + KnockdownDown(variant) + KnockdownGetUpSeconds(variant);
+        /// <summary>A launched guest is in the air or sliding (the host flies the capsule) until the get-up starts.</summary>
+        public static bool LaunchProtected(byte variant, float elapsed) => variant == LaunchKnockdown && elapsed < KnockdownFall(variant) + KnockdownDown(variant);
         public enum KnockdownPhase { Falling, Down, GettingUp, Done }
         public static KnockdownPhase Knockdown(byte variant, float elapsed, out float phaseTime)
         {
             float fall = KnockdownFall(variant), down = KnockdownDown(variant);
             if (elapsed < fall) { phaseTime = elapsed; return KnockdownPhase.Falling; }
             if (elapsed < fall + down) { phaseTime = elapsed - fall; return KnockdownPhase.Down; }
-            if (elapsed < fall + down + KnockdownGetUp) { phaseTime = elapsed - fall - down; return KnockdownPhase.GettingUp; }
+            if (elapsed < fall + down + KnockdownGetUpSeconds(variant)) { phaseTime = elapsed - fall - down; return KnockdownPhase.GettingUp; }
             phaseTime = 0; return KnockdownPhase.Done;
         }
         // The stagger reuses the first, still-standing part of the stumble.

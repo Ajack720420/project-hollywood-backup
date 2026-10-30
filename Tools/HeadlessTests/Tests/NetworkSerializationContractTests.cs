@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
+using ProjectHollywood.Gameplay;
 using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
@@ -95,6 +96,7 @@ namespace ProjectHollywood.Headless.Tests
             if (type == typeof(double)) return n + .125;
             if (type == typeof(Vector2)) return new Vector2(n, -n);
             if (type == typeof(Vector3)) return new Vector3(n, -n, n * 2);
+            if (type == typeof(JumpWindowState)) return new JumpWindowState { buffered = n + .25f, grounded = n + .5f };
             if (type == typeof(FixedString32Bytes)) return new FixedString32Bytes($"v{n}");
             if (type == typeof(FixedString64Bytes)) return new FixedString64Bytes($"value-{n}");
             if (type == typeof(FixedString128Bytes)) return new FixedString128Bytes($"value-{n}");

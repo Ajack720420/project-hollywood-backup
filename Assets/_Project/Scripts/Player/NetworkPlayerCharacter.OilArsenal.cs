@@ -17,7 +17,10 @@ namespace ProjectHollywood.Player
         public NetworkVariable<float> OilSprayCooldown=new NetworkVariable<float>(0);
         public NetworkVariable<float> OilRushCooldown=new NetworkVariable<float>(0);
         public NetworkVariable<float> OilRushRemaining=new NetworkVariable<float>(0);
-        public int OilGunCapacity=>OilArsenalRules.Capacity(OilEliminations.Value);
+        public int OilGunCapacity=>OilArsenalRules.Capacity(OilEliminations.Value)+MatchVarietyRules.CapacityBonus(MatchStateNetwork.KitNow);
+        // Unlocked by eliminations, or from the start with the Entourage kit (MatchVarietyRules).
+        public bool SprayUnlocked=>OilArsenalRules.SprayUnlocked(OilEliminations.Value)||MatchVarietyRules.ArsenalUnlocked(MatchStateNetwork.KitNow);
+        public bool RushUnlocked=>OilArsenalRules.RushUnlocked(OilEliminations.Value)||MatchVarietyRules.ArsenalUnlocked(MatchStateNetwork.KitNow);
         private NetworkPlayerCharacter _oilPullSource;
         private float _oilRecharge, _oilImmunity, _oilBlockedTime;
         private Vector3 _oilRushDirection;
@@ -77,7 +80,7 @@ namespace ProjectHollywood.Player
             if (IsServer && SwitchActive.Value && !wide) { QueueSwitchShotServer(pitch); return; }
             if (SwitchActive.Value || SwitchBursting) return;
             if(!CanActServer||Role.Value!=PlayerRole.Hunter||IsHidden.Value||OilFireCooldown.Value>0||OilRushRemaining.Value>0||!GameplayPhysics.IsFinite(pitch))return;
-            if(wide&&(!OilArsenalRules.SprayUnlocked(OilEliminations.Value)||OilSprayCooldown.Value>0))return;
+            if(wide&&(!SprayUnlocked||OilSprayCooldown.Value>0))return;
             int cost=wide?3:1;if(OilGunPressure.Value<cost || ActionBusy || _vaultTimer > 0)return;
             ActiveHunterEquipment.Value=HunterEquipment.OilGun;
             BeginCharacterActionServer(CharacterAction.Fire,CombatTimeline.FireDuration,CombatTimeline.FireContact,
@@ -98,7 +101,7 @@ namespace ProjectHollywood.Player
                 Vector3 origin=transform.position+Vector3.up*1.35f;
                 Vector3 point=origin+direction*OilArsenalRules.Range;
                 NetworkPlayerCharacter target=null;
-                var hits=Physics.SphereCastAll(origin,OilArsenalRules.ShotRadius,direction,OilArsenalRules.Range,~0,QueryTriggerInteraction.Ignore);
+                var hits=Physics.SphereCastAll(origin,OilArsenalRules.ShotRadius,direction,OilArsenalRules.Range,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
                 System.Array.Sort(hits,(a,b)=>a.distance.CompareTo(b.distance));
                 foreach(var hit in hits)
                 {
@@ -170,7 +173,7 @@ namespace ProjectHollywood.Player
             if(Role.Value==PlayerRole.Hunter&&OilGunPressure.Value<OilGunCapacity)
             {
                 _oilRecharge+=dt;
-                if(_oilRecharge>=OilArsenalRules.RechargeSeconds(OilEliminations.Value))
+                if(_oilRecharge>=OilArsenalRules.RechargeSeconds(OilEliminations.Value)*MatchVarietyRules.RechargeFactor(MatchStateNetwork.KitNow))
                 {_oilRecharge=0;OilGunPressure.Value++;}
             }
             else _oilRecharge=0;
@@ -221,7 +224,7 @@ namespace ProjectHollywood.Player
 
         public void PerformOilRushServer()
         {
-            if(!CanActServer||IsCarryingGuest||SwitchActive.Value||SwitchBursting||TimeSlowRemaining.Value>0||Role.Value!=PlayerRole.Hunter||IsHidden.Value||_vaultTimer>0||!OilArsenalRules.RushUnlocked(OilEliminations.Value)||OilRushCooldown.Value>0||OilRushRemaining.Value>0||OilGunPressure.Value<2)return;
+            if(!CanActServer||IsCarryingGuest||SwitchActive.Value||SwitchBursting||TimeSlowRemaining.Value>0||Role.Value!=PlayerRole.Hunter||IsHidden.Value||_vaultTimer>0||!RushUnlocked||OilRushCooldown.Value>0||OilRushRemaining.Value>0||OilGunPressure.Value<2)return;
             OilGunPressure.Value-=2;OilRushCooldown.Value=OilArsenalRules.RushCooldown;OilRushRemaining.Value=OilArsenalRules.RushDuration;
             _oilRushDirection=transform.forward;_oilBlockedTime=0;IsCloaked.Value=false;CloakRemaining.Value=0;
             ResetMovementEpochServer();SendMovementSnapshot(true);PresentOilRushRpc();

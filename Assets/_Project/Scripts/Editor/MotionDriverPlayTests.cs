@@ -43,6 +43,14 @@ namespace ProjectHollywood.Editor.Tests
 
             survivor.IsCrouching.Value = true;
             yield return Until(() => survivorMotion.CurrentKey == "idle_crouch", "Crouching survivor should use the crouch idle, got " + survivorMotion.CurrentKey);
+            yield return MoveSurvivor(survivor, Vector3.forward, 2f, 0.6f);
+            Assert.AreEqual("crouch_f", survivorMotion.CurrentKey, "crouch-walking forward");
+            yield return MoveSurvivor(survivor, Vector3.right, 2f, 0.6f);
+            Assert.AreEqual("crouch_r", survivorMotion.CurrentKey, "crouch-strafing right");
+            yield return MoveSurvivor(survivor, Vector3.left, 2f, 0.6f);
+            Assert.AreEqual("crouch_l", survivorMotion.CurrentKey, "crouch-strafing left");
+            yield return MoveSurvivor(survivor, Vector3.back, 2f, 0.6f);
+            Assert.AreEqual("crouch_b", survivorMotion.CurrentKey, "crouch-walking backward");
             survivor.IsCrouching.Value = false;
             survivor.Health.Value = 40;
             yield return Until(() => survivorMotion.CurrentKey == "idle_injured", "Wounded survivor should slump, got " + survivorMotion.CurrentKey);

@@ -52,9 +52,10 @@ namespace ProjectHollywood.Gameplay
             var path = new NavMeshPath();
             foreach (var house in HouseLayout.All)
             {
-                if (!MapLandmarks.InStreetBlock(house.walls.center)) continue;
-                // The street runs east-west through the middle of the block: the back is away from it.
-                Vector3 back = new Vector3(0f, 0f, house.walls.center.z >= 0f ? 1f : -1f);
+                var map = MapLandmarks.Current;
+                if (!map.InHouseBlock(house.walls.center)) continue;
+                // The back is away from the houses' street.
+                Vector3 back = map.HouseBack(house.walls.center);
                 var options = new List<(float score, EscapeWindowSlot slot)>();
                 foreach (var window in house.windows)
                 {

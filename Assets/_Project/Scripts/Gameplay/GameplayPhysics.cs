@@ -15,7 +15,7 @@ namespace ProjectHollywood.Gameplay
         {
             Vector3 delta = to - from;
             if (delta.sqrMagnitude < 0.0001f) return true;
-            foreach (var hit in Physics.RaycastAll(from, delta.normalized, delta.magnitude, ~0, QueryTriggerInteraction.Ignore))
+            foreach (var hit in Physics.RaycastAll(from, delta.normalized, delta.magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
             {
                 if (actor != null && hit.transform.IsChildOf(actor)) continue;
                 if (target != null && hit.transform.IsChildOf(target)) continue;
@@ -29,7 +29,7 @@ namespace ProjectHollywood.Gameplay
             float r = Mathf.Max(0.05f, radius - 0.025f);
             Vector3 bottom = feet + Vector3.up * (r + 0.04f);
             Vector3 top = feet + Vector3.up * Mathf.Max(r + 0.04f, height - r - 0.02f);
-            foreach (var col in Physics.OverlapCapsule(bottom, top, r, ~0, QueryTriggerInteraction.Ignore))
+            foreach (var col in Physics.OverlapCapsule(bottom, top, r, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
             {
                 if (actor != null && col.transform.IsChildOf(actor)) continue;
                 if (ignoredObstacle != null && col.transform.IsChildOf(ignoredObstacle)) continue;
@@ -44,7 +44,7 @@ namespace ProjectHollywood.Gameplay
             float distance = delta.magnitude;
             if (distance < 0.01f) return desired;
             float allowed = distance;
-            int count = Physics.SphereCastNonAlloc(pivot, 0.2f, delta / distance, CameraHits, distance, ~0, QueryTriggerInteraction.Ignore);
+            int count = Physics.SphereCastNonAlloc(pivot, 0.2f, delta / distance, CameraHits, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             // An overflowing query must never let an omitted wall move the camera outside the room.
             if (count == CameraHits.Length) return pivot;
             for (int i = 0; i < count; i++)

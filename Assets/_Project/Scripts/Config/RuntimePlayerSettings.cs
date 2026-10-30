@@ -147,7 +147,7 @@ namespace ProjectHollywood.Config
                 // Below full size the desktop upscales with FSR (sharper than bilinear); at full size, and on phones, the
                 // renderer's own choice (PlayerSettingsData.UpscalesWithFsr).
                 _pipeline.upscalingFilter = PlayerSettingsData.UpscalesWithFsr(phone, _pipeline.renderScale) ? UpscalingFilterSelection.FSR : _authoredUpscaling;
-                _pipeline.shadowDistance = Data.shadows == 0 ? 18 : Data.shadows == 1 ? 32 : 50;
+                _pipeline.shadowDistance = PlayerSettingsData.ShadowDistance(Data.shadows, phone);
                 _pipeline.mainLightShadowmapResolution = Data.shadows == 0 ? 512 : Data.shadows == 1 ? 1024 : 2048;
                 _pipeline.msaaSampleCount = Data.antiAliasing == 0 ? 1 : Data.antiAliasing == 1 ? 2 : 4;
                 // Shadow cascades sharpen the near shadows: one on Low, two on Medium, four on High.
@@ -217,6 +217,12 @@ namespace ProjectHollywood.Config
         public static void FollowScreen()
         {
             if (_initialized && _pipeline != null && (!DesktopDisplay || EditorGameView) && Screen.height != _appliedScreenHeight) Apply();
+            // Android can change the display refresh rate without resizing (battery saver / display settings).
+            if (_initialized && !DesktopDisplay)
+            {
+                int target = PlayerSettingsData.TargetFrameRate(Data.frameLimit, true, Screen.currentResolution.refreshRateRatio.value);
+                if (Application.targetFrameRate != target) Application.targetFrameRate = target;
+            }
         }
 
         // Bloom is the most expensive part of the scene grade on a phone GPU. Its high-quality filter is skipped, and below

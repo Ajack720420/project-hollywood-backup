@@ -66,6 +66,11 @@ namespace ProjectHollywood.Gameplay
                 case MapLandmarks.Combover: return new[] { SodaCooler, VendingMachine };
                 case MapLandmarks.Mansion: return new[] { TrophyCabinet, ChinaCabinet, Dresser };
                 case MapLandmarks.Club: return new[] { SpeakerCabinet };
+                case MapLandmarks.Dispensary: return new[] { VendingMachine, SodaCooler };
+                case MapLandmarks.Salvage: return new[] { VendingMachine };
+                case MapLandmarks.PartyLot: return new[] { SpeakerCabinet };
+                case MapLandmarks.Subway: return new[] { VendingMachine };
+                case MapLandmarks.Shops: return new[] { SodaCooler, VendingMachine };
                 default: return new[] { SodaCooler };
             }
         }

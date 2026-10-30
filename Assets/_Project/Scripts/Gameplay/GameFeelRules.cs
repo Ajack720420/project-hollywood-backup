@@ -120,6 +120,7 @@ namespace ProjectHollywood.Gameplay
                 case CombatFeedbackKind.Stun: return -36f;
                 case CombatFeedbackKind.Damage: return 42f;
                 case CombatFeedbackKind.NearMiss: return 30f; // a flinch: the view pops out as the axe whistles past
+                case CombatFeedbackKind.Dodged: return 22f;
                 default: return 0f;
             }
         }

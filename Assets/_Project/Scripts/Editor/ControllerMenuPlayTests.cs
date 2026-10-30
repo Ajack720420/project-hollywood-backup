@@ -38,6 +38,8 @@ namespace ProjectHollywood.Editor.Tests
         {
             EditorSceneManager.OpenScene("Assets/_Project/Scenes/Bootstrap.unity");
             yield return new EnterPlayMode();
+            // Diddy's random kit (MatchVarietyRules) would change what these tests measure: none unless a test asks.
+            MatchStateNetwork.KitOverride = Gameplay.DiddyKit.None;
             SceneManager.sceneLoaded += DisableHeadlessReflectionProbes;
             foreach (string key in new[] { RuntimePlayerSettings.PreferenceKey, "PlayerName" })
                 _preferences[key] = PlayerPrefs.HasKey(key) ? PlayerPrefs.GetString(key) : null;

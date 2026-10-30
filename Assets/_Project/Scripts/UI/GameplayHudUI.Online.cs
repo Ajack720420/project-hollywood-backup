@@ -107,7 +107,7 @@ namespace ProjectHollywood.UI
             {
                 bool waiting=match.Phase.Value==MatchPhase.WaitingForPlayers;
                 _advanceButton.gameObject.SetActive(host&&(waiting||_developerHud));
-                _advanceButton.GetComponentInChildren<Text>().text=waiting?"START MATCH":"NEXT PHASE";
+                if(_advanceButton.gameObject.activeSelf)_advanceButton.GetComponentInChildren<Text>().text=waiting?"START MATCH":"NEXT PHASE";
             }
             if(_botButton!=null) _botButton.gameObject.SetActive(host&&match.Phase.Value==MatchPhase.WaitingForPlayers);
             // Solo has no lobby to manage: no ready-up, invites or join code, just the short countdown.
@@ -118,23 +118,32 @@ namespace ProjectHollywood.UI
             // A phone that hosts stops the lobby for everyone when it goes to the background: say so once per lobby.
             if(!lobby)_phoneHostWarned=false;
             else if(host&&Application.isMobilePlatform&&!_phoneHostWarned){_phoneHostWarned=true;ShowLobbyToast(NetDisconnectRules.PhoneHostWarning,7f);}
-            var local=NetworkPlayerCharacter.LocalPlayer;
-            bool ready=false;PlayerRole preference=PlayerRole.None;
-            foreach(var player in match.Players) if(local!=null&&player.clientId==local.OwnerClientId)
-            {ready=player.isReady;preference=player.preferredRole;break;}
-            _readyButton.GetComponentInChildren<Text>().text=ready?"NOT READY":"READY";
-            _roleButton.interactable=match.Phase.Value==MatchPhase.WaitingForPlayers;
-            _characterButton.interactable=match.Phase.Value!=MatchPhase.Playing;
-            string role=preference==PlayerRole.None?"Any":preference.ToString();
-            // The build goes with the code: a friend on PC or phone needs the same one to see and join this lobby.
-            string share=SessionController.Instance?.ShareableJoinInfo??"";
-            _lobbyInfo.text=$"LOBBY · {match.ReadyHumans} human players ready\nRole: {role} · Survivor: {LobbyCharacterText(local)}\n"+
-                (share.Length>0?share+"  ·  ":"")+NetBuildIdentity.DisplayLabel;
+            // The lobby panel and the connection line are hidden for most of a session (all of a match): their texts are
+            // only built while they show, not as new strings every frame.
+            if(lobby)
+            {
+                var local=NetworkPlayerCharacter.LocalPlayer;
+                bool ready=false;PlayerRole preference=PlayerRole.None;
+                foreach(var player in match.Players) if(local!=null&&player.clientId==local.OwnerClientId)
+                {ready=player.isReady;preference=player.preferredRole;break;}
+                _readyButton.GetComponentInChildren<Text>().text=ready?"NOT READY":"READY";
+                _roleButton.interactable=match.Phase.Value==MatchPhase.WaitingForPlayers;
+                _characterButton.interactable=match.Phase.Value!=MatchPhase.Playing;
+                string role=preference==PlayerRole.None?"Any":preference.ToString();
+                // The build goes with the code: a friend on PC or phone needs the same one to see and join this lobby.
+                string share=SessionController.Instance?.ShareableJoinInfo??"";
+                _lobbyInfo.text=$"LOBBY · {match.ReadyHumans} human players ready\nRole: {role} · Survivor: {LobbyCharacterText(local)}\n"+
+                    (share.Length>0?share+"  ·  ":"")+NetBuildIdentity.DisplayLabel;
+            }
             var diagnostics=SessionController.Instance?.Diagnostics;
-            _linkInfo.transform.parent.gameObject.SetActive(_developerHud || SessionController.Instance != null && SessionController.Instance.IsReconnecting);
-            _linkInfo.text=SessionController.Instance!=null&&SessionController.Instance.IsReconnecting?"Reconnecting to host…"
-                :diagnostics?.Status??"Waiting for connection data";
-            _linkInfo.color=diagnostics!=null&&diagnostics.PoorConnection?new Color(1,.62f,.3f):new Color(.7f,.9f,.95f);
+            bool showLink=_developerHud || SessionController.Instance != null && SessionController.Instance.IsReconnecting;
+            _linkInfo.transform.parent.gameObject.SetActive(showLink);
+            if(showLink)
+            {
+                _linkInfo.text=SessionController.Instance!=null&&SessionController.Instance.IsReconnecting?"Reconnecting to host…"
+                    :diagnostics?.Status??"Waiting for connection data";
+                _linkInfo.color=diagnostics!=null&&diagnostics.PoorConnection?new Color(1,.62f,.3f):new Color(.7f,.9f,.95f);
+            }
             UpdateHostSilence(match,host,diagnostics);
         }
 

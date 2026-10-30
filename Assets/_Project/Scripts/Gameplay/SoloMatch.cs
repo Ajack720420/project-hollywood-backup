@@ -15,6 +15,9 @@ namespace ProjectHollywood.Gameplay
         public bool hunterUsesOilGun;
         /// <summary>He follows a wounded guest's blood trail (BloodTrailRules). Not on Easy.</summary>
         public bool hunterReadsBlood;
+        /// <summary>On a winter map he also follows footprints in deep snow (SnowfallPresenter). Hard and Nightmare only:
+        /// on Normal the tracks are there for a player Diddy to read, and bot guests don't know to keep off the snow.</summary>
+        public bool hunterReadsSnow;
         // Runs between patrol points instead of walking them (Easy Diddy strolls).
         public bool hunterPatrolSprint;
         public float guestAwareness, guestDecisionScale;
@@ -45,9 +48,9 @@ namespace ProjectHollywood.Gameplay
         public const string HunterBotName = "P. Diddy (AI)";
         // Bot guests go by the character they play (SurvivorCharacters).
         public static string[] GuestBotNames => SurvivorCharacters.Names;
-        public static readonly string[] Maps = { "DetroitNeighborhood", "Mansion" };
+        public static readonly string[] Maps = { "DetroitNeighborhood", AfterPartyLayout.Scene, WhitePartyLayout.Scene, "Mansion" };
 
-        public static string MapLabel(string scene) => scene == "DetroitNeighborhood" ? "Detroit Neighborhood (receipts)" : scene;
+        public static string MapLabel(string scene) => MapLandmarks.For(scene) is MapLandmarks.Map map ? map.displayName + " (receipts)" : scene;
         public static string GuestBotName(int index) => GuestBotNames[Math.Abs(index) % GuestBotNames.Length];
 
         public static BotTuning Tuning(SoloDifficulty difficulty) => difficulty switch
@@ -55,9 +58,9 @@ namespace ProjectHollywood.Gameplay
             SoloDifficulty.Easy => new BotTuning { hunterSight = .7f, hunterHearing = .6f, hunterSenseInterval = .45f, hunterIntuitionSeconds = 0,
                 hunterUsesOilGun = false, hunterReadsBlood = false, hunterPatrolSprint = false, guestAwareness = 12f, guestDecisionScale = 1.5f, guestDodgeSkill = .3f, hunterDealGuard = .5f, scoreMultiplier = .75f },
             SoloDifficulty.Hard => new BotTuning { hunterSight = 1.15f, hunterHearing = 1.3f, hunterSenseInterval = .2f, hunterIntuitionSeconds = 45f,
-                hunterUsesOilGun = true, hunterReadsBlood = true, hunterPatrolSprint = true, guestAwareness = 22f, guestDecisionScale = .8f, guestDodgeSkill = .65f, hunterDealGuard = 1.2f, scoreMultiplier = 1.5f },
+                hunterUsesOilGun = true, hunterReadsBlood = true, hunterReadsSnow = true, hunterPatrolSprint = true, guestAwareness = 22f, guestDecisionScale = .8f, guestDodgeSkill = .65f, hunterDealGuard = 1.2f, scoreMultiplier = 1.5f },
             SoloDifficulty.Nightmare => new BotTuning { hunterSight = 1.3f, hunterHearing = 1.6f, hunterSenseInterval = .15f, hunterIntuitionSeconds = 20f,
-                hunterUsesOilGun = true, hunterReadsBlood = true, hunterPatrolSprint = true, guestAwareness = 26f, guestDecisionScale = .6f, guestDodgeSkill = .8f, hunterDealGuard = 1.5f, scoreMultiplier = 2f },
+                hunterUsesOilGun = true, hunterReadsBlood = true, hunterReadsSnow = true, hunterPatrolSprint = true, guestAwareness = 26f, guestDecisionScale = .6f, guestDodgeSkill = .8f, hunterDealGuard = 1.5f, scoreMultiplier = 2f },
             _ => new BotTuning { hunterSight = 1f, hunterHearing = 1f, hunterSenseInterval = .25f, hunterIntuitionSeconds = 0,
                 hunterUsesOilGun = true, hunterReadsBlood = true, hunterPatrolSprint = true, guestAwareness = 18f, guestDecisionScale = 1f, guestDodgeSkill = .5f, hunterDealGuard = 1f, scoreMultiplier = 1f },
         };
@@ -135,11 +138,16 @@ namespace ProjectHollywood.Gameplay
         public static SoloDifficulty Difficulty { get; private set; } = SoloDifficulty.Normal;
         public static int Guests { get; private set; } = 3;
         public static bool Paused { get; private set; }
-        /// <summary>A guest player who is out (signed or escaped) watches the rest of the match at this speed.</summary>
-        public const float FastForwardSpeed = 3f;
-        public static bool FastForward { get; private set; }
+        /// <summary>Impact slow-motion (1 = normal): the match clock slows with it. Solo only: a
+        /// shared match can't slow one machine's time.</summary>
+        public static float SlowScale { get; private set; } = 1f;
+        /// <summary>Off for benchmarks that run the clock themselves: no slow-motion beats (one ending reset their speed-up to
+        /// 1x). Benchmark acceleration stays in the editor runner; spectating never changes the live match's speed.</summary>
+        public static bool TimeEffectsAllowed = true;
+        private static float _slowUntil;
+        private static SlowMotionTicker _ticker;
         public static SoloResult LastResult { get; private set; }
-        // The network clock runs at real speed through a pause or a fast-forward; this is how far the match's own time has
+        // The network clock runs at real speed through a pause or slow motion; this is how far the match's own time has
         // drifted from it (MatchClock adds it on).
         private static RateClock _clock;
 
@@ -148,21 +156,25 @@ namespace ProjectHollywood.Gameplay
 
         // Statics survive entering play mode when domain reload is off.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetForPlayMode() { End(); }
+        private static void ResetForPlayMode() { End(); TimeEffectsAllowed = true; }
 
         public static void Begin(SoloRole role, SoloDifficulty difficulty, int guests)
         {
+            End();
             Role = role; Difficulty = difficulty; Guests = Mathf.Clamp(guests, SoloRules.MinGuests, SoloRules.MaxGuests);
             LastResult = default; Active = true; _clock = default;
         }
 
         public static void End()
         {
-            SetPaused(false); SetFastForward(false);
+            Paused = false; AudioListener.pause = false; SlowScale = 1f; _slowUntil = 0f;
             Active = false; LastResult = default; _clock = default;
+            Time.timeScale = 1f;
+            if (_ticker) UnityEngine.Object.Destroy(_ticker.gameObject);
+            _ticker = null;
         }
 
-        /// <summary>How far this solo match's time is from the network clock: behind after pauses, ahead after fast-forwards (0 outside solo).</summary>
+        /// <summary>How far this solo match's time is behind the network clock after pauses/slow motion (0 outside solo).</summary>
         public static double ClockOffset(double serverNow) => Active ? _clock.Offset(serverNow) : 0d;
 
         private static double NetworkNow()
@@ -181,18 +193,30 @@ namespace ProjectHollywood.Gameplay
             ApplyTimeScale();
         }
 
-        public static void SetFastForward(bool fast)
+        /// <summary>A beat of slow motion for a big hit: `scale` of normal speed for `seconds` of real time (solo matches only).</summary>
+        public static void SlowMotion(float scale, float seconds)
         {
-            fast &= Active;
-            if (FastForward == fast) return;
-            FastForward = fast;
+            if (!TimeEffectsAllowed || !Active || Paused || !Application.isPlaying) return;
+            SlowScale = Mathf.Clamp(scale, .1f, 1f); _slowUntil = Mathf.Max(_slowUntil, Time.unscaledTime + seconds);
             ApplyTimeScale();
+            if (!_ticker) { _ticker = new GameObject("Slow motion ticker") { hideFlags = HideFlags.HideAndDontSave }.AddComponent<SlowMotionTicker>(); }
+        }
+
+        private sealed class SlowMotionTicker : MonoBehaviour
+        {
+            private void Update()
+            {
+                if (Time.unscaledTime < _slowUntil && Active && !Paused) return;
+                SlowScale = 1f; _slowUntil = 0f;
+                if (Active) ApplyTimeScale();
+                Destroy(gameObject);
+            }
         }
 
         private static void ApplyTimeScale()
         {
-            Time.timeScale = Paused ? 0f : FastForward ? FastForwardSpeed : 1f;
-            // The match clock keeps in step: frozen while paused, three times as fast while fast-forwarding.
+            Time.timeScale = Paused ? 0f : SlowScale;
+            // Spectating uses the same real-time pace; only pause and impact slow motion change it.
             double now = NetworkNow();
             if (now < 0d) _clock = default;
             else _clock.SetRate(now, Time.timeScale);

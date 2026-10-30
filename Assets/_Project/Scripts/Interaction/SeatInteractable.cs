@@ -10,7 +10,7 @@ namespace ProjectHollywood.Interaction
     /// reserves it for one player at a time, and every peer reads occupancy from the occupant's replicated Hold state.
     /// The transform sits on the approach point, so the interact prompt picks the chair the player is standing at.
     /// </summary>
-    public sealed class SeatInteractable : MonoBehaviour, IInteractable
+    public sealed class SeatInteractable : MonoBehaviour, IInteractable, IInteractionAvailability
     {
         public int seatId;
         [Tooltip("Pelvis target on the cushion; its forward is the way a seated person faces.")]
@@ -56,6 +56,8 @@ namespace ProjectHollywood.Interaction
                 return null;
             }
         }
+
+        public bool HasAvailableAction(NetworkPlayerCharacter player) => Occupant == null || Occupant == player;
 
         public string GetPromptText(NetworkPlayerCharacter player)
         {
@@ -103,7 +105,7 @@ namespace ProjectHollywood.Interaction
         // Somebody else's body is already in the seat volume (late, unreserved, or pushed in).
         public bool BlockedByOtherPlayer(NetworkPlayerCharacter player)
         {
-            int n = Physics.OverlapSphereNonAlloc(SeatFeet + Vector3.up * .9f, .32f, Hits, ~0, QueryTriggerInteraction.Ignore);
+            int n = Physics.OverlapSphereNonAlloc(SeatFeet + Vector3.up * .9f, .32f, Hits, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
             {
                 var other = Hits[i].GetComponentInParent<NetworkPlayerCharacter>();

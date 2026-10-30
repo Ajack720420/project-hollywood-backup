@@ -97,8 +97,21 @@ namespace ProjectHollywood.UI
             }
         }
 
-        /// <summary>One heartbeat across the rect, phase 0..1 sliding the spike along (x wraps).</summary>
+        /// <summary>
+        /// One heartbeat across the rect, phase 0..1 sliding the spike along (x wraps). The trace steps through
+        /// HeartbeatSteps fixed positions per beat, each built once: the vitals card redraws it every frame, and building it
+        /// each time was a handful of new arrays a frame.
+        /// </summary>
         public static Vector2[][] Heartbeat(float phase)
+        {
+            int step = Mathf.Clamp((int)(Mathf.Repeat(phase, 1f) * HeartbeatSteps), 0, HeartbeatSteps - 1);
+            return HeartbeatAt[step] ??= BuildHeartbeat((float)step / HeartbeatSteps);
+        }
+
+        private const int HeartbeatSteps = 128;
+        private static readonly Vector2[][][] HeartbeatAt = new Vector2[HeartbeatSteps][][];
+
+        private static Vector2[][] BuildHeartbeat(float phase)
         {
             float[] shape = { 0, .5f, .14f, .5f, .17f, .5f, .2f, .9f, .24f, .05f, .275f, 1f, .31f, .3f, .335f, .5f, .5f, .5f, .53f, .65f, .56f, .38f, .59f, .5f, 1f, .5f };
             var pts = new List<Vector2>();

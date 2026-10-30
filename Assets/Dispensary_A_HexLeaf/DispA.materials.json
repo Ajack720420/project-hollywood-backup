@@ -1,0 +1,2214 @@
+{
+ "materials": [
+  {
+   "name": "M_D_BagArt1",
+   "kind": "pbr",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.5,
+   "smoothness": 0.75,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "bag_art_1.png",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_BagArt2",
+   "kind": "pbr",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.4,
+   "smoothness": 0.72,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "bag_art_2.png",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_BagArt3",
+   "kind": "pbr",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.4,
+   "smoothness": 0.72,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "bag_art_3.png",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_BagArt4",
+   "kind": "pbr",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.4,
+   "smoothness": 0.72,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "bag_art_4.png",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_BagArt5",
+   "kind": "pbr",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.9,
+   "smoothness": 0.78,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "bag_art_5.png",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_BagArt6",
+   "kind": "pbr",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.1,
+   "smoothness": 0.68,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "bag_art_6.png",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_BinGray",
+   "kind": "pbr",
+   "color": [
+    0.6262,
+    0.6343,
+    0.6422,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.45,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_Brass",
+   "kind": "pbr",
+   "color": [
+    0.8962,
+    0.7977,
+    0.5838,
+    1.0
+   ],
+   "metallic": 1.0,
+   "smoothness": 0.7,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_Bud",
+   "kind": "pbr",
+   "color": [
+    0.6012,
+    0.68,
+    0.4614,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_CMU",
+   "kind": "pbr",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.1,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "cmu_albedo.png",
+   "metallicSmoothness": "cmu_ms.png",
+   "emissionMap": "",
+   "tiling": [
+    1.25,
+    1.25
+   ]
+  },
+  {
+   "name": "M_D_Cardboard",
+   "kind": "pbr",
+   "color": [
+    0.7674,
+    0.6652,
+    0.5271,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.08,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_Cedar",
+   "kind": "pbr",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.4,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "cedar_albedo.png",
+   "metallicSmoothness": "cedar_ms.png",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_CeilingTile",
+   "kind": "pbr",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.05,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "ceiling_tile_albedo.png",
+   "metallicSmoothness": "ceiling_tile_ms.png",
+   "emissionMap": "",
+   "tiling": [
+    1.63934,
+    1.63934
+   ]
+  },
+  {
+   "name": "M_D_Ceramic",
+   "kind": "pbr",
+   "color": [
+    0.964,
+    0.964,
+    0.9547,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.85,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_Chrome",
+   "kind": "pbr",
+   "color": [
+    0.9309,
+    0.9357,
+    0.9453,
+    1.0
+   ],
+   "metallic": 1.0,
+   "smoothness": 0.92,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_ClearPlastic",
+   "kind": "pbr",
+   "color": [
+    0.9309,
+    0.9453,
+    0.9453,
+    0.35
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.9,
+   "transparent": true,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_Concrete",
+   "kind": "pbr",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "concrete_albedo.png",
+   "metallicSmoothness": "concrete_ms.png",
+   "emissionMap": "",
+   "tiling": [
+    0.5,
+    0.5
+   ]
+  },
+  {
+   "name": "M_D_ContainerPaint",
+   "kind": "pbr",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.3,
+   "smoothness": 0.5,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "container_albedo.png",
+   "metallicSmoothness": "container_ms.png",
+   "emissionMap": "",
+   "tiling": [
+    0.5,
+    0.5
+   ]
+  },
+  {
+   "name": "M_D_DeckBlack",
+   "kind": "pbr",
+   "color": [
+    0.1718,
+    0.1718,
+    0.1828,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.25,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_DoorSteel",
+   "kind": "pbr",
+   "color": [
+    0.618,
+    0.6343,
+    0.6576,
+    1.0
+   ],
+   "metallic": 0.45,
+   "smoothness": 0.52,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_Epoxy",
+   "kind": "pbr",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.72,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "epoxy_albedo.png",
+   "metallicSmoothness": "epoxy_ms.png",
+   "emissionMap": "",
+   "tiling": [
+    0.5,
+    0.5
+   ]
+  },
+  {
+   "name": "M_D_Fabric",
+   "kind": "pbr",
+   "color": [
+    0.3811,
+    0.3811,
+    0.3959,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.05,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_Felt",
+   "kind": "pbr",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.02,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "felt_albedo.png",
+   "metallicSmoothness": "felt_ms.png",
+   "emissionMap": "",
+   "tiling": [
+    2.0,
+    2.0
+   ]
+  },
+  {
+   "name": "M_D_Galv",
+   "kind": "pbr",
+   "color": [
+    0.7674,
+    0.7736,
+    0.7736,
+    1.0
+   ],
+   "metallic": 1.0,
+   "smoothness": 0.55,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_Glass",
+   "kind": "pbr",
+   "color": [
+    0.964,
+    0.9822,
+    0.9822,
+    0.18
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.98,
+   "transparent": true,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_GlassFrost",
+   "kind": "pbr",
+   "color": [
+    0.9453,
+    0.9593,
+    0.964,
+    0.7
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.65,
+   "transparent": true,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_Grout",
+   "kind": "pbr",
+   "color": [
+    0.8095,
+    0.8095,
+    0.8095,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.1,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_HexTile",
+   "kind": "pbr",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.82,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "hex_tile_albedo.png",
+   "metallicSmoothness": "hex_tile_ms.png",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_Kraft",
+   "kind": "pbr",
+   "color": [
+    0.8323,
+    0.7354,
+    0.6097,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_LED",
+   "kind": "pbr",
+   "color": [
+    1.0,
+    0.9822,
+    0.9453,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.6,
+   "transparent": false,
+   "emissionColor": [
+    1.0,
+    0.95,
+    0.85
+   ],
+   "emissionIntensity": 10.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_LEDBlue",
+   "kind": "pbr",
+   "color": [
+    0.5838,
+    0.7674,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.6,
+   "transparent": false,
+   "emissionColor": [
+    0.25,
+    0.5,
+    1.0
+   ],
+   "emissionIntensity": 6.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_LEDCool",
+   "kind": "pbr",
+   "color": [
+    0.9309,
+    0.964,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.6,
+   "transparent": false,
+   "emissionColor": [
+    0.8,
+    0.9,
+    1.0
+   ],
+   "emissionIntensity": 8.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_LEDGreen",
+   "kind": "pbr",
+   "color": [
+    0.3492,
+    1.0,
+    0.5838,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.6,
+   "transparent": false,
+   "emissionColor": [
+    0.1,
+    1.0,
+    0.25
+   ],
+   "emissionIntensity": 5.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_LEDGrow",
+   "kind": "pbr",
+   "color": [
+    0.9547,
+    0.7354,
+    0.9777,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.6,
+   "transparent": false,
+   "emissionColor": [
+    0.95,
+    0.45,
+    0.9
+   ],
+   "emissionIntensity": 7.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_LEDRed",
+   "kind": "pbr",
+   "color": [
+    1.0,
+    0.3492,
+    0.2478,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.6,
+   "transparent": false,
+   "emissionColor": [
+    1.0,
+    0.08,
+    0.04
+   ],
+   "emissionIntensity": 6.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_Label",
+   "kind": "pbr",
+   "color": [
+    0.9731,
+    0.9731,
+    0.964,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.4,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_LabelRed",
+   "kind": "pbr",
+   "color": [
+    0.8808,
+    0.3133,
+    0.2717,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.45,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_LabelYellow",
+   "kind": "pbr",
+   "color": [
+    0.9777,
+    0.8808,
+    0.3492,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.45,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_Laminate",
+   "kind": "pbr",
+   "color": [
+    0.9357,
+    0.9357,
+    0.9309,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.65,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_LblCart",
+   "kind": "pbr",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.45,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "cart_label.png",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_LblCompliance",
+   "kind": "pbr",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.4,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "compliance_label.png",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_LblEdible",
+   "kind": "pbr",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.4,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "edible_label.png",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_LblJar",
+   "kind": "pbr",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.45,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "jar_label.png",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_LblPreroll",
+   "kind": "pbr",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.45,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "preroll_label.png",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_Leaf",
+   "kind": "pbr",
+   "color": [
+    0.3811,
+    0.65,
+    0.3492,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.4,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_Money",
+   "kind": "pbr",
+   "color": [
+    0.7484,
+    0.8095,
+    0.722,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.2,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_MylarBlack",
+   "kind": "pbr",
+   "color": [
+    0.1897,
+    0.1897,
+    0.206,
+    1.0
+   ],
+   "metallic": 0.6,
+   "smoothness": 0.78,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_MylarGreen",
+   "kind": "pbr",
+   "color": [
+    0.2717,
+    0.5838,
+    0.3959,
+    1.0
+   ],
+   "metallic": 0.5,
+   "smoothness": 0.75,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_MylarOrange",
+   "kind": "pbr",
+   "color": [
+    0.9309,
+    0.6262,
+    0.2478,
+    1.0
+   ],
+   "metallic": 0.5,
+   "smoothness": 0.75,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_MylarPurple",
+   "kind": "pbr",
+   "color": [
+    0.5371,
+    0.3133,
+    0.6262,
+    1.0
+   ],
+   "metallic": 0.5,
+   "smoothness": 0.75,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_MylarSilver",
+   "kind": "pbr",
+   "color": [
+    0.865,
+    0.8703,
+    0.8808,
+    1.0
+   ],
+   "metallic": 1.0,
+   "smoothness": 0.8,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_MylarWhite",
+   "kind": "pbr",
+   "color": [
+    0.9453,
+    0.9453,
+    0.9357,
+    1.0
+   ],
+   "metallic": 0.2,
+   "smoothness": 0.7,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_Oak",
+   "kind": "pbr",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.52,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "oak_albedo.png",
+   "metallicSmoothness": "oak_ms.png",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_Orange",
+   "kind": "pbr",
+   "color": [
+    0.9063,
+    0.5564,
+    0.2209,
+    1.0
+   ],
+   "metallic": 0.35,
+   "smoothness": 0.62,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_PaintBlack",
+   "kind": "pbr",
+   "color": [
+    0.1601,
+    0.1601,
+    0.168,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.18,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_PlasticBlack",
+   "kind": "pbr",
+   "color": [
+    0.1428,
+    0.1428,
+    0.1517,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.55,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_PlasticGray",
+   "kind": "pbr",
+   "color": [
+    0.6012,
+    0.6097,
+    0.618,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.5,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_PlasticWhite",
+   "kind": "pbr",
+   "color": [
+    0.9357,
+    0.9357,
+    0.9309,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.6,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_Quartz",
+   "kind": "pbr",
+   "color": [
+    0.9593,
+    0.9593,
+    0.95,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.85,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_Red",
+   "kind": "pbr",
+   "color": [
+    0.8543,
+    0.2478,
+    0.2209,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.55,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_Rockwool",
+   "kind": "pbr",
+   "color": [
+    0.865,
+    0.8434,
+    0.7674,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.05,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_Rubber",
+   "kind": "pbr",
+   "color": [
+    0.1718,
+    0.1718,
+    0.1718,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.1,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_SafeGray",
+   "kind": "pbr",
+   "color": [
+    0.4614,
+    0.4731,
+    0.4845,
+    1.0
+   ],
+   "metallic": 0.6,
+   "smoothness": 0.6,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_ScrCCTV",
+   "kind": "pbr",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.8,
+   "transparent": false,
+   "emissionColor": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionIntensity": 1.5,
+   "albedo": "cctv_feed.png",
+   "metallicSmoothness": "",
+   "emissionMap": "cctv_feed.png",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_ScrKiosk",
+   "kind": "pbr",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.8,
+   "transparent": false,
+   "emissionColor": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionIntensity": 1.5,
+   "albedo": "kiosk_ui.png",
+   "metallicSmoothness": "",
+   "emissionMap": "kiosk_ui.png",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_ScrMenu1",
+   "kind": "pbr",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.8,
+   "transparent": false,
+   "emissionColor": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionIntensity": 1.5,
+   "albedo": "menu_1.png",
+   "metallicSmoothness": "",
+   "emissionMap": "menu_1.png",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_ScrMenu2",
+   "kind": "pbr",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.8,
+   "transparent": false,
+   "emissionColor": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionIntensity": 1.5,
+   "albedo": "menu_2.png",
+   "metallicSmoothness": "",
+   "emissionMap": "menu_2.png",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_ScrMenu3",
+   "kind": "pbr",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.8,
+   "transparent": false,
+   "emissionColor": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionIntensity": 1.5,
+   "albedo": "menu_3.png",
+   "metallicSmoothness": "",
+   "emissionMap": "menu_3.png",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_ScrMenu4",
+   "kind": "pbr",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.8,
+   "transparent": false,
+   "emissionColor": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionIntensity": 1.5,
+   "albedo": "menu_4.png",
+   "metallicSmoothness": "",
+   "emissionMap": "menu_4.png",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_ScrPhoto",
+   "kind": "pbr",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.8,
+   "transparent": false,
+   "emissionColor": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionIntensity": 1.5,
+   "albedo": "lightbox_photo.png",
+   "metallicSmoothness": "",
+   "emissionMap": "lightbox_photo.png",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_ScrPromo1",
+   "kind": "pbr",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.8,
+   "transparent": false,
+   "emissionColor": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionIntensity": 1.5,
+   "albedo": "promo_1.png",
+   "metallicSmoothness": "",
+   "emissionMap": "promo_1.png",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_ScrPromo2",
+   "kind": "pbr",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.8,
+   "transparent": false,
+   "emissionColor": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionIntensity": 1.5,
+   "albedo": "promo_2.png",
+   "metallicSmoothness": "",
+   "emissionMap": "promo_2.png",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_ScrPromo3",
+   "kind": "pbr",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.8,
+   "transparent": false,
+   "emissionColor": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionIntensity": 1.5,
+   "albedo": "promo_3.png",
+   "metallicSmoothness": "",
+   "emissionMap": "promo_3.png",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_ScreenBlue",
+   "kind": "pbr",
+   "color": [
+    0.3492,
+    0.4845,
+    0.6652,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.8,
+   "transparent": false,
+   "emissionColor": [
+    0.18,
+    0.35,
+    0.8
+   ],
+   "emissionIntensity": 1.4,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_ScreenOn",
+   "kind": "pbr",
+   "color": [
+    0.3811,
+    0.5838,
+    0.5064,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.8,
+   "transparent": false,
+   "emissionColor": [
+    0.15,
+    0.45,
+    0.32
+   ],
+   "emissionIntensity": 1.6,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_Soil",
+   "kind": "pbr",
+   "color": [
+    0.3811,
+    0.3133,
+    0.2478,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.05,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_Steel",
+   "kind": "pbr",
+   "color": [
+    0.8095,
+    0.8153,
+    0.8267,
+    1.0
+   ],
+   "metallic": 1.0,
+   "smoothness": 0.72,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_SteelBlack",
+   "kind": "pbr",
+   "color": [
+    0.206,
+    0.206,
+    0.2209,
+    1.0
+   ],
+   "metallic": 0.7,
+   "smoothness": 0.58,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_Terrazzo",
+   "kind": "pbr",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.55,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "terrazzo_albedo.png",
+   "metallicSmoothness": "terrazzo_ms.png",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_VCT",
+   "kind": "pbr",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.6,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "vct_albedo.png",
+   "metallicSmoothness": "vct_ms.png",
+   "emissionMap": "",
+   "tiling": [
+    0.83333,
+    0.83333
+   ]
+  },
+  {
+   "name": "M_D_VacBag",
+   "kind": "pbr",
+   "color": [
+    0.4845,
+    0.5564,
+    0.3492,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.78,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_VaultSteel",
+   "kind": "pbr",
+   "color": [
+    0.722,
+    0.7354,
+    0.7548,
+    1.0
+   ],
+   "metallic": 0.9,
+   "smoothness": 0.68,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_WallWhite",
+   "kind": "pbr",
+   "color": [
+    0.9163,
+    0.9163,
+    0.9113,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.1,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_Walnut",
+   "kind": "pbr",
+   "color": [
+    0.5371,
+    0.4236,
+    0.3318,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.55,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "M_D_Yellow",
+   "kind": "pbr",
+   "color": [
+    0.964,
+    0.8543,
+    0.2478,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.5,
+   "transparent": false,
+   "emissionColor": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "albedo": "",
+   "metallicSmoothness": "",
+   "emissionMap": "",
+   "tiling": [
+    1.0,
+    1.0
+   ]
+  }
+ ]
+}

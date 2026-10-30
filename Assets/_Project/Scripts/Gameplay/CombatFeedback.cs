@@ -2,7 +2,8 @@ using UnityEngine;
 
 namespace ProjectHollywood.Gameplay
 {
-    public enum CombatFeedbackKind : byte { Hit, Elimination, Stun, Damage, Heal, NearMiss }
+    // Dodged: a guest's dodge took them through a swing (EvadeRules); both the guest and the swinger hear about it.
+    public enum CombatFeedbackKind : byte { Hit, Elimination, Stun, Damage, Heal, NearMiss, Dodged }
 
     // Particle burst kinds (CombatImpactEffects); here so the presentation rules (BloodRules) can be tested headless.
     public enum ImpactEffectKind : byte { AxeHit, BatStun, Elimination, OilSplash, SpatulaSmack, GreaseRepel, HelmetBlock, Splinters }
@@ -39,6 +40,7 @@ namespace ProjectHollywood.Gameplay
                 case CombatFeedbackKind.Stun: return .34f;
                 case CombatFeedbackKind.Hit: return .3f;
                 case CombatFeedbackKind.NearMiss: return .22f;
+                case CombatFeedbackKind.Dodged: return .12f;
                 default: return 0f;
             }
         }

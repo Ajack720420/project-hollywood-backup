@@ -27,7 +27,7 @@ namespace ProjectHollywood.Editor.Tests
     //   set MECHANICS_CLIENT_EXE to the built ProjectHollywood.exe (defaults to MechanicsValidationBuild.Folder)
     public sealed partial class ControllerMenuPlayTests
     {
-        [Serializable] class ProbeActor { public ulong id, owner; public string role, motionKey, layerKey, prompt, action, hold; public bool bot, alive, local; public int variant, holdId, stamina, soda, health; public uint sequence; public float elapsed, duration, x, y, z, yaw, seatFit; public Vector3 P => new Vector3(x, y, z); }
+        [Serializable] class ProbeActor { public ulong id, owner; public string role, motionKey, layerKey, prompt, action, hold; public bool bot, alive, local; public int variant, holdId, stamina, soda, health; public uint sequence; public float elapsed, duration, x, y, z, yaw, seatFit; public int predictedDodges, corrections; public float predictionError; public Vector3 P => new Vector3(x, y, z); }
         [Serializable] class ProbeProp { public int index, flags; public ulong holder; public float x, y, z, yaw, shownX, shownY, shownZ; public Vector3 Shown => new Vector3(shownX, shownY, shownZ); }
         [Serializable] class ProbeNpc { public string name, key; public bool hyped; }
         [Serializable] class ProbeSnapshot { public int command; public string lastAction, error, scene, phase; public bool connected; public ulong localObject; public double serverTime; public ProbeActor[] actors; public ProbeProp[] props; public float[] shelfRestockIn; public ProbeNpc[] npcs; }
@@ -167,11 +167,14 @@ namespace ProjectHollywood.Editor.Tests
                 Assert.LessOrEqual(client.BodyAction.Value.sequence - before, 1u, "ten requests in one frame start at most one emote");
                 log.Add($"spam: {client.BodyAction.Value.sequence - before} of 10 emote requests accepted");
 
-                // Guest dodge: host-moved, the guest converges on the host position and sees its own roll.
+                // Guest dodge: stepped on the guest's own client at once (no round trip), then on the host from the same
+                // commands; both end in the same place without the host correcting the guest.
                 yield return Place(client, open, store.eulerAngles.y); yield return WaitGameSeconds(1.5f);
                 Vector3 from = client.transform.position; var seen = new HashSet<string>();
+                int correctionsBefore = guest.Actor(client.NetworkObjectId)?.corrections ?? 0;
                 yield return guest.Send("dodge", "Forward");
                 yield return Until(() => client.IsDodging, "host started the guest's roll", 15);
+                byte hostVariant = client.BodyAction.Value.variant;
                 while (client.IsDodging) { var a = guest.Actor(client.NetworkObjectId); if (a != null) seen.Add(a.motionKey); yield return null; }
                 yield return WaitGameSeconds(.6f);
                 float rolled = Vector3.Distance(from, client.transform.position);
@@ -179,7 +182,11 @@ namespace ProjectHollywood.Editor.Tests
                 Assert.Greater(rolled, 2f); Assert.IsTrue(seen.Contains("dodge_forward"), "the guest saw its roll: " + string.Join(",", seen));
                 Assert.Less(Vector3.Distance(me.P, client.transform.position), .35f, "guest and host agree where the roll ended");
                 Assert.Less(me.stamina, 100, "the guest sees the stamina it spent");
-                log.Add($"guest roll {rolled:F2} m; guest/host end positions {Vector3.Distance(me.P, client.transform.position):F3} m apart");
+                Assert.GreaterOrEqual(me.predictedDodges, 1, "the guest's client started the roll itself, ahead of the host");
+                Assert.AreEqual((byte)DodgeDirection.Forward | EvadeRules.PredictedVariant, hostVariant,
+                    "the host stepped it as the guest's own dodge");
+                log.Add($"guest roll {rolled:F2} m (stepped on the guest's client: {me.predictedDodges}); guest/host end positions " +
+                        $"{Vector3.Distance(me.P, client.transform.position):F3} m apart; host corrections during it {me.corrections - correctionsBefore}");
 
                 // Guest sits by pressing interact, sips once, stands up; the bot cannot take the reserved seat.
                 var seats = Object.FindObjectsByType<SeatInteractable>().Where(s => !s.npcOnly).OrderBy(s => s.seatId).ToList();

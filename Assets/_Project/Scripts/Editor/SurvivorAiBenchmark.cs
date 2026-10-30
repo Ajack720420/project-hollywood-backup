@@ -56,12 +56,26 @@ namespace ProjectHollywood.Editor.Tests
             float realStarted = Time.realtimeSinceStartup, oldMaxDelta = Time.maximumDeltaTime;
             HunterBotController.BloodTrailsAllowed = System.Environment.GetEnvironmentVariable("BENCH_NOBLOOD") != "1";
             SceneManager.sceneLoaded += PrepareSceneIdsForEditor;
-            var start = SessionController.Instance.StartSoloAsync("DetroitNeighborhood", piloted ? SoloRole.Hunter : SoloRole.Survivor, difficulty, 4, _benchPort++);
+            // BENCH_MAP picks the level (DetroitNeighborhood by default, AfterParty for the second map).
+            string map = System.Environment.GetEnvironmentVariable("BENCH_MAP") ?? "DetroitNeighborhood";
+            var start = SessionController.Instance.StartSoloAsync(map, piloted ? SoloRole.Hunter : SoloRole.Survivor, difficulty, 4, _benchPort++);
             yield return Until(() => start.IsCompleted, "Solo host did not start");
             Assert.IsTrue(start.Result.success, start.Result.errorMessage);
-            yield return UntilNeighborhoodLoaded();
+            yield return Until(() => NetworkPlayerCharacter.LocalPlayer && MatchStateNetwork.Instance && MatchStateNetwork.Instance.IsSpawned, "the map did not load", 900);
             var match = MatchStateNetwork.Instance;
-            yield return Until(() => match.Phase.Value == MatchPhase.Playing, "Solo match did not start on its own", 150);
+            yield return Until(() => match.Phase.Value == MatchPhase.Playing, "Solo match did not start on its own", 300);
+            int trapsSprung = 0; System.Action<Vector3, string> countSprung = (_, __) => trapsSprung++;
+            MatchStateNetwork.OilTrapSprung += countSprung;
+            // The raid: when it starts, how far everyone is from the gate it picked, Diddy's tip-off, the Feds' shoves.
+            var raidStage = RaidStage.None; float raidAt = -1f, openAt = -1f, tipAt = -1f, diddyAtTip = -1f; int cordonShoves = 0, guestsAtOpen = -1;
+            var escapeAfterOpen = new List<string>();
+            // The answers to camping: a second team's gate and the Feds' smoke.
+            var secondStage = RaidStage.None; float secondAt = -1f; int smokes = 0, loggedSmokes = 0, viaSecond = 0;
+            System.Action<Vector3> countSmoke = _ => smokes++;
+            MatchStateNetwork.FedsSmokeThrown += countSmoke;
+            System.Action<AnnouncementKind, string> countShoves = (_, text) => { if (text.Contains("SHOVED DIDDY")) cordonShoves++; };
+            MatchStateNetwork.Announced += countShoves;
+            float FlatTo(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
             var me = NetworkPlayerCharacter.LocalPlayer;
             var hunter = Object.FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None).Single(c => c.IsSpawned && c.Role.Value == PlayerRole.Hunter);
             var brain = hunter.GetComponent<HunterBotController>();
@@ -85,6 +99,13 @@ namespace ProjectHollywood.Editor.Tests
             // Bots steer once per frame, so keep a frame under ~0.1 s of game time: a faster clock then just slows down if the
             // machine can't keep up, rather than skewing how far a bot moves per decision.
             Time.maximumDeltaTime = .1f; Time.timeScale = scale;
+            // Nobody watches a benchmark: no slow motion (the bench sets the speed, and the match
+            // clock must keep to game time), and nothing rendered unless BENCH_RENDER=1 (each frame is then just the
+            // simulation, so the speed-up actually holds).
+            SoloMatch.TimeEffectsAllowed = false;
+            var switchedOff = new List<Camera>();
+            if (System.Environment.GetEnvironmentVariable("BENCH_RENDER") != "1")
+                foreach (var cam in Camera.allCameras) if (cam.enabled) { cam.enabled = false; switchedOff.Add(cam); }
             // Netcode's clock runs on real time; at 8x the axe's contact moment came after the swing had ended, so every
             // AI swing missed. Keep it on game time.
             var clock = new ShowcaseClock(); Unity.Netcode.NetworkUpdateLoop.RegisterNetworkUpdate(clock, Unity.Netcode.NetworkUpdateStage.Initialization);
@@ -133,7 +154,7 @@ namespace ProjectHollywood.Editor.Tests
             {
                 yield return null;
                 pilot?.Step();
-                if (!piloted && Mathf.Abs(Time.timeScale - scale) > .01f && Time.timeScale > 0) Time.timeScale = scale;   // not solo's spectator fast-forward
+                if (Mathf.Abs(Time.timeScale - scale) > .01f && Time.timeScale > 0) Time.timeScale = scale;   // hold the editor benchmark's explicitly requested speed
                 if (Time.time < next) continue;
                 float dt = Time.time - next + step; next = Time.time + step;
                 if (hunter.ShoutCooldown.Value > lastShout + 1f) { shouts++; log.Add($"{T()} SHOUT"); }
@@ -146,6 +167,27 @@ namespace ProjectHollywood.Editor.Tests
                         string.Join(" ", guests.Where(g => g.IsAlive.Value).Select(g => { var t = g.GetComponent<SurvivorTactics>(); return $"{g.transform.position:F0}{(g.IsHidden.Value ? "H" : "")} {t.Threat}/{t.Plan} up {match.IsUploading(g)}"; })));
                 }
                 if (match.ReceiptsLeaked.Value != leaked) { leaked = match.ReceiptsLeaked.Value; log.Add($"{T()} LEAKED total {leaked}"); }
+                if (match.Raid.Value != raidStage)
+                {
+                    raidStage = match.Raid.Value; Vector3 gate = match.RaidGate.Value;
+                    var standing = guests.Where(g => g.IsAlive.Value && !g.HasEscaped.Value && !g.IsTraitor.Value).ToList();
+                    if (raidAt < 0f) raidAt = Time.time - began;
+                    if (raidStage == RaidStage.GateOpen) { openAt = Time.time - began; guestsAtOpen = standing.Count; }
+                    log.Add($"{T()} RAID {raidStage} gate {gate:F0} diddy {FlatTo(hunter.transform.position, gate):F0} m guests " +
+                        string.Join(" ", standing.Select(g => $"{FlatTo(g.transform.position, gate):F0}")) + " m");
+                }
+                if (match.RaidB.Value != secondStage)
+                {
+                    secondStage = match.RaidB.Value;
+                    if (secondAt < 0f && secondStage != RaidStage.None) secondAt = Time.time - began;
+                    log.Add($"{T()} SECOND TEAM {secondStage} gate {match.RaidGateB.Value:F0} diddy {FlatTo(hunter.transform.position, match.RaidGateB.Value):F0} m");
+                }
+                if (smokes != loggedSmokes) { loggedSmokes = smokes; log.Add($"{T()} FEDS SMOKE #{smokes} on Diddy at {hunter.transform.position:F0}"); }
+                if (tipAt < 0f && match.Raid.Value != RaidStage.None && match.DiddyKnowsGate)
+                {
+                    tipAt = Time.time - began; diddyAtTip = FlatTo(hunter.transform.position, match.RaidGate.Value);
+                    log.Add($"{T()} DIDDY TIPPED OFF {diddyAtTip:F0} m from the gate");
+                }
                 for (int r = 0; r < match.Receipts.Count; r++)
                     if (match.Receipts[r].state == ReceiptState.Available && receiptSeen.Add(r))
                     {
@@ -183,6 +225,8 @@ namespace ProjectHollywood.Editor.Tests
                         alive[g] = false;
                         if (!g.HasEscaped.Value && stage[g] != DealStage.None) finished++;
                         log.Add($"{T()} {(g.HasEscaped.Value ? "ESCAPED" : stage[g] != DealStage.None ? "FINISHED" : "ELIMINATED")} {g.PlayerNameNet.Value}");
+                        if (g.HasEscaped.Value) escapeAfterOpen.Add(openAt >= 0f ? $"{Time.time - began - openAt:F0}" : "?");
+                        if (g.HasEscaped.Value && match.BreachCount > 1 && FlatTo(g.transform.position, match.RaidGateB.Value) < FlatTo(g.transform.position, match.RaidGate.Value)) viaSecond++;
                         continue;
                     }
                     // Tripped or slipped (the traitor's dirty work, or Diddy's baby oil), and locked into a closet.
@@ -235,20 +279,28 @@ namespace ProjectHollywood.Editor.Tests
                 lastChasing = chasing;
             }
             Time.timeScale = 1f; Time.maximumDeltaTime = oldMaxDelta;
+            SoloMatch.TimeEffectsAllowed = true;
+            foreach (var cam in switchedOff) if (cam) cam.enabled = true;
             Unity.Netcode.NetworkUpdateLoop.UnregisterNetworkUpdate(clock, Unity.Netcode.NetworkUpdateStage.Initialization);
             pilot?.Listen(false);
+            MatchStateNetwork.OilTrapSprung -= countSprung;
+            MatchStateNetwork.Announced -= countShoves;
+            MatchStateNetwork.FedsSmokeThrown -= countSmoke;
             float total = Time.time - began;
             var summary = new List<string>
             {
-                $"label={label} hunter={(piloted ? "pilot" : "ai")} difficulty={difficulty} scale={scale} guests={guests.Count} effectiveSpeed={(Time.time - began) / Mathf.Max(.01f, Time.realtimeSinceStartup - benchStartedAt):F1}x",
+                $"label={label} map={map} hunter={(piloted ? "pilot" : "ai")} difficulty={difficulty} scale={scale} guests={guests.Count} effectiveSpeed={(Time.time - began) / Mathf.Max(.01f, Time.realtimeSinceStartup - benchStartedAt):F1}x",
                 $"result={(match.Phase.Value == MatchPhase.Playing ? "still playing (time cap)" : match.Phase.Value.ToString())} round={match.CurrentRound.Value} seconds={total:F0}",
                 $"winner={(match.Phase.Value == MatchPhase.Playing ? "undecided" : match.WinReason.Value == MatchWinReason.HunterEliminatedAll || match.WinReason.Value == MatchWinReason.PartyNeverEnds ? "DIDDY" : "GUESTS")} reason={match.WinReason.Value}",
                 $"eliminated={guests.Count(g => !g.IsAlive.Value && !g.HasEscaped.Value)}/{guests.Count} escaped={match.EscapedCount.Value} receiptsLeaked={match.ReceiptsLeaked.Value} raid={match.Raid.Value}",
                 $"survivorSecondsAlive={aliveSeconds:F0} hunterChaseSeconds={seenSeconds:F0} chases={chases} chasesLost={escapes}",
                 $"hits={hits} hidden={hitsHidden} shook={hitsShook} facing={hitsFighting} running={hitsOpen} shouts={shouts}",
                 $"hunterTravel={hunterTravel:F0}m hides={hides} leftOrPulledNearHunter={pulledOut} secondsWithin9mUnhidden={near.Values.Sum():F0}",
-                $"rayFinds={rayFinds} diddyFrozen={freezes} diddySlowed={slows} phoneMoves={phoneMoves} lastCall={lastCall} swings={swings} bloodLeads={(brain != null ? brain.BloodLeads : 0)} windowDives={match.WindowDives} doorsBraced={Object.FindObjectsByType<SurvivorTactics>(FindObjectsSortMode.None).Sum(t => t.DoorsBraced)}",
+                $"rayFinds={rayFinds} diddyFrozen={freezes} diddySlowed={slows} phoneMoves={phoneMoves} lastCall={lastCall} swings={swings} bloodLeads={(brain != null ? brain.BloodLeads : 0)} windowDives={match.WindowDives} doorsBraced={Object.FindObjectsByType<SurvivorTactics>(FindObjectsSortMode.None).Sum(t => t.DoorsBraced)} detours={Object.FindObjectsByType<SurvivorTactics>(FindObjectsSortMode.None).Sum(t => t.Detours)}",
                 $"deal: downs={downs} pickups={pickups} tablings={tablings} freedFromTable={freed} helpedUpOrCameTo={helpedOrCameTo} brokeLooseWhileCarried={carryEscapes} finishedOnTheSpot={finished} turnedTraitor={turned} knockdowns={knockdowns} lockedIn={locks}",
+                $"slipTraps: set={match.OilTraps.Count} chargesLeft={match.OilTrapCharges.Value} sprung={trapsSprung}",
+                $"raid: startedAt={raidAt:F0} gateOpenAt={openAt:F0} diddyTippedAt={tipAt:F0} diddyFromGateAtTip={diddyAtTip:F0}m guestsStandingAtOpen={guestsAtOpen} cordonShoves={cordonShoves} escapedSecondsAfterOpen=[{string.Join(",", escapeAfterOpen)}]",
+                $"campAnswers: secondTeamAt={secondAt:F0} escapedViaSecondGate={viaSecond} fedsSmokes={smokes}",
                 "guestSecondsByPlace " + string.Join(" ", placeSeconds.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key.Replace(' ', '_')}={kv.Value:F0}")),
                 "receiptsByPlace " + string.Join(" ", receiptPlaces.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key.Replace(' ', '_')}={kv.Value}")),
             };
@@ -297,20 +349,25 @@ namespace ProjectHollywood.Editor.Tests
             NetworkPlayerCharacter target = null; float nearest = float.MaxValue;
             foreach (var p in NetworkPlayerCharacter.MechanicsActors)
             {
-                if (p == null || !p.IsSpawned || p.Role.Value != PlayerRole.Survivor || !p.IsAlive.Value || p.IsHidden.Value || p.IsDealt || p.IsRecoveryProxy.Value) continue;
+                if (p == null || !p.IsSpawned || p.Role.Value != PlayerRole.Survivor || !p.IsAlive.Value || p.IsHidden.Value || p.IsDealt || p.IsTraitor.Value || p.IsRecoveryProxy.Value) continue;
                 float d = Vector3.Distance(p.transform.position, Me.transform.position);
-                if (d > SightRange || d >= nearest || !GameplayPhysics.HasLineOfSight(eye, p.transform.position + Vector3.up, Me.transform, p.transform)) continue;
+                if (d > SightRange || d >= nearest || !GameplayPhysics.HasLineOfSight(eye, p.transform.position + Vector3.up, Me.transform, p.transform) ||
+                    match.SmokeBlocks(eye, p.transform.position + Vector3.up)) continue;
                 nearest = d; target = p;
             }
             if (DealStep(match, target, nearest)) return;
             // Raid: a person runs for the announced gate and holds it, chasing only guests near the way out.
-            bool raid = match.ReceiptMode.Value && match.Raid.Value != RaidStage.None;
-            if (raid && target && Vector3.Distance(target.transform.position, match.EscapePoint) > ReceiptRules.RaidChaseRadius) { target = null; nearest = float.MaxValue; }
+            int breach = match.ReceiptMode.Value ? match.DiddysBreach : -1;
+            bool raid = breach >= 0;
+            bool nearExit = false;
+            for (int b = 0; target && b < match.BreachCount; b++)
+                nearExit |= match.DiddyKnowsBreach(b) && Vector3.Distance(target.transform.position, match.BreachExit(b)) <= ReceiptRules.RaidChaseRadius;
+            if (raid && target && !nearExit) { target = null; nearest = float.MaxValue; }
             if (target) { _lastSeen = target.transform.position; _seenAt = Time.time; _searched = false; }
             // Where to go: who we can see, where they vanished, a closet worth opening, the last noise, or the objectives.
             Vector3 goal; bool sprint = true; HidingSpotInteractable open = null;
             if (target) goal = target.transform.position;
-            else if (raid) goal = match.EscapePoint;
+            else if (raid) goal = ReceiptRules.CordonPost(match.BreachGate(breach), match.BreachExit(breach));
             else if (Time.time - _seenAt < 5f) goal = _lastSeen;
             else
             {
@@ -336,6 +393,7 @@ namespace ProjectHollywood.Editor.Tests
                 else if (Vector3.Distance(Me.transform.position, goal) < 1.2f) _search.RemoveAt(0);
             }
             if (target && nearest < 7f && Me.ShoutReady) Me.PerformShoutServer();
+            if (!target) PlantTrap(match);
             Drive(goal, sprint, target ? nearest : float.MaxValue);
             if (target && nearest <= CombatAimRules.BotSwingDistance && Time.time >= _attackAt) { Me.PerformPrimaryAttackServer(); _attackAt = Time.time + .75f; }
         }
@@ -388,6 +446,21 @@ namespace ProjectHollywood.Editor.Tests
             }
             if (!target && Time.time < _guardUntil) { Drive(_guardAt + Vector3.right * 3f * Mathf.Sin(Time.time), false, float.MaxValue); return true; }
             return false;
+        }
+
+        // A person playing Diddy pours a slip trap whenever they pass somewhere guests must go (a phone's front, a receipt,
+        // the way out in a raid) that isn't covered yet, with a trap in hand.
+        void PlantTrap(MatchStateNetwork match)
+        {
+            if (match.OilTraps == null || match.OilTrapCharges.Value <= 0 || !match.ReceiptMode.Value) return;
+            var covered = new List<Vector3>();
+            for (int i = 0; i < match.OilTraps.Count; i++) covered.Add(match.OilTraps[i].position);
+            var spots = new List<Vector3>();
+            if (match.DiddysBreach >= 0) spots.Add(ReceiptRules.CordonPost(match.BreachGate(match.DiddysBreach), match.BreachExit(match.DiddysBreach), 1f));
+            for (int i = 0; i < 2; i++) if (match.TipLine(i) != Vector3.zero) spots.Add(match.TipLineFront(i));
+            foreach (var r in match.Receipts) if (r.state == ReceiptState.Available) spots.Add(r.position);
+            foreach (var spot in spots)
+                if (Flat(spot - Me.transform.position).magnitude < 3f && !OilTrapRules.TooClose(spot, covered)) { match.PlaceOilTrapServer(Me, spot, out _); return; }
         }
 
         void PickPatrol(MatchStateNetwork match)

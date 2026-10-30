@@ -71,8 +71,8 @@ namespace ProjectHollywood.UI
             {
                 int choice = _player.EmoteWheelChoice;
                 for (int i = 0; i < _slots.Length; i++) _slotBacks[i].color = i == choice ? Lit : Idle;
-                _centre.text = choice >= 0 ? MechanicsRules.Emotes[choice].label + "\nrelease to play" :
-                    GameControls.Hint("EMOTES\nright stick to pick", "EMOTES\nslide to pick, let go", "EMOTES\nmove the mouse or press 1-9");
+                _centre.text = choice >= 0 ? MechanicsRules.Emotes[choice].label + (TouchControls.Active ? "" : "\nrelease to play") :
+                    GameControls.Hint("EMOTES\nright stick to pick", "EMOTES\ntap one (hold and slide works too)", "EMOTES\nmove the mouse or press 1-9");
             }
 
             // Stamina only matters for dodging, so the bar shows while it is below full and for a moment after.

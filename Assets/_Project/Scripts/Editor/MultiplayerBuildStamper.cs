@@ -72,6 +72,10 @@ namespace ProjectHollywood.Editor
         [InitializeOnLoadMethod]
         private static void RestoreAfterAbortedBuild()
         {
+            // Asset import workers load this editor code too, and one can start mid-build, between stamping and the
+            // player script compile: healing there quietly built an Android player with the placeholder id (and its own
+            // log was the only trace). Only the main editor heals, and never during a build.
+            if (AssetDatabase.IsAssetImportWorkerProcess() || BuildPipeline.isBuildingPlayer) return;
             RestorePlaceholder(logIfRestored: true);
         }
 

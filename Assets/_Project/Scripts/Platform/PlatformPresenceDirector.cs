@@ -1,4 +1,5 @@
 using ProjectHollywood.Config;
+using ProjectHollywood.Gameplay;
 using ProjectHollywood.Networking;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -59,10 +60,9 @@ namespace ProjectHollywood.Platform
 
         public static string MapName(string scene) => scene switch
         {
-            "DetroitNeighborhood" => "Detroit Neighborhood",
             "Mansion" or "PrototypeMansion" => "Mansion",
             "NetworkTest" => "Test Arena",
-            _ => "Freak Off: The Game"
+            _ => MapLandmarks.For(scene)?.displayName ?? "Freak Off: The Game"
         };
     }
 }

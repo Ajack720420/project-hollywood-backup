@@ -47,6 +47,7 @@ namespace ProjectHollywood.Networking
         private bool hasActiveSpeaker;
         private int participantCount;
         private bool micMuteKnown;
+        private bool applicationActive = true;
         private bool outputMuteKnown;
         private float nextParticipantRefreshAt;
         private float nextJoinRetryAt;
@@ -63,8 +64,8 @@ namespace ProjectHollywood.Networking
         public bool DesiredEnabled => VoiceEnabledSetting;
         /// <summary>The saved voice on/off choice, readable before a voice session exists (the menus ask for the mic with it).</summary>
         public static bool VoiceEnabledSetting => PlayerPrefs.GetInt(EnabledPrefKey, 1) != 0;
-        /// <summary>What to hold for push-to-talk: the N key, or the on-screen TALK button on touch screens.</summary>
-        public static string TalkHint => "Hold " + TalkKey;
+        /// <summary>What to do for push-to-talk: hold the N key, or tap the on-screen TALK button on touch screens.</summary>
+        public static string TalkHint => ProjectHollywood.Player.TouchControls.Active ? "Tap TALK" : "Hold " + TalkKey;
         private static string TalkKey => ProjectHollywood.Player.TouchControls.Active ? "TALK" : "N";
         public bool PushToTalk => PlayerPrefs.GetInt(PushToTalkPrefKey, 1) != 0;
         public bool IsConnected => connected;
@@ -174,10 +175,8 @@ namespace ProjectHollywood.Networking
                 return;
             }
 
-            if (PushToTalk)
-            {
-                ApplyInputMuted(!IsPushToTalkHeld());
-            }
+            // Open-mic mode also needs to react when a mobile permission or lifecycle state changes.
+            ApplyEffectiveInputMuted();
 
             TickProximityRouting();
 
@@ -377,7 +376,7 @@ namespace ProjectHollywood.Networking
         private void ApplyInputMuted(bool muted)
         {
             // Without the mic permission (an Android player who declined) voice is listen-only.
-            muted |= !VoiceMicrophone.CanTalk;
+            muted = VoiceInputRules.MustMute(muted, VoiceMicrophone.CanTalk, applicationActive);
             if (micMuteKnown && currentMicMuted == muted)
             {
                 return;
@@ -415,6 +414,13 @@ namespace ProjectHollywood.Networking
         private void ApplyEffectiveInputMuted()
         {
             ApplyInputMuted(PushToTalk ? !IsPushToTalkHeld() : manualMicMuted);
+        }
+
+        /// <summary>Called during mobile focus/pause callbacks, before Unity stops delivering Update frames.</summary>
+        public void SetApplicationActive(bool active)
+        {
+            applicationActive = active;
+            if (connected) ApplyEffectiveInputMuted();
         }
 
         private void ApplyOutputMuted(bool muted)
@@ -625,7 +631,7 @@ namespace ProjectHollywood.Networking
         {
             // Controllers have no spare button yet, so controller players get an open mic.
             if (ProjectHollywood.Player.GameControls.UsingController) return true;
-            // Touch screens hold the on-screen TALK button.
+            // Touch screens tap the on-screen TALK button on and off.
             if (ProjectHollywood.Player.TouchControls.TalkHeld) return true;
             var keyboard = Keyboard.current;
             return keyboard != null && keyboard.nKey.isPressed;

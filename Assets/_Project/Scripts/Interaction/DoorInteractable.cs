@@ -10,7 +10,7 @@ namespace ProjectHollywood.Interaction
     /// Host-authoritative door interactable ported from Bp_Door.
     /// Rotates smoothly between closed (0 deg) and open (-90 deg yaw) states and updates colliders.
     /// </summary>
-    public class DoorInteractable : NetworkBehaviour, IInteractable
+    public class DoorInteractable : NetworkBehaviour, IInteractable, IInteractionAvailability
     {
         [Header("Door Configuration (Bp_Door)")]
         public Transform hingePivot;
@@ -37,7 +37,21 @@ namespace ProjectHollywood.Interaction
         public NetworkVariable<double> KickWindupAt = new NetworkVariable<double>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         public NetworkVariable<double> BurstAt = new NetworkVariable<double>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private double _kickDue; private bool _burstSwing;
-        public bool Braced => IsSpawned && !IsOpen.Value && MatchClock.Now(NetworkManager) < BracedUntil.Value;
+        public bool Braced => IsSpawned && !IsOpen.Value && (MatchClock.Now(NetworkManager) < BracedUntil.Value || LockedDown);
+
+        // Locked down by security (round two, MatchStateNetwork.Variety): shut and braced for everyone, inside or out, until
+        // LockedUntil. Diddy can still kick it in; a guest inside has to find a window.
+        public NetworkVariable<double> LockedUntil = new NetworkVariable<double>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        public bool LockedDown => IsSpawned && !IsOpen.Value && MatchClock.Now(NetworkManager) < LockedUntil.Value;
+
+        /// <summary>Server: shut the door and lock it down until <paramref name="until"/> (match clock).</summary>
+        public void LockDownServer(double until)
+        {
+            if (!IsServer) return;
+            if (IsOpen.Value) IsOpen.Value = false;
+            LockedUntil.Value = until;
+            BraceKicks.Value = 0;
+        }
         private double _braceReadyAt, _kickReadyAt;
         private int _houseIndex = -2;
 
@@ -56,10 +70,29 @@ namespace ProjectHollywood.Interaction
         {
             var house = OutsideHouse;
             if (house == null) return false;
-            Vector3 normal = TraversalNormal; normal.y = 0f;
-            Vector3 inward = normal * Mathf.Sign(Vector3.Dot(house.walls.center - TraversalCenter, normal));
-            return Vector3.Dot(point - TraversalCenter, inward) > 0f;
+            return Vector3.Dot(point - TraversalCenter, HouseInward(house)) > 0f;
         }
+
+        private Vector3 HouseInward(HouseLayout.House house)
+        {
+            Vector3 normal = TraversalNormal; normal.y = 0f;
+            return normal.normalized * Mathf.Sign(Vector3.Dot(house.walls.center - TraversalCenter, normal));
+        }
+
+        /// <summary>Automatic entry belongs only to a runner outside an unobstructed house entrance.</summary>
+        public bool CanAutoOpenFromServer(NetworkPlayerCharacter player, Vector3 velocity)
+        {
+            if (!IsServer || !IsSpawned || IsOpen.Value || player == null || !player.AutoDoorEntryEnabled || !player.CanActServer || !CanInteract(player) ||
+                Braced || LockedDown || Jammed || player.IsVaulting || player.IsOilSliding.Value || player.OilRushRemaining.Value > 0f ||
+                player.MechanicsMovementLocked || player.IsSwimming) return false;
+            var house = OutsideHouse;
+            if (house == null || !AutoDoorRules.Approaching(player.transform.position, TraversalCenter, HouseInward(house), velocity, player.IsCrouching.Value))
+                return false;
+            return GameplayPhysics.HasLineOfSight(player.transform.position + Vector3.up * .9f, TraversalCenter, player.transform, transform);
+        }
+
+        public bool TryAutoOpenServer(NetworkPlayerCharacter player, Vector3 velocity) =>
+            CanAutoOpenFromServer(player, velocity) && RequestOpenServer(player);
 
         /// <summary>Would shutting it now brace it? A loyal guest inside, at an outside door, not braced too recently.</summary>
         public bool CanBraceFrom(NetworkPlayerCharacter player) =>
@@ -97,7 +130,7 @@ namespace ProjectHollywood.Interaction
                 if (hunter != null) hunter.ItemNoticeRpc($"KICK IT · {KicksLeft} MORE");
                 return;
             }
-            BracedUntil.Value = 0; BraceKicks.Value = 0;
+            BracedUntil.Value = 0; BraceKicks.Value = 0; LockedUntil.Value = 0;
             _braceReadyAt = now + HouseEscapeRules.BraceCooldown;
             BurstAt.Value = now;
             IsOpen.Value = true;
@@ -177,7 +210,7 @@ namespace ProjectHollywood.Interaction
             {
                 // Diddy's bot kicks it in like a player; a guest bot outside waits, one inside pulls the chair away.
                 if (player.Role.Value == Networking.PlayerRole.Hunter) return KickServer(player);
-                if (!InsideHouse(player.transform.position)) return false;
+                if (LockedDown || !InsideHouse(player.transform.position)) return false;
                 BracedUntil.Value = 0; BraceKicks.Value = 0;
             }
             if (!IsOpen.Value) player.PresentInteractionServer(InteractionKind.Door);
@@ -300,6 +333,14 @@ namespace ProjectHollywood.Interaction
             hingePivot.localRotation = open ? _openLocalRot : _closedLocalRot;
         }
 
+        public bool HasAvailableAction(NetworkPlayerCharacter player)
+        {
+            if (player == null) return false;
+            if (IsOpen.Value) return true;
+            if (Jammed && player.IsLoyalGuest) return false;
+            return !Braced || player.Role.Value == Networking.PlayerRole.Hunter || (!LockedDown && InsideHouse(player.transform.position));
+        }
+
         public string GetPromptText(NetworkPlayerCharacter player)
         {
             bool open = IsSpawned && IsOpen.Value;
@@ -307,6 +348,7 @@ namespace ProjectHollywood.Interaction
             if (!open && Braced && player != null)
             {
                 if (player.Role.Value == Networking.PlayerRole.Hunter) return $"[F] KICK IT IN  ({KicksLeft} left)";
+                if (LockedDown) return "LOCKED DOWN BY SECURITY — FIND A WINDOW";
                 return InsideHouse(player.transform.position) ? "[F] Pull the chair away and open" : "IT'S BRACED FROM INSIDE";
             }
             if (open && CanBraceFrom(player)) return "[F] Slam the door and brace it";
@@ -330,6 +372,7 @@ namespace ProjectHollywood.Interaction
             if (Braced)
             {
                 if (player.Role.Value == Networking.PlayerRole.Hunter) { KickServer(player); return; }
+                if (LockedDown) { player.ItemNoticeRpc("LOCKED DOWN BY SECURITY — FIND A WINDOW"); return; }
                 if (!InsideHouse(player.transform.position)) { player.ItemNoticeRpc("IT'S BRACED FROM INSIDE"); return; }
                 BracedUntil.Value = 0; BraceKicks.Value = 0;   // pulled the chair away
                 _braceReadyAt = MatchClock.Now(NetworkManager) + 3.0;

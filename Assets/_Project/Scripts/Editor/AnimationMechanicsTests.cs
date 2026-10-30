@@ -84,7 +84,7 @@ namespace ProjectHollywood.Editor.Tests
         [Test]
         public void KnockdownIsBoundedAndPhasesAreContiguous()
         {
-            foreach (var variant in new[] { MechanicsRules.SlipKnockdown, MechanicsRules.StumbleKnockdown })
+            foreach (var variant in new[] { MechanicsRules.SlipKnockdown, MechanicsRules.StumbleKnockdown, MechanicsRules.LaunchKnockdown })
             {
                 float total = MechanicsRules.KnockdownSeconds(variant);
                 Assert.Less(total, 4f, "a knockdown is short");
@@ -478,7 +478,8 @@ namespace ProjectHollywood.Editor.Tests
                 yield return UntilKey(() => hunterMotion.CurrentKey, "emote_taunt", "hunter taunt on the hunter rig", 3);
                 yield return Until(() => !hunter.BodyActionBusy, "taunt finished", 4);
 
-                // ---- Dodge: host-controlled, fitted to the clip, stamina and cooldown, collision-limited, no i-frames.
+                // ---- Dodge: host-controlled, fitted to the clip, stamina-limited, collision-limited. Only the axe's sweep passes
+                // through it (EvadeAndAxePlayTests).
                 yield return WaitGameSeconds(1f);
                 yield return Place(survivor, open, store.eulerAngles.y);
                 float stamina = survivor.StaminaPercent.Value;
@@ -498,7 +499,7 @@ namespace ProjectHollywood.Editor.Tests
                 yield return UntilKey(() => motion.CurrentKey, "dodge_forward", "dive roll plays", 2);
                 int hp = survivor.Health.Value;
                 survivor.ApplyDamageServer(5, hunter.OwnerClientId);
-                Assert.AreEqual(hp - 5, survivor.Health.Value, "no invulnerability while rolling");
+                Assert.AreEqual(hp - 5, survivor.Health.Value, "other damage still lands mid-roll");
                 Assert.IsTrue(survivor.IsDodging, "a hit does not cancel the roll");
                 yield return Until(() => !survivor.IsDodging, "roll finished", 3);
                 float roll = Vector3.Distance(before, survivor.transform.position);

@@ -153,6 +153,11 @@ namespace ProjectHollywood.Headless.Tests
         }
 
         [TestCase(60, 120.0, 1000f / 60f)]
+        [TestCase(60, 90.0, 1000f / 45f)]
+        [TestCase(60, 89.8, 1000f / 45f)]
+        [TestCase(60, 144.0, 1000f / 48f)]
+        [TestCase(90, 120.0, 1000f / 60f)]
+        [TestCase(60, 59.94, 1000f / 60f)]
         [TestCase(90, 60.0, 1000f / 60f)]     // a 90 FPS limit on a 60 Hz screen is 60
         [TestCase(30, 60.0, 1000f / 30f)]
         [TestCase(0, 0.0, 1000f / 60f)]       // nothing known
@@ -160,5 +165,15 @@ namespace ProjectHollywood.Headless.Tests
         [TestCase(0, 120.0, 1000f / 60f)]     // Unlimited on a 120 Hz phone
         public void TheBudgetIsTheSlowerOfTheLimitAndTheScreen(int limit, double hz, float ms) =>
             Assert.AreEqual(ms, AutoResolutionRules.TargetMs(limit, hz), .01f);
+
+        [Test]
+        public void NormallyPacedNinetyHzPhoneDoesNotLoseResolution()
+        {
+            var state = AutoResolutionRules.Start(0);
+            float budget = AutoResolutionRules.TargetMs(60, 90);
+            for (int second = 1; second <= 120; second++)
+                AutoResolutionRules.Step(ref state, second, 1000f / 45f, budget, .6f, 1f);
+            Assert.AreEqual(1f, state.scale, "display pacing is not GPU overload");
+        }
     }
 }

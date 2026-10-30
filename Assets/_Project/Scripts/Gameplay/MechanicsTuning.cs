@@ -20,8 +20,10 @@ namespace ProjectHollywood.Gameplay
         [Header("Dodge")]
         public bool survivorsCanDodge = true;
         public bool huntersCanDodge = false;
-        public float dodgeStaminaCost = 34f;
-        public float dodgeCooldown = 1.1f;
+        // Stamina limits dodging (three in a row from full), not a cooldown: the next dodge may start as soon as the
+        // last one reaches its recovery (EvadeRules), plus this small gap.
+        public float dodgeStaminaCost = 32f;
+        public float dodgeCooldown = .05f;
 
         [Header("Oil footing")]
         public float slickExposureToSlip = .55f;

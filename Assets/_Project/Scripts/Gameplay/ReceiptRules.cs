@@ -19,14 +19,81 @@ namespace ProjectHollywood.Gameplay
         public const float RaidFuseSeconds = 6f, RaidEscapeWindowSeconds = 120f;
         public const float EscapeRadius = 4.2f;
         // Slipping past the Feds' cordon takes a moment at the gate; a hit or his shout sends you back to the start of it.
-        public const float EscapeSeconds = 1.5f;
+        // (1.2 s since the slip traps: with them Diddy won 7 of 10 bot matches across both maps, mostly at the gate.)
+        public const float EscapeSeconds = 1.2f;
         // Once enough guests are out to win, whoever's left has this long before the party's over.
         public const float LastCallSeconds = 20f;
-        // Camping the open gate draws the Feds: this long within this distance of it and they tase Diddy for a moment.
-        // Camping the open gate gets him tased quickly and long enough for a waiting guest to make the run.
-        public const float FedsCampRadius = 11f, FedsCampSeconds = 7f, FedsTaseSeconds = 5.5f;
+        // The open gate is a Feds cordon: Diddy can't hold it. Inside CordonRadius of the gate or the way out for more than
+        // CordonGraceSeconds (time to follow someone in) and the Feds shove him back to the edge and tase him briefly.
+        public const float CordonRadius = 9f, CordonGraceSeconds = 1.2f, CordonStunSeconds = 2f;
+        /// <summary>The guests hear which gate the Feds hit straight away; Diddy is tipped off this much later.</summary>
+        // 8 s: he hears just after the gate blows (RaidFuseSeconds 6). The gate already goes down far from him and he can't
+        // camp it, so a longer wait was too generous (neighbouring gates are only ~20 s apart at his sprint).
+        public const float DiddyTipOffSeconds = 8f;
+        /// <summary>Gates whose nearest player is within this much of the best one count as just as good (some variety).</summary>
+        public const float GateChoiceSlack = 6f;
+
+        /// <summary>
+        /// The gate the Feds hit: a safe distance from everyone. Each gate is scored by its nearest living player (a guest
+        /// or Diddy, flat distance); the best few (within GateChoiceSlack of the top score) are picked from at random, so
+        /// nobody starts on top of the way out and it isn't always the same one. `roll` is in [0, 1).
+        /// </summary>
+        public static int PickRaidGate(IList<Vector3> gates, IList<Vector3> players, float roll)
+        {
+            if (gates == null || gates.Count == 0) return -1;
+            var score = new float[gates.Count]; float best = float.MinValue;
+            for (int g = 0; g < gates.Count; g++)
+            {
+                float nearest = float.MaxValue;
+                if (players != null) foreach (var p in players) nearest = Mathf.Min(nearest, new Vector2(p.x - gates[g].x, p.z - gates[g].z).magnitude);
+                score[g] = nearest; best = Mathf.Max(best, nearest);
+            }
+            var good = new List<int>();
+            for (int g = 0; g < gates.Count; g++) if (score[g] >= best - GateChoiceSlack) good.Add(g);
+            return good[Mathf.Clamp((int)(roll * good.Count), 0, good.Count - 1)];
+        }
+        /// <summary>Where Diddy can wait for the gate runners: on the way in, just outside the Feds' cordon (measured from the
+        /// way out, which is further in than the gate, so the post is clear of the cordon's edge).</summary>
+        public static Vector3 CordonPost(Vector3 gate, Vector3 escapePoint, float extra = 2.5f)
+        {
+            Vector3 inward = escapePoint - gate; inward.y = 0f;
+            if (inward.sqrMagnitude < .01f) inward = -gate; inward.y = 0f;
+            return escapePoint + inward.normalized * (CordonRadius + extra);
+        }
         // During the raid only a guest this close to the way out is worth Diddy leaving the gate for.
         public const float RaidChaseRadius = 14f;
+
+        /// <summary>Which side of the map a gate is on, for the HUD and the announcements.</summary>
+        public static string GateSide(Vector3 gate) =>
+            Mathf.Abs(gate.x) >= Mathf.Abs(gate.z) ? (gate.x < 0f ? "WEST" : "EAST") : (gate.z < 0f ? "SOUTH" : "NORTH");
+
+        // A second team: Diddy holding the open gate's approach (within SecondTeamWatchRadius of the way out for
+        // SecondTeamCampSeconds in all; time away wears it down at half speed) makes the Feds blow another gate, the one
+        // furthest from him. Everyone, Diddy included, hears which at once. If he doesn't camp, there is only ever one gate.
+        public const float SecondTeamWatchRadius = 28f, SecondTeamCampSeconds = 12f;
+        /// <summary>When the second gate blows, the escape window is topped up to at least this.</summary>
+        public const float SecondGateWindowSeconds = 45f;
+
+        public static float CampProgress(float progress, bool near, float dt) => near ? progress + dt : Mathf.Max(0f, progress - dt * .5f);
+
+        /// <summary>The gate the second team blows: the one furthest from Diddy, never the open one. -1 if there is no other.</summary>
+        public static int PickSecondGate(IList<Vector3> gates, Vector3 open, Vector3 diddy)
+        {
+            int best = -1; float bestDistance = -1f;
+            for (int g = 0; gates != null && g < gates.Count; g++)
+            {
+                if (Flat(gates[g], open) < 1f) continue;
+                float distance = Flat(gates[g], diddy);
+                if (distance > bestDistance) { bestDistance = distance; best = g; }
+            }
+            return best;
+        }
+
+        /// <summary>A guest's race to a way out: how much further they have to go than Diddy (lower is better; below 0
+        /// they get there first).</summary>
+        public static float ExitRace(Vector3 guest, Vector3 diddy, Vector3 exit) => Flat(guest, exit) - Flat(diddy, exit);
+        /// <summary>A guest keeps running for the way out they chose unless another beats it by this much.</summary>
+        public const float ExitSwitchMargin = 10f;
         public const float FrenzySpeedFactor = 1.12f;
         public const float ShoutRange = 9f, ShoutCooldown = 22f, ShookSeconds = 2.6f, ShookSpeedFactor = .6f;
         // Evidence is heavy: a carrier (5.1 m/s) is just slower than Diddy's sprint, so a leak is a run he can stop.
@@ -53,13 +120,16 @@ namespace ProjectHollywood.Gameplay
             Mathf.Clamp(StartingReceipts + Mathf.FloorToInt(Mathf.Max(0f, elapsed) / ReleaseIntervalSeconds), 0, spawned);
 
         /// <summary>
-        /// Far enough from every guest spawn and both payphones. <paramref name="strictness"/> below 1 shrinks the gaps for
-        /// maps too small to honour them in full.
+        /// Far enough from every guest spawn and both payphones, and from Diddy when the map asks for it
+        /// (<paramref name="diddyGap"/>, MapLandmarks.Map.receiptDiddyGap). <paramref name="strictness"/> below 1 shrinks
+        /// the gaps for maps too small to honour them in full.
         /// </summary>
-        public static bool FarEnough(Vector3 position, IEnumerable<Vector3> spawns, Vector3 tipA, Vector3 tipB, float strictness = 1f)
+        public static bool FarEnough(Vector3 position, IEnumerable<Vector3> spawns, Vector3 tipA, Vector3 tipB, float strictness = 1f,
+            Vector3? diddy = null, float diddyGap = 0f)
         {
             float spawnGap = MinSpawnGap * strictness, phoneGap = MinTipLineGap * strictness;
             if (Flat(position, tipA) < phoneGap || Flat(position, tipB) < phoneGap) return false;
+            if (diddy.HasValue && diddyGap > 0f && Flat(position, diddy.Value) < diddyGap * strictness) return false;
             if (spawns != null) foreach (var spawn in spawns) if (Flat(position, spawn) < spawnGap) return false;
             return true;
         }

@@ -12,8 +12,20 @@ namespace ProjectHollywood.UI
     {
         private bool _developerHud, _showRoster, _showHelp;
         private RectTransform _help;
-        private static string MapLabel => SceneManager.GetActiveScene().name switch
-        { "DetroitNeighborhood" => "NEIGHBORHOOD", "Mansion" or "PrototypeMansion" => "MANSION", "NetworkTest" => "TEST ARENA", _ => "MATCH" };
+        // Worked out once per scene: a scene's name is a new string every time it's read, and the HUD asks every frame.
+        private static Scene _mapLabelScene;
+        private static string _mapLabel;
+        private static string MapLabel
+        {
+            get
+            {
+                var active = SceneManager.GetActiveScene();
+                if (_mapLabel != null && active == _mapLabelScene) return _mapLabel;
+                _mapLabelScene = active;
+                return _mapLabel = active.name switch
+                { "Mansion" or "PrototypeMansion" => "MANSION", "NetworkTest" => "TEST ARENA", var scene => MapLandmarks.For(scene)?.hudLabel ?? "MATCH" };
+            }
+        }
         private void BuildHelp(Transform parent)
         {
             _help = UiFactory.CreatePanel(parent, "Controls help", new Vector2(.20f,.16f), new Vector2(.80f,.84f),
@@ -25,7 +37,7 @@ namespace ProjectHollywood.UI
                 HollywoodUiTheme.Paper,new Vector2(.055f,.925f),new Vector2(.94f,.985f),Vector2.zero,Vector2.zero);
             HollywoodUiTheme.ApplyDisplayFont(title,true);
             UiFactory.CreateText(_help,"KeyboardControls",
-                "KEYBOARD & MOUSE\n\nWASD  Move  ·  Mouse  Look  ·  Shift  Sprint\nF  Interact  ·  Space  Jump / vault  ·  C  Crouch\n1 / 2 / 3  Select equipment  ·  LMB  Use selected\nG  Oil gun  ·  B  Oil bottle  ·  H  Heal\nR  Spray  ·  T  Rush  ·  X  Switch mode\nY  Time ray  ·  Enter  Reveal  ·  I  Cloak  ·  Esc  Pause\nHold J  Emotes  ·  L-Alt  Dodge  ·  R  Drink soda (guest)",
+                "KEYBOARD & MOUSE\n\nWASD  Move  ·  Mouse  Look  ·  Shift  Sprint\nF  Interact  ·  Space  Jump / vault  ·  C  Crouch\n1 / 2 / 3  Select equipment  ·  LMB  Use selected\nG  Oil gun  ·  B  Oil bottle  ·  H  Heal\nR  Spray  ·  T  Rush  ·  X  Switch mode\nY  Time ray  ·  Enter  Reveal  ·  I  Cloak  ·  Esc  Pause\nHold J  Emotes  ·  L-Alt / Mouse 4  Dodge  ·  R  Drink soda (guest)",
                 14,TextAnchor.UpperLeft,HollywoodUiTheme.Paper,new Vector2(.055f,.30f),new Vector2(.49f,.86f),new Vector2(0,-6),Vector2.zero);
             string north = YNArsenalControls.NorthLabel(GameControls.PlayStation);
             UiFactory.CreateText(_help,"ControllerControls",
@@ -64,10 +76,10 @@ namespace ProjectHollywood.UI
             string text = $"<color=#E8573A><b>HEALTH</b></color>  {player.Health.Value}/{maxHp}{state}\n";
             if (player.Role.Value == PlayerRole.Hunter)
             {
-                string spray = OilArsenalRules.SprayUnlocked(player.OilEliminations.Value) ? ready(player.OilSprayCooldown.Value) : "2 eliminations";
-                string rush = OilArsenalRules.RushUnlocked(player.OilEliminations.Value) ? ready(player.OilRushCooldown.Value) : "3 eliminations";
-                if (OilArsenalRules.SprayUnlocked(player.OilEliminations.Value) && player.OilGunPressure.Value < 3) spray = "Need 3 pressure";
-                if (OilArsenalRules.RushUnlocked(player.OilEliminations.Value) && player.OilGunPressure.Value < 2) rush = "Need 2 pressure";
+                string spray = player.SprayUnlocked ? ready(player.OilSprayCooldown.Value) : "2 eliminations";
+                string rush = player.RushUnlocked ? ready(player.OilRushCooldown.Value) : "3 eliminations";
+                if (player.SprayUnlocked && player.OilGunPressure.Value < 3) spray = "Need 3 pressure";
+                if (player.RushUnlocked && player.OilGunPressure.Value < 2) rush = "Need 2 pressure";
                 text += $"{player.ActiveHunterEquipment.Value}{action} · Pressure {player.OilGunPressure.Value}/{player.OilGunCapacity} · Bottles {player.BabyOilCount.Value}\n";
                 text += $"Spray {spray} · Rush {rush}\n";
                 text += player.SwitchActive.Value || player.SwitchBursting ? $"Switch: {player.SwitchQueuedShots.Value} queued · {player.SwitchCharge.Value * 100:0}%" :

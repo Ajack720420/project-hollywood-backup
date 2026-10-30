@@ -9,12 +9,17 @@ namespace ProjectHollywood.UI
     public partial class MainMenuUI
     {
         private RectTransform _page;
+        private RectTransform _frontNavigation;
+        private Text _frontTitle, _frontTagline, _frontFooter;
+        private RectTransform _frontRule;
+        private readonly System.Collections.Generic.List<RectTransform> _frontButtons = new System.Collections.Generic.List<RectTransform>();
         private readonly Color _paper = HollywoodUiTheme.Paper;
         private readonly Color _accent = HollywoodUiTheme.Coral;
         private readonly Color _panel = new Color(.024f, .032f, .041f, .89f);
 
         private void BuildMenuUi()
         {
+            _frontButtons.Clear();
             var canvas = UiFactory.EnsureCanvasAndEventSystem("MainMenuCanvas");
             for (int i = canvas.transform.childCount - 1; i >= 0; i--) Destroy(canvas.transform.GetChild(i).gameObject);
             var backdrop = UiFactory.CreatePanel(canvas.transform, "MansionBackdrop", Vector2.zero, Vector2.one,
@@ -23,34 +28,48 @@ namespace ProjectHollywood.UI
             var sceneShade = UiFactory.CreatePanel(canvas.transform, "CinematicShade", Vector2.zero, Vector2.one,
                 Vector2.zero, Vector2.zero, new Color(.008f, .014f, .023f, .20f));
             sceneShade.GetComponent<Image>().raycastTarget = false;
-            var shade = UiFactory.CreatePanel(canvas.transform, "LeftShade", Vector2.zero, new Vector2(.36f, 1),
+            Transform content = SafeAreaFitter.ContentRoot(canvas.transform);
+            var shade = UiFactory.CreatePanel(content, "LeftShade", Vector2.zero, new Vector2(.36f, 1),
                 Vector2.zero, Vector2.zero, new Color(.014f, .021f, .030f, .79f));
             shade.GetComponent<Image>().raycastTarget = false;
-            UiFactory.CreatePanel(shade, "AccentRule", new Vector2(.12f, .83f), new Vector2(.25f, .836f), Vector2.zero, Vector2.zero, _accent);
+            _frontNavigation = shade;
+            _frontRule = UiFactory.CreatePanel(shade, "AccentRule", new Vector2(.12f, .83f), new Vector2(.25f, .836f), Vector2.zero, Vector2.zero, _accent);
             Text title = UiFactory.CreateText(shade, "Title", "FREAK OFF:\nTHE GAME", 38, TextAnchor.UpperLeft, _paper, new Vector2(.12f,.67f),new Vector2(.95f,.81f),Vector2.zero,Vector2.zero);
             HollywoodUiTheme.ApplyDisplayFont(title, true);
+            _frontTitle = title;
             title.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, .65f);
-            Label(shade, "ONE HUNTER. FOUR GUESTS.\nNOBODY LEAVES QUIETLY.", .12f,.57f,.94f,.66f,14,new Color(.67f,.69f,.68f));
+            _frontTagline = Label(shade, "ONE HUNTER. FOUR GUESTS.\nNOBODY LEAVES QUIETLY.", .12f,.57f,.94f,.66f,14,new Color(.67f,.69f,.68f));
             Nav(shade, "PLAY SOLO", .50f, () => ShowPage("solo"));
             Nav(shade, "QUICK PLAY", .44f, () => ShowPage("host"));
             Nav(shade, "JOIN GAME", .38f, () => ShowPage("join"));
             Nav(shade, "OPTIONS", .32f, () => PlayerMenuUI.Instance?.OpenSettings());
             Nav(shade, "STATS", .26f, () => PlayerMenuUI.Instance?.OpenStats());
             Nav(shade, "CREDITS", .20f, () => ShowPage("credits"));
-            Nav(shade, "EXIT", .14f, Application.Quit);
-            Label(shade,"REDUMBRELLA GAMES · FREAK OFF: THE GAME",.12f,.04f,.96f,.09f,10,new Color(.45f,.48f,.49f));
-            _page = UiFactory.CreatePanel(canvas.transform,"MenuPage",new Vector2(.385f,.13f),new Vector2(.91f,.86f),Vector2.zero,Vector2.zero,_panel);
+            Nav(shade, "EXIT", .14f, ExitMenu);
+            _frontFooter = Label(shade,"REDUMBRELLA GAMES · FREAK OFF: THE GAME",.12f,.04f,.96f,.09f,10,new Color(.45f,.48f,.49f));
+            _page = UiFactory.CreatePanel(content,"MenuPage",new Vector2(.385f,.13f),new Vector2(.91f,.86f),Vector2.zero,Vector2.zero,_panel);
             _page.gameObject.SetActive(false);
-            _statusLabel = Label(canvas.transform,"Ready.",.40f,.03f,.97f,.095f,14,_paper);
-            _reconnectMenuButton=UiFactory.CreateButton(canvas.transform,"ReconnectButton","RECONNECT",13,_accent,_paper,
+            _statusLabel = Label(content,"Ready.",.40f,.03f,.97f,.095f,14,_paper);
+            _reconnectMenuButton=UiFactory.CreateButton(content,"ReconnectButton","RECONNECT",13,_accent,_paper,
                 new Vector2(.78f,.095f),new Vector2(.96f,.13f),Vector2.zero,Vector2.zero,
                 ()=>SessionController.Instance?.RetryLastConnection());
             HollywoodUiTheme.StyleButton(_reconnectMenuButton, true);
-            _cancelReconnectMenuButton=UiFactory.CreateButton(canvas.transform,"CancelReconnectButton","CANCEL RECONNECT",12,_panel,_paper,
+            _cancelReconnectMenuButton=UiFactory.CreateButton(content,"CancelReconnectButton","CANCEL RECONNECT",12,_panel,_paper,
                 new Vector2(.58f,.095f),new Vector2(.77f,.13f),Vector2.zero,Vector2.zero,
                 ()=>SessionController.Instance?.LeaveSessionAndReturnToMenu());
             HollywoodUiTheme.StyleButton(_cancelReconnectMenuButton);
+            RememberFrontLayout();
+            UpdatePhoneFrontLayout();
             UiNavigation.Wire(shade, "Nav_PLAY SOLO");
+        }
+
+        private static void ExitMenu()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            AndroidPlatformServices.SendToBackground();
+#else
+            Application.Quit();
+#endif
         }
 
         private Text Label(Transform parent,string text,float x0,float y0,float x1,float y1,int size=16,Color? color=null)
@@ -64,6 +83,7 @@ namespace ProjectHollywood.UI
         private void Nav(Transform parent,string text,float y,UnityEngine.Events.UnityAction action)
         {
             var button=UiFactory.CreateButton(parent,"Nav_"+text,text,21,new Color(1,1,1,.015f),_paper,new Vector2(.10f,y),new Vector2(.95f,y+.058f),Vector2.zero,Vector2.zero,()=>{ AudioManager.Instance?.Play2D(SoundCue.UiClick);action(); });
+            _frontButtons.Add((RectTransform)button.transform);
             var label=button.GetComponentInChildren<Text>();label.alignment=TextAnchor.MiddleLeft;
             HollywoodUiTheme.ApplyDisplayFont(label, true);
             var colors=button.colors;colors.highlightedColor=new Color(.91f,.34f,.22f,.38f);colors.selectedColor=colors.highlightedColor;colors.pressedColor=new Color(.65f,.22f,.16f,.62f);button.colors=colors;
@@ -90,6 +110,7 @@ namespace ProjectHollywood.UI
             if(page=="options") { PlayerMenuUI.Instance?.OpenSettings(); return; }
             for(int i=_page.childCount-1;i>=0;i--) { _page.GetChild(i).gameObject.SetActive(false);Destroy(_page.GetChild(i).gameObject); }
             _page.gameObject.SetActive(true);
+            UpdatePhoneFrontLayout();
             _playerNameInput=null;_portInput=null;_ipAddressInput=null;_relayJoinCodeInput=null;
             UiFactory.CreatePanel(_page, "PageAccent", new Vector2(.07f, .79f), new Vector2(.20f, .797f),
                 Vector2.zero, Vector2.zero, _accent);
@@ -112,7 +133,7 @@ namespace ProjectHollywood.UI
                 _portInput.keyboardType=TouchScreenKeyboardType.NumberPad;
                 if(page=="host")
                 {
-                    _sceneSelectLabel=Label(_page,"Arena: "+(_selectedScene=="DetroitNeighborhood"?"Detroit Neighborhood":_selectedScene),.07f,.46f,.66f,.54f,14);
+                    _sceneSelectLabel=Label(_page,"Arena: "+ArenaLabel(_selectedScene),.07f,.46f,.66f,.54f,14);
                     ActionButton("ChangeMapBtn","CHANGE MAP",.68f,.47f,.92f,.53f,ToggleSelectedScene);
                     Label(_page,"One Hunter + up to four Survivors\nEveryone gets a secret Diddy's Dare",.07f,.36f,.69f,.44f,13);
                     _ipAddressInput=null;
@@ -149,6 +170,7 @@ namespace ProjectHollywood.UI
         private void ClosePage()
         {
             _page.gameObject.SetActive(false);
+            UpdatePhoneFrontLayout();
             var canvas = GameObject.Find("MainMenuCanvas");
             if(canvas!=null) UiNavigation.Wire(canvas.transform, "Nav_PLAY SOLO");
         }

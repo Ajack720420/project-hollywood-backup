@@ -8,7 +8,7 @@ namespace ProjectHollywood.UI
 {
     /// <summary>
     /// Owner-only: the moment you grab a receipt, a card punches in under the crosshair saying exactly what you picked up
-    /// ("YOU GRABBED · CRATE OF BABY OIL", the joke, and where to take it), then fades. Reads the replicated carried
+        /// ("RECEIPT FOUND · CRATE OF BABY OIL" and where to take it), then fades. Reads the replicated carried
     /// receipt only; never writes gameplay state.
     /// </summary>
     public sealed class EvidencePickupCard : MonoBehaviour
@@ -21,7 +21,7 @@ namespace ProjectHollywood.UI
         private int _carried = -1;
         private float _age = 100f;
 
-        public string Shown => _age < Seconds ? _name.text : null;
+        public string Shown => _group != null && _group.alpha > 0f ? _name.text : null;
 
         public static void Attach(NetworkPlayerCharacter player)
         {
@@ -46,7 +46,7 @@ namespace ProjectHollywood.UI
             _group.blocksRaycasts = false; _group.alpha = 0f;
             var stripe = UiFactory.CreatePanel(_card, "GoldStripe", new Vector2(0f, 0f), new Vector2(0f, 1f), Vector2.zero, new Vector2(6f, 0f), new Color(1f, .78f, .3f, 1f));
             stripe.GetComponent<Image>().raycastTarget = false;
-            Label("Kicker", "YOU GRABBED", 12, new Color(1f, .78f, .3f), new Vector2(0f, .68f), new Vector2(1f, .95f));
+            Label("Kicker", "RECEIPT FOUND", 12, new Color(1f, .78f, .3f), new Vector2(0f, .68f), new Vector2(1f, .95f));
             _name = Label("ItemName", "", 24, Color.white, new Vector2(0f, .36f), new Vector2(1f, .74f));
             _name.fontStyle = FontStyle.Bold;
             _caption = Label("Caption", "", 13, new Color(.85f, .85f, .82f), new Vector2(0f, .06f), new Vector2(1f, .38f));
@@ -62,23 +62,30 @@ namespace ProjectHollywood.UI
 
         private void Update()
         {
-            if (_player == null) return;
             var match = MatchStateNetwork.Instance;
-            int carried = _player.IsSpawned ? _player.CarriedReceipt.Value : -1;
+            int carried = _player != null && _player.IsSpawned ? _player.CarriedReceipt.Value : -1;
+            UpdateCard(match, carried, Time.deltaTime);
+        }
+
+        private void UpdateCard(MatchStateNetwork match, int carried, float delta)
+        {
+            bool relevant = _player != null && _player.IsAlive.Value && !_player.HasEscaped.Value && !_player.IsDealt &&
+                match != null && match.ReceiptMode.Value && match.Raid.Value == RaidStage.None && carried >= 0 && carried < match.Receipts.Count;
+            if (!relevant)
+            {
+                _carried = -1; _age = Seconds; _group.alpha = 0f;
+                return;
+            }
             if (carried != _carried)
             {
-                if (carried >= 0 && match != null && carried < match.Receipts.Count)
-                {
-                    int item = match.Receipts[carried].item;
-                    _name.text = ReceiptRules.ItemName(item);
-                    _caption.text = ReceiptRules.ItemCaption(item) + "  Run it to a tip line.";
-                    _age = 0f;
-                }
+                _name.text = ReceiptRules.ItemName(match.Receipts[carried].item);
+                _caption.text = "Take this receipt to a PAYPHONE and send it.";
+                _age = 0f;
                 _carried = carried;
             }
-            _age += Time.unscaledDeltaTime;
+            _age += delta;
             float alpha = _age < .12f ? _age / .12f : _age < Seconds - .5f ? 1f : Mathf.Clamp01((Seconds - _age) / .5f);
-            _group.alpha = alpha;
+            _group.alpha = GameplayHudUI.IsGameplayHudVisible && !PlayerMenuUI.IsOpen ? alpha : 0f;
             float scale = CombatFeedbackRules.Punch(_age, .18f, .2f);
             _card.localScale = new Vector3(scale, scale, 1f);
         }

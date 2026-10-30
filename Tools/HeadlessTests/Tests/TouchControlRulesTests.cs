@@ -14,6 +14,30 @@ namespace ProjectHollywood.Headless.Tests
     {
         private const float Radius = 96f;
 
+        [TestCase(411, 2400, 1080, 420, true)] // Android phone, regardless of render resolution
+        [TestCase(600, 1920, 1200, 320, false)] // Tablet boundary
+        [TestCase(800, 2560, 1600, 320, false)]
+        [TestCase(0, 2400, 1080, 420, true)] // Simulator DPI fallback
+        [TestCase(0, 1600, 2560, 320, false)]
+        [TestCase(0, 2400, 1080, 0, true)] // Missing DPI: wide phone
+        [TestCase(0, 2048, 1536, 0, false)]
+        public void PhoneHudKeepsTabletsExpanded(float dp, float width, float height, float dpi, bool phone)
+        {
+            Assert.AreEqual(phone, TouchControlRules.UsePhoneHud(dp, width, height, dpi));
+            Assert.AreEqual(phone, TouchControlRules.UsePhoneHud(dp, height, width, dpi), "Rotation must not change the device class");
+        }
+
+        [Test]
+        public void PhoneMorePreservesAllContextActionsAndKeepsDodgeAndSpectatingDirect()
+        {
+            foreach (TouchButton button in System.Enum.GetValues(typeof(TouchButton)))
+                Assert.IsTrue(TouchControlRules.ShowPhoneContext(button, true));
+            Assert.IsTrue(TouchControlRules.ShowPhoneContext(TouchButton.Dodge, false));
+            Assert.IsTrue(TouchControlRules.ShowPhoneContext(TouchButton.Spectate, false));
+            Assert.IsFalse(TouchControlRules.ShowPhoneContext(TouchButton.Emote, false));
+            Assert.IsFalse(TouchControlRules.ShowPhoneContext(TouchButton.Flashlight, false));
+        }
+
         // ------------------------------------------------------------------ move stick
 
         [Test]
@@ -66,6 +90,40 @@ namespace ProjectHollywood.Headless.Tests
         }
 
         // ------------------------------------------------------------------ look drags
+
+        [Test]
+        public void InvalidStickInputCannotEngageOrKeepSprint()
+        {
+            foreach (bool wasSprinting in new[] { false, true })
+            {
+                Assert.IsFalse(TouchControlRules.Sprinting(new Vector2(float.PositiveInfinity, 0), Radius, wasSprinting));
+                Assert.IsFalse(TouchControlRules.Sprinting(new Vector2(float.NaN, 0), Radius, wasSprinting));
+                Assert.IsFalse(TouchControlRules.Sprinting(new Vector2(0, Radius), 0, wasSprinting));
+                Assert.IsFalse(TouchControlRules.Sprinting(new Vector2(0, Radius), float.PositiveInfinity, wasSprinting));
+            }
+        }
+
+        [Test]
+        public void CameraDragBelongsToCombatAndMovementActions()
+        {
+            foreach (var action in new[] { TouchButton.Attack, TouchButton.Jump, TouchButton.Dodge, TouchButton.OilGun, TouchButton.Spray })
+                Assert.IsTrue(TouchControlRules.DragLooks(action));
+            foreach (var action in new[] { TouchButton.Pause, TouchButton.Talk, TouchButton.Emote, TouchButton.Interact, TouchButton.OilBottle })
+                Assert.IsFalse(TouchControlRules.DragLooks(action));
+        }
+
+        [Test]
+        public void CrouchShowsTheReplicatedStanceAndOnlyOffersItToSurvivors()
+        {
+            var survivor = new TouchPlayerState { role = PlayerRole.Survivor };
+            Assert.AreEqual("CROUCH", TouchControlRules.Look(TouchButton.Crouch, survivor).Label);
+            Assert.IsFalse(TouchControlRules.Look(TouchButton.Crouch, survivor).Lit);
+            survivor.crouching = true;
+            var stand = TouchControlRules.Look(TouchButton.Crouch, survivor);
+            Assert.AreEqual("STAND", stand.Label);
+            Assert.IsTrue(stand.Usable && stand.Lit);
+            Assert.IsFalse(TouchControlRules.Look(TouchButton.Crouch, new TouchPlayerState { role = PlayerRole.Hunter }).Usable);
+        }
 
         [Test]
         public void LookTurnsTheSameForTheSameShareOfAnyScreen([Values(720f, 1080f, 1440f)] float screenHeight)
@@ -131,15 +189,15 @@ namespace ProjectHollywood.Headless.Tests
         {
             var shown = new System.Collections.Generic.List<TouchButton>();
             TouchControlRules.ContextButtons(PlayerRole.Hunter, true, canDodge: false, hasSoda: false, hasOilBottle: false, shown);
-            CollectionAssert.AreEqual(new[] { TouchButton.Boost, TouchButton.Flashlight, TouchButton.Reveal, TouchButton.Emote }, shown);
+            CollectionAssert.AreEqual(new[] { TouchButton.Boost, TouchButton.Flashlight, TouchButton.Reveal, TouchButton.LockOn, TouchButton.Emote }, shown);
             TouchControlRules.ContextButtons(PlayerRole.Hunter, true, canDodge: true, hasSoda: true, hasOilBottle: true, shown);
-            CollectionAssert.AreEqual(new[] { TouchButton.Boost, TouchButton.Flashlight, TouchButton.OilBottle, TouchButton.Reveal, TouchButton.Dodge, TouchButton.Emote }, shown,
+            CollectionAssert.AreEqual(new[] { TouchButton.Boost, TouchButton.Flashlight, TouchButton.OilBottle, TouchButton.Reveal, TouchButton.Dodge, TouchButton.LockOn, TouchButton.Emote }, shown,
                 "a soda is a guest's; Diddy never gets the button");
 
             TouchControlRules.ContextButtons(PlayerRole.Survivor, true, canDodge: false, hasSoda: false, hasOilBottle: true, shown);
-            CollectionAssert.AreEqual(new[] { TouchButton.Decoy, TouchButton.Reveal, TouchButton.Emote }, shown, "the oil bottle is Diddy's");
+            CollectionAssert.AreEqual(new[] { TouchButton.Decoy, TouchButton.Ping, TouchButton.Reveal, TouchButton.LockOn, TouchButton.Emote }, shown, "the oil bottle is Diddy's");
             TouchControlRules.ContextButtons(PlayerRole.Survivor, true, canDodge: true, hasSoda: true, hasOilBottle: false, shown);
-            CollectionAssert.AreEqual(new[] { TouchButton.Decoy, TouchButton.Drink, TouchButton.Reveal, TouchButton.Dodge, TouchButton.Emote }, shown);
+            CollectionAssert.AreEqual(new[] { TouchButton.Decoy, TouchButton.Drink, TouchButton.Ping, TouchButton.Reveal, TouchButton.Dodge, TouchButton.LockOn, TouchButton.Emote }, shown);
 
             foreach (var role in new[] { PlayerRole.Hunter, PlayerRole.Survivor, PlayerRole.None })
             {
@@ -155,13 +213,14 @@ namespace ProjectHollywood.Headless.Tests
         [Test]
         public void SharedSpotsNeverShowTogether()
         {
-            // Pink and decoy share a spot, and so do Diddy's light and a guest's soda (TouchControlsHud.Build).
+            // Pink and decoy share a spot, and so do Diddy's light and a guest's soda, and his bottle and their ping (TouchControlsHud.Build).
             var shown = new System.Collections.Generic.List<TouchButton>();
             foreach (var role in new[] { PlayerRole.Hunter, PlayerRole.Survivor })
             {
                 TouchControlRules.ContextButtons(role, true, true, true, true, shown);
                 Assert.IsFalse(shown.Contains(TouchButton.Boost) && shown.Contains(TouchButton.Decoy));
                 Assert.IsFalse(shown.Contains(TouchButton.Flashlight) && shown.Contains(TouchButton.Drink));
+                Assert.IsFalse(shown.Contains(TouchButton.OilBottle) && shown.Contains(TouchButton.Ping));
             }
         }
 
@@ -274,6 +333,9 @@ namespace ProjectHollywood.Headless.Tests
             Assert.IsFalse(reveal.Usable, "already revealing");
             Assert.IsFalse(TouchControlRules.Look(TouchButton.Dodge, new TouchPlayerState { staminaForDodge = false }).Usable);
             Assert.IsTrue(TouchControlRules.Look(TouchButton.Dodge, new TouchPlayerState { staminaForDodge = true }).Usable);
+            Assert.IsTrue(TouchControlRules.Look(TouchButton.Talk, new TouchPlayerState { talkOn = true }).Lit, "the mic is on");
+            Assert.IsFalse(TouchControlRules.Look(TouchButton.Talk, new TouchPlayerState()).Lit);
+            Assert.IsTrue(TouchControlRules.Look(TouchButton.LockOn, new TouchPlayerState { lockedOn = true }).Lit);
             foreach (var b in new[] { TouchButton.Jump, TouchButton.Crouch, TouchButton.Spectate, TouchButton.Pause, TouchButton.Talk, TouchButton.Emote })
                 Assert.IsNotEmpty(TouchControlRules.Look(b, new TouchPlayerState()).Label);
         }

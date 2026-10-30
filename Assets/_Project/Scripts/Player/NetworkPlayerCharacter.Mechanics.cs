@@ -125,6 +125,7 @@ namespace ProjectHollywood.Player
             SodaCount.Value = 0;
             _stamina = MechanicsTuning.Instance.staminaMax; _sinceStaminaSpend = 99f; StaminaPercent.Value = 100;
             _knockdownImmuneUntil = _nextFearAt = _nextDisappointedAt = _nextPocketsAt = _dodgeReadyAt = _nextSodaPourAt = 0;
+            _dodgeBufferedUntil = -1;
             _slickExposure = 0; _slickContactAge = 99f; _emoteLimiter.Reset(); _lastHitAt = HitReactionAt.Value;
             _wasOilSlowed = _wasStunned = _wasOilSliding = false;
         }
@@ -159,6 +160,7 @@ namespace ProjectHollywood.Player
             if (_slickContactAge > .4f) _slickExposure = Mathf.Max(0, _slickExposure - dt);
 
             TickBodyActionServer();
+            TickDodgeBufferServer();
             if (phase == MatchPhase.Playing) TickReactionsServer(dt);
         }
 
@@ -179,7 +181,9 @@ namespace ProjectHollywood.Player
                     if (state.variant == (byte)SearchKind.Shelf && state.sequence == _searchSequence) CompleteShelfSearchServer();
                     else EndBodyActionServer();
                     break;
-                case BodyActionKind.Dodge:
+                // A guest's client-stepped dodge moves on their commands (TickOwnerDodgeServer); only its clip ends here.
+                case BodyActionKind.Dodge when _ownerDodgeActive: EndBodyActionServer(); break;
+                case BodyActionKind.Dodge: EndBodyActionServer(); ResetMovementEpochServer(); SendMovementSnapshot(true, true); break;
                 case BodyActionKind.OilKnockdown:
                     EndBodyActionServer(); ResetMovementEpochServer(); SendMovementSnapshot(true); break;
                 default: EndBodyActionServer(); break;
@@ -201,8 +205,9 @@ namespace ProjectHollywood.Player
                     case BodyActionKind.OilStumble:
                         if (reason != MechanicsInterrupt.Damage) CancelBodyActionServer(); break;
                     case BodyActionKind.Dodge:
-                        // No invulnerability, and no cancel on a hit either: the roll finishes, the damage still lands.
-                        if (reason != MechanicsInterrupt.Damage && reason != MechanicsInterrupt.Combat) { CancelBodyActionServer(); ResetMovementEpochServer(); SendMovementSnapshot(true); }
+                        // Only the axe's sweep passes through a dodge (ResolveMeleeContactServer); other damage lands, and a hit
+                        // doesn't cancel the roll either.
+                        if (reason != MechanicsInterrupt.Damage && reason != MechanicsInterrupt.Combat) { CancelBodyActionServer(); ResetMovementEpochServer(); SendMovementSnapshot(true, true); }
                         break;
                     case BodyActionKind.OilKnockdown:
                         if (reason == MechanicsInterrupt.Damage) SkipKnockdownToGetUpServer();
@@ -265,6 +270,12 @@ namespace ProjectHollywood.Player
             string blocked = EmoteBlockReason();
             if (blocked != null) { MechanicsNoticeServer(blocked); return false; }
             BeginBodyActionServer(BodyActionKind.Emote, (byte)emote, MechanicsRules.EmoteSeconds(emote, tuning));
+            // Pointing Diddy out to the Feds at an open gate: they smoke him (FedsSmokeRules), or the guest hears why not.
+            if (emote == EmoteId.Point && MatchStateNetwork.Instance != null)
+            {
+                string why = MatchStateNetwork.Instance.FedsSignalServer(this);
+                if (!string.IsNullOrEmpty(why)) MechanicsNoticeServer(why);
+            }
             return true;
         }
 
@@ -353,11 +364,136 @@ namespace ProjectHollywood.Player
             _knockdownImmuneUntil = now + seconds + MechanicsTuning.Instance.knockdownImmunity;
             _slickExposure = 0;
             IsCrouching.Value = false;
+            // A slip at a run keeps going: the guest slides on along the ground (capsule and body together) and gets up
+            // where they stop. A stumble from a splash stays where it is.
+            Vector3 running = _cc != null ? _cc.velocity : Vector3.zero; running.y = 0f;
+            _launchVelocity = variant == MechanicsRules.SlipKnockdown ? Vector3.ClampMagnitude(running * MechanicsRules.SlipCarry, MechanicsRules.SlipMaxSpeed) : Vector3.zero;
             BeginBodyActionServer(BodyActionKind.OilKnockdown, variant, seconds);
             ResetMovementEpochServer(); SendMovementSnapshot(true);
             PlaySoundClientRpc(SoundCue.BabyOilSplash, transform.position);
             MechanicsNoticeServer(notice ?? (variant == MechanicsRules.SlipKnockdown ? "SLIPPED ON THE BABY OIL!" : "KNOCKED FLAT BY THE BABY OIL!"));
             return true;
+        }
+
+        /// <summary>Server: the Feds shove Diddy out of their cordon, straight away from its centre to `radius` (or as far as
+        /// the ground lets him go).</summary>
+        public void FedsPushOutServer(Vector3 centre, float radius)
+        {
+            if (!IsServer) return;
+            Vector3 away = transform.position - centre; away.y = 0f;
+            if (away.sqrMagnitude < .01f) away = -transform.forward;
+            float distance = Mathf.Max(0f, radius - away.magnitude);
+            if (distance > .1f) ShoveServer(away.normalized, distance);
+        }
+
+        // ---------------------------------------------------------------- slip traps
+        /// <summary>How fast the host's capsule is going across the ground (m/s).</summary>
+        public float ServerPlanarSpeed { get { if (_cc == null) return 0f; var v = _cc.velocity; v.y = 0f; return v.magnitude; } }
+
+        /// <summary>Server: a guest ran through one of Diddy's slip traps (MatchStateNetwork.OilTraps). They go flying and
+        /// carry a little oil away; false when they can't be knocked down right now (the trap is not used up).</summary>
+        public bool SlipOnTrapServer()
+        {
+            if (!TryKnockdownServer(MechanicsRules.SlipKnockdown, "SLIPPED ON DIDDY'S BABY OIL TRAP!")) return false;
+            ApplyOilSlowServer(OilTrapRules.CoatSeconds);
+            return true;
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        private void RequestPourOilTrapRpc(Vector3 aim)
+        {
+            var match = MatchStateNetwork.Instance;
+            if (match == null) return;
+            match.PlaceOilTrapServer(this, aim, out string notice);
+            if (!string.IsNullOrEmpty(notice) && !IsBot.Value) ItemNoticeRpc(new FixedString128Bytes(notice));
+        }
+
+        // The bottle button: a tap throws the bottle (on release), holding it pours a slip trap.
+        private float _bottleDownAt = -1f; private bool _bottlePoured;
+        private void HandleHunterBottleInput(GameplayInput input)
+        {
+            if (input.oilBottle) { _bottleDownAt = Time.unscaledTime; _bottlePoured = false; }
+            if (_bottleDownAt < 0f) return;
+            if (input.oilBottleHeld && !_bottlePoured && Time.unscaledTime - _bottleDownAt >= OilTrapRules.HoldToPour)
+            {
+                _bottlePoured = true;
+                RequestPourOilTrapRpc(CrosshairAimPoint());
+            }
+            if (!input.oilBottleHeld)
+            {
+                if (!_bottlePoured) RequestThrowBabyOilAtServerRpc(CrosshairAimPoint());
+                _bottleDownAt = -1f;
+            }
+        }
+
+        // ---------------------------------------------------------------- launch
+        private Vector3 _launchVelocity;
+
+        /// <summary>A launched guest is out of reach of the axe until they land (see MechanicsRules.LaunchProtected).</summary>
+        public bool IsLaunchProtected => PresentationTime < _launchShieldUntil;
+        private double _launchShieldUntil = -1;
+
+        /// <summary>Server: a hit they survived but couldn't be thrown by still keeps the axe off them a moment (MechanicsRules.HitShieldSeconds).</summary>
+        private void ShieldFromAxeServer() => _launchShieldUntil = System.Math.Max(_launchShieldUntil, PresentationTime + MechanicsRules.HitShieldSeconds);
+
+        /// <summary>
+        /// Server: throw a guest. They fly away along `away` on an arc (the capsule really moves, so everyone agrees where
+        /// they land), slide to a stop on the ground, and get up; the body is a physics ragdoll on every screen (BodyRagdoll).
+        /// Refused for anyone who can't be thrown right now (already down, vaulting, hiding, in the deal...). Unlike the oil,
+        /// a hit ignores the knockdown immunity: that stops oil stun-locks, and a guest who slipped a moment ago still flies.
+        /// A dodge the axe still caught is cut short and they fly all the same (a failed dodge must not be worse than none).
+        /// </summary>
+        public bool LaunchServer(Vector3 away, float speed = MechanicsRules.LaunchSpeed, float up = MechanicsRules.LaunchUp, string notice = null)
+        {
+            double now = PresentationTime;
+            away.y = 0f;
+            if (away.sqrMagnitude < .01f) away = -transform.forward;
+            if (IsKnockedDown || _vaultTimer > 0 || IsOilSliding.Value || !IsAlive.Value || IsHidden.Value || IsDealt ||
+                Role.Value != PlayerRole.Survivor || Hold.Value.kind == HoldKind.Seat || IsRecoveryProxy.Value || !IsServer) return false;
+            InterruptMechanicsServer(MechanicsInterrupt.Knockdown);
+            float seconds = MechanicsRules.KnockdownSeconds(MechanicsRules.LaunchKnockdown);
+            _knockdownImmuneUntil = now + seconds + MechanicsTuning.Instance.knockdownImmunity;
+            _slickExposure = 0;
+            IsCrouching.Value = false;
+            _launchVelocity = away.normalized * speed + Vector3.up * up;
+            _launchShieldUntil = now + MechanicsRules.LaunchShieldSeconds;
+            BeginBodyActionServer(BodyActionKind.OilKnockdown, MechanicsRules.LaunchKnockdown, seconds);
+            _lastHitAt = HitReactionAt.Value;   // the blow that threw them is spent: it must not cut the throw short (a hit while down skips to the get-up)
+            ResetMovementEpochServer(); SendMovementSnapshot(true);
+            if (!string.IsNullOrEmpty(notice)) MechanicsNoticeServer(notice);
+            LaunchFeelRpc(transform.position);
+            return true;
+        }
+
+        /// <summary>The over-the-top part of a throw on every screen: a whoop under a big thump, and in a solo match a beat of
+        /// slow motion (the match clock slows with it).</summary>
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void LaunchFeelRpc(Vector3 at)
+        {
+            var audio = AudioManager.Instance;
+            if (audio != null) { audio.Play3D(SoundCue.Launch, at, 40f, 1.4f); audio.Play3D(SoundCue.MeleeHit, at, 40f, 1.3f); }
+            SoloMatch.SlowMotion(.3f, .55f);
+        }
+
+        // One physics step of a launched guest: the capsule follows the arc, then slides on the ground (the oil, the sidewalk
+        // and the grass alike) until the throw is over.
+        private void MoveLaunchServer(float dt)
+        {
+            if (!_cc.enabled) _cc.enabled = true;
+            bool grounded = _cc.isGrounded && _launchVelocity.y <= .01f;
+            if (grounded)
+            {
+                _launchVelocity.y = -2f;
+                float keep = Mathf.Exp(-MechanicsRules.LaunchFriction * dt);
+                _launchVelocity.x *= keep; _launchVelocity.z *= keep;
+            }
+            else _launchVelocity.y += Config.GameConfig.Instance.gravity * dt;
+            var before = transform.position;
+            _cc.Move(_launchVelocity * dt);
+            // A wall stops the throw dead (the body slams into it on the ragdoll's side).
+            var moved = transform.position - before; moved.y = 0f;
+            if (dt > 1e-5f && moved.magnitude / dt < new Vector2(_launchVelocity.x, _launchVelocity.z).magnitude * .35f) { _launchVelocity.x *= .3f; _launchVelocity.z *= .3f; }
+            SyncedPosition.Value = transform.position; SyncedYaw.Value = transform.eulerAngles.y;
         }
 
         // Taking a hit while down skips straight to the get-up, so a knockdown never becomes a free stun-lock.
@@ -374,10 +510,14 @@ namespace ProjectHollywood.Player
         // Returns true when a mechanic owns the capsule this step (dodge, knockdown, seat, cart, shelf search).
         private bool TickMechanicsMovementServer(float dt)
         {
-            if (IsDodging) { TickDodgeServer(dt); return true; }
+            if (_ownerDodgeActive) { if (TickOwnerDodgeServer(dt)) return true; }
+            else if (IsDodging && TickDodgeServer(dt)) return true;
             if (IsKnockedDown)
             {
-                SimulateOnFoot(Vector2.zero, transform.eulerAngles.y, false, false, ref _verticalVelocity, dt, true);
+                // Thrown or slipping: the capsule carries on (an arc, then a slide) until the get-up starts.
+                byte variant = BodyAction.Value.variant;
+                if (BodyActionElapsed < MechanicsRules.KnockdownFall(variant) + MechanicsRules.KnockdownDown(variant)) MoveLaunchServer(dt);
+                else SimulateOnFoot(Vector2.zero, transform.eulerAngles.y, false, false, ref _verticalVelocity, dt, true);
                 IsSprinting.Value = false; _serverJumpRequested = false;
                 SyncedPosition.Value = transform.position; SyncedYaw.Value = transform.eulerAngles.y;
                 return true;
@@ -443,6 +583,7 @@ namespace ProjectHollywood.Player
         {
             _mechanicsSwallowsClick = _mechanicsSwallowsDigits = false;
             bool canEmote = IsAlive.Value && Role.Value != PlayerRole.Spectator && !IsHidden.Value;
+            if (!canEmote) TouchControls.LatchEmote(false);
             bool held = canEmote && input.emote;
             if (held && !_emoteWheelOpen) { _emoteWheelOpen = true; _emoteCursor = Vector2.zero; _emoteChoice = -1; TouchControls.ConsumeWheelDrag(); }
             if (!_emoteWheelOpen) return;
@@ -457,11 +598,18 @@ namespace ProjectHollywood.Player
             if (kb != null)
                 for (int i = 0; i < MechanicsRules.Emotes.Length && i < 9; i++)
                     if (kb[Key.Digit1 + i].wasPressedThisFrame) { _emoteChoice = i; confirm = true; }
+            // Touch: a tap on the wheel while it is latched open picks by direction; the middle closes it.
+            if (TouchControls.ConsumeWheelTap(out var tap))
+            {
+                _emoteChoice = tap.magnitude < Mathf.Max(1, Screen.height) * .08f ? -1 : WheelSlot(tap, MechanicsRules.Emotes.Length);
+                confirm = true;
+            }
             input.look = Vector2.zero; input.attack = false;
             _mechanicsSwallowsClick = _mechanicsSwallowsDigits = true;
             if (!held || confirm || !canEmote)
             {
                 _emoteWheelOpen = false;
+                TouchControls.LatchEmote(false);
                 if (canEmote && _emoteChoice >= 0) RequestEmoteRpc(MechanicsRules.Emotes[_emoteChoice].id);
                 _emoteChoice = -1;
             }
@@ -478,7 +626,8 @@ namespace ProjectHollywood.Player
         {
             var tuning = MechanicsTuning.Instance;
             bool dodge = input.dodge || (input.dodgeStick && Role.Value == PlayerRole.Survivor);
-            if (dodge && MechanicsRules.CanRoleDodge(Role.Value, tuning)) RequestDodgeRpc(MechanicsRules.DirectionFromInput(input.move));
+            // From the stick and the camera (EvadeRules): on a client it starts here at once and the host follows (PressDodge).
+            if (dodge && MechanicsRules.CanRoleDodge(Role.Value, tuning)) PressDodge(input.move, _localCameraYaw);
             if (input.drink && Role.Value == PlayerRole.Survivor) RequestDrinkRpc();
         }
 

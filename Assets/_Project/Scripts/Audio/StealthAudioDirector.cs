@@ -226,7 +226,7 @@ namespace ProjectHollywood.Audio
         private bool Grounded(NetworkPlayerCharacter actor, Vector3 feet, out Collider ground)
         {
             ground = null;
-            int hits = Physics.RaycastNonAlloc(feet + Vector3.up * .25f, Vector3.down, _groundHits, .55f, ~0, QueryTriggerInteraction.Ignore);
+            int hits = Physics.RaycastNonAlloc(feet + Vector3.up * .25f, Vector3.down, _groundHits, .55f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             float nearest = float.MaxValue;
             for (int i = 0; i < hits; i++)
             {
@@ -255,7 +255,7 @@ namespace ProjectHollywood.Audio
             Vector3 delta = to - from;
             float distance = delta.magnitude;
             if (distance < .01f) return true;
-            int hits = Physics.RaycastNonAlloc(from, delta / distance, _occlusionHits, distance, ~0, QueryTriggerInteraction.Ignore);
+            int hits = Physics.RaycastNonAlloc(from, delta / distance, _occlusionHits, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             // Dense geometry remains muffled when the fixed query buffer fills.
             if (hits == _occlusionHits.Length) return false;
             for (int i = 0; i < hits; i++)

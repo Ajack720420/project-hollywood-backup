@@ -92,7 +92,7 @@ namespace ProjectHollywood.Gameplay
             }
 
             // Bats never come back once taken: a handful are out each match (MatchStateNetwork) and that's it.
-            if (IsServer && IsSpawned && !IsAvailable.Value && respawnSeconds > 0f && itemType != PickupItemType.BaseballBat)
+            if (IsServer && IsSpawned && !IsAvailable.Value && LiveThisMatch && respawnSeconds > 0f && itemType != PickupItemType.BaseballBat)
             {
                 _respawnTimer += Time.deltaTime;
                 if (_respawnTimer >= respawnSeconds)
@@ -100,20 +100,6 @@ namespace ProjectHollywood.Gameplay
                     _respawnTimer = 0f;
                     IsAvailable.Value = true;
                 }
-            }
-        }
-
-        private void OnTriggerEnter(Collider other)
-        {
-            if (!IsServer || !IsSpawned || !IsAvailable.Value) return;
-            if (itemType == PickupItemType.EnergyDrink) return; // drunk on purpose, never on a walk-by
-            var player = other.GetComponentInParent<NetworkPlayerCharacter>();
-            // Swapping the bat for the spatula (or back) is always a deliberate interact, never a walk-by.
-            bool melee = itemType == PickupItemType.BaseballBat || itemType == PickupItemType.Spatula;
-            if (player != null && melee && player.HasMeleeWeapon) return;
-            if (player != null && CanInteract(player))
-            {
-                InteractServer(player);
             }
         }
 
@@ -198,9 +184,9 @@ namespace ProjectHollywood.Gameplay
                     return player.Role.Value == PlayerRole.Hunter &&
                         (player.BabyOilCount.Value < maxOil || player.OilGunPressure.Value < player.OilGunCapacity);
 
-                // One melee slot: taking the other weapon swaps it (deliberately; see OnTriggerEnter).
+                // One melee slot: USE can swap weapons; automatic collection only fills an empty slot.
                 case PickupItemType.BaseballBat:
-                    return player.Role.Value == PlayerRole.Survivor && player.BatDurability.Value <= 0;
+                    return player.Role.Value == PlayerRole.Survivor && !player.IsTraitor.Value && player.BatDurability.Value <= 0;
 
                 case PickupItemType.Spatula:
                     return player.Role.Value == PlayerRole.Survivor && !player.HoldingSpatula;
@@ -222,16 +208,27 @@ namespace ProjectHollywood.Gameplay
         }
 
         public void InteractServer(NetworkPlayerCharacter player)
+            => CollectServer(player, false);
+
+        public void TryAutoCollectServer(NetworkPlayerCharacter player)
+        {
+            if (player != null && player.CanAutoCollectItem(this)) CollectServer(player, true);
+        }
+
+        private void CollectServer(NetworkPlayerCharacter player, bool automatic)
         {
             if (!IsServer || player == null || !player.CanActServer || !CanInteract(player)) return;
             if (!GameplayPhysics.HasLineOfSight(player.transform.position + Vector3.up * 0.9f,
                 transform.position, player.transform, transform)) return;
 
-            bool collected = player.TryCollectItemServer(itemType);
+            bool collected = player.TryCollectItemServer(itemType, !automatic);
             if (collected)
             {
                 _respawnTimer = 0f;
                 IsAvailable.Value = false;
+                if (automatic && !UniqueItemRules.IsUnique(itemType))
+                    player.ItemNoticeRpc(itemType == PickupItemType.BaseballBat ? "PICKED UP BASEBALL BAT"
+                        : itemType == PickupItemType.Medkit ? "PICKED UP MEDKIT" : "PICKED UP BABY OIL");
             }
         }
 
@@ -242,7 +239,7 @@ namespace ProjectHollywood.Gameplay
             IsAvailable.Value = LiveThisMatch;
         }
 
-        /// <summary>Server: whether this pickup is out at all this match (only some of the bat spots are).</summary>
+        /// <summary>Server: whether this pickup is out at all this match (only some of the bat and medkit spots are).</summary>
         public bool LiveThisMatch { get; private set; } = true;
 
         public void SetLiveThisMatchServer(bool live)

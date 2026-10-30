@@ -368,6 +368,7 @@ namespace UnityEngine
 
     public static class Time
     {
+        public static int frameCount;
         // Tests drive time explicitly; nothing advances on its own.
         public static float time, deltaTime = 1f / 60f, unscaledTime, fixedDeltaTime = .02f;
         public static double timeAsDouble, realtimeSinceStartupAsDouble;
@@ -469,6 +470,11 @@ namespace UnityEngine
         public static string systemCopyBuffer { get; set; } = "";
     }
 
+    public static class Screen
+    {
+        public static int height = 1080;
+    }
+
     // ---------------------------------------------------------------- compile-only engine objects
 
     public class Object
@@ -506,6 +512,7 @@ namespace UnityEngine
     }
     public static class Physics
     {
+        public const int DefaultRaycastLayers = ~(1 << 2);
         public static RaycastHit[] RaycastAll(Vector3 origin, Vector3 direction, float maxDistance, int layerMask, QueryTriggerInteraction query) =>
             throw Native.Unsupported("Physics.RaycastAll");
         public static Collider[] OverlapCapsule(Vector3 point0, Vector3 point1, float radius, int layerMask, QueryTriggerInteraction query) =>

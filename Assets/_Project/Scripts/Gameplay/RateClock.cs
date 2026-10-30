@@ -5,7 +5,7 @@ namespace ProjectHollywood.Gameplay
     /// <summary>
     /// A clock that runs at a rate of another: frozen at 0, half speed at 0.5, triple speed at 3. Offset is how far ahead of
     /// (or behind) the source clock it has got. MatchClock adds it to the network clock, so a solo match's deadlines and
-    /// actions stop with a pause and speed up with the fast-forward, like the rest of the game. Pure, for the headless tests.
+    /// actions follow pause and impact slow motion, like the rest of the game. Pure, for the headless tests.
     /// </summary>
     public struct RateClock
     {

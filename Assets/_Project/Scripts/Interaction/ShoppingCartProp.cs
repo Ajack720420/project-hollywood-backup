@@ -68,7 +68,7 @@ namespace ProjectHollywood.Interaction
             var rotation = Quaternion.Euler(0, yaw, 0);
             Vector3 centre = position + rotation * Vector3.Scale(box.center, transform.lossyScale);
             Vector3 half = Vector3.Scale(box.size, transform.lossyScale) * .5f - Vector3.one * .02f;
-            int n = Physics.OverlapBoxNonAlloc(centre, half, Hits, rotation, ~0, QueryTriggerInteraction.Ignore);
+            int n = Physics.OverlapBoxNonAlloc(centre, half, Hits, rotation, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             if (n == Hits.Length) return false;
             for (int i = 0; i < n; i++)
             {

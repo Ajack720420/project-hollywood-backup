@@ -18,7 +18,7 @@ namespace ProjectHollywood.Gameplay
             var match = MatchStateNetwork.Instance;
             if (match == null || player == null || index >= match.Receipts.Count) return string.Empty;
             string item = ReceiptRules.ItemName(match.Receipts[index].item);
-            return player.Role.Value == PlayerRole.Hunter ? $"[F] SHRED THE {item}" : $"[F] Grab the {item}";
+            return player.Role.Value == PlayerRole.Hunter ? $"[F] Destroy receipt: {item}" : $"[F] Take receipt: {item}";
         }
 
         public bool CanInteract(NetworkPlayerCharacter player) =>
@@ -37,10 +37,8 @@ namespace ProjectHollywood.Gameplay
         {
             var match = MatchStateNetwork.Instance;
             if (match == null || player == null) return string.Empty;
-            if (player.UploadProgress.Value > 0f) return $"LEAKING TO THE FEDS... {player.UploadProgress.Value * 100f:0}%  (stay close)";
-            int carried = player.CarriedReceipt.Value;
-            string item = carried >= 0 && carried < match.Receipts.Count ? ReceiptRules.ItemName(match.Receipts[carried].item) : "RECEIPT";
-            return $"[F] Leak the {item} to the Feds";
+            if (player.UploadProgress.Value > 0f) return $"SENDING RECEIPT... {player.UploadProgress.Value * 100f:0}% (stay nearby)";
+            return "[F] Send receipt";
         }
 
         public bool CanInteract(NetworkPlayerCharacter player) =>
@@ -73,9 +71,9 @@ namespace ProjectHollywood.Gameplay
         private readonly List<GameObject> _raidObjects = new List<GameObject>();
         private readonly List<Renderer> _hiddenFence = new List<Renderer>();
         private readonly List<(Light light, bool red)> _flashers = new List<(Light, bool)>();
-        private Collider _disabledBoundary;
+        private readonly List<Collider> _disabledBoundaries = new List<Collider>();
         private AudioSource _siren;
-        private RaidStage _shownRaid = RaidStage.None;
+        private RaidStage _shownRaid = RaidStage.None, _shownRaidB = RaidStage.None;
         private static readonly Dictionary<string, Material> Materials = new Dictionary<string, Material>();
 
         private void Update()
@@ -297,7 +295,7 @@ namespace ProjectHollywood.Gameplay
             foreach (float face in new[] { 1f, -1f })
             {
                 Paint(Box(sign, "Sign panel", new Vector3(0f, 0f, face * .05f), new Vector3(1.32f, .28f, .006f), "Steel", .002f), panel);
-                BlockText(sign, "FBI TIP LINE", .12f, face * .056f, face > 0, glow);
+                BlockText(sign, "PAYPHONE", .12f, face * .056f, face > 0, glow);
             }
         }
 
@@ -394,12 +392,24 @@ namespace ProjectHollywood.Gameplay
         private void SyncRaid(MatchStateNetwork match, bool active)
         {
             var stage = active ? match.Raid.Value : RaidStage.None;
-            if (stage == _shownRaid) return;
-            if (stage == RaidStage.None) { RestoreGate(); _shownRaid = stage; return; }
-            Vector3 gate = match.RaidGate.Value;
-            if (_shownRaid == RaidStage.None) BeginSirens(gate);
-            if (stage == RaidStage.GateOpen) OpenGate(gate, match.EscapePoint);
-            _shownRaid = stage;
+            var stageB = active ? match.RaidB.Value : RaidStage.None;
+            if (stage == _shownRaid && stageB == _shownRaidB) return;
+            if (stage == RaidStage.None) { RestoreGate(); _shownRaid = _shownRaidB = RaidStage.None; return; }
+            if (stage != _shownRaid)
+            {
+                Vector3 gate = match.RaidGate.Value;
+                if (_shownRaid == RaidStage.None) BeginSirens(gate);
+                if (stage == RaidStage.GateOpen) OpenGate(gate, match.EscapePoint);
+                _shownRaid = stage;
+            }
+            // The second team (Diddy camped the first gate): another van, another blown gate.
+            if (stageB != _shownRaidB)
+            {
+                Vector3 gate = match.RaidGateB.Value;
+                if (_shownRaidB == RaidStage.None && stageB != RaidStage.None) BeginSirens(gate);
+                if (stageB == RaidStage.GateOpen) OpenGate(gate, match.EscapePointB);
+                _shownRaidB = stageB;
+            }
         }
 
         private void BeginSirens(Vector3 gate)
@@ -476,7 +486,7 @@ namespace ProjectHollywood.Gameplay
                     SplitSegment(t, boundary, -half + boundary.center.x, gateX - GateHalfGap);
                     SplitSegment(t, boundary, gateX + GateHalfGap, half + boundary.center.x);
                     boundary.enabled = false;
-                    _disabledBoundary = boundary;
+                    _disabledBoundaries.Add(boundary);
                 }
             }
 
@@ -520,8 +530,8 @@ namespace ProjectHollywood.Gameplay
         {
             foreach (var r in _hiddenFence) if (r != null) r.enabled = true;
             _hiddenFence.Clear();
-            if (_disabledBoundary != null) _disabledBoundary.enabled = true;
-            _disabledBoundary = null;
+            foreach (var boundary in _disabledBoundaries) if (boundary != null) boundary.enabled = true;
+            _disabledBoundaries.Clear();
             foreach (var o in _raidObjects) if (o != null) Destroy(o);
             _raidObjects.Clear();
             _flashers.Clear();

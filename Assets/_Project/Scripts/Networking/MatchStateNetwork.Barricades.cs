@@ -82,7 +82,7 @@ namespace ProjectHollywood.Networking
                 var started = Time.realtimeSinceStartup;
                 // Tip-line phones go up in a booth: never stand a barricade where a booth could be, or where callers queue.
                 var phones = new List<Vector3>();
-                foreach (var phone in MapLandmarks.Phones) phones.Add(phone.position);
+                foreach (var phone in (MapLandmarks.For(scene) ?? MapLandmarks.Detroit).phones) phones.Add(phone.position);
                 _barricadeSpots = BarricadePlanner.Find(keepClear, scene.GetHashCode(), phones);
                 // Then some doors get a blocker, chosen for the part of the map they are in.
                 keepClear.AddRange(phones);

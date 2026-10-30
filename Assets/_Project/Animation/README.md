@@ -19,7 +19,7 @@ animation, so nothing breaks.
 | Standing | `idle` (hunter keeps the original killer idle) |
 | Moving, any direction | 8-way `run_*` (jog) with phase sync, `walk_f` at low speed, `sprint_f` above ~4.3 m/s |
 | Hunter moving forward | original recovered walk/run (unchanged); baked clips take over for strafe/backpedal |
-| Crouching | `idle_crouch`, `crouch_f/b/l/r` |
+| Crouching | `idle_crouch`, `crouch_f/b/l/r` (natural, lowered hands; see below) |
 | Survivor at or under 50% health | `idle_injured`, `injured_walk`, `injured_run` |
 | Oil-slowed | `idle_drunk`, `drunk_walk` |
 | Stunned | `idle_stun` (a reeling stagger) |
@@ -52,6 +52,19 @@ these clips, their controls and host rules are described in [ANIMATION_MECHANICS
 root/height policy and pairings were chosen from `MechanicMotionReview` measurements
 (`Recordings/MechanicAnimationBake_2026-10-20/analysis`, target-rig sheets in `target_sheets/`).
 
+### Crouch motion
+
+The original crouch idle and forward walk held the arms up and out, resembling an aiming or spellcasting gesture.
+The current set uses Mixamo's `crouch_walk_forward_1` and matching `crouch_walk_strafe_left/right` clips from the
+Mix Engine animation bank. The backward walk reverses the forward cycle. The idle holds a balanced moment of the same
+forward cycle, so starting and stopping doesn't switch to an unrelated kneel. Only the arms are drawn from the existing
+relaxed idle/walk clips; crouch legs, torso and head stay from the crouch sources. The four moving clips use the ground
+height policy, and their root travel is removed so the controller remains in charge of movement.
+
+`Tools > Project Hollywood > Rebake Crouch Motion` updates only these five clips on the hunter, original survivor,
+and six CC4 rigs. It preserves the rest of each pack. `CrouchMotionTests` checks the crouch and hand positions on all
+eight rigs across each cycle.
+
 ### Hand interactions
 
 Interactions are announced by the server through the replicated `NetworkPlayerCharacter.Interaction`
@@ -76,6 +89,9 @@ Tools > Project Hollywood > Bake Motion Packs (or in batch mode:
 - `faceForward`: turn the clip so its mean hip facing is +Z (the seated sip's actor turns round to sit)
 - `trimStart` / `trimEnd`: seconds of the source clip to keep
 - `contact`: key moment in seconds after trimming (0 = detect from peak hand speed)
+- `reverse`: sample a loop backwards (including its root travel and arm phase)
+- `holdPose` / `poseTime`: hold a source pose at a time in seconds for a three-second idle loop
+- `upperBodySource`: copy only the named clip's arms at matched phase, keeping the current clip's torso and legs
 
 To add a clip: drop an FBX that uses the same skeleton into `Source/`, add a manifest entry,
 bake, then reference the new key from `MotionDriver`.

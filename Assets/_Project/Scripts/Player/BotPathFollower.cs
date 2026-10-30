@@ -435,7 +435,7 @@ namespace ProjectHollywood.Player
             for (int i=1;i<=steps;i++)
             {
                 Vector3 point=Vector3.Lerp(transform.position,endpoint,(float)i/steps);
-                var hits=Physics.RaycastAll(new Vector3(point.x,previousY+.4f,point.z),Vector3.down,.85f,~0,QueryTriggerInteraction.Ignore);
+                var hits=Physics.RaycastAll(new Vector3(point.x,previousY+.4f,point.z),Vector3.down,.85f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
                 bool found=false;
                 foreach (var hit in hits)
                 {

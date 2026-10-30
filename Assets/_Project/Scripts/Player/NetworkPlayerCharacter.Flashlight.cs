@@ -99,7 +99,7 @@ namespace ProjectHollywood.Player
             beam.localRotation = Quaternion.Euler(_beamAim, 0f, 0f);
 
             // Clip the reach at the first surface along the beam so it never lights the room behind a wall.
-            int hits = Physics.SphereCastNonAlloc(beam.position, .12f, beam.forward, _beamHits, FlashlightRules.MaxRange, ~0, QueryTriggerInteraction.Ignore);
+            int hits = Physics.SphereCastNonAlloc(beam.position, .12f, beam.forward, _beamHits, FlashlightRules.MaxRange, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             float nearest = float.NaN;
             for (int i = 0; i < hits; i++)
             {

@@ -30,9 +30,11 @@ namespace ProjectHollywood.Networking
         public float TipYaw(int index) => index == 0 ? TipYawA.Value : TipYawB.Value;
         /// <summary>Where a caller stands: in front of the booth's open side.</summary>
         public Vector3 TipLineFront(int index) => TipLine(index) + Quaternion.Euler(0f, TipYaw(index), 0f) * Vector3.forward * 1.3f;
-        public string TipLineLabel(int index) => MapLandmarks.PhoneLabel(TipLine(index));
+        public string TipLineLabel(int index) => (LandmarkMap ?? MapLandmarks.Current).PhoneLabel(TipLine(index));
 
-        private bool OnLandmarkMap => gameObject.scene.name == MapLandmarks.Scene;
+        /// <summary>This scene's landmarks (MapLandmarks.For), or null on a map without them.</summary>
+        private MapLandmarks.Map LandmarkMap => MapLandmarks.For(gameObject.scene.name);
+        private bool OnLandmarkMap => LandmarkMap != null;
 
         // ---------- Phones ----------
 
@@ -40,18 +42,22 @@ namespace ProjectHollywood.Networking
         {
             if (_phoneSpots != null) return _phoneSpots;
             _phoneSpots = new List<PhoneSpot>();
-            // The two street payphones are always available (and the only ones on maps without landmarks).
-            foreach (var (preferred, side) in new[] { (new Vector3(-13f, 0f, 0f), 1f), (new Vector3(13f, 0f, 0f), -1f) })
+            var map = LandmarkMap;
+            // Detroit's two street payphones are always available (and the only ones on maps without landmarks).
+            if (map == null || map.streetPayphones)
             {
-                Vector3 p = FindTipLineSpot(preferred, side);
-                _phoneSpots.Add(new PhoneSpot { label = "THE BLOCK", position = p, yaw = Quaternion.LookRotation(new Vector3(0f, 0f, -Mathf.Sign(p.z == 0f ? 1f : p.z))).eulerAngles.y, street = true });
+                foreach (var (preferred, side) in new[] { (new Vector3(-13f, 0f, 0f), 1f), (new Vector3(13f, 0f, 0f), -1f) })
+                {
+                    Vector3 p = FindTipLineSpot(preferred, side);
+                    _phoneSpots.Add(new PhoneSpot { label = "THE BLOCK", position = p, yaw = Quaternion.LookRotation(new Vector3(0f, 0f, -Mathf.Sign(p.z == 0f ? 1f : p.z))).eulerAngles.y, street = true });
+                }
             }
-            if (!OnLandmarkMap) return _phoneSpots;
+            if (map == null) return _phoneSpots;
             NavMesh.SamplePosition(StreetCentre, out var street, 6f, NavMesh.AllAreas);
             var path = new NavMeshPath();
-            foreach (var spot in MapLandmarks.Phones)
+            foreach (var spot in map.phones)
             {
-                if (MapLandmarks.OnTheStreet(spot.position)) continue;
+                if (map.OnTheStreet(spot.position)) continue;
                 if (!BoothSpot(spot.position, out var p) || !BotNavigationWorld.Path(street.position, p, path, out _)) continue;
                 _phoneSpots.Add(new PhoneSpot { label = spot.label, position = p, yaw = OpenFacing(p), street = false });
             }
@@ -136,7 +142,7 @@ namespace ProjectHollywood.Networking
             {
                 var s = spots[i];
                 if (HorizontalDistance(s.position, burned) < 5f || HorizontalDistance(s.position, other) < MovedPhoneApart) continue;
-                if (s.street && MapLandmarks.OnTheStreet(other)) continue;
+                if (s.street && (LandmarkMap ?? MapLandmarks.Detroit).OnTheStreet(other)) continue;
                 // Anywhere else on the map, just not right where the caller is standing.
                 float score = (float)rng.NextDouble() * 20f;
                 if (HorizontalDistance(s.position, caller) < MovedPhoneFromCaller) score -= 30f;
@@ -146,7 +152,7 @@ namespace ProjectHollywood.Networking
             foreach (var c in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
                 if (_uploads.TryGetValue(c, out var upload) && upload.tip == tip) CancelUploadServer(c);
             SetTipLineServer(tip, spots[best]);
-            Announce(AnnouncementKind.Info, $"THE FEDS BURNED THAT LINE. NEW TIP LINE: {spots[best].label}");
+            Announce(AnnouncementKind.PhoneMoved, $"PAYPHONE MOVED TO {spots[best].label}. CHECK YOUR MAP.");
             SessionController.Instance?.WriteTelemetry($"TIP_LINE_MOVED tip={tip} to={spots[best].label} {spots[best].position}");
         }
 
@@ -157,11 +163,12 @@ namespace ProjectHollywood.Networking
         private void AddLandmarkStashesServer()
         {
             _receiptWeights = new List<int>();
-            foreach (var p in _receiptSpots) _receiptWeights.Add(MapLandmarks.InStreetBlock(p) ? StreetWeight : MarkerWeight);
+            var map = LandmarkMap ?? MapLandmarks.Detroit;
+            foreach (var p in _receiptSpots) _receiptWeights.Add(map.InHouseBlock(p) ? StreetWeight : MarkerWeight);
             // Map discovery can run before the bots' navigation exists (random starts ask first); the stashes are checked
             // against it, so build it now or every one of them would be dropped.
             if (!OnLandmarkMap || !BotNavigationWorld.EnsureReady()) return;
-            foreach (var stash in MapLandmarks.Stashes)
+            foreach (var stash in map.stashes)
             {
                 if (!NavMesh.SamplePosition(stash.position, out var hit, 1.5f, NavMesh.AllAreas) || Mathf.Abs(hit.position.y - stash.position.y) > .8f) continue;
                 _receiptSpots.Add(hit.position); _receiptWeights.Add(StashWeight);
@@ -184,7 +191,7 @@ namespace ProjectHollywood.Networking
         {
             var spots = new List<Vector3>();
             if (OnLandmarkMap)
-                foreach (var a in MapLandmarks.Arsenal)
+                foreach (var a in LandmarkMap.arsenal)
                     if (NavMesh.SamplePosition(a.position, out var hit, 1.5f, NavMesh.AllAreas) && Mathf.Abs(hit.position.y - a.position.y) < .8f &&
                         HorizontalDistance(hit.position, avoid) > 10f)
                         spots.Add(hit.position);

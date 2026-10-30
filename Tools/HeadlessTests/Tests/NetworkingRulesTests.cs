@@ -268,6 +268,15 @@ namespace ProjectHollywood.Headless.Tests
         // ------------------------------------------------------------------ voice
 
         [Test]
+        public void MobileInterruptionMutesBothTalkModesWithoutChangingThePlayersPreference()
+        {
+            Assert.IsTrue(VoiceInputRules.MustMute(false, true, false), "an open mic/latched TALK cannot transmit behind another app");
+            Assert.IsTrue(VoiceInputRules.MustMute(false, false, true), "revoked permission stays listen-only");
+            Assert.IsTrue(VoiceInputRules.MustMute(true, true, true), "returning must preserve a manual mute");
+            Assert.IsFalse(VoiceInputRules.MustMute(false, true, true), "an opted-in open mic can resume in the foreground");
+        }
+
+        [Test]
         public void TheDeadCannotCallOutOnTheGroupChannelDuringARound()
         {
             Assert.IsTrue(VoiceRoutingRules.UseProximity(roundPlaying: true, alive: true, spectator: false));

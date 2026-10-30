@@ -26,6 +26,34 @@ namespace ProjectHollywood.Player
         // Diddy's shout rattles guests within 9 m that he can see; his swing reaches about 2.4 m.
         public const float ShoutDanger = 9.5f, ReachMargin = 2.6f;
 
+        // The traitor bot shadowing its mark (SurvivorTactics.TraitorTick): a teammate's few metres off (still well inside
+        // DealRules.SnitchRadius), more room for a guest who has stopped, and close only to do the dirty work. It used to
+        // stop at 3 m whenever Diddy was about, outside its 1.8 m trip, and stand there: in a phone nook that pinned a guest
+        // for the rest of the match.
+        public const float TraitorShadow = 5f, TraitorGiveRoom = 10f, TraitorShadowSlack = 2f;
+        /// <summary>A mark that hasn't moved this long (and isn't uploading or hiding) gets TraitorGiveRoom.</summary>
+        public const float TraitorStillSeconds = 4f;
+        /// <summary>How long a strike may chase before the traitor gives up and backs off for TraitorStrikeRest.</summary>
+        public const float TraitorStrikeSeconds = 4f, TraitorStrikeRest = 8f;
+        /// <summary>Close enough to trip (DealRules.TripRange 1.8 m) or lock a hiding mark's closet (LockRange 3 m). The path
+        /// follower stops about 1.5 m short of another body (BotCollisionSteering), so the trip reach must be beyond that.</summary>
+        public const float TraitorTripReach = 1.7f, TraitorLockReach = 2.5f;
+
+        public enum TraitorMove { Hold, Follow, StepBack, Strike }
+
+        /// <summary>What the traitor bot does about its mark: strike when its dirty work is ready (and Diddy is near enough to
+        /// cash in), otherwise keep the stand-off distance, never parked at the mark's elbow. A step back, once started, goes
+        /// on to about the stand-off distance rather than stopping at the edge of the band.</summary>
+        public static TraitorMove TraitorStance(float distance, bool strike, bool markStill, bool steppingBack = false)
+        {
+            if (strike) return TraitorMove.Strike;
+            float want = TraitorStandOff(markStill);
+            if (distance < want - (steppingBack ? .5f : 1.5f)) return TraitorMove.StepBack;
+            return distance > want + TraitorShadowSlack ? TraitorMove.Follow : TraitorMove.Hold;
+        }
+
+        public static float TraitorStandOff(bool markStill) => markStill ? TraitorGiveRoom : TraitorShadow;
+
         /// <summary>How far a survivor hears Diddy's footsteps: the same step profile and wall muffling the hunter hears with.</summary>
         public static float HunterAudibleRange(bool sprinting, bool cloaked, bool lineOfSight, float hearing = 1f)
         {
@@ -83,6 +111,29 @@ namespace ProjectHollywood.Player
             if (hiddenFor >= MaxHideSeconds) return !nearby;
             return quietFor >= calmWanted && (!hunterKnown || hunterDistance >= SilentHideDistance);
         }
+
+        /// <summary>
+        /// Path danger only counts on his level: a stretch this far above or below him (the subway under the street he's
+        /// standing in) is out of his sight and reach. Kept above a storey so upstairs and basements still count.
+        /// </summary>
+        public const float DangerHeight = 4.5f;
+        public static bool OnHisLevel(float y, float hunterY) => Mathf.Abs(y - hunterY) < DangerHeight;
+
+        /// <summary>How a route to the objective scores: shorter is better, and passing near him costs (less so in a raid).</summary>
+        public static float RouteScore(float baseScore, float length, float danger, bool raid) =>
+            baseScore - length * .2f - danger * (raid ? 1.5f : 4f);
+
+        /// <summary>Detours are only looked for when the straight way passes this close to him (danger in metres).</summary>
+        public const float DetourWorthLooking = 3f;
+        /// <summary>A detour has to beat the straight way by this much, and keeps a small edge once chosen (no dithering).</summary>
+        public const float DetourPenalty = 2f, DetourStick = 3f;
+
+        /// <summary>
+        /// The score of going to the goal via a waypoint: both legs' length, the worse leg's danger, the detour penalty, and
+        /// the stick bonus when it is the detour we are already on.
+        /// </summary>
+        public static float DetourScore(float baseScore, float toWaypoint, float onward, float dangerTo, float dangerOnward, bool raid, bool current) =>
+            RouteScore(baseScore, toWaypoint + onward, Mathf.Max(dangerTo, dangerOnward), raid) - DetourPenalty + (current ? DetourStick : 0f);
 
         public static float Flat(Vector3 a, Vector3 b) { a.y = b.y = 0; return Vector3.Distance(a, b); }
     }

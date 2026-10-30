@@ -11,7 +11,12 @@ namespace ProjectHollywood.UI
         public float thickness = 2f;
         private Vector2[][] _strokes = new Vector2[0][];
 
-        public HudStrokes Draw(Vector2[][] strokes) { _strokes = strokes ?? new Vector2[0][]; SetVerticesDirty(); return this; }
+        // The same strokes again (a trace drawn every frame from fixed steps) leave the mesh as it is.
+        public HudStrokes Draw(Vector2[][] strokes)
+        {
+            if (strokes != null && ReferenceEquals(strokes, _strokes)) return this;
+            _strokes = strokes ?? new Vector2[0][]; SetVerticesDirty(); return this;
+        }
 
         protected override void OnPopulateMesh(VertexHelper vh)
         {

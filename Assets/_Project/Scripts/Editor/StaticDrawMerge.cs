@@ -35,6 +35,8 @@ namespace ProjectHollywood.Editor
         static readonly string[] NeverUnder =
         {
             "03 Networked gameplay", "05 Woodland buffer and security perimeter", "Occlusion view volume (OcclusionCullingBake)",
+            NeighborhoodArt.DetroitVisualPolish.RootName,
+            NeighborhoodArt.DetroitGroundFinish.RootName,
         };
 
         // Game components that only carry data (nothing at runtime touches their renderers).
@@ -53,8 +55,10 @@ namespace ProjectHollywood.Editor
                 Debug.Log("[StaticDrawMerge] scene open");
                 // Undo a previous run: switch its originals back on, drop its merged meshes.
                 int restored = 0;
+                var replaced = NeighborhoodArt.DetroitVisualPolish.ReplacedRenderers();
+                replaced.UnionWith(NeighborhoodArt.DetroitGroundFinish.ReplacedRenderers());
                 foreach (var r in Sources())
-                    if (r != null) { if (apply) r.enabled = true; restored++; }
+                    if (r != null && !replaced.Contains(r)) { if (apply) r.enabled = true; restored++; }
                 var old = scene.GetRootGameObjects().FirstOrDefault(g => g.name == RootName);
                 if (old && apply) Object.DestroyImmediate(old);
                 if (old && !apply) old.SetActive(false);

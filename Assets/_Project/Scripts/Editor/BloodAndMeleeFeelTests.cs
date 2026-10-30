@@ -144,6 +144,8 @@ namespace ProjectHollywood.Editor.Tests
                 // ---- Second blow: down (360 Deal) or out. Either way a pool spreads under the body.
                 float wait = Time.time + 1.2f;
                 while (Time.time < wait) yield return null;
+                // The first blow threw them: the axe can't touch them until they are up and the launch shield is over.
+                yield return Until(() => !survivor.IsKnockedDown && !survivor.IsLaunchProtected, "the thrown guest got up", 8);
                 survivor.TeleportServer(hunter.transform.position + hunter.transform.forward * 1.4f, hunter.transform.eulerAngles.y + 180);
                 yield return Frames(4);
                 Physics.SyncTransforms();

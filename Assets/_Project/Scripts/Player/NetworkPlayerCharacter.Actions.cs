@@ -44,12 +44,12 @@ namespace ProjectHollywood.Player
             BeginCharacterActionServer(CharacterAction.Equip, .20f, 0, null);
         }
 
-        private void BeginCharacterActionServer(CharacterAction kind, float duration, float contact, System.Action resolve)
+        private void BeginCharacterActionServer(CharacterAction kind, float duration, float contact, System.Action resolve, ulong target = 0)
         {
             if (kind != CharacterAction.Equip) InterruptMechanicsForCombatServer(kind);
             _actionRole = Role.Value;
             ActionState.Value = new CharacterActionState { kind = kind, sequence = ActionState.Value.sequence + 1,
-                started = PresentationTime, duration = duration };
+                started = PresentationTime, duration = duration, target = target };
             _pendingContact = resolve; _contactAt = PresentationTime + contact;
         }
         private void CancelCombatServer()
@@ -69,6 +69,7 @@ namespace ProjectHollywood.Player
                 _axeAfterShot = false;
                 if (ActiveHunterEquipment.Value == HunterEquipment.OilGun && !SwitchActive.Value && !SwitchBursting) ActiveHunterEquipment.Value = HunterEquipment.Axe;
             }
+            TickAttackBufferServer();
             if (_pendingContact == null) return;
             if (!CanActServer || IsHidden.Value || Role.Value != _actionRole || _vaultTimer > 0 || SwitchActive.Value || SwitchBursting)
             { CancelCombatServer(); return; }
@@ -82,6 +83,8 @@ namespace ProjectHollywood.Player
         {
             // Diddy's traitor has dirty work instead of a swing (NetworkPlayerCharacter.Deal).
             if (IsTraitor.Value) { TryTraitorDirtyWorkServer(); return; }
+            // A guest swinging out of a dodge's recovery: the swing wins.
+            if (DodgeRecovering) EndDodgeServer();
             if (!CanActServer || IsHidden.Value || ActionBusy || _vaultTimer > 0 || _meleeCooldownTimer > 0 || MechanicsBlocksCombat ||
                 (Role.Value == PlayerRole.Hunter && (SwitchActive.Value || SwitchBursting)) ||
                 (Role.Value == PlayerRole.Survivor && (!HasMeleeWeapon || EquippedSurvivorWeapon.Value != SurvivorWeapon.Bat))) return;
@@ -98,9 +101,79 @@ namespace ProjectHollywood.Player
                 Vector3 toDowned = downed != null ? downed.transform.position - transform.position : Vector3.zero; toDowned.y = 0;
                 if (downed != null && (toDowned.sqrMagnitude < .25f || Vector3.Dot(transform.forward, toDowned.normalized) > .2f)) _finishTarget = downed;
             }
+            // The opponent the swing goes for (MeleeAssistRules): the lunge steers onto them and the blade favours them. A
+            // finishing blow keeps its own target.
+            var aimed = _finishTarget == null ? PickSwingTargetServer(axe) : null;
             BeginCharacterActionServer(axe ? CharacterAction.Axe : CharacterAction.Bat, duration,
-                axe ? CombatTimeline.AxeContact : CombatTimeline.BatContact, () => MeleeContactPassServer(0));
+                axe ? CombatTimeline.AxeContact : CombatTimeline.BatContact, () => MeleeContactPassServer(0), aimed != null ? aimed.NetworkObjectId : 0);
             PlaySoundClientRpc(SoundCue.MeleeSwing, transform.position);
+        }
+
+        // ---------------------------------------------------------------- melee assist (MeleeAssistRules)
+        private static readonly List<NetworkPlayerCharacter> s_SwingCandidates = new List<NetworkPlayerCharacter>(8);
+        private NetworkPlayerCharacter _swingTargetCache;
+        private double _attackBufferedUntil = -1;
+
+        /// <summary>The opponent the current swing went for (ActionState.target), on any peer; null for none.</summary>
+        public NetworkPlayerCharacter SwingTarget
+        {
+            get
+            {
+                ulong id = ActionState.Value.target;
+                if (id == 0 || NetworkManager == null || NetworkManager.SpawnManager == null) return null;
+                if (_swingTargetCache != null && _swingTargetCache.IsSpawned && _swingTargetCache.NetworkObjectId == id) return _swingTargetCache;
+                _swingTargetCache = NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(id, out var target) ? target.GetComponent<NetworkPlayerCharacter>() : null;
+                return _swingTargetCache;
+            }
+        }
+
+        // Who a swing may go for: the other side, standing in the open (not a thrown guest, nor one already in the Deal).
+        private bool CanSwingAt(NetworkPlayerCharacter target, bool axe) =>
+            target != null && target != this && target.IsSpawned && target.IsAlive.Value && !target.IsHidden.Value && !target.IsTraitor.Value &&
+            !target.IsDealt && !(axe && target.IsLaunchProtected) && target.Role.Value == (axe ? PlayerRole.Survivor : PlayerRole.Hunter);
+
+        // The opponent nearest the middle of the view within the swing's pull, in the clear.
+        private NetworkPlayerCharacter PickSwingTargetServer(bool axe)
+        {
+            NetworkPlayerCharacter best = null; float bestScore = float.MaxValue;
+            float yaw = transform.eulerAngles.y, range = axe ? MeleeAssistRules.MagnetRange : MeleeAssistRules.BatMagnetRange;
+            Vector3 eye = transform.position + Vector3.up * .9f;
+            foreach (var other in MechanicsActors)
+            {
+                if (!CanSwingAt(other, axe) || !MeleeAssistRules.Score(transform.position, yaw, other.transform.position, range, out float score) || score >= bestScore) continue;
+                if (!GameplayPhysics.HasLineOfSight(eye, other.transform.position + Vector3.up * .9f, transform, other.transform)) continue;
+                best = other; bestScore = score;
+            }
+            return best;
+        }
+
+        // Where the blade sweeps: along the lunge onto the swing's target (its last line if they dodged), else straight ahead.
+        private Vector3 SwingDirection()
+        {
+            var target = SwingTarget;
+            if (target == null) return transform.forward;
+            if (ActionState.Value.kind == CharacterAction.Axe && _lungeSequence == ActionState.Value.sequence && _lungeDirection.sqrMagnitude > .5f) return _lungeDirection;
+            Vector3 to = target.transform.position - transform.position; to.y = 0;
+            return to.sqrMagnitude > .01f ? to.normalized : transform.forward;
+        }
+
+        /// <summary>Server: a player's swing. Pressed a moment before the last one is over, it is kept and goes the moment it can.</summary>
+        public void RequestPrimaryAttackBufferedServer()
+        {
+            uint before = ActionState.Value.sequence;
+            PerformPrimaryAttackServer();
+            bool started = ActionState.Value.sequence != before;
+            _attackBufferedUntil = !started && !IsTraitor.Value && (ActionBusy || _meleeCooldownTimer > 0 || IsDodging)
+                ? PresentationTime + CombatAimRules.AttackBufferSeconds : -1;
+        }
+
+        private void TickAttackBufferServer()
+        {
+            if (_attackBufferedUntil < 0) return;
+            if (PresentationTime > _attackBufferedUntil || !CanActServer) { _attackBufferedUntil = -1; return; }
+            if (ActionBusy || _meleeCooldownTimer > 0 || (IsDodging && !DodgeRecovering)) return;
+            _attackBufferedUntil = -1;
+            PerformPrimaryAttackServer();
         }
 
         // Chest height on the face the attacker sees, so the flash is not buried inside the body mesh.
@@ -135,22 +208,24 @@ namespace ProjectHollywood.Player
             if (axe ? ActiveHunterEquipment.Value != HunterEquipment.Axe : EquippedSurvivorWeapon.Value != SurvivorWeapon.Bat || !HasMeleeWeapon) return true;
             bool spatula = !axe && HoldingSpatula;
             float range = axe ? cfg.hunterMeleeRange : spatula ? UniqueItemRules.SpatulaRange : cfg.baseballBatRange;
-            float radius = axe ? cfg.hunterMeleeRadius : 1;
-            Vector3 origin = transform.position + Vector3.up * .9f + transform.forward * (range * .5f);
-            var hitObjects = new HashSet<ulong>();
-            bool landed = false;
-            foreach (var col in Physics.OverlapSphere(origin, radius))
+            // The blade sweeps a wide arc in front along the swing (MeleeAssistRules), its own target caught a little wider.
+            Vector3 sweep = SwingDirection();
+            ulong aimed = ActionState.Value.target;
+            bool landed = false, evaded = false;
+            s_SwingCandidates.Clear(); s_SwingCandidates.AddRange(MechanicsActors);
+            foreach (var target in s_SwingCandidates)
             {
-                var target = col.GetComponentInParent<NetworkPlayerCharacter>();
                 // A guest on the floor can still be finished by the axe; one carried or at a table can't be reached, and
                 // Diddy's own traitor is never hit.
-                if (!target || target == this || !target.IsAlive.Value || target.IsHidden.Value || target.IsTraitor.Value ||
-                    (target.IsDealt && !(axe && target.IsDowned && !target.IsFalling)) ||
-                    target.Role.Value != (axe ? PlayerRole.Survivor : PlayerRole.Hunter) || !hitObjects.Add(target.NetworkObjectId)) continue;
-                Vector3 delta = target.transform.position - transform.position; delta.y = 0;
-                if (delta.magnitude > range || (delta.sqrMagnitude > .01f && Vector3.Dot(transform.forward, delta.normalized) < .45f) ||
+                if (!target || target == this || !target.IsSpawned || !target.IsAlive.Value || target.IsHidden.Value || target.IsTraitor.Value ||
+                    (target.IsDealt && !(axe && target.IsDowned && !target.IsFalling)) || (axe && target.IsLaunchProtected) ||
+                    target.Role.Value != (axe ? PlayerRole.Survivor : PlayerRole.Hunter) || (axe && target.HasEvadedSwing(this))) continue;
+                if (!MeleeAssistRules.InSweep(transform.position, sweep, target.transform.position, range, target.NetworkObjectId == aimed) ||
                     !GameplayPhysics.HasLineOfSight(transform.position + Vector3.up * .9f, target.transform.position + Vector3.up * .9f, transform, target.transform)) continue;
-                Vector3 swingDirection = delta.sqrMagnitude > .01f ? delta.normalized : transform.forward;
+                // Mid-dodge the blade passes through them (EvadeRules), for the rest of this swing.
+                if (axe && target.DodgeEvading) { target.EvadedSwingServer(this); evaded = true; continue; }
+                Vector3 delta = target.transform.position - transform.position; delta.y = 0;
+                Vector3 swingDirection = delta.sqrMagnitude > .01f ? delta.normalized : sweep;
                 landed = true;
                 if (axe && target.TryHelmetBlockServer())
                 {
@@ -162,7 +237,7 @@ namespace ProjectHollywood.Player
                 {
                     int applied = Mathf.Min(cfg.hunterMeleeDamage, target.Health.Value);
                     // While the 360 Deal is on, the finishing hit puts them on the floor instead (TakeAxeHitServer).
-                    target.TakeAxeHitServer(cfg.hunterMeleeDamage, OwnerClientId);
+                    target.TakeAxeHitServer(cfg.hunterMeleeDamage, OwnerClientId, swingDirection);
                     bool finished = !target.IsAlive.Value || target.IsDowned;
                     PresentCombatFeedbackRpc(finished ? CombatFeedbackKind.Elimination : CombatFeedbackKind.Hit, target.transform.position, applied);
                     target.PresentCombatFeedbackRpc(CombatFeedbackKind.Damage, transform.position, applied);
@@ -186,6 +261,7 @@ namespace ProjectHollywood.Player
                 {
                     target.ApplyStunServer(cfg.baseballBatStunDuration);
                     MatchStateNetwork.Instance?.ReportDiddyStunServer(this, "BASEBALL BAT");
+                    target.LaunchFeelRpc(target.transform.position);   // he is thrown back: the whoop and the thump (and a beat of slow motion in solo)
                     PresentCombatFeedbackRpc(CombatFeedbackKind.Stun, target.transform.position, 0);
                     BatDurability.Value = Mathf.Max(0, BatDurability.Value - 1);
                     PlaySoundClientRpc(SoundCue.BatStunHit, target.transform.position);
@@ -211,7 +287,7 @@ namespace ProjectHollywood.Player
             }
             // Nobody in the way: a fallen barricade in front of him takes the chop instead (MatchStateNetwork.Barricades).
             if (axe && !landed && MatchStateNetwork.Instance != null && MatchStateNetwork.Instance.ChopBarricadeServer(this)) return true;
-            if (axe && !landed && final) ReportAxeNearMissServer(range);
+            if (axe && !landed && !evaded && final) ReportAxeNearMissServer(range);
             return landed;
         }
     }

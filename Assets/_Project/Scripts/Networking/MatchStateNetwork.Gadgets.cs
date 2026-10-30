@@ -109,20 +109,24 @@ namespace ProjectHollywood.Networking
             if (player == null || index < 0 || index >= Gadgets.Count || !Gadgets[index].available) return false;
             if (Phase.Value != MatchPhase.Playing || player.Role.Value != PlayerRole.Survivor || !player.IsAlive.Value || player.IsHidden.Value || player.IsDealt) return false;
             if (HorizontalDistance(player.transform.position, Gadgets[index].position) > GadgetRules.PickupRange) return false;
+            // Both manual and automatic pickup must respect floors and walls, even when their horizontal reach overlaps.
+            if (Mathf.Abs(player.transform.position.y - Gadgets[index].position.y) > AutoPickupRules.HeightReach ||
+                !GameplayPhysics.HasLineOfSight(player.transform.position + Vector3.up * .9f,
+                    Gadgets[index].position + Vector3.up * .5f, player.transform, null)) return false;
             if (Gadgets[index].gadget == Gadget.FreezeRay) return player.FreezeCharges.Value < YNArsenalRules.MaxFreezeCharges;
             if (Gadgets[index].gadget == Gadget.TimeGun) return player.TimeCharges.Value < YNArsenalRules.MaxTimeCharges;
             var held = player.HeldGadget.Value;
             return held == Gadget.None || (held == Gadgets[index].gadget && player.GadgetCharges.Value < GadgetRules.Charges(held));
         }
 
-        public void GrabGadgetServer(NetworkPlayerCharacter player, int index)
+        public void GrabGadgetServer(NetworkPlayerCharacter player, int index, bool equip = true)
         {
-            if (!IsServer || !player.CanActServer || !CanGrabGadget(player, index)) return;
+            if (!IsServer || player == null || !player.CanActServer || !CanGrabGadget(player, index)) return;
             var slot = Gadgets[index];
             if (slot.gadget == Gadget.FreezeRay) player.FreezeCharges.Value += GadgetRules.Charges(slot.gadget);
             else if (slot.gadget == Gadget.TimeGun) player.TimeCharges.Value += GadgetRules.Charges(slot.gadget);
             else { player.HeldGadget.Value = slot.gadget; player.GadgetCharges.Value = GadgetRules.Charges(slot.gadget); }
-            if (GadgetRules.IsArsenal(slot.gadget)) player.EquippedSurvivorWeapon.Value = slot.gadget == Gadget.TimeGun ? SurvivorWeapon.TimeGun : SurvivorWeapon.FreezeRay;
+            if (equip && GadgetRules.IsArsenal(slot.gadget)) player.EquippedSurvivorWeapon.Value = slot.gadget == Gadget.TimeGun ? SurvivorWeapon.TimeGun : SurvivorWeapon.FreezeRay;
             slot.available = false;
             Gadgets[index] = slot;
             _gadgetRespawnAt[index] = Time.time + (GadgetRules.IsArsenal(slot.gadget) ? GadgetRules.ArsenalRespawnSeconds : GadgetRules.RespawnSeconds);

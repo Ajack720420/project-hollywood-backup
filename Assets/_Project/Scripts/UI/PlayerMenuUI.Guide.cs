@@ -51,9 +51,9 @@ namespace ProjectHollywood.UI
                        "• You win when Diddy wins. Stay close to the guests and don't get caught.";
             if (diddy)
                 return "<b>AS DIDDY</b>\n" +
-                       "1. Hunt the guests before enough receipts leak. Listen for ringing burner phones.\n" +
-                       "2. Shred any receipt you find. Watch the payphones, and the gate once the Feds raid.\n" +
-                       "3. If the gate is still shut when the clock runs out, the party never ends: you win.\n\n" +
+                       "1. Catch the guests before they send enough receipts. Listen for ringing phones.\n" +
+                       "2. Destroy receipts you find. Watch the payphones where guests send them.\n" +
+                       "3. If a gate opens, stop guests escaping. You win if time runs out before enough escape.\n\n" +
                        $"• Two axe hits put a guest down. Finish them, or [{GameControls.InteractLabel}] carry them to a signing table.\n" +
                        "• One guest a match can sign the 360 Deal and secretly turn traitor for you.\n" +
                        "• TAKE THAT! makes guests nearby drop what they're holding.\n" +
@@ -61,8 +61,8 @@ namespace ProjectHollywood.UI
                        "• The Blackout Shades are hidden by a signing table. Find them to toggle invisibility.";
             return "<b>AS A GUEST</b>\n" +
                    "1. Search the houses for receipts. Your burner rings while you carry one, and he can hear it.\n" +
-                   "2. Leak each one at an FBI TIP LINE payphone (hold still while it goes through).\n" +
-                   "3. Enough leaks and the Feds raid. Run for the gate: half the party has to get out.\n\n" +
+                   "2. Take it to a PAYPHONE and interact to send it. Stay nearby and avoid hits until it finishes. Used phones can move: check your map.\n" +
+                   "3. Send enough to open a gate. Escape through it: at least half the starting guests must escape for your team to win. The HUD shows how many.\n\n" +
                    "• Crouch against a wall or under a table: in cover he can barely see you.\n" +
                    "• Closets hide you and muffle your phone, but a traitor can lock you in.\n" +
                    "• Decoy burners ring just like a receipt. Throw them away from where you're going.\n" +
@@ -80,7 +80,7 @@ namespace ProjectHollywood.UI
                 text.Append($"<color=#{ColorUtility.ToHtmlStringRGB(PartyEventPresenter.ColorOf(e))}>{PartyEventRules.Title(e)}</color>  {EventLine(e)}\n");
             text.Append("\n<b>THE CLOCK</b>\nThree rounds of four minutes. Halftime unlocks Diddy's pink.\n" +
                         "The final round gets a one-minute warning, then the last ten seconds count down.\n" +
-                        "Once the gate blows, LAST CALL gives everyone inside twenty seconds.");
+                        "An open gate gives you two minutes to escape. Once enough guests escape to win, anyone still inside has up to twenty seconds left.");
             return text.ToString();
         }
 
@@ -94,33 +94,42 @@ namespace ProjectHollywood.UI
             _ => ""
         };
 
+        // Toggle sprint (GAMEPLAY › ASSISTS) changes what the button does.
+        private static string SprintWord => GameplayAssistPreferences.ToggleSprint ? "Sprint (toggle)" : "Sprint";
+
         private static string ControllerGuide(bool diddy)
         {
             string a = GameControls.South, b = GameControls.East, x = GameControls.West, y = GameControls.PlayStation ? "Triangle" : "Y";
             string view = GameControls.PlayStation ? "Share" : "View";
             return diddy
-                ? $"CONTROLLER · DIDDY\nLS Move · RS Look · LS press Sprint\n[{a}] Jump · [{b}] Crouch · [{x}] Interact / pick up\n" +
+                ? $"CONTROLLER · DIDDY\nLS Move · RS Look · LS press {SprintWord}\n[{a}] Jump · [{b}] Crouch · [{x}] Interact / pick up\n" +
                   $"[{GameControls.RT}] Attack · [{GameControls.LT}] Oil gun · [{GameControls.RB}] Oil bottle\nTap [{y}] Next weapon · Hold [{y}] Pink cocaine\n" +
                   $"D-pad ↑ Invisibility · ↓ TAKE THAT! · ← Spray · → Rush\n[{GameControls.LB}] Reveal · RS press Flashlight · Hold [{view}] Emote\n[{GameControls.PauseLabel}] Pause"
                 : $"CONTROLLER · GUEST\nLS Move · RS Look · LS press Dodge\n[{a}] Jump / vault · [{b}] Crouch (cover) · [{x}] Interact\n" +
                   $"[{GameControls.RT}] Attack · [{GameControls.LT}] Freeze ray · [{GameControls.RB}] Gadget / cooking oil\nTap [{y}] Next weapon\n" +
-                  $"D-pad ↑ Decoy · ↓ Heal · ← Energy drink\n[{GameControls.LB}] Reveal · RS press Flashlight · Hold [{view}] Emote\n[{view}] Spectate when out · [{GameControls.PauseLabel}] Pause";
+                  $"D-pad ↑ Decoy · ↓ Heal · ← Energy drink · → Ping\n[{GameControls.LB}] Reveal · RS press Flashlight · Hold [{view}] Emote\n[{view}] Spectate when out · [{GameControls.PauseLabel}] Pause";
         }
 
         // The second column: the on-screen controls on phones and tablets (a pad still gets the first), else the keyboard.
         private static string SecondGuide(bool diddy) => TouchControls.Enabled ? TouchGuide(diddy) : KeyboardGuide(diddy);
 
-        private static string TouchGuide(bool diddy) => diddy
-            ? "TOUCH · DIDDY\nLeft side Move (push to the edge: sprint)\nDrag right side Look · ATTACK JUMP CROUCH USE\n" +
-              "Tap the ability bar: oil gun, spray, rush,\nswitch, invisibility, TAKE THAT!\nPINK · LIGHT · BOTTLE · REVEAL · tap timer: roster\nHold EMOTE and slide · PAUSE · hold TALK"
-            : "TOUCH · GUEST\nLeft side Move (push to the edge: sprint)\nDrag right side Look · ATTACK JUMP CROUCH USE\n" +
-              "Tap the ability bar: freeze, time, medkit,\ngadget / cooking oil, light\nDECOY · SODA · REVEAL · DODGE · NEXT when out\nTap timer: roster · hold EMOTE and slide · PAUSE · TALK";
+        private static string TouchGuide(bool diddy)
+        {
+            string abilities = PhoneHudLayout.Compact ? "MORE: abilities and extra actions · MAP: navigate\n" : "Tap the ability bar to use your abilities\n";
+            return (diddy ? "TOUCH · DIDDY\n" : "TOUCH · GUEST\n") +
+                (diddy ? "Left side: move · rim: sprint (gold when active)\n" : "Left side: ease to walk · push farther to run\n") +
+                "Look: drag right side or ATTACK / JUMP / DODGE\n" +
+                (diddy ? "JUMP · USE · ATTACK\n" : "CROUCH / STAND · USE · NEXT when out\n") + abilities +
+                (diddy ? "BOTTLE: tap to throw · hold to pour a trap\nOil gun · spray · rush · switch · cloak · shout\n"
+                    : "Freeze · time · medkit · gadget · light\nDECOY · SODA · PING · REVEAL · DODGE\n") +
+                "Tap timer: roster · hold EMOTE and slide · PAUSE";
+        }
 
         // Short lines: the column is narrow, and a wrapped binding reads as two.
         private static string KeyboardGuide(bool diddy) => diddy
-            ? "KEYBOARD & MOUSE · DIDDY\nWASD Move · Mouse Look · Shift Sprint · Space Jump\nC Crouch · F Interact / pick up · LMB / V Attack\n" +
+            ? $"KEYBOARD & MOUSE · DIDDY\nWASD Move · Mouse Look · Shift {SprintWord} · Space Jump\nC Crouch · F Interact / pick up · LMB / V Attack\n" +
               "1-3 Weapons · G Oil gun · B Oil bottle · R Spray\nT Rush · Z TAKE THAT! · H Pink cocaine · M Map\nI Invisibility · L Light · Enter Reveal · Alt Dodge\nHold J Emote · Esc Pause · F3 HUD"
             : "KEYBOARD & MOUSE · GUEST\nWASD Move · Mouse Look · Space Jump / vault\nC Crouch (cover) · F Interact · LMB / V Attack\n" +
-              "1-3 Weapons · G Freeze ray · Y Time gun · M Map\nZ Gadget / cooking oil · B Spill oil · X Decoy\nH Heal · R Energy drink · Alt Dodge · L Light\nEnter Reveal · Hold J Emote · Tab Spectate · Esc Pause";
+              "1-3 Weapons · G Freeze · Y Time gun · T Ping · M Map\nZ Gadget / cooking oil · B Spill oil · X Decoy\nH Heal · R Energy drink · Alt / Mouse 4 Dodge · L Light\nEnter Reveal · Hold J Emote · Tab Spectate · Esc Pause";
     }
 }

@@ -19,11 +19,27 @@ namespace ProjectHollywood.Editor
     {
         public const string Root = "Assets/_Project/Characters/CC4";
         public static readonly (string key, string display)[] Looks =
-            { ("Aubs", "Aubree"), ("Jalen", "Jalen"), ("Nia", "Nia Long"), ("IceSpice", "Ice Spice") };   // people get them in this order, then bots
+            { ("MalikRetailStaff", "Malik (Retail)"), ("MalikShopper", "Malik (Shopper)"), ("Nia", "Nia Long"), ("IceSpice", "Ice Spice") };   // people get them in this order, then bots
         public const string Report = "Recordings/CC4Survivors_2026-10-21";
 
-        public static string ModelPath(string key) => $"{Root}/{key}/{key}.fbx";
-        public static string TexturePath(string key, int lod, string map) => $"{Root}/{key}/Textures/{key}_LOD{lod}_{map}.png";
+        public static string ModelPath(string key) => key switch
+        {
+            "MalikRetailStaff" => "Assets/_Project/Characters/NpcCast/Source/Malik_RetailStaff_LODGroup/Malik_RetailStaff_LODGroup.fbx",
+            "MalikShopper" => "Assets/_Project/Characters/NpcCast/Source/Malik_Shopper_LODGroup/Malik_Shopper_LODGroup.fbx",
+            _ => $"{Root}/{key}/{key}.fbx",
+        };
+
+        public static string TexturePath(string key, int lod, string map)
+        {
+            string source = key switch
+            {
+                "MalikRetailStaff" => "Malik_RetailStaff_LODGroup",
+                "MalikShopper" => "Malik_Shopper_LODGroup",
+                _ => null,
+            };
+            if (source == null) return $"{Root}/{key}/Textures/{key}_LOD{lod}_{map}.png";
+            return $"Assets/_Project/Characters/NpcCast/Source/{source}/Textures/remesh_8_combined_Remeshed_LOD{lod}_{map}.png";
+        }
 
         // ---------------------------------------------------------------- import
 
@@ -36,7 +52,9 @@ namespace ProjectHollywood.Editor
                 model.animationType = ModelImporterAnimationType.Generic;
                 model.avatarSetup = ModelImporterAvatarSetup.NoAvatar;
                 model.importAnimation = false;
-                model.materialImportMode = ModelImporterMaterialImportMode.None;
+                bool embeddedLodGroup = key == "MalikRetailStaff" || key == "MalikShopper";
+                model.materialImportMode = embeddedLodGroup ? ModelImporterMaterialImportMode.ImportViaMaterialDescription : ModelImporterMaterialImportMode.None;
+                if (embeddedLodGroup) model.materialLocation = ModelImporterMaterialLocation.External;
                 model.importBlendShapes = false;   // the remeshed LODs carry no expressions the game drives
                 model.importCameras = model.importLights = false;
                 model.optimizeGameObjects = false;
@@ -56,29 +74,51 @@ namespace ProjectHollywood.Editor
         private static void Texture(string key, int lod, string map, bool srgb, bool normal)
         {
             string path = TexturePath(key, lod, map);
-            if (!(AssetImporter.GetAtPath(path) is TextureImporter t)) { Debug.LogWarning("[CC4] missing " + path); return; }
+            // Diffuse and normal maps for the two original LODGroup exports are embedded in their FBXs.
+            if (!(AssetImporter.GetAtPath(path) is TextureImporter t))
+            {
+                if ((key == "MalikRetailStaff" || key == "MalikShopper") && (map == "Diffuse" || map == "Normal")) return;
+                Debug.LogWarning("[CC4] missing " + path); return;
+            }
             t.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
             t.sRGBTexture = srgb; t.mipmapEnabled = true; t.maxTextureSize = 1024;
             t.textureCompression = TextureImporterCompression.CompressedHQ; t.anisoLevel = 2;
             t.SaveAndReimport();
         }
 
+        private static Texture2D TextureFor(string key, int lod, string map)
+        {
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(TexturePath(key, lod, map));
+            if (texture) return texture;
+            if (key != "MalikRetailStaff" && key != "MalikShopper") return null;
+            // The LODGroup exports embed diffuse and normal images. Keep those textures on the source FBX and use the
+            // imported subassets directly instead of writing duplicate PNGs into the project.
+            string prefix = $"remesh_8_combined_Remeshed_LOD{lod}_{map}";
+            string modelDirectory = System.IO.Path.GetDirectoryName(ModelPath(key)).Replace('\\', '/');
+            string modelName = System.IO.Path.GetFileNameWithoutExtension(ModelPath(key));
+            var extracted = AssetDatabase.LoadAssetAtPath<Texture2D>($"{modelDirectory}/{modelName}.fbm/{prefix}.png");
+            if (extracted) return extracted;
+            return AssetDatabase.LoadAllAssetsAtPath(ModelPath(key)).OfType<Texture2D>()
+                .FirstOrDefault(t => string.Equals(t.name, prefix, StringComparison.OrdinalIgnoreCase) || t.name.StartsWith(prefix + "_", StringComparison.OrdinalIgnoreCase));
+        }
+
         /// <summary>URP Lit material for one LOD: base colour, normal, metallic/smoothness and occlusion.</summary>
         public static Material MaterialFor(string key, int lod)
         {
             string dir = $"{Root}/{key}/Materials"; Directory.CreateDirectory(dir);
+            Directory.CreateDirectory($"{Root}/{key}");
             string path = $"{dir}/{key}_LOD{lod}.mat";
             var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (mat == null) { mat = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(mat, path); }
-            mat.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(TexturePath(key, lod, "Diffuse")));
+            mat.SetTexture("_BaseMap", TextureFor(key, lod, "Diffuse"));
             mat.SetColor("_BaseColor", Color.white);
-            var normal = AssetDatabase.LoadAssetAtPath<Texture2D>(TexturePath(key, lod, "Normal"));
+            var normal = TextureFor(key, lod, "Normal");
             mat.SetTexture("_BumpMap", normal); mat.SetFloat("_BumpScale", 1f);
             if (normal) mat.EnableKeyword("_NORMALMAP");
-            var metal = AssetDatabase.LoadAssetAtPath<Texture2D>(TexturePath(key, lod, "MetallicAlpha"));
+            var metal = TextureFor(key, lod, "MetallicAlpha");
             mat.SetTexture("_MetallicGlossMap", metal); mat.SetFloat("_Smoothness", .85f); mat.SetFloat("_SmoothnessTextureChannel", 0);
             if (metal) mat.EnableKeyword("_METALLICSPECGLOSSMAP");
-            var ao = AssetDatabase.LoadAssetAtPath<Texture2D>(TexturePath(key, lod, "ao"));
+            var ao = TextureFor(key, lod, "ao");
             mat.SetTexture("_OcclusionMap", ao); mat.SetFloat("_OcclusionStrength", .8f);
             if (ao) mat.EnableKeyword("_OCCLUSIONMAP");
             mat.SetFloat("_EnvironmentReflections", 1f); mat.SetFloat("_SpecularHighlights", 1f);
@@ -131,6 +171,7 @@ namespace ProjectHollywood.Editor
                 PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
                 go.name = key + "_Rig"; Rename(go);
                 foreach (var smr in go.GetComponentsInChildren<SkinnedMeshRenderer>(true)) smr.sharedMaterial = MaterialFor(key, LodOf(smr.name));
+                Directory.CreateDirectory(System.IO.Path.GetDirectoryName(RigPath(key)));
                 PrefabUtility.SaveAsPrefabAsset(go, RigPath(key)); Object.DestroyImmediate(go);
             }
             AssetDatabase.SaveAssets(); AssetDatabase.Refresh();
@@ -148,6 +189,8 @@ namespace ProjectHollywood.Editor
         {
             var log = new StringBuilder();
             var root = new GameObject("SurvivorVisual");
+            // The retired Aubree and Jalen bodies remain available as ambient NPCs; the first playable male now provides
+            // the shared CC3+ skeleton for this selectable visual.
             var baseModel = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath("Jalen")));
             var skeleton = baseModel.transform.Find("root"); skeleton.SetParent(root.transform, false);
             Object.DestroyImmediate(baseModel);
@@ -346,7 +389,7 @@ namespace ProjectHollywood.Editor
                 lean.Append($" {key}={Lean(source.transform):F1}");
             }
             Object.DestroyImmediate(source);
-            File.WriteAllText($"{Report}/lean.txt", "lean of head over pelvis (deg): old survivor, Aubs, Jalen, Nia, IceSpice\n" + lean);
+            File.WriteAllText($"{Report}/lean.txt", "lean of head over pelvis (deg): old survivor, Malik Retail, Malik Shopper, Nia, IceSpice\n" + lean);
             Debug.Log("[CC4] preview: " + string.Join(", ", shots) + "\n" + lean);
         }
 

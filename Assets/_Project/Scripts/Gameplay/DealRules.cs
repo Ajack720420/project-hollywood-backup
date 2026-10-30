@@ -103,23 +103,13 @@ namespace ProjectHollywood.Gameplay
         public static Vector3 CarryOffset => new Vector3(.08f, .62f, .38f);
 
 
-        // Signing tables around the estate: floor points with the desk and chair clear of every prop and both sides on the
-        // navmesh (found by the DealCapture survey; each is checked against the navmesh again at match start). Yaw is the
-        // way the seated guest faces, across the desk toward whoever comes for them.
-        public static readonly (string label, Vector3 position, float yaw)[] Tables =
-        {
-            ("THE MANSION OFFICE", new Vector3(8.35f, 5.21f, 115.38f), 180f),
-            ("THE CLUB VIP BOOTH", new Vector3(16.75f, -6.21f, 151f), 180f),
-            ("THE ARCADE", new Vector3(-24.75f, .23f, 107.3f), 90f),
-            ("THE POOL CABANA", new Vector3(54.35f, -.03f, 103.63f), 270f),
-            ("WAL-DEBT SECURITY", new Vector3(84f, .02f, -38f), 0f),
-            ("COMBOVER BACK OFFICE", new Vector3(74.38f, .04f, 21.65f), 270f),
-            ("THE BLOCK PARTY", new Vector3(0f, .08f, 0f), 0f),
-            ("THE FORECOURT FOUNTAIN", new Vector3(-6.75f, -.03f, 76.53f), 90f),
-            ("THE WEST LAWN", new Vector3(-36f, .01f, 128f), 90f),
-        };
+        // Detroit's signing tables (MapLandmarks.DealTables); each map brings its own (MapLandmarks.Map.dealTables).
+        public static readonly (string label, Vector3 position, float yaw)[] Tables = MapLandmarks.DealTables;
 
-        public static string TableLabel(int index) => index >= 0 && index < Tables.Length ? Tables[index].label : "A SIGNING TABLE";
+        public static string TableLabel(int index) => TableLabel(MapLandmarks.Current.dealTables, index);
+        public static string TableLabel((string label, Vector3 position, float yaw)[] tables, int index) =>
+            tables != null && index >= 0 && index < tables.Length ? tables[index].label : "A SIGNING TABLE";
+
 
         // Announcements.
         public static readonly string[] DownLines =

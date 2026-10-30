@@ -11,7 +11,7 @@ namespace ProjectHollywood.Interaction
     /// restocks on a timer, or straight away when a guest carries a supply carton to it. The host reserves the shelf
     /// for one searcher, grants on completion only, and replicates the restock time through MatchStateNetwork.
     /// </summary>
-    public sealed class ShelfSearchSpot : MonoBehaviour, IInteractable
+    public sealed class ShelfSearchSpot : MonoBehaviour, IInteractable, IInteractionAvailability
     {
         public int spotIndex;
         public PickupItemType reward = PickupItemType.Medkit;
@@ -34,6 +34,12 @@ namespace ProjectHollywood.Interaction
             PickupItemType.BabyOil => "baby oil",
             _ => UniqueItemRules.Name(type),
         };
+
+        public bool HasAvailableAction(NetworkPlayerCharacter player)
+        {
+            bool ready = MechanicsWorldDirector.Instance == null || MechanicsWorldDirector.Instance.ShelfReady(spotIndex);
+            return player != null && (player.Hold.Value.kind == HoldKind.Carton ? !ready : ready);
+        }
 
         public string GetPromptText(NetworkPlayerCharacter player)
         {

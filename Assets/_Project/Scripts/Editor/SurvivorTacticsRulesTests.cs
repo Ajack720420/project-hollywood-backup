@@ -25,6 +25,20 @@ namespace ProjectHollywood.Editor.Tests
         }
 
         [Test]
+        public void TheTraitorKeepsATeammatesDistanceAndOnlyClosesInToStrike()
+        {
+            Assert.AreEqual(SurvivorTacticsRules.TraitorMove.Hold, SurvivorTacticsRules.TraitorStance(5f, false, false), "a few metres off");
+            Assert.AreEqual(SurvivorTacticsRules.TraitorMove.StepBack, SurvivorTacticsRules.TraitorStance(2f, false, false), "never at their elbow");
+            Assert.AreEqual(SurvivorTacticsRules.TraitorMove.Follow, SurvivorTacticsRules.TraitorStance(12f, false, false), "keeps up");
+            Assert.AreEqual(SurvivorTacticsRules.TraitorMove.StepBack, SurvivorTacticsRules.TraitorStance(5f, false, true), "a guest who stopped gets room");
+            Assert.AreEqual(SurvivorTacticsRules.TraitorMove.Strike, SurvivorTacticsRules.TraitorStance(5f, true, true), "in only to trip");
+            Assert.AreEqual(SurvivorTacticsRules.TraitorMove.Hold, SurvivorTacticsRules.TraitorStance(3.6f, false, false), "inside the band it holds");
+            Assert.AreEqual(SurvivorTacticsRules.TraitorMove.StepBack, SurvivorTacticsRules.TraitorStance(3.6f, false, false, true), "but a step back carries on to the stand-off");
+            Assert.Less(SurvivorTacticsRules.TraitorTripReach, ProjectHollywood.Gameplay.DealRules.TripRange, "close enough for the trip to land");
+            Assert.Less(SurvivorTacticsRules.TraitorGiveRoom, ProjectHollywood.Gameplay.DealRules.SnitchRadius, "still snitching from there");
+        }
+
+        [Test]
         public void SurvivorsHearDiddyLikeHeHearsThem()
         {
             float sprint = SurvivorTacticsRules.HunterAudibleRange(true, false, true);
@@ -67,6 +81,29 @@ namespace ProjectHollywood.Editor.Tests
             Assert.IsFalse(SurvivorTacticsRules.ShouldLeaveHiding(12f, 12f, 8f, 12f, true), "he would hear us climb out");
             Assert.IsTrue(SurvivorTacticsRules.ShouldLeaveHiding(26f, 1f, 8f, 12f, true), "leave before the 30 s ping gives the spot away");
             Assert.IsFalse(SurvivorTacticsRules.ShouldLeaveHiding(26f, 1f, 8f, 5f, true), "...unless he is right outside");
+        }
+
+        [Test]
+        public void TheSubwayUnderHimIsOffHisLevelButUpstairsIsNot()
+        {
+            Assert.IsFalse(SurvivorTacticsRules.OnHisLevel(-6f, .1f), "a platform under the street he stands in");
+            Assert.IsTrue(SurvivorTacticsRules.OnHisLevel(3f, 0f), "a house's upstairs still counts");
+            Assert.IsTrue(SurvivorTacticsRules.OnHisLevel(-2.6f, 0f), "and so does a basement");
+        }
+
+        [Test]
+        public void GoingRoundHimBeatsRunningPastHimButNotAClearWay()
+        {
+            // In a raid, 62 m straight past him (danger 16) against 88 m round through the subway out of his reach.
+            float straight = SurvivorTacticsRules.RouteScore(60f, 62f, 16f, true);
+            float round = SurvivorTacticsRules.DetourScore(60f, 50f, 38f, 1.5f, 0f, true, false);
+            Assert.Greater(round, straight, "the way round");
+            // With him nowhere near the straight way, the longer way round loses.
+            Assert.Less(SurvivorTacticsRules.DetourScore(60f, 50f, 38f, 0f, 0f, true, false), SurvivorTacticsRules.RouteScore(60f, 62f, 0f, true));
+            // Equal on paper, the detour already chosen keeps it; a fresh one doesn't take over.
+            float even = SurvivorTacticsRules.RouteScore(30f, 40f, 0f, false);
+            Assert.Greater(SurvivorTacticsRules.DetourScore(30f, 20f, 15f, 0f, 0f, false, true), even);
+            Assert.Less(SurvivorTacticsRules.DetourScore(30f, 20f, 15f, 0f, 0f, false, false), even);
         }
     }
 }

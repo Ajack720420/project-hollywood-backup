@@ -169,7 +169,9 @@ namespace ProjectHollywood.Editor.Tests
                 me.TeleportServer(FloorAt(new Vector3(-40f, 0f, 125f)), 0f);   // out of the way, on the mansion's west lawn
                 var diddy = Object.FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None).First(c => c.Role.Value == PlayerRole.Hunter);
                 var bots = Object.FindObjectsByType<SurvivorTactics>(FindObjectsSortMode.None)
-                    .Where(t => t.GetComponent<NetworkPlayerCharacter>() != me && t.GetComponent<NetworkPlayerCharacter>().IsBot.Value).ToList();
+                    // Guests only: the AI Diddy carries a SurvivorTactics too, and the search order isn't fixed.
+                    .Where(t => t.GetComponent<NetworkPlayerCharacter>() != me && t.GetComponent<NetworkPlayerCharacter>().IsBot.Value &&
+                                t.GetComponent<NetworkPlayerCharacter>().Role.Value == PlayerRole.Survivor).ToList();
                 Assert.IsNotEmpty(bots, "bot guests");
                 var runner = bots[0];
                 var guest = runner.GetComponent<NetworkPlayerCharacter>();

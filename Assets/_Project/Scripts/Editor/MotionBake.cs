@@ -35,6 +35,10 @@ namespace ProjectHollywood.Editor
             public float trimStart, trimEnd;   // seconds in the source clip; trimEnd <= 0 means "to the end"
             public float contact;              // optional override (seconds in the trimmed clip), 0 = auto-detect
             public bool faceForward;           // turn the whole clip so its mean hip facing is +Z (actors that turn round to sit, etc.)
+            public bool reverse;               // use the same natural gait backwards, including its root travel
+            public bool holdPose;              // hold one balanced pose while the independently sampled arms breathe
+            public float poseTime;             // seconds into the source clip for that pose
+            public string upperBodySource;      // optional arm pose, sampled at the same normalized phase
         }
         [Serializable] public sealed class Manifest { public Entry[] clips; }
 
@@ -147,6 +151,52 @@ namespace ProjectHollywood.Editor
             File.WriteAllText("Temp/motion_bake_report_rigs.txt", log.ToString());
         }
 
+        /// <summary>Replace only selected clips in existing packs, preserving every other animation.</summary>
+        public static void BakeSelectedRigs(IEnumerable<RigSpec> rigs, IEnumerable<string> keys, string reportPath)
+        {
+            var log = new StringBuilder();
+            var requested = new HashSet<string>(keys);
+            if (requested.Count == 0) throw new ArgumentException("No clips selected.");
+            AssetDatabase.Refresh();
+            var all = JsonUtility.FromJson<Manifest>(File.ReadAllText(ManifestPath));
+            var wanted = new HashSet<string>(requested);
+            // Arms may come from an existing walk/idle clip; bake that dependency too without replacing it in the pack.
+            bool added;
+            do
+            {
+                added = false;
+                foreach (var entry in all.clips)
+                    if (wanted.Contains(entry.key) && !string.IsNullOrEmpty(entry.upperBodySource))
+                        added |= wanted.Add(entry.upperBodySource);
+            } while (added);
+            var selected = new Manifest { clips = all.clips.Where(e => wanted.Contains(e.key)).ToArray() };
+            if (selected.clips.Length != wanted.Count) throw new InvalidOperationException("Selected motion keys are missing or duplicated in the manifest.");
+            Directory.CreateDirectory(OutputFolder);
+            var output = new List<(string path, byte[] data)>();
+            foreach (var rig in rigs)
+            {
+                string path = OutputFolder + "/" + rig.name + "Pack.bytes";
+                var original = MotionPack.FromBytes(File.ReadAllBytes(path));
+                var replacement = BakeRig(rig, selected, log);
+                if (original.rig != replacement.rig || !original.bones.SequenceEqual(replacement.bones))
+                    throw new InvalidOperationException("Bone layout changed for " + rig.name);
+                foreach (string key in requested)
+                {
+                    if (original.Get(key) == null || replacement.Get(key) == null)
+                        throw new InvalidOperationException("Missing " + key + " in " + rig.name);
+                    original.clips[key] = replacement.clips[key];
+                }
+                output.Add((path, original.ToBytes()));
+                log.AppendLine($"[MotionBake] updated {path}: {requested.Count} clips, {original.clips.Count} total");
+            }
+            if (output.Count == 0) throw new InvalidOperationException("No rigs selected.");
+            // Wait until every rig has baked successfully before changing any shipped packs.
+            foreach (var item in output) File.WriteAllBytes(item.path, item.data);
+            File.WriteAllText(reportPath, log.ToString());
+            AssetDatabase.Refresh(); MotionPack.ClearCache();
+            Debug.Log(log.ToString());
+        }
+
         private static MotionPack BakeRig(RigSpec rig, Manifest manifest, StringBuilder log)
         {
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(rig.modelPath) ?? throw new InvalidOperationException("Missing rig model " + rig.modelPath);
@@ -222,6 +272,29 @@ namespace ProjectHollywood.Editor
                     var data = BakeClip(entry, clip, srcRoot, bones, tPelvis, sPelvis, tgtIdx, srcIdx, ft, fsInv, k, tPelvisRest, sPelvisT, restLocal, restPelvisLocal, keyPairs, log, rig.name);
                     if (data != null) pack.clips[entry.key] = data;
                 }
+                foreach (var entry in manifest.clips)
+                {
+                    if (string.IsNullOrEmpty(entry.upperBodySource)) continue;
+                    var clip = pack.Get(entry.key); var source = pack.Get(entry.upperBodySource);
+                    if (clip == null || source == null || !clip.loop || !source.loop)
+                        throw new InvalidOperationException("Missing looping upper-body source for " + entry.key);
+                    for (int b = 0; b < pack.bones.Length; b++)
+                    {
+                        string name = pack.bones[b];
+                        // Keep the crouch's pelvis, legs, torso and head. Only the arms take the relaxed pose.
+                        if (!(name.StartsWith("clavicle_") || name.StartsWith("upperarm_") || name.StartsWith("lowerarm_") ||
+                            name.StartsWith("hand_") || name.StartsWith("thumb_") || name.StartsWith("index_") ||
+                            name.StartsWith("middle_") || name.StartsWith("ring_") || name.StartsWith("pinky_"))) continue;
+                        for (int f = 0; f < clip.frames; f++)
+                        {
+                            float phase = (float)f / clip.frames;
+                            if (entry.reverse) phase = 1f - phase;
+                            source.Locate(source.duration * phase, out int a, out int z, out float t);
+                            clip.rotations[b][f] = Quaternion.Slerp(source.rotations[b][a], source.rotations[b][z], t);
+                        }
+                    }
+                    log.AppendLine($"[{rig.name}] {entry.key}: relaxed arms from {entry.upperBodySource}");
+                }
                 return pack;
             }
             finally { UnityEngine.Object.DestroyImmediate(tgtRoot); UnityEngine.Object.DestroyImmediate(srcRoot); }
@@ -233,7 +306,7 @@ namespace ProjectHollywood.Editor
         {
             float start = Mathf.Clamp(entry.trimStart, 0, clip.length);
             float end = entry.trimEnd > 0 ? Mathf.Min(entry.trimEnd, clip.length) : clip.length;
-            float span = end - start;
+            float span = entry.holdPose ? 3f : end - start;
             if (span < 0.1f) { log.AppendLine($"[{rigName}] SKIP {entry.key}: span {span}"); return null; }
             int frames = entry.loop ? Mathf.Max(2, Mathf.RoundToInt(span * BakeFps)) : Mathf.Max(2, Mathf.FloorToInt(span * BakeFps) + 1);
             int samples = entry.loop ? frames + 1 : frames;   // loops also sample the seam to measure net travel
@@ -250,7 +323,8 @@ namespace ProjectHollywood.Editor
             var facingSum = Vector3.zero;
             for (int i = 0; i < samples; i++)
             {
-                float t = start + i * dt;
+                float t = entry.holdPose ? Mathf.Clamp(entry.poseTime, start, end)
+                    : entry.reverse ? end - i * dt : start + i * dt;
                 clip.SampleAnimation(srcRoot, Mathf.Min(t, clip.length));
                 srcPelvisAt[i] = fsInv * (sPelvis.position - sPelvisRefPos);
                 srcRotAt[i] = new Quaternion[bones.Count];

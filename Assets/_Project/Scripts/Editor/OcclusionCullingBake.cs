@@ -48,6 +48,17 @@ namespace ProjectHollywood.Editor
         /// <summary>Batch mode entry point (-executeMethod); throws, so Unity exits with an error, if a bake fails.</summary>
         public static void BakeMaps() => Run(bake: true);
 
+        [MenuItem("ProjectHollywood/Performance/Bake occlusion culling (Detroit)")]
+        public static void BakeDetroit() => Run(bake: true, DetroitNeighborhoodBuilder.ScenePath);
+
+        /// <summary>Bakes only the After-Party (AfterPartyBuilder rebuilds that scene, so it needs its own bake afterwards).</summary>
+        [MenuItem("ProjectHollywood/Performance/Bake occlusion culling (After-Party)")]
+        public static void BakeAfterParty() => Run(bake: true, ProjectHollywood.Editor.AfterParty.AfterPartyBuilder.ScenePath);
+
+        /// <summary>Bakes only the White Party (WhitePartyBuilder rebuilds that scene, so it needs its own bake afterwards).</summary>
+        [MenuItem("ProjectHollywood/Performance/Bake occlusion culling (White Party)")]
+        public static void BakeWhiteParty() => Run(bake: true, ProjectHollywood.Editor.WhiteParty.WhitePartyBuilder.ScenePath);
+
         [MenuItem("ProjectHollywood/Performance/Clear occlusion culling data")]
         public static void ClearData()
         {
@@ -69,14 +80,15 @@ namespace ProjectHollywood.Editor
             finally { Restore(setup); }
         }
 
-        private static void Run(bool bake)
+        private static void Run(bool bake, params string[] maps)
         {
+            if (maps == null || maps.Length == 0) maps = Maps;
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             var setup = EditorSceneManager.GetSceneManagerSetup();
             var failed = new List<string>();
             try
             {
-                foreach (var path in Maps)
+                foreach (var path in maps)
                 {
                     var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
                     var report = new StringBuilder($"[Occlusion] {scene.name}: ");
@@ -121,13 +133,17 @@ namespace ProjectHollywood.Editor
             foreach (var root in scene.GetRootGameObjects())
             {
                 bool perimeter = root.name == PerimeterRoot;
-                // StaticDrawMerge's cells are many small pieces with gaps between them: hidden by walls, hiding nothing.
-                bool merged = root.name == StaticDrawMerge.RootName;
+                // These batches contain disconnected small pieces with gaps: walls can hide them, but their broad
+                // combined bounds must not make foliage or grocery shelves hide a whole room.
+                bool merged = root.name == StaticDrawMerge.RootName || root.name == WhiteParty.WhitePartyVisualPolish.RootName
+                    || root.name == WhiteParty.WhitePartyBuildingPolish.RootName
+                    || root.name == NeighborhoodArt.DetroitVisualPolish.RootName
+                    || root.name == NeighborhoodArt.DetroitGroundFinish.RootName;
                 foreach (var renderer in root.GetComponentsInChildren<MeshRenderer>(true))
                 {
                     var go = renderer.gameObject;
                     bool hidden = perimeter || !go.activeInHierarchy || !renderer.enabled || renderer.shadowCastingMode == ShadowCastingMode.ShadowsOnly;
-                    var size = merged ? Vector3.zero : renderer.bounds.size;
+                    var size = merged || NeighborhoodArt.DetroitVisualPolish.IsServiceDetail(renderer.transform) ? Vector3.zero : renderer.bounds.size;
                     var reason = OcclusionBakeRules.Classify(Moves(renderer.transform), hidden, SeeThrough(renderer), size.x, size.y, size.z);
                     counts[(int)reason]++;
                     var role = OcclusionBakeRules.Role(reason);
@@ -154,7 +170,8 @@ namespace ProjectHollywood.Editor
             {
                 if (at.GetComponent<WorldItemPickup>() || at.GetComponent<EstateAmbientMotion>() || at.GetComponent<AmbientNpc>() ||
                     at.GetComponent<ShoppingCartProp>() || at.GetComponent<SupplyCartonProp>() || at.GetComponent<NetworkTransform>() ||
-                    at.GetComponent<Animator>() || at.GetComponent<Animation>() || at.GetComponent<Rigidbody>() || at.GetComponent<Cloth>())
+                    at.GetComponent<Animator>() || at.GetComponent<Animation>() || at.GetComponent<Rigidbody>() || at.GetComponent<Cloth>() ||
+                    at.GetComponent<SubwayTrainPresenter>() || at.GetComponent<SearchlightSweep>())
                     return true;
                 // A door's frame stays put; only what hangs from the hinge (or a closet's leaves) moves.
                 var door = at.GetComponent<DoorInteractable>();

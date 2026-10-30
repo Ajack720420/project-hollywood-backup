@@ -32,11 +32,15 @@ namespace ProjectHollywood.UI
 
         private NetworkPlayerCharacter _player;
         private RectTransform _safeArea, _cluster, _top;
-        private GameObject _zones, _core, _talk;
+        private GameObject _zones, _core, _talk, _wheelTap;
+        private GameObject _phoneMore, _phoneMap;
+        private Text _phoneMoreLabel, _lookHint, _moveHint;
         private CanvasGroup _hints, _notice;
         private Text _noticeText;
         private float _hintUntil, _noticeUntil;
         private bool _wasPlaying;
+        private Rect _lastSafeArea;
+        private Vector2Int _lastScreen;
         private readonly Dictionary<TouchButton, GameObject> _context = new Dictionary<TouchButton, GameObject>();
         private readonly List<TouchButton> _shown = new List<TouchButton>();
         private readonly Dictionary<TouchButton, ButtonView> _views = new Dictionary<TouchButton, ButtonView>();
@@ -62,6 +66,7 @@ namespace ProjectHollywood.UI
         private void Build(NetworkPlayerCharacter player)
         {
             _player = player;
+            PhoneHudLayout.ActionsExpanded = false;
             // Above the HUD canvases (0-10), below the pause menu (100) and loading screen.
             var canvas = GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 20;
             var scaler = GetComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
@@ -74,13 +79,18 @@ namespace ProjectHollywood.UI
             move.gameObject.AddComponent<TouchStickZone>().Build(StickRadius);
             var look = Zone(_zones.transform, "Look", new Vector2(.32f, 0f), Vector2.one, new Vector2(0f, TrayClearance), new Vector2(0f, -TopClearance));
             look.gameObject.AddComponent<TouchLookZone>();
+            // Over the drag zones, under the buttons: while the emote wheel is latched open a tap anywhere picks a slot.
+            var wheelTap = Zone(_safeArea, "Emote wheel tap", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            wheelTap.gameObject.AddComponent<TouchWheelTap>();
+            _wheelTap = wheelTap.gameObject;
+            _wheelTap.SetActive(false);
 
             // A phone player's first few matches say which side does what; the words fade after a few seconds.
             var hints = Group(_safeArea, "First-match hints");
             _hints = hints.gameObject.AddComponent<CanvasGroup>();
             _hints.blocksRaycasts = false; _hints.interactable = false; _hints.alpha = 0f;
-            Hint(hints, "MOVE\n<size=14>push to the edge to sprint</size>", new Vector2(.02f, .30f), new Vector2(.30f, .62f));
-            Hint(hints, "LOOK  ·  drag here\n<size=14>tap the round timer for the roster, the bar at the bottom for abilities</size>",
+            _moveHint = Hint(hints, "MOVE", new Vector2(.02f, .30f), new Vector2(.30f, .62f));
+            _lookHint = Hint(hints, "LOOK  ·  drag here\n<size=14>tap the round timer for the roster, the bar at the bottom for abilities</size>",
                 new Vector2(.34f, .52f), new Vector2(.78f, .78f));
 
             // The buttons grow and shrink with the Touch buttons setting, about the corner (or edge) they hang from.
@@ -93,22 +103,40 @@ namespace ProjectHollywood.UI
             Button(_core.transform, TouchButton.Interact, "USE", BottomRight, new Vector2(-132f, 338f), 84f);
 
             // Shown by role and by what the player can do right now (TouchControlRules.ContextButtons). A role's buttons
-            // never meet the other role's, so pink and decoy, and Diddy's light and a guest's soda, share spots.
+            // never meet the other role's, so pink and decoy, Diddy's light and a guest's soda, and his bottle and their
+            // ping share spots.
             _context[TouchButton.Boost] = Button(_cluster, TouchButton.Boost, "PINK", BottomRight, new Vector2(-392f, 150f), 72f);
             _context[TouchButton.Decoy] = Button(_cluster, TouchButton.Decoy, "DECOY", BottomRight, new Vector2(-392f, 150f), 72f);
             _context[TouchButton.Flashlight] = Button(_cluster, TouchButton.Flashlight, "LIGHT", BottomRight, new Vector2(-396f, 252f), 64f);
             _context[TouchButton.Drink] = Button(_cluster, TouchButton.Drink, "SODA", BottomRight, new Vector2(-396f, 252f), 64f);
             _context[TouchButton.OilBottle] = Button(_cluster, TouchButton.OilBottle, "BOTTLE", BottomRight, new Vector2(-392f, 346f), 64f);
-            _context[TouchButton.Dodge] = Button(_cluster, TouchButton.Dodge, "DODGE", BottomRight, new Vector2(-262f, 352f), 64f);
+            // A guest's ping has Diddy's bottle spot (TeamPingRules: tap marks what's in the crosshair, tap twice for danger).
+            _context[TouchButton.Ping] = Button(_cluster, TouchButton.Ping, "PING", BottomRight, new Vector2(-392f, 346f), 64f);
+            // A big target a thumb finds without looking: it dodges where the move stick points, or across Diddy's swing with
+            // the stick at rest (EvadeRules).
+            _context[TouchButton.Dodge] = Button(_cluster, TouchButton.Dodge, "DODGE", BottomRight, new Vector2(-258f, 362f), 84f);
             // Down the right edge beside USE: anything higher meets the top bar on a wide phone.
             _context[TouchButton.Reveal] = Button(_cluster, TouchButton.Reveal, "REVEAL", BottomRight, new Vector2(-44f, 336f), 60f);
             _context[TouchButton.Spectate] = Button(_cluster, TouchButton.Spectate, "NEXT", BottomRight, new Vector2(-132f, 210f), 124f);
             // Press EMOTE, slide the same finger toward one, let go to play it.
+            // Toggles holding the camera on whoever is in sight for a few seconds (LockOnRules); lit while it holds.
+            _context[TouchButton.LockOn] = Button(_cluster, TouchButton.LockOn, "LOCK", BottomRight, new Vector2(-36f, 214f), 56f);
             _context[TouchButton.Emote] = Button(_top, TouchButton.Emote, "EMOTE", TopRight, new Vector2(-182f, -42f), 52f, wheel: true);
 
             // The top-right corner, where pause usually is on a phone; the receipt objective card moves over (LayoutCompactHud).
             Button(_top, TouchButton.Pause, "PAUSE", TopRight, new Vector2(-58f, -42f), 52f);
-            _talk = Button(_top, TouchButton.Talk, "TALK", TopRight, new Vector2(-120f, -42f), 52f, hold: true);
+            _talk = Button(_top, TouchButton.Talk, "TALK", TopRight, new Vector2(-120f, -42f), 52f);
+            _phoneMap = UtilityButton(_top, "MAP", TopRight, new Vector2(-182f, -42f), 52f,
+                () => PlayerMenuUI.Instance?.OpenMap(), out _);
+            _phoneMore = UtilityButton(_cluster, "MORE", BottomRight, new Vector2(-48f, 140f), 64f,
+                () =>
+                {
+                    PhoneHudLayout.ActionsExpanded = !PhoneHudLayout.ActionsExpanded;
+                    // Even with the HUD hidden in settings, asking for abilities must reveal their buttons.
+                    if (PhoneHudLayout.ActionsExpanded && !GameplayHudUI.IsGameplayHudVisible)
+                        GameplayHudUI.SetGameplayHudVisible(true);
+                }, out _phoneMoreLabel);
+            _phoneMap.SetActive(false); _phoneMore.SetActive(false);
 
             // Controller connected / disconnected, under the top cards. Outside the safe area root, which hides while a
             // controller is in use.
@@ -162,22 +190,48 @@ namespace ProjectHollywood.UI
             // The first-match hints belong to a match's start: one that began on a controller doesn't show them later.
             bool matchStarted = matchPlaying && !_wasPlaying;
             _wasPlaying = matchPlaying;
-            bool shown = _player != null && _player.IsSpawned && TouchControls.Active && !PlayerMenuUI.IsOpen;
+            bool shown = _player != null && _player.IsSpawned && TouchControls.Active && !PlayerMenuUI.IsOpen && PlayerMenuUI.HasInputFocus;
             bool playing = shown && matchPlaying;
             var role = _player != null ? _player.Role.Value : PlayerRole.None;
             bool alive = playing && _player.IsAlive.Value && (role == PlayerRole.Hunter || role == PlayerRole.Survivor);
+            bool phone = PhoneHudLayout.Compact;
+            if (!phone || !alive) PhoneHudLayout.ActionsExpanded = false;
+            bool wasShown = _safeArea.gameObject.activeSelf;
             _safeArea.gameObject.SetActive(shown);
-            if (!shown) return;
-            if (playing && matchStarted && TouchControls.TakeFirstMatchHint()) _hintUntil = Time.unscaledTime + HintSeconds;
+            if (!shown) { if (wasShown) TouchControls.Reset(); return; }
+            var screen = new Vector2Int(Screen.width, Screen.height);
+            if (_lastScreen != screen || _lastSafeArea != Screen.safeArea)
+            {
+                // A rotated/folded display invalidates finger origins. Require a fresh press instead of a camera jump.
+                _lastScreen = screen; _lastSafeArea = Screen.safeArea;
+                TouchControls.Reset();
+                _player.StopLocalInputForMenu();
+            }
+            if (playing && matchStarted && TouchControls.TakeFirstMatchHint()) _hintUntil = Time.unscaledTime + (phone ? 4f : HintSeconds);
             float hintAlpha = playing ? Mathf.Clamp01(_hintUntil - Time.unscaledTime) : 0f;
             if (_hints.alpha != hintAlpha) _hints.alpha = hintAlpha;
             float scale = TouchControls.ButtonScale;
             if (_cluster.localScale.x != scale) _cluster.localScale = _top.localScale = new Vector3(scale, scale, 1f);
             _zones.SetActive(playing);
+            bool wheelLatched = playing && TouchControls.EmoteLatched;
+            if (_wheelTap.activeSelf != wheelLatched) _wheelTap.SetActive(wheelLatched);
             _core.SetActive(alive);
+            _views[TouchButton.Crouch].image.gameObject.SetActive(role == PlayerRole.Survivor);
+            _phoneMap.SetActive(phone && playing);
+            _phoneMore.SetActive(phone && alive);
+            _phoneMoreLabel.text = PhoneHudLayout.ActionsExpanded ? "LESS" : "MORE";
+            _moveHint.text = role == PlayerRole.Hunter ? "MOVE\n<size=14>push to sprint · gold rim = sprinting</size>"
+                : "MOVE\n<size=14>push farther to run · ease back to walk</size>";
+            _lookHint.text = "DRAG TO LOOK\n<size=14>you can also drag from ATTACK, JUMP or DODGE</size>";
+            // USE only appears when something nearby can actually be used. The thumb targets keep their size.
+            _views[TouchButton.Interact].image.gameObject.SetActive(!phone || TouchControlRules.PromptOffersUse(_player.CurrentInteractionPrompt));
             TouchControlRules.ContextButtons(role, alive, MechanicsRules.CanRoleDodge(role, MechanicsTuning.Instance),
                 _player.SodaCount.Value > 0, _player.BabyOilCount.Value > 0, _shown);
-            foreach (var entry in _context) entry.Value.SetActive(playing && _shown.Contains(entry.Key));
+            foreach (var entry in _context)
+                entry.Value.SetActive(playing && _shown.Contains(entry.Key) &&
+                    (!phone || TouchControlRules.ShowPhoneContext(entry.Key, PhoneHudLayout.ActionsExpanded)));
+            // MAP owns the old emote slot on phones; the optional emote button moves beside it when MORE is open.
+            _views[TouchButton.Emote].image.rectTransform.anchoredPosition = new Vector2(phone ? -244f : -182f, -42f);
             var voice = VoiceChatDirector.Instance != null ? VoiceChatDirector.Instance.Voice : null;
             _talk.SetActive(voice != null && voice.IsConnected && voice.DesiredEnabled && voice.PushToTalk);
             ShowButtonStates(match, role);
@@ -196,6 +250,7 @@ namespace ProjectHollywood.UI
                 hasMeleeWeapon = _player.HasMeleeWeapon,
                 traitor = _player.IsTraitor.Value,
                 canInteract = TouchControlRules.PromptOffersUse(_player.CurrentInteractionPrompt),
+                crouching = _player.IsCrouching.Value,
                 flashlightOn = _player.IsFlashlightOn.Value,
                 revealActive = _player.IsSeeActive.Value,
                 pinkActive = _player.PinkRemaining.Value > 0f,
@@ -203,6 +258,8 @@ namespace ProjectHollywood.UI
                 pastHalfway = match != null && match.PastHalfway,
                 staminaForDodge = _player.StaminaPercent.Value / 100f * tuning.staminaMax >= tuning.dodgeStaminaCost,
                 decoys = _player.Decoys.Value,
+                lockedOn = _player.LockOnActive,
+                talkOn = TouchControls.TalkHeld,
                 oilBottles = _player.BabyOilCount.Value,
                 sodas = _player.SodaCount.Value,
             };
@@ -247,6 +304,21 @@ namespace ProjectHollywood.UI
             label.supportRichText = true;
             label.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(2f, -2f);
             return label;
+        }
+
+        private static GameObject UtilityButton(Transform parent, string label, Vector2 anchor, Vector2 centre,
+            float size, System.Action action, out Text text)
+        {
+            var image = new GameObject(label + " button", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            image.transform.SetParent(parent, false);
+            image.sprite = HudSprites.Disc; image.color = Ink;
+            image.rectTransform.anchorMin = image.rectTransform.anchorMax = anchor;
+            image.rectTransform.anchoredPosition = centre; image.rectTransform.sizeDelta = new Vector2(size, size);
+            text = UiFactory.CreateText(image.transform, "Label", label, 14, TextAnchor.MiddleCenter, HollywoodUiTheme.Paper,
+                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            HollywoodUiTheme.ApplyDisplayFont(text, true); text.raycastTarget = false;
+            TouchTap.Attach(image.gameObject, action);
+            return image.gameObject;
         }
 
         // A full-size layer; its pivot is the point it scales about.
@@ -319,14 +391,18 @@ namespace ProjectHollywood.UI
     }
 
     /// <summary>
-    /// Makes a graphic an on-screen button: a press is latched for GameControls to read, or, for hold-to-talk, held while
-    /// the finger is down. The HUD's ability tray cells use it too.
+    /// Makes a graphic an on-screen button: one action per press, a held state for the bottle, and camera drags from
+    /// combat and movement buttons. The HUD's ability tray cells use it too.
     /// </summary>
-    public sealed class TouchPressButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler, ITouchPressable
+    public sealed class TouchPressButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler,
+        IInitializePotentialDragHandler, IDragHandler, ITouchPressable
     {
         private static readonly Color Pressed = new Color(HollywoodUiTheme.Gold.r, HollywoodUiTheme.Gold.g, HollywoodUiTheme.Gold.b, .78f);
         private TouchButton _button;
         private bool _hold, _down;
+        private bool _dragToLook, _ownsLook;
+        private int _lookFinger;
+        private TouchPointerCapture _pointer;
         private Graphic _tint;
         private Color _normal;
 
@@ -336,7 +412,8 @@ namespace ProjectHollywood.UI
         public static TouchPressButton Attach(GameObject target, TouchButton button, bool hold = false, bool tint = false)
         {
             var press = target.AddComponent<TouchPressButton>();
-            press._button = button; press._hold = hold;
+            press._button = button; press._hold = hold || button == TouchButton.OilBottle;
+            press._dragToLook = TouchControlRules.DragLooks(button);
             if (target.TryGetComponent<Graphic>(out var graphic))
             {
                 graphic.raycastTarget = true;
@@ -347,19 +424,41 @@ namespace ProjectHollywood.UI
 
         public void OnPointerDown(PointerEventData eventData)
         {
-            if (!TouchControls.Active || _button == TouchButton.None) return;
+            if (!TouchControls.Active || _button == TouchButton.None || !_pointer.TryCapture(eventData.pointerId)) return;
             _down = true;
-            if (_hold) TouchControls.SetHeld(_button, true); else TouchControls.Press(_button);
+            _lookFinger = eventData.pointerId;
+            _ownsLook = _dragToLook && TouchControls.BeginLook(_lookFinger);
+            TouchControls.Press(_button);
+            if (_hold) TouchControls.SetHeld(_button, true);
             // The colour it had a moment ago (the HUD changes it with the button's state) comes back on release.
             if (_tint != null) { _normal = _tint.color; _tint.color = Pressed; }
         }
 
-        public void OnPointerUp(PointerEventData eventData) => Release();
-        public void OnPointerExit(PointerEventData eventData) => Release();
-        private void OnDisable() => Release();
+        public void OnPointerUp(PointerEventData eventData) { if (_pointer.Owns(eventData.pointerId)) Release(); }
+        public void OnPointerExit(PointerEventData eventData) { if (!_hold && !_dragToLook && _pointer.Owns(eventData.pointerId)) Release(); }
+        public void OnInitializePotentialDrag(PointerEventData eventData)
+        {
+            if (_dragToLook) eventData.useDragThreshold = false;
+        }
+        public void OnDrag(PointerEventData eventData)
+        {
+            if (_ownsLook && _down && _pointer.Owns(eventData.pointerId)) TouchControls.DragLook(_lookFinger, eventData.delta);
+        }
+        private void OnEnable() => TouchControls.Cancelled += Cancel;
+        private void OnDisable() { TouchControls.Cancelled -= Cancel; Cancel(); }
+
+        private void Cancel()
+        {
+            // Hiding MORE or interrupting the app is not the finger completing a throw.
+            if (_down && _button == TouchButton.OilBottle) NetworkPlayerCharacter.LocalPlayer?.CancelHeldBottleInput();
+            Release();
+        }
 
         private void Release()
         {
+            if (_ownsLook) TouchControls.EndLook(_lookFinger);
+            _ownsLook = false;
+            _pointer.Cancel();
             if (!_down) return;
             _down = false;
             if (_hold) TouchControls.SetHeld(_button, false);
@@ -375,9 +474,12 @@ namespace ProjectHollywood.UI
     public sealed class TouchWheelButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IInitializePotentialDragHandler, IDragHandler,
         ITouchPressable
     {
+        private const float TapSeconds = .3f, TapSlidePixels = 30f;
         private Graphic _tint;
         private Color _normal;
         private bool _down;
+        private float _downAt, _slid;
+        private TouchPointerCapture _pointer;
 
         public bool IsDown => _down;
 
@@ -390,27 +492,41 @@ namespace ProjectHollywood.UI
 
         public void OnPointerDown(PointerEventData eventData)
         {
-            if (!TouchControls.Active) return;
-            _down = true;
+            if (!TouchControls.Active || !_pointer.TryCapture(eventData.pointerId)) return;
+            // Tapping EMOTE again while the wheel waits for a tap closes it.
+            if (TouchControls.EmoteLatched) { TouchControls.LatchEmote(false); _pointer.Cancel(); return; }
+            _down = true; _downAt = Time.unscaledTime; _slid = 0f;
             TouchControls.SetHeld(TouchButton.Emote, true);
             if (_tint != null) { _normal = _tint.color; _tint.color = new Color(HollywoodUiTheme.Gold.r, HollywoodUiTheme.Gold.g, HollywoodUiTheme.Gold.b, .78f); }
         }
 
         public void OnDrag(PointerEventData eventData)
         {
-            if (_down) TouchControls.AddWheelDrag(eventData.delta);
+            if (_down && _pointer.Owns(eventData.pointerId)) { TouchControls.AddWheelDrag(eventData.delta); _slid += eventData.delta.magnitude; }
         }
 
-        public void OnPointerUp(PointerEventData eventData) => Release();
-        private void OnDisable() => Release();
+        public void OnPointerUp(PointerEventData eventData) { if (_pointer.Owns(eventData.pointerId)) Release(true); }
+        private void OnEnable() => TouchControls.Cancelled += Cancel;
+        private void OnDisable() { TouchControls.Cancelled -= Cancel; Cancel(); }
+        private void Cancel() { Release(false); TouchControls.LatchEmote(false); }
 
-        private void Release()
+        private void Release(bool completed)
         {
+            _pointer.Cancel();
             if (!_down) return;
             _down = false;
+            // A quick tap that went nowhere keeps the wheel open for a tap on a slot.
+            if (completed && Time.unscaledTime - _downAt < TapSeconds && _slid < TapSlidePixels) TouchControls.LatchEmote(true);
             TouchControls.SetHeld(TouchButton.Emote, false);
             if (_tint != null) _tint.color = _normal;
         }
+    }
+
+    /// <summary>A tap while the emote wheel is latched open: reports where it landed, from the screen centre where the wheel is.</summary>
+    public sealed class TouchWheelTap : MonoBehaviour, IPointerDownHandler
+    {
+        public void OnPointerDown(PointerEventData eventData) =>
+            TouchControls.TapWheel(eventData.position - new Vector2(Screen.width, Screen.height) * .5f);
     }
 
     /// <summary>The move stick: it appears where the thumb lands and follows it, up to its radius; pushed to the rim, it sprints.</summary>
@@ -425,6 +541,7 @@ namespace ProjectHollywood.UI
         private float _radius;
         private int _pointer = NoPointer;
         private Vector2 _origin;
+        private bool _showingSprint;
 
         public void Build(float radius)
         {
@@ -461,6 +578,7 @@ namespace ProjectHollywood.UI
                 _base.anchoredPosition = local - _zone.rect.center;
             _knob.anchoredPosition = Vector2.zero;
             _baseImage.color = new Color(1f, 1f, 1f, .32f); _knobImage.color = new Color(1f, 1f, 1f, .7f);
+            _showingSprint = false;
             TouchControls.SetStick(Vector2.zero, _radius * Scale);
         }
 
@@ -477,7 +595,21 @@ namespace ProjectHollywood.UI
             if (eventData.pointerId == _pointer) Release();
         }
 
-        private void OnDisable() => Release();
+        private void Update()
+        {
+            if (_pointer == NoPointer) return;
+            var player = NetworkPlayerCharacter.LocalPlayer;
+            bool sprinting = TouchControls.StickSprinting && player != null && player.IsSpawned &&
+                player.Role.Value == PlayerRole.Hunter && player.IsSprinting.Value;
+            if (sprinting == _showingSprint) return;
+            _showingSprint = sprinting;
+            _baseImage.color = sprinting ? new Color(HollywoodUiTheme.Gold.r, HollywoodUiTheme.Gold.g, HollywoodUiTheme.Gold.b, .55f)
+                : new Color(1f, 1f, 1f, .32f);
+            _knobImage.color = sprinting ? HollywoodUiTheme.Gold : new Color(1f, 1f, 1f, .7f);
+        }
+
+        private void OnEnable() => TouchControls.Cancelled += Release;
+        private void OnDisable() { TouchControls.Cancelled -= Release; Release(); }
 
         // The zone only gets its real size once the canvas lays it out (and again on rotation or resize).
         private void OnRectTransformDimensionsChange()
@@ -503,14 +635,30 @@ namespace ProjectHollywood.UI
         }
     }
 
-    /// <summary>Drag anywhere on the right of the screen to look; every finger's drag turns the camera.</summary>
-    public sealed class TouchLookZone : MonoBehaviour, IInitializePotentialDragHandler, IDragHandler
+    /// <summary>The first finger on the look zone owns the camera until released; additional fingers cannot double its turn.</summary>
+    public sealed class TouchLookZone : MonoBehaviour, IInitializePotentialDragHandler, IPointerDownHandler, IDragHandler, IPointerUpHandler
     {
+        private TouchPointerCapture _pointer;
+        private int _lookFinger;
+        public void OnPointerDown(PointerEventData eventData)
+        {
+            if (_pointer.IsCaptured || !TouchControls.BeginLook(eventData.pointerId)) return;
+            _lookFinger = eventData.pointerId;
+            _pointer.TryCapture(_lookFinger);
+        }
+        public void OnPointerUp(PointerEventData eventData) { if (_pointer.Owns(eventData.pointerId)) Cancel(); }
+        private void OnEnable() => TouchControls.Cancelled += Cancel;
+        private void OnDisable() { TouchControls.Cancelled -= Cancel; Cancel(); }
+        private void Cancel()
+        {
+            if (_pointer.IsCaptured) TouchControls.EndLook(_lookFinger);
+            _pointer.Cancel();
+        }
         public void OnInitializePotentialDrag(PointerEventData eventData) => eventData.useDragThreshold = false;
 
         public void OnDrag(PointerEventData eventData)
         {
-            if (TouchControls.Active) TouchControls.AddLook(eventData.delta);
+            if (_pointer.Owns(eventData.pointerId)) TouchControls.DragLook(_lookFinger, eventData.delta);
         }
     }
 }

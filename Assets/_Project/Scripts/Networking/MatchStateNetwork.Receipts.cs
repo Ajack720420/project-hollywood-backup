@@ -10,9 +10,6 @@ using ProjectHollywood.Player;
 
 namespace ProjectHollywood.Networking
 {
-    public enum RaidStage : byte { None = 0, Incoming = 1, GateOpen = 2 }
-    public enum AnnouncementKind : byte { Info = 0, Leak = 1, Elimination = 2, Escape = 3, Raid = 4, Shred = 5, Stun = 6, Dare = 7, Deal = 8, Event = 9, Clock = 10 }
-
     [Serializable]
     public struct ReceiptSlot : INetworkSerializable, IEquatable<ReceiptSlot>
     {
@@ -59,12 +56,23 @@ namespace ProjectHollywood.Networking
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         public NetworkVariable<Vector3> RaidGate = new NetworkVariable<Vector3>(Vector3.zero,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        /// <summary>When Diddy hears which gate it is (match clock); the guests know from the start of the raid.</summary>
+        public NetworkVariable<double> RaidTipOffAt = new NetworkVariable<double>(0d,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        /// <summary>Whether Diddy has been tipped off which gate the Feds hit (ReceiptRules.DiddyTipOffSeconds after the raid).</summary>
+        public bool DiddyKnowsGate => Raid.Value != RaidStage.None && (NetworkManager == null || MatchClock.Now(NetworkManager) >= RaidTipOffAt.Value);
+        /// <summary>Seconds until Diddy is tipped off (0 once he knows).</summary>
+        public float DiddyTipOffIn => Raid.Value == RaidStage.None || NetworkManager == null ? 0f : Mathf.Max(0f, (float)(RaidTipOffAt.Value - MatchClock.Now(NetworkManager)));
+        private bool _tipOffAnnounced;
         public NetworkVariable<Vector3> TipLineA = new NetworkVariable<Vector3>(Vector3.zero,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         public NetworkVariable<Vector3> TipLineB = new NetworkVariable<Vector3>(Vector3.zero,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         // How many guests started the match: half of them must escape for the guests to win (ReceiptRules.GuestsGotOut).
-        public int GuestsAtStart { get; private set; }
+        private NetworkVariable<int> _guestsAtStart = new NetworkVariable<int>(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        public int GuestsAtStart => _guestsAtStart.Value;
+        public int EscapesNeededToWin => ReceiptRules.EscapesToWin(GuestsAtStart);
         public bool GuestsGotOut => ReceiptRules.GuestsGotOut(EscapedCount.Value, GuestsAtStart);
 
         public NetworkVariable<int> EscapedCount = new NetworkVariable<int>(0,
@@ -83,22 +91,18 @@ namespace ProjectHollywood.Networking
         public Vector3 TipLine(int index) => index == 0 ? TipLineA.Value : TipLineB.Value;
         public bool RaidGateOpen => ReceiptMode.Value && Raid.Value == RaidStage.GateOpen;
 
-        /// <summary>Standing point just inside the opened gate, where guests count as escaped.</summary>
-        public Vector3 EscapePoint
-        {
-            get
-            {
-                Vector3 gate = RaidGate.Value; Vector3 inward = -gate; inward.y = 0;
-                return gate + (inward.sqrMagnitude > .01f ? inward.normalized : Vector3.zero) * 2.5f;
-            }
-        }
+        /// <summary>Standing point just inside the first raided gate, where guests count as escaped (the second team's:
+        /// EscapePointB).</summary>
+        public Vector3 EscapePoint => EscapePointFor(RaidGate.Value);
 
         private void InitReceipts()
         {
             Receipts = new NetworkList<ReceiptSlot>();
             Gadgets = new NetworkList<GadgetSlot>();
             Barricades = new NetworkList<BarricadeSlot>();
+            OilTraps = new NetworkList<OilTrapSlot>();
             EscapeWindows = new NetworkList<EscapeWindowSlot>();
+            FedsSmokes = new NetworkList<FedsSmokeSlot>();
         }
 
         private void EnsureReceiptPresenter()
@@ -108,6 +112,8 @@ namespace ProjectHollywood.Networking
                 var presenter = new GameObject("ReceiptWorldPresenter");
                 presenter.AddComponent<ReceiptWorldPresenter>();
                 presenter.AddComponent<GadgetWorldPresenter>();
+                presenter.AddComponent<OilTrapPresenter>();
+                presenter.AddComponent<FedsSmokePresenter>();
                 presenter.AddComponent<DealWorldPresenter>();
                 presenter.AddComponent<BarricadeWorldPresenter>();
                 presenter.AddComponent<EscapeWindowPresenter>();
@@ -168,7 +174,8 @@ namespace ProjectHollywood.Networking
             _guestStarts.Clear(); hunterStart = default;
             if (guests < 1 || !DiscoverReceiptMapServer() || !BotNavigationWorld.EnsureReady()) return false;
             var pool = StartPoolServer();
-            if (!StartPlanner.Plan(pool, guests, new System.Random(Environment.TickCount), out var picks, out int diddy)) return false;
+            float gap = MapLandmarks.Current.diddyStartGap > 0f ? MapLandmarks.Current.diddyStartGap : StartPlanner.DiddySafeDistance;
+            if (!StartPlanner.Plan(pool, guests, new System.Random(Environment.TickCount), out var picks, out int diddy, gap)) return false;
             foreach (int pick in picks) _guestStarts.Add(pool[pick]);
             hunterStart = pool[diddy];
             SessionController.Instance?.WriteTelemetry($"RANDOM_STARTS diddy={hunterStart} guests={string.Join(" ", _guestStarts)}");
@@ -222,13 +229,18 @@ namespace ProjectHollywood.Networking
             // Keep receipts away from where the guests actually started this match (or the fixed spawns).
             var starts = new List<Vector3>(_guestStarts);
             if (starts.Count == 0 && survivorSpawnPoints != null) foreach (var spawn in survivorSpawnPoints) if (spawn) starts.Add(spawn.position);
+            // On a small map, away from Diddy too (MapLandmarks.Map.receiptDiddyGap): a receipt by his feet draws the guests to him.
+            Vector3? diddy = null;
+            foreach (var c in NetworkPlayerCharacter.MechanicsActors)
+                if (c != null && c.IsSpawned && c.IsAlive.Value && c.Role.Value == PlayerRole.Hunter) { diddy = c.transform.position; break; }
+            float diddyGap = MapLandmarks.Current.receiptDiddyGap;
             foreach (float strictness in new[] { 1f, .6f })
             {
                 var eligible = new List<int>();
                 for (int i = 0; i < _receiptSpots.Count; i++)
-                    if (ReceiptRules.FarEnough(_receiptSpots[i], starts, TipLineA.Value, TipLineB.Value, strictness)) eligible.Add(i);
+                    if (ReceiptRules.FarEnough(_receiptSpots[i], starts, TipLineA.Value, TipLineB.Value, strictness, diddy, diddyGap)) eligible.Add(i);
                 if (eligible.Count > 0 && TrySpotPosition(_receiptSpots, eligible, usedSpots, rng,
-                        p => ReceiptRules.FarEnough(p, starts, TipLineA.Value, TipLineB.Value, strictness), out var position))
+                        p => ReceiptRules.FarEnough(p, starts, TipLineA.Value, TipLineB.Value, strictness, diddy, diddyGap), out var position))
                     return position;
             }
             return RandomSpotPosition(_receiptSpots, usedSpots, rng);
@@ -311,6 +323,7 @@ namespace ProjectHollywood.Networking
             BotNavigationWorld.EnsureReady();
             // Barricades first, so gadgets and receipts are never placed inside one or where one will fall.
             SpawnBarricadesServer();
+            ResetOilTrapsServer();
             SpawnEscapeWindowsServer();
             SpawnGadgetsServer();
             if (!DiscoverReceiptMapServer()) { ReceiptMode.Value = false; return; }
@@ -318,7 +331,7 @@ namespace ProjectHollywood.Networking
             int survivors = 0;
             foreach (var p in Players) if (p.role == PlayerRole.Survivor) survivors++;
             int required = ReceiptRules.Required(survivors);
-            GuestsAtStart = survivors;
+            _guestsAtStart.Value = survivors;
             var rng = new System.Random(Environment.TickCount);
             var used = new HashSet<int>();
             int itemOffset = rng.Next(ReceiptRules.ItemNames.Length);
@@ -341,26 +354,33 @@ namespace ProjectHollywood.Networking
             ReceiptsRequired.Value = required;
             ReceiptMode.Value = true;
             BeginDealServer();
-            Announce(AnnouncementKind.Info, $"DIDDY LOCKED THE GATES. FIND {required} RECEIPTS AND LEAK THEM TO THE FEDS!");
             SessionController.Instance?.WriteTelemetry($"RECEIPTS_BEGIN required={required} spawned={Receipts.Count} gates={_gates.Length}");
         }
 
         private float _gateCampTime;
 
-        // Diddy parked on the open gate: after ReceiptRules.FedsCampSeconds the Feds tase him, a window for the guests.
+        // Each open gate is the Feds' cordon (ReceiptRules.CordonRadius): Diddy can follow someone in, but past
+        // CordonGraceSeconds inside it they shove him back out to the edge and tase him. He can't stand on the way out.
         private void TickFedsCordonServer(float dt)
         {
             foreach (var hunter in NetworkPlayerCharacter.MechanicsActors)
             {
                 if (!hunter.IsSpawned || !hunter.IsAlive.Value || hunter.Role.Value != PlayerRole.Hunter || hunter.IsStunned.Value) continue;
-                bool camping = HorizontalDistance(hunter.transform.position, RaidGate.Value) <= ReceiptRules.FedsCampRadius ||
-                    HorizontalDistance(hunter.transform.position, EscapePoint) <= ReceiptRules.FedsCampRadius;
-                _gateCampTime = camping ? _gateCampTime + dt : Mathf.Max(0f, _gateCampTime - dt);
-                if (_gateCampTime < ReceiptRules.FedsCampSeconds) continue;
+                float nearest = float.MaxValue; Vector3 centre = default;
+                for (int b = 0; b < BreachCount; b++)
+                {
+                    if (!BreachOpen(b)) continue;
+                    float toGate = HorizontalDistance(hunter.transform.position, BreachGate(b)), toExit = HorizontalDistance(hunter.transform.position, BreachExit(b));
+                    if (Mathf.Min(toGate, toExit) < nearest) { nearest = Mathf.Min(toGate, toExit); centre = toGate <= toExit ? BreachGate(b) : BreachExit(b); }
+                }
+                bool inside = nearest <= ReceiptRules.CordonRadius;
+                _gateCampTime = inside ? _gateCampTime + dt : 0f;
+                if (_gateCampTime < ReceiptRules.CordonGraceSeconds) continue;
                 _gateCampTime = 0f;
-                hunter.ApplyStunServer(ReceiptRules.FedsTaseSeconds);
-                Announce(AnnouncementKind.Raid, "THE FEDS TASED DIDDY AT THE GATE. GO, GO, GO!");
-                SessionController.Instance?.WriteTelemetry("FEDS_TASED_DIDDY");
+                hunter.FedsPushOutServer(centre, ReceiptRules.CordonRadius + 1.5f);
+                hunter.ApplyStunServer(ReceiptRules.CordonStunSeconds);
+                Announce(AnnouncementKind.Stun, "DIDDY WAS PUSHED BACK FROM THE GATE. RUN!");
+                SessionController.Instance?.WriteTelemetry("FEDS_CORDON_DIDDY");
             }
         }
 
@@ -374,6 +394,7 @@ namespace ProjectHollywood.Networking
             _uploads.Clear(); _escaping.Clear(); _gateCampTime = 0f; _shredRespawnAt.Clear(); _nextRingAt.Clear();
             ClearGadgetsServer();
             ClearBarricadesServer();
+            ResetOilTrapsServer();
             ClearDealTablesServer();
             ClearDecoysServer();
             EndPartyEventServer(); _nextEventIn = float.MaxValue;
@@ -384,6 +405,8 @@ namespace ProjectHollywood.Networking
             Raid.Value = RaidStage.None;
             RaidFuse.Value = 0f;
             EscapedCount.Value = 0;
+            _guestsAtStart.Value = 0;
+            ClearBreachesServer();
         }
 
         private void TickReceiptsServer(float dt)
@@ -439,6 +462,11 @@ namespace ProjectHollywood.Networking
                 RingRpc(character.transform.position, RingRange(character.IsHidden.Value ? ReceiptRules.MuffledRingRange : ReceiptRules.RingHearingRange));
             }
 
+            if (Raid.Value != RaidStage.None && !_tipOffAnnounced && DiddyKnowsGate)
+            {
+                _tipOffAnnounced = true;
+                AnnounceSideRpc(true, AnnouncementKind.Raid, new FixedString512Bytes($"STOP THE GUESTS AT THE {ReceiptRules.GateSide(RaidGate.Value)} GATE!"));
+            }
             if (Raid.Value == RaidStage.Incoming)
             {
                 RaidFuse.Value = Mathf.Max(0f, RaidFuse.Value - dt);
@@ -446,9 +474,8 @@ namespace ProjectHollywood.Networking
             }
             else if (Raid.Value == RaidStage.GateOpen)
             {
-                // Hold at the gate for ReceiptRules.EscapeSeconds (shown on the leak bar); stepping away, a hit or a shout
-                // starts it over.
-                Vector3 escape = EscapePoint;
+                // Hold at an open gate for ReceiptRules.EscapeSeconds (shown on the leak bar); stepping away, a hit or a
+                // shout starts it over.
                 foreach (var character in NetworkPlayerCharacter.MechanicsActors)
                 {
                     if (!character.IsSpawned || !character.IsAlive.Value || character.Role.Value != PlayerRole.Survivor || character.IsHidden.Value || character.IsDealt)
@@ -456,8 +483,11 @@ namespace ProjectHollywood.Networking
                         if (_escaping.Remove(character)) character.UploadProgress.Value = 0f;
                         continue;
                     }
-                    bool atGate = HorizontalDistance(character.transform.position, escape) <= ReceiptRules.EscapeRadius ||
-                        HorizontalDistance(character.transform.position, RaidGate.Value) <= ReceiptRules.EscapeRadius;
+                    int through = -1;
+                    for (int b = 0; b < BreachCount && through < 0; b++)
+                        if (BreachOpen(b) && (HorizontalDistance(character.transform.position, BreachExit(b)) <= ReceiptRules.EscapeRadius ||
+                            HorizontalDistance(character.transform.position, BreachGate(b)) <= ReceiptRules.EscapeRadius)) through = b;
+                    bool atGate = through >= 0;
                     _escaping.TryGetValue(character, out var squeeze);
                     if (!atGate || character.ShookRemaining.Value > 0f || (squeeze.progress > 0f && character.Health.Value < squeeze.health))
                     {
@@ -467,10 +497,12 @@ namespace ProjectHollywood.Networking
                     squeeze.progress += dt / ReceiptRules.EscapeSeconds; squeeze.health = character.Health.Value;
                     if (squeeze.progress < 1f) { _escaping[character] = squeeze; character.UploadProgress.Value = squeeze.progress; continue; }
                     _escaping.Remove(character); character.UploadProgress.Value = 0f;
-                    EscapeServer(character);
+                    EscapeServer(character, through);
                 }
                 TickFedsCordonServer(dt);
+                TickSecondTeamServer(dt);
             }
+            TickFedsSmokeServer();
         }
 
         public void RingAtServer(Vector3 position) { if (IsServer) RingRpc(position, RingRange(ReceiptRules.RingHearingRange)); }
@@ -502,7 +534,7 @@ namespace ProjectHollywood.Networking
                 NoteDareShredServer(player);
                 PlaySoundRpc(SoundCue.Shred, slot.position);
                 player.PresentInteractionServer(InteractionKind.Shred);
-                Announce(AnnouncementKind.Shred, $"DIDDY SHREDDED THE {ReceiptRules.ItemName(slot.item)}. Nothing to see here.");
+                Announce(AnnouncementKind.Shred, $"DIDDY DESTROYED A RECEIPT: {ReceiptRules.ItemName(slot.item)}.");
                 return;
             }
             slot.state = ReceiptState.Carried; slot.carrier = player.NetworkObjectId;
@@ -551,16 +583,14 @@ namespace ProjectHollywood.Networking
             Receipts[index] = slot;
             ReceiptsLeaked.Value++;
             LeakHeard?.Invoke(phone);
-            string line = string.Format(ReceiptRules.Pick(ReceiptRules.LeakLines, _announceSeed++),
-                player.PlayerNameNet.Value.ToString(), ReceiptRules.ItemName(slot.item));
-            Announce(AnnouncementKind.Leak, $"{line}  ({ReceiptsLeaked.Value}/{ReceiptsRequired.Value})");
+            string next = ReceiptsLeaked.Value == ReceiptsRequired.Value - 1 ? " ONE MORE TO OPEN A GATE!" : "";
+            Announce(AnnouncementKind.Leak, $"{player.PlayerNameNet.Value} SENT A RECEIPT! {ReceiptsLeaked.Value}/{ReceiptsRequired.Value}.{next}");
             PlaySoundRpc(SoundCue.Leak, player.transform.position);
             CountLeakServer(player);
             // Diddy gets a "SNITCH!" marker on the phone that was just used.
             SnitchSpottedRpc(phone);
             if (ReceiptsLeaked.Value == ReceiptsRequired.Value - 1)
             {
-                Announce(AnnouncementKind.Raid, "ONE MORE RECEIPT AND THE FEDS MOVE IN. DIDDY IS GETTING PARANOID...");
                 foreach (var c in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
                     if (c.Role.Value == PlayerRole.Hunter) c.ShoutCooldown.Value = 0f;
             }
@@ -608,16 +638,25 @@ namespace ProjectHollywood.Networking
 
         private void StartRaidServer()
         {
-            // The Feds can hit any gate: nobody, Diddy included, knows which until the fuse is lit.
-            Vector3 gate = _gates[UnityEngine.Random.Range(0, _gates.Length)];
+            // The Feds hit a gate a safe distance from everyone (ReceiptRules.PickRaidGate). The guests hear which at once;
+            // Diddy only that it's on, until he's tipped off DiddyTipOffSeconds later.
+            var players = new List<Vector3>();
+            foreach (var c in NetworkPlayerCharacter.MechanicsActors)
+                if (c != null && c.IsSpawned && c.IsAlive.Value && !c.HasEscaped.Value) players.Add(c.transform.position);
+            int pick = ReceiptRules.PickRaidGate(_gates, players, UnityEngine.Random.value);
+            Vector3 gate = _gates[Mathf.Max(0, pick)];
+            ClearBreachesServer();
             RaidGate.Value = gate;
+            RaidTipOffAt.Value = (NetworkManager != null ? MatchClock.Now(NetworkManager) : Time.timeAsDouble) + ReceiptRules.DiddyTipOffSeconds;
+            _tipOffAnnounced = false;
             RaidFuse.Value = ReceiptRules.RaidFuseSeconds;
             Raid.Value = RaidStage.Incoming;
             // Evidence is in; burners stop ringing so everyone can just run.
             foreach (var c in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
             { CancelUploadServer(c); c.CarriedReceipt.Value = -1; }
-            string side = gate.x < 0 ? "WEST" : "EAST";
-            Announce(AnnouncementKind.Raid, $"THE FEDS ARE HERE. BREACHING THE {side} GATE IN {ReceiptRules.RaidFuseSeconds:0}...");
+            string side = ReceiptRules.GateSide(gate);
+            AnnounceSideRpc(false, AnnouncementKind.Raid, new FixedString512Bytes($"ALL RECEIPTS SENT! {side} GATE OPENS IN {ReceiptRules.RaidFuseSeconds:0}s."));
+            AnnounceSideRpc(true, AnnouncementKind.Raid, new FixedString512Bytes($"A GATE IS OPENING! LOCATION REVEALED IN {ReceiptRules.DiddyTipOffSeconds:0}s."));
             SessionController.Instance?.WriteTelemetry($"RAID_INCOMING gate={gate}");
         }
 
@@ -627,24 +666,27 @@ namespace ProjectHollywood.Networking
             CurrentRound.Value = RoundStage.Round3;
             PhaseTimer.Value = ReceiptRules.RaidEscapeWindowSeconds; // The raid is the finale: two minutes to get out.
             PlaySoundRpc(SoundCue.Explosion, RaidGate.Value);
-            Announce(AnnouncementKind.Raid, $"GATE BLOWN OPEN! RUN! DIDDY: \"CAN'T STOP, WON'T STOP!\"");
+            AnnounceSideRpc(false, AnnouncementKind.Raid, new FixedString512Bytes($"{ReceiptRules.GateSide(RaidGate.Value)} GATE OPEN! GET OUT!"));
+            // Diddy still learns the location only when his existing reveal delay expires.
+            AnnounceSideRpc(true, AnnouncementKind.Raid, new FixedString512Bytes("A GATE IS OPEN! STOP THE GUESTS!"));
             SessionController.Instance?.WriteTelemetry("RAID_GATE_OPEN");
         }
 
-        private void EscapeServer(NetworkPlayerCharacter survivor)
+        private void EscapeServer(NetworkPlayerCharacter survivor, int breach)
         {
             // Diddy's traitor isn't going anywhere.
             if (survivor.IsTraitor.Value) return;
-            survivor.MarkEscapedServer(RaidGate.Value - EscapePoint + RaidGate.Value);
+            Vector3 gate = BreachGate(breach);
+            survivor.MarkEscapedServer(gate - BreachExit(breach) + gate);
             EscapedCount.Value++;
-            Announce(AnnouncementKind.Escape, string.Format(ReceiptRules.Pick(ReceiptRules.EscapeLines, _announceSeed++), survivor.PlayerNameNet.Value.ToString()));
+            Announce(AnnouncementKind.Escape, $"{survivor.PlayerNameNet.Value} ESCAPED! {EscapedCount.Value}/{EscapesNeededToWin} NEEDED FOR THE GUESTS TO WIN.");
             SyncPlayerStatsServer(survivor);
             SessionController.Instance?.WriteTelemetry($"SURVIVOR_ESCAPED name={survivor.PlayerNameNet.Value} total={EscapedCount.Value}");
             // The guests have the win: whoever is still inside gets a last call instead of the rest of the escape window.
             if (GuestsGotOut && PhaseTimer.Value > ReceiptRules.LastCallSeconds && LivingGuestsInsideServer() > 0)
             {
                 PhaseTimer.Value = ReceiptRules.LastCallSeconds;
-                Announce(AnnouncementKind.Raid, $"LAST CALL! {ReceiptRules.LastCallSeconds:0} SECONDS TO GET OUT!");
+                Announce(AnnouncementKind.Raid, $"GUESTS WIN! {ReceiptRules.LastCallSeconds:0}s FOR ANYONE STILL INSIDE TO ESCAPE.");
             }
             EvaluateMatchContinuationServer();
         }
@@ -678,8 +720,13 @@ namespace ProjectHollywood.Networking
         {
             goal = Vector3.zero; receiptIndex = -1; tipIndex = -1;
             if (!ReceiptMode.Value || bot == null || Phase.Value != MatchPhase.Playing) return false;
-            if (Raid.Value == RaidStage.GateOpen) { goal = EscapePoint; return true; }
-            if (Raid.Value == RaidStage.Incoming) { goal = RaidGate.Value + (EscapePoint - RaidGate.Value) * 3f; return true; }
+            // The raid: the way out this guest beats Diddy to (ExitFor); before any gate is open, wait back from it.
+            int exit = ExitFor(bot);
+            if (exit >= 0)
+            {
+                goal = BreachOpen(exit) ? BreachExit(exit) : BreachGate(exit) + (BreachExit(exit) - BreachGate(exit)) * 3f;
+                return true;
+            }
             if (bot.CarriedReceipt.Value >= 0)
             {
                 tipIndex = HorizontalDistance(bot.transform.position, TipLineA.Value) <= HorizontalDistance(bot.transform.position, TipLineB.Value) ? 0 : 1;
@@ -702,6 +749,16 @@ namespace ProjectHollywood.Networking
         {
             if (text.Length > 200) text = text.Substring(0, 200);
             AnnounceRpc(kind, new FixedString512Bytes(text));
+        }
+
+        /// <summary>An announcement for one side only: Diddy (forDiddy) or everyone else.</summary>
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void AnnounceSideRpc(bool forDiddy, AnnouncementKind kind, FixedString512Bytes text)
+        {
+            var local = NetworkPlayerCharacter.LocalPlayer;
+            if (local == null || (local.Role.Value == PlayerRole.Hunter) != forDiddy) return;
+            if (kind == AnnouncementKind.Raid) AudioManager.Instance?.Play2D(SoundCue.Siren, .8f);
+            Announced?.Invoke(kind, text.ToString());
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]

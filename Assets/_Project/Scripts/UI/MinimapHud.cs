@@ -51,7 +51,7 @@ namespace ProjectHollywood.UI
         // The minimap lives in the match scene and goes with it, so one snapshot per instance is one per scene.
         private bool _snapshotTaken;
         private float _retryAt;
-        private static Sprite _circle, _triangle;
+        private static Sprite _circle, _ring, _triangle;
 
         private void Awake() { Active = this; Build(); }
 
@@ -121,9 +121,11 @@ namespace ProjectHollywood.UI
             bool show = local != null && local.IsSpawned && local.IsAlive.Value && local.Role.Value != PlayerRole.Spectator && cam != null &&
                 match != null && match.IsSpawned && (match.Phase.Value == MatchPhase.Playing || match.Phase.Value == MatchPhase.Countdown) &&
                 !PlayerMenuUI.IsOpen && SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null;
+            // A render texture's pixels can be lost with the graphics context (a phone app sent to the background): retake it.
+            if (_snapshotTaken && _snapshot != null && !_snapshot.IsCreated()) _snapshotTaken = false;
             // Taken even with the corner map switched off (GAMEPLAY settings): the full map uses the same picture.
             if (show && !_snapshotTaken && Time.unscaledTime >= _retryAt) TakeSnapshot();
-            show &= _snapshot != null && GameplayPreferences.Minimap;
+            show &= _snapshot != null && GameplayPreferences.Minimap && !PhoneHudLayout.Compact;
             if (_canvas.enabled != show) _canvas.enabled = show;
             if (!show) return;
             Place(local.Role.Value == PlayerRole.Hunter);
@@ -206,6 +208,9 @@ namespace ProjectHollywood.UI
         private void TakeSnapshot()
         {
             _snapshotTaken = true;
+            // Only the server registers the navmesh for its own sake (for the bots), so a client that joined someone's
+            // game had none and its minimap never came up: load the map's navigation here too (a no-op on the host).
+            BotNavigationWorld.EnsureReady();
             var triangulation = NavMesh.CalculateTriangulation();
             // No navmesh yet (it registers as the match sets up): try again in a moment.
             if (triangulation.vertices == null || triangulation.vertices.Length == 0) { _snapshotTaken = false; _retryAt = Time.unscaledTime + 1f; return; }
@@ -254,7 +259,7 @@ namespace ProjectHollywood.UI
 
         // ---------------------------------------------------------------- generated sprites
         internal static Sprite Circle => _circle ??= MakeSprite(64, (x, y, r) => Mathf.Clamp01(r * 32f - Mathf.Sqrt(x * x + y * y) * 32f + .5f));
-        internal static Sprite Ring => MakeSprite(128, (x, y, r) => { float d = Mathf.Sqrt(x * x + y * y); return Mathf.Clamp01(1f - Mathf.Abs(d - .97f) * 64f); });
+        internal static Sprite Ring => _ring ??= MakeSprite(128, (x, y, r) => { float d = Mathf.Sqrt(x * x + y * y); return Mathf.Clamp01(1f - Mathf.Abs(d - .97f) * 64f); });
         internal static Sprite Triangle => _triangle ??= MakeSprite(32, (x, y, r) => y > -1f && Mathf.Abs(x) < (1f - y) * .5f ? 1f : 0f);
 
         // Coordinates are -1..1 across the sprite; r is the radius (1).

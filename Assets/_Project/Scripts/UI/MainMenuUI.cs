@@ -3,6 +3,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using ProjectHollywood.Audio;
 using ProjectHollywood.Config;
+using ProjectHollywood.Gameplay;
 using ProjectHollywood.Networking;
 
 namespace ProjectHollywood.UI
@@ -79,14 +80,18 @@ namespace ProjectHollywood.UI
             if (_rolePrefLabel != null) _rolePrefLabel.text = label;
         }
 
+        public static string ArenaLabel(string scene) => MapLandmarks.For(scene)?.displayName ?? scene;
+
         private void ToggleSelectedScene()
         {
             if (AudioManager.Instance != null) AudioManager.Instance.Play2D(SoundCue.UiClick);
             _selectedScene = _selectedScene == "Mansion" ? "DetroitNeighborhood"
-                : _selectedScene == "DetroitNeighborhood" ? "NetworkTest" : "Mansion";
+                : _selectedScene == "DetroitNeighborhood" ? AfterPartyLayout.Scene
+                : _selectedScene == AfterPartyLayout.Scene ? WhitePartyLayout.Scene
+                : _selectedScene == WhitePartyLayout.Scene ? "NetworkTest" : "Mansion";
             if (_sceneSelectLabel != null)
             {
-                _sceneSelectLabel.text = "Arena: " + (_selectedScene == "DetroitNeighborhood" ? "Detroit Neighborhood" : _selectedScene);
+                _sceneSelectLabel.text = "Arena: " + ArenaLabel(_selectedScene);
             }
         }
 

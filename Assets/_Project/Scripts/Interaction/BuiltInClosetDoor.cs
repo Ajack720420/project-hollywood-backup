@@ -9,7 +9,7 @@ using ProjectHollywood.Networking;
 namespace ProjectHollywood.Interaction
 {
     /// <summary>A physical closet doorway, sharing its existing hiding spot's NetworkObject.</summary>
-    public sealed class BuiltInClosetDoor : NetworkBehaviour, IInteractable
+    public sealed class BuiltInClosetDoor : NetworkBehaviour, IInteractable, IInteractionAvailability
     {
         public HidingSpotInteractable hidingSpot;
         public Transform[] leafPivots = Array.Empty<Transform>();
@@ -101,6 +101,9 @@ namespace ProjectHollywood.Interaction
             if(occupied)IsOpen.Value=false;
             else if(previous)IsOpen.Value=true;
         }
+
+        public bool HasAvailableAction(NetworkPlayerCharacter player) => hidingSpot == null || !hidingSpot.IsOccupied.Value ||
+            (player != null && player.Role.Value == PlayerRole.Hunter);
 
         public string GetPromptText(NetworkPlayerCharacter player)
         {

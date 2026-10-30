@@ -117,16 +117,16 @@ namespace ProjectHollywood.Editor.Tests
         }
 
         [Test]
-        public void FastForwardGivesWayToPauseAndEndsWithTheSession()
+        public void SoloLifecycleResetsTimeAndPauseResumesAtNormalSpeed()
         {
-            SoloMatch.SetFastForward(true);
-            Assert.AreEqual(1f, Time.timeScale, "only solo matches fast-forward");
+            Time.timeScale = 8f;
             SoloMatch.Begin(SoloRole.Survivor, SoloDifficulty.Normal, 2);
-            SoloMatch.SetFastForward(true); Assert.AreEqual(SoloMatch.FastForwardSpeed, Time.timeScale);
+            Assert.AreEqual(1f, Time.timeScale, "a new playable session clears an earlier editor benchmark rate");
             SoloMatch.SetPaused(true); Assert.AreEqual(0f, Time.timeScale);
-            SoloMatch.SetPaused(false); Assert.AreEqual(SoloMatch.FastForwardSpeed, Time.timeScale);
+            SoloMatch.SetPaused(false); Assert.AreEqual(1f, Time.timeScale);
+            Time.timeScale = 8f;
             SoloMatch.End();
-            Assert.IsFalse(SoloMatch.FastForward); Assert.AreEqual(1f, Time.timeScale);
+            Assert.AreEqual(1f, Time.timeScale, "ending a session restores normal time even when it is already unpaused");
         }
 
         [Test]
@@ -186,7 +186,7 @@ namespace ProjectHollywood.Editor.Tests
                 Assert.AreEqual(SoloRules.HunterBotName, hunter.PlayerNameNet.Value.ToString());
                 Assert.AreEqual(3, everyone.Count(c => c.Role.Value == PlayerRole.Survivor));
                 Assert.AreEqual(3, local.SurvivorLook.Value, "the player plays the character they picked (Ice Spice)");
-                CollectionAssert.AreEquivalent(new[] { "Aubree", "Jalen" },
+                CollectionAssert.AreEquivalent(new[] { "Malik (Retail)", "Malik (Shopper)" },
                     everyone.Where(c => c.IsBot.Value && c != hunter).Select(c => c.PlayerNameNet.Value.ToString()), "bot guests are the other characters");
                 yield return Until(() => DiddyDares.Mine != DiddyDare.None, "the player was never dealt a dare", 5);
                 Assert.IsTrue(DiddyDareRules.IsGuestDare(DiddyDares.Mine), $"a guest gets a guest dare, not {DiddyDares.Mine}");
@@ -231,13 +231,31 @@ namespace ProjectHollywood.Editor.Tests
                 yield return Until(() => match.Phase.Value == MatchPhase.Playing, "the restarted match did not begin", 60);
                 Assert.AreEqual(PlayerRole.Survivor, local.Role.Value);
 
-                // Out of the party as a guest: the rest plays at fast-forward (and still pauses).
-                local.IsAlive.Value = false;
-                yield return Until(() => Time.timeScale == SoloMatch.FastForwardSpeed, "spectating a solo match does not fast-forward", 5);
-                PlayerMenuUI.Instance.OpenPause(); Assert.AreEqual(0f, Time.timeScale);
-                PlayerMenuUI.Instance.Close(); Assert.AreEqual(SoloMatch.FastForwardSpeed, Time.timeScale);
-                local.IsAlive.Value = true;
-                yield return Until(() => Time.timeScale == 1f, "fast-forward did not end when the player was back", 5);
+                // Signing/elimination and escape both spectate at real speed, including after pause/resume and cycling.
+                var hunterBrain = hunter.GetComponent<HunterBotController>();
+                bool hunterWasEnabled = hunterBrain.enabled;
+                hunterBrain.enabled = false; hunter.GetComponent<BotPathFollower>().Stop();
+                try
+                {
+                    local.HasEscaped.Value = false;
+                    local.IsAlive.Value = false;
+                    yield return AssertSpectatorNormalSpeed(local, match, "eliminated");
+                    var firstWatched = local.SpectatorTarget();
+                    typeof(NetworkPlayerCharacter).GetField("_spectateAdvance", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(local, true);
+                    var nextWatched = local.SpectatorTarget();
+                    Assert.AreNotEqual(firstWatched.NetworkObjectId, nextWatched.NetworkObjectId, "the spectator can still cycle to another living player");
+                    yield return null;
+                    Assert.AreEqual(1f, Time.timeScale, "cycling the spectator camera never accelerates bots");
+                    PlayerMenuUI.Instance.OpenPause(); Assert.AreEqual(0f, Time.timeScale);
+                    PlayerMenuUI.Instance.Close(); Assert.AreEqual(1f, Time.timeScale);
+                    local.HasEscaped.Value = true;
+                    yield return AssertSpectatorNormalSpeed(local, match, "escaped");
+                    local.IsAlive.Value = true;
+                    local.HasEscaped.Value = false;
+                    yield return null;
+                    Assert.AreEqual(1f, Time.timeScale, "returning to play stays at normal speed");
+                }
+                finally { hunterBrain.enabled = hunterWasEnabled; }
 
                 // Results carry a solo score and a personal best.
                 match.EndMatchWithResultsServer(MatchWinReason.SurvivorsOutlastedTimer);
@@ -271,6 +289,22 @@ namespace ProjectHollywood.Editor.Tests
                 SurvivorCharacters.Preferred = savedCharacter;
                 SoloMatch.End();
             }
+        }
+
+        private static IEnumerator AssertSpectatorNormalSpeed(NetworkPlayerCharacter local, MatchStateNetwork match, string state)
+        {
+            // Span multiple frames and compare both game time and the production match clock against wall time.
+            float wallStart = Time.realtimeSinceStartup, gameStart = Time.time, timerStart = match.PhaseTimer.Value;
+            while (Time.realtimeSinceStartup - wallStart < .65f)
+            {
+                yield return null;
+                Assert.AreEqual(1f, Time.timeScale, state + " spectating accelerated the live simulation");
+            }
+            float wallElapsed = Time.realtimeSinceStartup - wallStart;
+            Assert.That((Time.time - gameStart) / wallElapsed, Is.InRange(.8f, 1.2f), state + " game-time rate");
+            Assert.That((timerStart - match.PhaseTimer.Value) / wallElapsed, Is.InRange(.6f, 1.4f), state + " match-clock rate");
+            Assert.IsFalse(local.IsAlive.Value);
+            Assert.IsNotNull(local.SpectatorTarget(), state + " spectator camera should still follow a living player");
         }
     }
 }

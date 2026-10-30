@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ProjectHollywood.Gameplay;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -11,10 +12,13 @@ namespace ProjectHollywood.Networking
         public Vector2 move;
         public float yaw;
         public bool sprint, jump;
+        // Neutral commands during menus/focus loss explicitly discard a pending landing jump on the host too.
+        public bool cancelJump;
         public void NetworkSerialize<T>(BufferSerializer<T> s) where T : IReaderWriter
         {
             s.SerializeValue(ref sequence); s.SerializeValue(ref epoch); s.SerializeValue(ref move);
             s.SerializeValue(ref yaw); s.SerializeValue(ref sprint); s.SerializeValue(ref jump);
+            s.SerializeValue(ref cancelJump);
         }
     }
 
@@ -25,10 +29,12 @@ namespace ProjectHollywood.Networking
         public Vector3 position;
         public float yaw, vertical;
         public byte mode;
+        public JumpWindowState jumpState; // Authoritative windows, restored before replaying unacknowledged commands.
         public void NetworkSerialize<T>(BufferSerializer<T> s) where T : IReaderWriter
         {
             s.SerializeValue(ref serial); s.SerializeValue(ref sequence); s.SerializeValue(ref epoch); s.SerializeValue(ref position);
             s.SerializeValue(ref yaw); s.SerializeValue(ref vertical); s.SerializeValue(ref mode);
+            s.SerializeValue(ref jumpState.buffered); s.SerializeValue(ref jumpState.grounded);
         }
     }
 

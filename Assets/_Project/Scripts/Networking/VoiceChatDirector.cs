@@ -23,6 +23,7 @@ namespace ProjectHollywood.Networking
         private Text _status;
         private readonly List<Text> _tags = new List<Text>();
         private string _toast; private float _toastUntil;
+        private bool _applicationFocused = true, _applicationPaused;
 
         public static void Attach(GameObject host)
         {
@@ -35,6 +36,8 @@ namespace ProjectHollywood.Networking
         {
             Instance = this;
             Voice = new NetVivoxVoiceService(this);
+            _applicationFocused = Application.isFocused;
+            UpdateApplicationVoice();
             var canvasGo = new GameObject("Voice chat HUD", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
             canvasGo.transform.SetParent(transform, false);
             var canvas = canvasGo.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 4;
@@ -58,6 +61,27 @@ namespace ProjectHollywood.Networking
         {
             if (Instance == this) Instance = null;
             Voice?.LeaveSession();
+        }
+
+        private void OnApplicationFocus(bool focused)
+        {
+            _applicationFocused = focused;
+            UpdateApplicationVoice();
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            _applicationPaused = paused;
+            UpdateApplicationVoice();
+        }
+
+        private void UpdateApplicationVoice()
+        {
+            if (!Application.isMobilePlatform) return;
+            bool active = _applicationFocused && !_applicationPaused;
+            // A latched TALK button must not reopen the mic when returning from a call or another app.
+            if (!active) TouchControls.Reset();
+            Voice?.SetApplicationActive(active);
         }
 
         public bool SessionActive

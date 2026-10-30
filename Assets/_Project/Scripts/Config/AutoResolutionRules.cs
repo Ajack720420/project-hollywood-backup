@@ -75,9 +75,9 @@ namespace ProjectHollywood.Config
         /// </summary>
         public static float TargetMs(int frameLimit, double displayHz)
         {
-            double fps = frameLimit > 0 ? frameLimit : displayHz;
-            if (displayHz >= 30 && displayHz <= 1000) fps = Math.Min(fps, displayHz);
-            if (!(fps >= 15 && fps <= 1000)) fps = 60;
+            // Otherwise a perfectly paced 45 FPS on a 90 Hz phone looks overloaded against a 60 FPS request,
+            // repeatedly lowering resolution even though the GPU is keeping up.
+            double fps = PlayerSettingsData.EffectiveMobileFrameRate(frameLimit, displayHz);
             return (float)(1000.0 / Math.Min(fps, ProtectedFps));
         }
 

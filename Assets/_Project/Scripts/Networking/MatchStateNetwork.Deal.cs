@@ -46,7 +46,7 @@ namespace ProjectHollywood.Networking
 
         private void InitDeal() => DealTables = new NetworkList<DealTableSlot>();
 
-        public string TableLabel(int index) => index >= 0 && DealTables != null && index < DealTables.Count ? DealRules.TableLabel(DealTables[index].label) : "A SIGNING TABLE";
+        public string TableLabel(int index) => index >= 0 && DealTables != null && index < DealTables.Count ? DealRules.TableLabel((LandmarkMap ?? MapLandmarks.Detroit).dealTables, DealTables[index].label) : "A SIGNING TABLE";
         public bool TableFree(int index) => index >= 0 && DealTables != null && index < DealTables.Count && DealTables[index].occupant == DealRules.NoOne;
 
         /// <summary>The free table nearest <paramref name="from"/> within <paramref name="range"/> metres (flat), or -1.</summary>
@@ -82,9 +82,10 @@ namespace ProjectHollywood.Networking
             DealTables.Clear();
             DealSigned.Value = false; TraitorTipUntil.Value = 0;
             BotNavigationWorld.EnsureReady();
-            for (int i = 0; i < DealRules.Tables.Length; i++)
+            var tables = (LandmarkMap ?? MapLandmarks.Detroit).dealTables;
+            for (int i = 0; i < tables.Length; i++)
             {
-                var spot = DealRules.Tables[i];
+                var spot = tables[i];
                 if (!NavMesh.SamplePosition(spot.position, out var hit, 1.5f, NavMesh.AllAreas) || Mathf.Abs(hit.position.y - spot.position.y) > .8f) continue;
                 DealTables.Add(new DealTableSlot { position = hit.position, yaw = spot.yaw, label = (byte)i, occupant = DealRules.NoOne });
             }
@@ -214,7 +215,7 @@ namespace ProjectHollywood.Networking
             TraitorTipAt.Value = where;
             TraitorTipLabel.Value = new FixedString64Bytes(what.Length > 60 ? what.Substring(0, 60) : what);
             TraitorTipUntil.Value = MatchClock.Now(NetworkManager) + DealRules.TraitorPingSeconds;
-            TellDiddy($"TIP-OFF: {what}");
+            TellDiddy($"YOUR TRAITOR: {what}");
             TraitorTip?.Invoke(where);
         }
 

@@ -15,6 +15,8 @@ namespace ProjectHollywood.Gameplay
         // The blade stays live for a moment after contact instead of a single instant, for the axe, bat and spatula alike.
         public const float MeleeActiveWindow = .14f;
         public const int MeleeActiveChecks = 3;
+        // A player's swing pressed this long before the last one is over is kept and goes the moment it can.
+        public const float AttackBufferSeconds = .3f;
         // Bots start the swing from here and let the lunge carry them in.
         public const float BotSwingDistance = 2.9f;
         // ...unless his last swings whiffed: then he gets this close first.

@@ -15,6 +15,7 @@ namespace ProjectHollywood.UI
         private float _compactTopReach;
         private float _hudEnteredAt;
         private bool _compactWasPlaying;
+        private bool _compactPhone;
         private static readonly Color HudInk = new Color(.025f, .032f, .039f, .72f);
         private static readonly Color HudPaper = new Color(.94f, .93f, .88f);
 
@@ -82,7 +83,9 @@ namespace ProjectHollywood.UI
             // Touch screens: the pause / talk / emote row owns the top-right corner (TouchControlsHud); it grows with the
             // Touch buttons setting, so a change there lays the HUD out again too.
             float topReach = TouchControls.Enabled ? TouchControlsHud.TopRowReach : 0f;
-            if (size.x < 1 || (size == _compactCanvasSize && topReach == _compactTopReach)) return;
+            bool phone = PhoneHudLayout.Compact;
+            if (size.x < 1 || (size == _compactCanvasSize && topReach == _compactTopReach && phone == _compactPhone)) return;
+            _compactPhone = phone;
             _compactCanvasSize = size; _compactTopReach = topReach;
             float margin = Mathf.Clamp(size.x * .02f, 18, 30);
             float statusWidth = size.x < 1000 ? 290 : 330;
@@ -95,12 +98,29 @@ namespace ProjectHollywood.UI
             Place(_hudTogglePanel, Vector2.up, Vector2.up, new Vector2(margin + 2, -100), new Vector2(300, 18));
             Place(_conditionPanel, Vector2.zero, Vector2.zero, new Vector2(margin, 108), new Vector2(190, 22));
             if (_objectiveStrip != null)
+                LayoutObjectiveCard(size, phone, topReach, margin);
+            if (phone)
             {
-                // Beside the touch row, the card narrows to stay clear of the round timer.
-                float stripWidth = Mathf.Min(300, size.x * .26f);
-                if (topReach > 0) stripWidth = Mathf.Max(150, Mathf.Min(stripWidth, size.x / 2 - 118 - topReach - margin - 16));
-                Place(_objectiveStrip, Vector2.one, Vector2.one, new Vector2(-margin - topReach, -18), new Vector2(stripWidth, 104));
+                // With the status card at the top, the full bottom edge is available for readable ability targets.
+                Place(_abilityTray, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 8), new Vector2(size.x - margin * 2, 70));
+                Place(_conditionPanel, Vector2.up, Vector2.up, new Vector2(margin, -100), new Vector2(310, 30));
             }
+        }
+
+        private void LayoutObjectiveCard(Vector2 size, bool phone, float topReach, float margin)
+        {
+            if (phone)
+            {
+                Place(_objectiveStrip, Vector2.up, Vector2.up, new Vector2(margin, -140), new Vector2(300, 136));
+                return;
+            }
+            float width = Mathf.Clamp(size.x * .26f, 260f, 330f);
+            float room = size.x / 2f - 118f - topReach - margin - 16f;
+            // Keep the text readable when touch buttons or a larger interface leave less room beside the timer.
+            // Move the card below that row instead of squeezing it to a 150-pixel column.
+            bool below = room < width;
+            Place(_objectiveStrip, Vector2.one, Vector2.one,
+                new Vector2(-margin - (below ? 0f : topReach), below ? -124f : -18f), new Vector2(width, 136f));
         }
         private void UpdateCompactRolePresentation(NetworkPlayerCharacter local, bool playing)
         {
@@ -156,11 +176,11 @@ namespace ProjectHollywood.UI
             {
                 cells[0].Title.text = local.ActiveHunterEquipment.Value switch { HunterEquipment.OilGun => "FIRE OIL", HunterEquipment.Throwable => "THROW OIL", _ => "AXE" };
                 if (!local.ActionBusy && local.ActiveHunterEquipment.Value == HunterEquipment.Throwable)
-                    cells[0].Status.text = local.BabyOilCount.Value > 0 ? $"{local.BabyOilCount.Value} LEFT · READY" : "NO BOTTLES";
+                    cells[0].Status.text = local.BabyOilCount.Value > 0 ? HudNumbers.LeftReady(local.BabyOilCount.Value) : "NO BOTTLES";
                 else if (!local.ActionBusy && local.ActiveHunterEquipment.Value == HunterEquipment.OilGun)
-                    cells[0].Status.text = local.OilGunPressure.Value <= 0 ? "RECHARGING" : local.OilFireCooldown.Value > 0 ? $"{local.OilFireCooldown.Value:0.0}s" : "READY";
+                    cells[0].Status.text = local.OilGunPressure.Value <= 0 ? "RECHARGING" : local.OilFireCooldown.Value > 0 ? HudNumbers.Seconds(local.OilFireCooldown.Value) : "READY";
                 _hunterAbilities[1].Title.text = "QUICK OIL";
-                _identityObjective.text = MatchStateNetwork.Instance.ReceiptMode.Value ? "Track guests · stop uploads" : "Track every survivor";
+                _identityObjective.text = MatchStateNetwork.Instance.ReceiptMode.Value ? ReceiptPrimaryAction(MatchStateNetwork.Instance, local) : "Track every survivor";
             }
             else
             {
@@ -170,7 +190,7 @@ namespace ProjectHollywood.UI
                     Gadget.PaparazziCamera => "CAMERA", Gadget.Subpoena => "SUBPOENA", Gadget.AirHorn => "AIR HORN",
                     _ => local.GreaseCharges.Value > 0 ? "FRYER OIL" : "GADGET"
                 };
-                _identityObjective.text = MatchStateNetwork.Instance.ReceiptMode.Value ? "Stay quiet · search for receipts" : "Hide · heal · outlast the hunter";
+                _identityObjective.text = MatchStateNetwork.Instance.ReceiptMode.Value ? ReceiptPrimaryAction(MatchStateNetwork.Instance, local) : "Hide · heal · outlast the hunter";
             }
             if (cells[0].Status.text.StartsWith("NO ") || cells[0].Status.text.Contains("EMPTY")) cells[0].Status.color = new Color(.95f, .62f, .47f);
             SkinTickets(cells, accent);
@@ -180,8 +200,12 @@ namespace ProjectHollywood.UI
                 local.IsOilSlowed.Value ? $"OIL SLOWED  {local.OilSlowRemaining.Value:0.0}s" :
                 local.TimeSlowRemaining.Value > 0 ? $"TIME SLOWED  {local.TimeSlowRemaining.Value:0.0}s" :
                 local.IsHidden.Value ? "HIDDEN" : local.IsCloaked.Value ? $"CLOAKED  {local.CloakRemaining.Value:0.0}s" : "";
+            // Round three's sweeps (MatchVarietyRules): the last seconds before each one, so a guest can get into hiding.
+            var sweepMatch = MatchStateNetwork.Instance;
+            bool sweepSoon = condition.Length == 0 && sweepMatch != null && sweepMatch.SweepIn.Value > 0f && sweepMatch.SweepIn.Value <= MatchVarietyRules.SweepWarningSeconds;
+            if (sweepSoon) condition = hunter ? $"SWEEP IN {Mathf.CeilToInt(sweepMatch.SweepIn.Value)}s" : $"SECURITY SWEEP IN {Mathf.CeilToInt(sweepMatch.SweepIn.Value)}s · HIDE!";
             _conditionPanel.gameObject.SetActive(condition.Length > 0); _conditionText.text = condition;
-            _conditionText.color = local.IsHidden.Value || local.IsCloaked.Value ? new Color(.65f, .87f, .79f) : new Color(1, .68f, .43f);
+            _conditionText.color = sweepSoon ? new Color(1f, .36f, .3f) : local.IsHidden.Value || local.IsCloaked.Value ? new Color(.65f, .87f, .79f) : new Color(1, .68f, .43f);
         }
         private static string SpectatedName(NetworkPlayerCharacter player)
         {
@@ -196,7 +220,10 @@ namespace ProjectHollywood.UI
 
         // An ability that comes back from a real wait (a cooldown, a recharge, an unlock, a refill) flashes its cell in the
         // role colour, so it reads as ready out of the corner of an eye. Quick waits like the oil gun's refire stay quiet.
-        private const float ReadyFlashMinWait = 1.5f, ReadyFlashSeconds = .5f;
+        // With Ability-ready sounds on (GAMEPLAY › ASSISTS) the flash also chimes, so it's heard without looking; two
+        // abilities coming back together chime once. The texts update with the HUD hidden too, so the chime still plays.
+        private const float ReadyFlashMinWait = 1.5f, ReadyFlashSeconds = .5f, ReadyChimeGap = .4f;
+        private float _readyChimeAt = -10f;
 
         private static bool AbilityWaiting(string status) =>
             status.Contains("LOCK") || status.Contains("RECHARGING") || status.StartsWith("NEED ") || status.StartsWith("NO ") ||
@@ -211,7 +238,14 @@ namespace ProjectHollywood.UI
             {
                 // Not on the HUD's first second, so a wait left over from the last match doesn't flash the new one.
                 if (cell.WaitingSince >= 0 && status.Contains("READY") && now - cell.WaitingSince >= ReadyFlashMinWait && now - _hudEnteredAt > 1f)
+                {
                     cell.ReadyFlashAt = now;
+                    if (GameplayAssistPreferences.ReadySounds && now - _readyChimeAt >= ReadyChimeGap && !PlayerMenuUI.IsOpen)
+                    {
+                        _readyChimeAt = now;
+                        ProjectHollywood.Audio.AudioManager.Instance?.Play2D(ProjectHollywood.Audio.SoundCue.AbilityReady, .7f);
+                    }
+                }
                 cell.WaitingSince = -1f;
             }
             float flash = 1f - Mathf.Clamp01((now - cell.ReadyFlashAt) / ReadyFlashSeconds);
@@ -256,6 +290,12 @@ namespace ProjectHollywood.UI
         private void UpdateCompactInteractionPrompt(NetworkPlayerCharacter local)
         {
             string prompt = local.CurrentInteractionPrompt ?? "";
+            var match = MatchStateNetwork.Instance;
+            if (prompt.Length == 0 && local.IsFreeGuest && match != null && match.FedsSmokeOffer(local.transform.position))
+            {
+                string emote = GameControls.Hint(GameControls.PlayStation ? "Share" : "View", "EMOTE", "J");
+                prompt = $"[{emote}] Hold for emotes · choose POINT to call smoke at the gate";
+            }
             bool visible = !PlayerMenuUI.IsOpen && IsGameplayHudVisible && MatchStateNetwork.Instance != null && MatchStateNetwork.Instance.Phase.Value == MatchPhase.Playing && prompt.Length > 0;
             _promptPanel.gameObject.SetActive(visible);
             if (!visible)

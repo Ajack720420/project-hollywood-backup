@@ -14,6 +14,7 @@ namespace ProjectHollywood.UI
         private readonly System.Collections.Generic.List<Button> _pageButtons=new System.Collections.Generic.List<Button>();
         private void Update()
         {
+            UpdatePhoneFrontLayout();
             if(PlayerMenuUI.BlocksGameplay)return;
             if(_page!=null && _page.gameObject.activeSelf && ProjectHollywood.Player.GameControls.BackPressed)
             { ClosePage(); return; }

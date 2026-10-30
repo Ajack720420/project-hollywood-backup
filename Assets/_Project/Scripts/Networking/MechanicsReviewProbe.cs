@@ -27,6 +27,8 @@ namespace ProjectHollywood.Networking
             public string action; public int variant; public uint sequence; public float elapsed, duration;
             public string hold; public int holdId; public int stamina, soda, health;
             public float x, y, z, yaw, seatFit;
+            // The local guest's own prediction: dodges stepped ahead of the host, corrections the host made, the last error.
+            public int predictedDodges, corrections; public float predictionError;
         }
         [Serializable] private class Prop { public int index; public ulong holder; public int flags; public float x, y, z, yaw, shownX, shownY, shownZ; }
         [Serializable] private class Npc { public string name, key; public bool hyped; }
@@ -131,7 +133,18 @@ namespace ProjectHollywood.Networking
                 case "ready": me.SetLobbyReadyRpc(true); break;
                 case "emote": me.RequestEmoteRpc((EmoteId)Enum.Parse(typeof(EmoteId), cmd.arg)); break;
                 case "spam_emote": for (int i = 0; i < 10; i++) me.RequestEmoteRpc((EmoteId)Enum.Parse(typeof(EmoteId), cmd.arg)); break;
-                case "dodge": me.RequestDodgeRpc((DodgeDirection)Enum.Parse(typeof(DodgeDirection), cmd.arg)); break;
+                case "dodge":
+                {
+                    // As a player presses it: the stick that picks this dodge and the camera's yaw. Holding still meanwhile keeps
+                    // the movement commands coming, which a guest's dodge is stepped on (NetworkPlayerCharacter.PressDodge).
+                    var direction = (DodgeDirection)Enum.Parse(typeof(DodgeDirection), cmd.arg);
+                    var stick = direction == DodgeDirection.Left ? Vector2.left : direction == DodgeDirection.Right ? Vector2.right : Vector2.up;
+                    float yaw = me.transform.eulerAngles.y;
+                    _move = Vector2.zero; _moveYaw = yaw; _moveUntil = Time.realtimeSinceStartup + 2.5f;
+                    me.SetReviewPredictionInput(Vector2.zero, yaw, false, false);
+                    me.PressDodge(stick, yaw);
+                    break;
+                }
                 case "drink": me.RequestDrinkRpc(); break;
                 case "interact": me.RequestInteractServerRpc(); break;
                 case "move": _move = new Vector2(cmd.x, cmd.z); _moveYaw = cmd.yaw; _moveUntil = Time.realtimeSinceStartup + cmd.seconds; break;
@@ -162,6 +175,8 @@ namespace ProjectHollywood.Networking
                         x = p.transform.position.x, y = p.transform.position.y, z = p.transform.position.z, yaw = p.transform.eulerAngles.y,
                         motionKey = motion?.CurrentKey ?? "", layerKey = motion?.MechanicsLayerKey ?? "", seatFit = motion?.SeatAlignment ?? 0,
                         prompt = p == me ? p.CurrentInteractionPrompt : "",
+                        predictedDodges = p == me ? p.OwnDodgesPredicted : 0, corrections = p == me ? p.PredictionCorrections : 0,
+                        predictionError = p == me ? p.LastPredictionError : 0,
                     };
                 }).ToArray(),
                 props = world == null ? new Prop[0] : Enumerable.Range(0, MatchStateNetwork.MechanicsPropCount).Select(i =>

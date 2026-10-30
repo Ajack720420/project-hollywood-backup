@@ -5,7 +5,7 @@ namespace ProjectHollywood.Headless.Tests
 {
     /// <summary>
     /// A solo match's deadlines keep time with the match: the network clock runs at real speed, MatchClock adds the drift
-    /// from pauses (frozen) and the fast-forward (three times as fast).
+    /// from pauses, slow motion and arbitrary test-controlled rates.
     /// </summary>
     public sealed class RateClockTests
     {
@@ -36,7 +36,7 @@ namespace ProjectHollywood.Headless.Tests
         public void TheFastForwardRunsItThreeTimesAsFast()
         {
             var clock = new RateClock();
-            clock.SetRate(200d, 3d);  // SoloMatch.FastForwardSpeed
+            clock.SetRate(200d, 3d);  // General rate arithmetic; spectator gameplay does not request this rate.
             Assert.AreEqual(230d, MatchNow(clock, 210d), 1e-9, "a 3 s attack takes 1 s");
             clock.SetRate(210d, 1d);
             Assert.AreEqual(231d, MatchNow(clock, 211d), 1e-9, "back to normal speed, without a jump");

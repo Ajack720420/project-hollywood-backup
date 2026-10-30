@@ -65,7 +65,7 @@ namespace ProjectHollywood.Gameplay
                 // A clip that is doing something with the whole body (a fear reaction, an emote, a dodge, a search, a swim
                 // stroke...) keeps its own head.
                 bool free = actor.IsAlive.Value && !actor.IsHidden.Value && !actor.IsDealt && !actor.ActionBusy && !actor.IsVaulting &&
-                    !actor.IsSeated && !actor.BodyActionBusy && !actor.IsSwimming && actor.Role.Value != PlayerRole.Spectator;
+                    !actor.IsSeated && !actor.ShownBodyActionBusy && !actor.IsSwimming && actor.Role.Value != PlayerRole.Spectator;
                 Vector3 point = default;
                 bool has = free && Aim(actor, look, local, cam, out point);
                 if (has)

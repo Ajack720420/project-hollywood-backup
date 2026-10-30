@@ -15,10 +15,10 @@ namespace ProjectHollywood.Gameplay
         /// <summary>
         /// Picks <paramref name="guests"/> distinct candidates for the guests and one for Diddy. Guests keep
         /// <see cref="GuestSpacing"/> apart where the map allows (otherwise as far apart as it allows); Diddy keeps
-        /// <see cref="DiddySafeDistance"/> from every guest where it can (otherwise the furthest spot there is).
-        /// Returns false when there are not enough candidates.
+        /// <paramref name="diddyGap"/> (<see cref="DiddySafeDistance"/> unless a map asks for more) from every guest where
+        /// it can (otherwise the furthest spot there is). Returns false when there are not enough candidates.
         /// </summary>
-        public static bool Plan(IReadOnlyList<Vector3> candidates, int guests, System.Random rng, out int[] guestPicks, out int diddyPick)
+        public static bool Plan(IReadOnlyList<Vector3> candidates, int guests, System.Random rng, out int[] guestPicks, out int diddyPick, float diddyGap = DiddySafeDistance)
         {
             guestPicks = new int[Mathf.Max(0, guests)]; diddyPick = -1;
             if (candidates == null || candidates.Count < guests + 1 || rng == null) return false;
@@ -28,7 +28,7 @@ namespace ProjectHollywood.Gameplay
                 int pick = g == 0 ? rng.Next(candidates.Count) : PickApart(candidates, chosen, GuestSpacing, rng);
                 chosen.Add(pick); guestPicks[g] = pick;
             }
-            diddyPick = PickApart(candidates, chosen, DiddySafeDistance, rng);
+            diddyPick = PickApart(candidates, chosen, diddyGap, rng);
             return diddyPick >= 0;
         }
 

@@ -28,7 +28,7 @@ namespace ProjectHollywood.Networking
                 Announce(AnnouncementKind.Clock, ReceiptMode.Value ? "ROUND 2 OF 3. HALFTIME IS COMING, AND SO IS DIDDY'S PINK." : "ROUND 2 OF 3. KEEP YOUR HEAD DOWN.");
             else if (round == RoundStage.Round3)
                 Announce(AnnouncementKind.Clock, ReceiptMode.Value && Raid.Value == RaidStage.None
-                    ? "FINAL ROUND! LEAK THE RECEIPTS OR THE PARTY NEVER ENDS."
+                    ? "FINAL ROUND! SEND THE REMAINING RECEIPTS TO OPEN A GATE."
                     : "FINAL ROUND! HOLD ON!");
         }
 
@@ -41,7 +41,7 @@ namespace ProjectHollywood.Networking
                 if (left <= 60 && left > 30 && _warned > 60)
                 {
                     _warned = 60;
-                    Announce(AnnouncementKind.Clock, ReceiptMode.Value ? "ONE MINUTE LEFT! LEAK THEM NOW OR NOBODY GOES HOME." : "ONE MINUTE LEFT!");
+                    Announce(AnnouncementKind.Clock, ReceiptMode.Value ? "ONE MINUTE LEFT TO SEND THE RECEIPTS!" : "ONE MINUTE LEFT!");
                 }
                 else if (left <= 30 && left > 10 && _warned > 30)
                 {

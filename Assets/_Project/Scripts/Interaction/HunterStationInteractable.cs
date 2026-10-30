@@ -15,13 +15,14 @@ namespace ProjectHollywood.Interaction
     /// guest for a few seconds; the Combover deep fryer refills his oil gun. Each has a long shared cooldown.
     /// Host-authoritative; the cooldown is replicated so every hunter sees the same "recharging" prompt.
     /// </summary>
-    public class HunterStationInteractable : NetworkBehaviour, IInteractable
+    public class HunterStationInteractable : NetworkBehaviour, IInteractable, IInteractionAvailability
     {
         public HunterStation station;
         public NetworkVariable<double> ReadyAt = new NetworkVariable<double>(0);
 
         double Now => IsSpawned && NetworkManager != null ? MatchClock.Now(NetworkManager) : Time.timeAsDouble;
         public float CooldownRemaining => Mathf.Max(0f, (float)(ReadyAt.Value - Now));
+        public bool HasAvailableAction(NetworkPlayerCharacter player) => CooldownRemaining <= 0f;
 
         public string GetPromptText(NetworkPlayerCharacter player)
         {

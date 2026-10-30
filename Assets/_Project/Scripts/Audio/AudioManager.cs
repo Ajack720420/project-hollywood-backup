@@ -34,7 +34,13 @@ namespace ProjectHollywood.Audio
         DoorClose = 26,
         FlashlightClick = 27,
         GoreImpact = 28,
-        BarricadeCrash = 29
+        BarricadeCrash = 29,
+        Launch = 30,
+        BodySlam = 31,
+        // Quality-of-life cues, heard only by the local player: an ability back from its wait, and a teammate's ping.
+        AbilityReady = 32,
+        TeamPing = 33,
+        TeamPingDanger = 34
     }
 
     /// <summary>
@@ -90,6 +96,9 @@ namespace ProjectHollywood.Audio
             _clips[SoundCue.MeleeHit] = CreateToneClip("MeleeHit", 0.24f, 150f, 75f, true);
             _clips[SoundCue.GoreImpact] = CreateToneClip("GoreImpact", 0.2f, 120f, 60f, true);
             _clips[SoundCue.BarricadeCrash] = CreateToneClip("BarricadeCrash", 0.5f, 110f, 45f, true);
+            // A cartoon launch: a rising whoop under a big noisy thump, and the flat slap of a body hitting the ground.
+            _clips[SoundCue.Launch] = CreateToneClip("Launch", 0.62f, 140f, 1100f, true);
+            _clips[SoundCue.BodySlam] = CreateToneClip("BodySlam", 0.22f, 120f, 38f, true);
             _clips[SoundCue.BatStunHit] = CreateToneClip("BatStunHit", 0.38f, 440f, 180f, true);
             _clips[SoundCue.BabyOilThrow] = CreateToneClip("BabyOilThrow", 0.18f, 380f, 220f, false);
             _clips[SoundCue.BabyOilSplash] = CreateToneClip("BabyOilSplash", 0.35f, 290f, 140f, true);
@@ -97,6 +106,10 @@ namespace ProjectHollywood.Audio
             _clips[SoundCue.HealUse] = CreateToneClip("HealUse", 0.32f, 440f, 660f, false);
             _clips[SoundCue.AbilityActivate] = CreateToneClip("AbilityActivate", 0.35f, 330f, 660f, false);
             _clips[SoundCue.PlayerEliminated] = CreateToneClip("PlayerEliminated", 0.65f, 240f, 90f, true);
+            // Bright and short, so they read over the music without sounding like anything in the world.
+            _clips[SoundCue.AbilityReady] = CreateChimeClip("AbilityReady", .09f, 988f, 1319f);
+            _clips[SoundCue.TeamPing] = CreateChimeClip("TeamPing", .08f, 1175f, 1568f);
+            _clips[SoundCue.TeamPingDanger] = CreateChimeClip("TeamPingDanger", .07f, 1397f, 1047f, 1397f, 1047f);
             BuildReceiptClips();
         }
 
@@ -127,6 +140,32 @@ namespace ProjectHollywood.Audio
             }
 
             AudioClip clip = AudioClip.Create(name, sampleCount, 1, sampleRate, false);
+            clip.SetData(samples, 0);
+            return clip;
+        }
+
+        // Plucked sine notes one after another: each strikes quickly and rings down.
+        private static AudioClip CreateChimeClip(string name, float noteSeconds, params float[] notes)
+        {
+            const int sampleRate = 22050;
+            int perNote = Mathf.Max(32, Mathf.RoundToInt(noteSeconds * sampleRate));
+            int tail = perNote * 2;
+            float[] samples = new float[perNote * (notes.Length - 1) + tail];
+            for (int n = 0; n < notes.Length; n++)
+            {
+                float phase = 0f;
+                for (int i = 0; i < tail; i++)
+                {
+                    int at = n * perNote + i;
+                    if (at >= samples.Length) break;
+                    float t = (float)i / sampleRate;
+                    phase += 2f * Mathf.PI * notes[n] / sampleRate;
+                    float env = Mathf.Min(1f, t / .004f) * Mathf.Exp(-t * 18f);
+                    samples[at] += (Mathf.Sin(phase) + .3f * Mathf.Sin(phase * 2f)) * env * .32f;
+                }
+            }
+            for (int i = 0; i < samples.Length; i++) samples[i] = Mathf.Clamp(samples[i], -1f, 1f);
+            AudioClip clip = AudioClip.Create(name, samples.Length, 1, sampleRate, false);
             clip.SetData(samples, 0);
             return clip;
         }

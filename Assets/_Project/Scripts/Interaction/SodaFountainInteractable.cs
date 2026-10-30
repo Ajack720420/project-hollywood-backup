@@ -9,9 +9,10 @@ namespace ProjectHollywood.Interaction
     /// The Combover drink station: a guest pours one soda (a cup they can drink later, standing or seated). The host
     /// owns the per-guest refill cooldown and the cup count; nothing is granted on the client.
     /// </summary>
-    public sealed class SodaFountainInteractable : MonoBehaviour, IInteractable
+    public sealed class SodaFountainInteractable : MonoBehaviour, IInteractable, IInteractionAvailability
     {
         public string displayName = "Combover fountain";
+        public bool HasAvailableAction(NetworkPlayerCharacter player) => player != null && player.SodaCount.Value < MechanicsTuning.Instance.sodaCarryLimit;
 
         public string GetPromptText(NetworkPlayerCharacter player)
         {

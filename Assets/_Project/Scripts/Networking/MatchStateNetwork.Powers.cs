@@ -35,10 +35,12 @@ namespace ProjectHollywood.Networking
         {
             _halftimeTold = false;
             ShadesOut.Value = false;
-            if (DealRules.Tables.Length == 0) return;
+            // This map's tables (DealRules.Tables is Detroit's: on the After-Party it aimed outside the fence).
+            var tables = (LandmarkMap ?? MapLandmarks.Detroit).dealTables;
+            if (tables.Length == 0) return;
             for (int attempt = 0; attempt < 8; attempt++)
             {
-                var spot = DealRules.Tables[Random.Range(0, DealRules.Tables.Length)];
+                var spot = tables[Random.Range(0, tables.Length)];
                 Vector3 wanted = spot.position + Quaternion.Euler(0f, spot.yaw + Random.Range(-70f, 70f), 0f) * Vector3.right * Random.Range(2.5f, 5f);
                 if (!NavMesh.SamplePosition(wanted, out var hit, 2f, NavMesh.AllAreas) || Mathf.Abs(hit.position.y - spot.position.y) > 1f) continue;
                 ShadesAt.Value = hit.position;

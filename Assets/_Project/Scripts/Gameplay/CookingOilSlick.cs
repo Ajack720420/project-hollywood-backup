@@ -19,25 +19,25 @@ namespace ProjectHollywood.Gameplay
 
         private bool _server, _tripped, _forGuests;
         private ulong _spiller;
-        private float _age;
+        private float _age, _life = UniqueItemRules.OilSlickSeconds;
         private readonly Dictionary<NetworkPlayerCharacter, Vector3> _last = new Dictionary<NetworkPlayerCharacter, Vector3>();
 
         public bool Tripped => _tripped;
         public static IReadOnlyList<CookingOilSlick> All => Live;
 
-        public static CookingOilSlick Spawn(Vector3 point, bool server, ulong spiller, bool forGuests = false)
+        public static CookingOilSlick Spawn(Vector3 point, bool server, ulong spiller, bool forGuests = false, float lifetime = UniqueItemRules.OilSlickSeconds)
         {
             var go = new GameObject(forGuests ? "TraitorBabyOilSlick" : "CookingOilSlick");
             go.transform.position = point + Vector3.up * .03f;
             if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
             {
-                WeaponFx.Slick(go.transform, UniqueItemRules.OilSlickRadius, forGuests ? BabyOil : Amber, UniqueItemRules.OilSlickSeconds);
+                WeaponFx.Slick(go.transform, UniqueItemRules.OilSlickRadius, forGuests ? BabyOil : Amber, lifetime);
                 if (!forGuests) WeaponFx.Splash(point + Vector3.up * .08f);
             }
             // The traitor's pour is quiet: a guest has to notice the sheen, not hear it.
             AudioManager.Instance?.Play3D(SoundCue.BabyOilSplash, point, forGuests ? 4f : 18f);
             var slick = go.AddComponent<CookingOilSlick>();
-            slick._server = server; slick._spiller = spiller; slick._forGuests = forGuests;
+            slick._server = server; slick._spiller = spiller; slick._forGuests = forGuests; slick._life = lifetime;
             return slick;
         }
 
@@ -48,7 +48,7 @@ namespace ProjectHollywood.Gameplay
         {
             var match = MatchStateNetwork.Instance;
             _age += Time.deltaTime;
-            if (match == null || match.Phase.Value != MatchPhase.Playing || _age >= UniqueItemRules.OilSlickSeconds) { Destroy(gameObject); return; }
+            if (match == null || match.Phase.Value != MatchPhase.Playing || _age >= _life) { Destroy(gameObject); return; }
             if (!_server || _tripped || Time.deltaTime <= 0f) return;
             foreach (var c in NetworkPlayerCharacter.MechanicsActors)
             {

@@ -15,7 +15,7 @@ namespace ProjectHollywood.Editor.Tests
 {
     public class CC4SurvivorTests
     {
-        static readonly string[] Packs = { "CC4Aubs", "CC4Jalen", "CC4Nia", "CC4IceSpice" };
+        static readonly string[] Packs = { "CC4MalikRetailStaff", "CC4MalikShopper", "CC4Nia", "CC4IceSpice" };
 
         static GameObject Visual() => (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(CC4Survivors.VisualPath));
 
@@ -27,7 +27,7 @@ namespace ProjectHollywood.Editor.Tests
             {
                 var looks = go.GetComponent<SurvivorLooks>();
                 Assert.IsNotNull(looks); Assert.AreEqual(4, looks.Count);
-                CollectionAssert.AreEquivalent(new[] { "Aubree", "Jalen", "Nia Long", "Ice Spice" }, looks.looks.Select(l => l.displayName));
+                CollectionAssert.AreEquivalent(new[] { "Malik (Retail)", "Malik (Shopper)", "Nia Long", "Ice Spice" }, looks.looks.Select(l => l.displayName));
                 foreach (var look in looks.looks)
                 {
                     Assert.AreEqual(1, look.lod0.Length, look.key); Assert.AreEqual(1, look.lod1.Length, look.key); Assert.AreEqual(1, look.lod2.Length, look.key);
@@ -55,11 +55,11 @@ namespace ProjectHollywood.Editor.Tests
                 var looks = go.GetComponent<SurvivorLooks>();
                 var head = go.GetComponentsInChildren<Transform>(true).First(t => t.name == "head");
                 float Height(int i) { looks.Apply(i, true); return head.position.y; }
-                float aubree = Height(0), ice = Height(3);
-                Assert.Greater(aubree, ice + .15f, "Aubree (1.88 m) stands well taller than Ice Spice (1.59 m)");
+                float malik = Height(0), ice = Height(3);
+                Assert.Greater(malik, ice + .1f, "Malik stands taller than Ice Spice");
                 looks.Apply(1);
                 for (int i = 0; i < looks.Count; i++) Assert.AreEqual(i == 1, looks.looks[i].group.activeSelf);
-                Assert.AreEqual("CC4Jalen", looks.PackName);
+                Assert.AreEqual("CC4MalikShopper", looks.PackName);
                 Assert.AreEqual(looks.looks[1].lod0[0], go.GetComponent<LODGroup>().GetLODs()[0].renderers[0]);
             }
             finally { Object.DestroyImmediate(go); }
@@ -72,7 +72,7 @@ namespace ProjectHollywood.Editor.Tests
             CollectionAssert.AreEqual(new[] { 2, 0, 1 }, SurvivorCharacters.Assign(new[] { 2, 2, -1 }), "second asker of a taken character gets the first free one");
             CollectionAssert.AreEqual(new[] { 1, 3, 0, 2 }, SurvivorCharacters.Assign(new[] { 1, 3, -1, -1 }));
             CollectionAssert.AreEqual(new[] { 0, 1, 2, 3, 0 }, SurvivorCharacters.Assign(new[] { -1, -1, -1, -1, -1 }), "more guests than characters wrap");
-            CollectionAssert.AreEqual(new[] { "Aubree", "Jalen", "Nia Long", "Ice Spice" }, SurvivorCharacters.Names);
+            CollectionAssert.AreEqual(new[] { "Malik (Retail)", "Malik (Shopper)", "Nia Long", "Ice Spice" }, SurvivorCharacters.Names);
             CollectionAssert.AreEqual(SurvivorCharacters.Names, SoloRules.GuestBotNames, "bots go by the characters, no made-up names");
         }
 
@@ -165,20 +165,20 @@ namespace ProjectHollywood.Editor.Tests
                 foreach (var b in bots) { Assert.IsNotNull(b); b.GetComponent<SurvivorTactics>().enabled = false; }
                 yield return null;
                 Assert.AreEqual(3, me.SurvivorLook.Value, "the saved pick (Ice Spice) is asked for on spawn");
-                CollectionAssert.AreEquivalent(new[] { "Aubree", "Jalen", "Nia Long" }, bots.Select(b => b.PlayerNameNet.Value.ToString()));
+                CollectionAssert.AreEquivalent(new[] { "Malik (Retail)", "Malik (Shopper)", "Nia Long" }, bots.Select(b => b.PlayerNameNet.Value.ToString()));
 
-                // CHANGE CHARACTER steps Ice Spice -> Aubree, whom a bot was playing.
-                var aubree = bots.First(b => b.SurvivorLook.Value == 0);
+                // CHANGE CHARACTER steps Ice Spice -> Malik (Retail), whom a bot was playing.
+                var malik = bots.First(b => b.SurvivorLook.Value == 0);
                 GameObject.Find("LobbyCharacterButton").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
                 yield return null; yield return null;
                 Assert.AreEqual(0, SurvivorCharacters.Preferred, "the new pick is remembered");
                 Assert.AreEqual(0, me.SurvivorLook.Value, "a person's pick beats a bot's");
-                Assert.AreNotEqual(0, aubree.SurvivorLook.Value);
-                Assert.AreEqual(SurvivorCharacters.Name(aubree.SurvivorLook.Value), aubree.PlayerNameNet.Value.ToString());
+                Assert.AreNotEqual(0, malik.SurvivorLook.Value);
+                Assert.AreEqual(SurvivorCharacters.Name(malik.SurvivorLook.Value), malik.PlayerNameNet.Value.ToString());
                 CollectionAssert.AllItemsAreUnique(bots.Select(b => b.SurvivorLook.Value).Append(me.SurvivorLook.Value));
                 float settle = Time.realtimeSinceStartup + .4f;
                 while (Time.realtimeSinceStartup < settle) yield return null;
-                StringAssert.Contains("Survivor: Aubree\n", GameObject.Find("LobbyInfo").GetComponent<UnityEngine.UI.Text>().text);
+                StringAssert.Contains("Survivor: Malik (Retail)\n", GameObject.Find("LobbyInfo").GetComponent<UnityEngine.UI.Text>().text);
                 CaptureMenu("lobby_character", "GameplayHudCanvas");
 
                 // The only person online hunts; the three bot guests then take the first three characters.
@@ -186,7 +186,7 @@ namespace ProjectHollywood.Editor.Tests
                 match.RequestAdvanceRoundOrEndServerRpc(); yield return null; match.RequestAdvanceRoundOrEndServerRpc(); yield return null;
                 yield return Until(() => match.Phase.Value == MatchPhase.Playing, "Match did not start");
                 yield return null;
-                CollectionAssert.AreEquivalent(new[] { "Aubree", "Jalen", "Nia Long" }, bots.Select(b => b.PlayerNameNet.Value.ToString()));
+                CollectionAssert.AreEquivalent(new[] { "Malik (Retail)", "Malik (Shopper)", "Nia Long" }, bots.Select(b => b.PlayerNameNet.Value.ToString()));
                 foreach (var b in bots) Assert.AreEqual(SurvivorCharacters.Name(b.SurvivorLook.Value), b.PlayerNameNet.Value.ToString());
                 me.RequestSurvivorCharacterRpc(2);
                 yield return null; yield return null;

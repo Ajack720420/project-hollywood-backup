@@ -262,6 +262,7 @@ namespace ProjectHollywood.UI
                 UpdateOnlineHud(match);
                 UpdateRoleHud(match, local);
                 UpdateReceiptHud(match, local);
+                UpdatePhoneHud(match, local);
                 bool playing=match.Phase.Value==MatchPhase.Playing;
                 _hudInput.interactable=!PlayerMenuUI.IsOpen;
                 _hudInput.blocksRaycasts=!PlayerMenuUI.IsOpen;
@@ -291,6 +292,10 @@ namespace ProjectHollywood.UI
 
         private void UpdateMatchHeader(MatchStateNetwork match)
         {
+            // While a player plays, this header is hidden (UpdateRoleHud) and the role HUD's marquee shows the round and
+            // timer, so its texts aren't rebuilt (new strings every frame).
+            var player = NetworkPlayerCharacter.LocalPlayer;
+            if (_roleHudRoot != null && match.Phase.Value == MatchPhase.Playing && player != null && player.IsSpawned) return;
             string phaseLabel = match.Phase.Value switch
             {
                 MatchPhase.WaitingForPlayers => "LOBBY: WAITING FOR PLAYERS (OR AI TIMER)",
@@ -371,7 +376,9 @@ namespace ProjectHollywood.UI
 
         private void UpdateLocalPlayerHud(NetworkPlayerCharacter local)
         {
-            if (_roleBannerText != null)
+            // The role banner and the vitals text sit on panels that are hidden while playing (UpdateRoleHud has just set
+            // them): their texts are only built while they show.
+            if (_roleBannerText != null && _roleBannerText.gameObject.activeInHierarchy)
             {
                 if (!local.IsAlive.Value)
                 {
@@ -399,7 +406,7 @@ namespace ProjectHollywood.UI
             float hpPct = Mathf.Clamp01((float)local.Health.Value / maxHp);
             UpdateHealthBar(local, hpPct);
 
-            if (_vitalsAndInventoryText != null)
+            if (_vitalsAndInventoryText != null && _vitalsAndInventoryText.gameObject.activeInHierarchy)
             {
                 _vitalsAndInventoryText.text = CompactVitals(local, maxHp);
             }

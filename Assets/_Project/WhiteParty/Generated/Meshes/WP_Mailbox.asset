@@ -1,0 +1,180 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!43 &4300000
+Mesh:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: WP_Mailbox
+  serializedVersion: 12
+  m_SubMeshes:
+  - serializedVersion: 2
+    firstByte: 0
+    indexCount: 180
+    topology: 0
+    baseVertex: 0
+    firstVertex: 0
+    vertexCount: 60
+    localAABB:
+      m_Center: {x: -10.6, y: 0.765, z: 24.25}
+      m_Extent: {x: 0.29999924, y: 0.655, z: 0.25}
+  m_Shapes:
+    vertices: []
+    shapes: []
+    channels: []
+    fullWeights: []
+  m_BindPose: []
+  m_BoneNameHashes: 
+  m_RootBoneNameHash: 0
+  m_BonesAABB: []
+  m_VariableBoneCountWeights:
+    m_Data: 
+  m_MeshCompression: 1
+  m_IsReadable: 1
+  m_KeepVertices: 1
+  m_KeepIndices: 1
+  m_IndexFormat: 0
+  m_IndexBuffer: 
+  m_VertexData:
+    serializedVersion: 3
+    m_VertexCount: 0
+    m_Channels:
+    - stream: 0
+      offset: 0
+      format: 0
+      dimension: 0
+    - stream: 0
+      offset: 0
+      format: 0
+      dimension: 0
+    - stream: 0
+      offset: 0
+      format: 0
+      dimension: 0
+    - stream: 0
+      offset: 0
+      format: 0
+      dimension: 0
+    - stream: 0
+      offset: 0
+      format: 0
+      dimension: 0
+    - stream: 0
+      offset: 0
+      format: 0
+      dimension: 0
+    - stream: 0
+      offset: 0
+      format: 0
+      dimension: 0
+    - stream: 0
+      offset: 0
+      format: 0
+      dimension: 0
+    - stream: 0
+      offset: 0
+      format: 0
+      dimension: 0
+    - stream: 0
+      offset: 0
+      format: 0
+      dimension: 0
+    - stream: 0
+      offset: 0
+      format: 0
+      dimension: 0
+    - stream: 0
+      offset: 0
+      format: 0
+      dimension: 0
+    - stream: 0
+      offset: 0
+      format: 0
+      dimension: 0
+    - stream: 0
+      offset: 0
+      format: 0
+      dimension: 0
+    m_DataSize: 0
+    _typelessdata: 
+  m_CompressedMesh:
+    m_Vertices:
+      m_NumItems: 180
+      m_Range: 35.4
+      m_Start: -10.9
+      m_Data: 0000d0395825c6cf56049d835562fc6c45d03958ffff0f00009d83f5ffff0000d09e4fffffcf5604edf9f4ffff6c45d09e4f25c60f0000edf95462fc6c45d09e4fffff0f0000edf9f4ffff0000d03958ffffcf56049d83f5ffff0000d09e4f25c6cf5604edf95462fc6c45d0395825c60f00009d835562fc6c45d09e4f25c6cf5604edf9f4ffff6c45d03958ffffcf56049d835562fc0000d09e4fffff0f0000edf95462fc0000d0395825c60f00009d83f5ffffb62200185912e36f2b0280912531feb62200185912e36f2b0280912531feb62200185912e36f2b0280912531feb62200185912e36f2b0280912531feb62200185912e36f0c048f8a2531fef837f0a858c9f46f2b028f8af5c1ff750df0a858c9f47f4a008f8a2531fe750df0a8585bd16f2b028f8a55a0fcf837f0a8585bd16f0c048f8a2531fec640c0ca5712e38f7f03ac7c954cffb622c0ca571ffc5fd700ac7c954cffa704c0ca5712e35fd700ac7cb515fdb622c0ca5705ca8f7f03ac7cb515fdc640c0ca5712e36f2b02bb752531feb622b05b5712e36f2b02bb752531feb622b05b5712e36f2b02bb752531feb622b05b5712e36f2b02bb752531feb622b05b5712e36f2b02bb752531fe
+      m_BitSize: 20
+    m_UV:
+      m_NumItems: 120
+      m_Range: 49
+      m_Start: -24.5
+      m_Data: 65c31134d64fc0284163fd048cd2ffff5f361cfdffff65c3d1ffff4fc028fdffff048c1234d65f361c4163fdfb73ed3109a8c9e31e93809a3c6eab6cb83fd7b6ca8665c3d1310948c0281d9380048c52ab6c58361cb5ca86d058ff3109f8ffff1f9380ffff7fab6c088df5b7ca860000c03109f8720a1c93802fa740ab6c080000b4ca8600002000007839050200802fa720000068ac0f0200805e4e210000581f1a0200808df5210000489224020080bc9c220000080000d2bd81975320dd1bf8720ad2bd81c6fa20dd1be8e514d2bd81f5a121dd1bd8581fd2bd81244922dd1bc8cb29d2bd81000060ba37783905a67b832fa760ba3768ac0fa67b835e4e61ba37581f1aa67b838df561ba37489224a67b83bc9c62ba370800007a39859753a09753f8720a7a3985c6faa09753e8e5147a3985f5a1a19753d8581f7a39852449a29753c8cb297a3985
+      m_BitSize: 22
+    m_Normals:
+      m_NumItems: 120
+      m_Range: 2
+      m_Start: -1
+      m_Data: 00fe0fe0ff00fe0fe0ff000200200000020020000002082080000208208000020820800002082080ff03f83f80ff03f83f800000080080000008008000fe0fe0ff00fe0fe0ff00fe0fe0ff00fe0fe0ff00fe3f32e9c75a0e60e23859ce0de938590e60e2c75a3e32e9236f716c1a00da81531adc6c81531a00da716c1a236ff11f000002002000000200200000020020000002f01f00
+      m_BitSize: 10
+    m_Tangents:
+      m_NumItems: 120
+      m_Range: 2
+      m_Start: -1
+      m_Data: ff03f83f80ff03f83f80ff03f83f80ff03f83f8000000800800000080080ff03f83f80ff03f83f800002082080000208208000020820800002082080ff03c811801c00c801801c01382e80e303383e80e30208969b81d0070080812c08e07f7ed3f73f807e2ff86964604516c882000018087d0002e8f782ff03e8377d9fbac911801c00c801801c01382e80e303383e80e302082080
+      m_BitSize: 10
+    m_Weights:
+      m_NumItems: 0
+      m_Data: 
+      m_BitSize: 0
+    m_NormalSigns:
+      m_NumItems: 60
+      m_Data: 000f00001c3a8407
+      m_BitSize: 1
+    m_TangentSigns:
+      m_NumItems: 120
+      m_Data: 00aa00005500bceabfeaffaaffab7e
+      m_BitSize: 1
+    m_FloatColors:
+      m_NumItems: 0
+      m_Range: 0
+      m_Start: 0
+      m_Data: 
+      m_BitSize: 0
+    m_BoneIndices:
+      m_NumItems: 0
+      m_Data: 
+      m_BitSize: 0
+    m_Triangles:
+      m_NumItems: 180
+      m_Data: 8010008340180571188892208bc2380df338901441934459157559581686999869a2a88dda368e1bb97124c9955c57969dd979a6e99dde779e1ffa81280aa6a1a8aae22a8eeb3ab223c9b2644b966d5bbaa5e9bae66b9eef7bc2270ac3688ca6719ccaea3acf2bbdb234cdd66c5bd7adddbab6eddeee7bdf2ffec2380ee7709ce7b11ecbba2eef
+      m_BitSize: 6
+    m_UVInfo: 5
+  m_LocalAABB:
+    m_Center: {x: -10.6, y: 0.765, z: 24.25}
+    m_Extent: {x: 0.29999924, y: 0.655, z: 0.25}
+  m_MeshUsageFlags: 0
+  m_CookingOptions: 30
+  m_BakedConvexCollisionMesh: 
+  m_BakedTriangleCollisionMesh: 
+  'm_MeshMetrics[0]': 1
+  'm_MeshMetrics[1]': 1
+  m_MeshOptimizationFlags: 1
+  m_StreamData:
+    serializedVersion: 2
+    offset: 0
+    size: 0
+    path: 
+  m_MeshLodInfo:
+    serializedVersion: 2
+    m_LodSelectionCurve:
+      serializedVersion: 1
+      m_LodSlope: 0
+      m_LodBias: 0
+    m_NumLevels: 1
+    m_SubMeshes:
+    - serializedVersion: 2
+      m_Levels:
+      - serializedVersion: 1
+        m_IndexStart: 0
+        m_IndexCount: 0

@@ -4,6 +4,13 @@ using UnityEngine;
 
 namespace ProjectHollywood.Networking
 {
+    public static class VoiceInputRules
+    {
+        // Suspension/permission always wins, regardless of the saved open-mic or push-to-talk preference.
+        public static bool MustMute(bool requestedMute, bool canTalk, bool applicationActive) =>
+            requestedMute || !canTalk || !applicationActive;
+    }
+
     /// <summary>What the voice service needs from the game session (replaces Tales of a YN's YNNetworkManager).</summary>
     public interface IVoiceSessionHost
     {

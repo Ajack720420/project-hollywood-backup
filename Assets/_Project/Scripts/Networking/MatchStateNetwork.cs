@@ -164,7 +164,6 @@ namespace ProjectHollywood.Networking
         private void Update()
         {
             if (!IsSpawned || !IsServer) return;
-            if (SoloMatch.Active) TickSoloServer();
 
             float dt = Time.deltaTime;
             var cfg = GameConfig.Instance;
@@ -214,11 +213,13 @@ namespace ProjectHollywood.Networking
                     TickReceiptsServer(dt);
                     if (Phase.Value != MatchPhase.Playing) break;
                     TickBarricadesServer();
+                    TickOilTrapsServer(dt);
                     TickDealServer();
                     if (Phase.Value != MatchPhase.Playing) break;
                     TickDecoysServer();
                     TickPowersServer();
                     TickPartyEventsServer(dt);
+                    TickVarietyServer(dt);
                     TickDaresServer();
                     if (Phase.Value != MatchPhase.Playing) break;
                     PhaseTimer.Value = Mathf.Max(0f, PhaseTimer.Value - dt);
@@ -460,6 +461,7 @@ namespace ProjectHollywood.Networking
             BeginDramaServer();
             StartMatchClockServer();
             DealDaresServer();
+            BeginVarietyServer();
 
             var cfg = GameConfig.Instance;
             CurrentRound.Value = RoundStage.Round1;
@@ -673,6 +675,7 @@ namespace ProjectHollywood.Networking
                 PhaseTimer.Value = cfg != null ? cfg.round2DurationSeconds : 180f;
                 RefreshPickupsBetweenRoundsServer();
                 AnnounceRoundServer(RoundStage.Round2);
+                OnRoundVarietyServer(RoundStage.Round2);
             }
             else if (CurrentRound.Value == RoundStage.Round2)
             {
@@ -680,6 +683,7 @@ namespace ProjectHollywood.Networking
                 PhaseTimer.Value = cfg != null ? cfg.round3DurationSeconds : 180f;
                 RefreshPickupsBetweenRoundsServer();
                 AnnounceRoundServer(RoundStage.Round3);
+                OnRoundVarietyServer(RoundStage.Round3);
             }
             else
             {
@@ -797,6 +801,7 @@ namespace ProjectHollywood.Networking
                 foreach (var pickup in pickups) if (pickup != null && pickup.IsSpawned && pickup.itemType == PickupItemType.BaseballBat) bats.Add(pickup);
                 for (int i = 0; i < bats.Count; i++) { int j = UnityEngine.Random.Range(i, bats.Count); (bats[i], bats[j]) = (bats[j], bats[i]); }
                 for (int i = 0; i < bats.Count; i++) bats[i].SetLiveThisMatchServer(i < WorldItemPickup.BatsPerMatch);
+                ShuffleMedkitsServer(pickups);
             }
             for (int i = 0; i < pickups.Length; i++)
             {

@@ -5,6 +5,27 @@ using UnityEngine;
 
 namespace ProjectHollywood.Player
 {
+    /// <summary>A control belongs to the finger that pressed it, until that finger releases or input is cancelled.</summary>
+    public struct TouchPointerCapture
+    {
+        private bool _captured;
+        private int _pointer;
+        public bool IsCaptured => _captured;
+        public bool Owns(int pointer) => _captured && _pointer == pointer;
+        public bool TryCapture(int pointer)
+        {
+            if (_captured) return false;
+            _captured = true; _pointer = pointer;
+            return true;
+        }
+        public bool Release(int pointer)
+        {
+            if (!Owns(pointer)) return false;
+            Cancel(); return true;
+        }
+        public void Cancel() { _captured = false; }
+    }
+
     /// <summary>The on-screen controls' buttons. Each one stands in for a key or pad button that GameControls already reads.</summary>
     public enum TouchButton : byte
     {
@@ -14,8 +35,12 @@ namespace ProjectHollywood.Player
         OilGun, Spray, Rush, Switch, Cloak, Shout, Boost, QuickTime, Heal, Gadget, Decoy, Flashlight,
         Dodge, Drink, OilBottle, Reveal,
         Spectate, Pause,
-        // Held rather than pressed: push-to-talk, and the emote wheel (slide to pick, let go to play).
+        // TALK toggles the mic; the emote wheel is held (slide to pick, let go to play) or tapped open.
         Talk, Emote,
+        // Pressed: toggles the lock-on.
+        LockOn,
+        // A guest's ping (TeamPingRules): what the crosshair is on; a quick second tap marks danger.
+        Ping,
     }
 
     /// <summary>What the player has and is doing, as far as the on-screen buttons show it (TouchControlsHud fills it each frame).</summary>
@@ -24,7 +49,8 @@ namespace ProjectHollywood.Player
         public PlayerRole role;
         public HunterEquipment hunterEquipment;
         public SurvivorWeapon survivorWeapon;
-        public bool holdingSpatula, hasMeleeWeapon, traitor, canInteract, flashlightOn, revealActive, pinkActive, pinkUsed, pastHalfway, staminaForDodge;
+        public bool holdingSpatula, hasMeleeWeapon, traitor, canInteract, flashlightOn, revealActive, pinkActive, pinkUsed, pastHalfway, staminaForDodge, lockedOn, talkOn;
+        public bool crouching;
         public int decoys, oilBottles, sodas;
     }
 
@@ -48,8 +74,22 @@ namespace ProjectHollywood.Player
     /// </summary>
     public static class TouchControlRules
     {
+        // Android's logical shortest side distinguishes a high-resolution phone from a tablet.
+        // DPI is only a fallback for the Device Simulator or a device without Android metrics.
+        public static bool UsePhoneHud(float smallestWidthDp, float width, float height, float dpi)
+        {
+            if (smallestWidthDp > 0f) return smallestWidthDp < 600f;
+            if (dpi >= 120f && dpi <= 1000f) return Mathf.Min(width, height) * 160f / dpi < 600f;
+            return Mathf.Max(width, height) / Mathf.Max(1f, Mathf.Min(width, height)) >= 1.7f;
+        }
+
+        public static bool ShowPhoneContext(TouchButton button, bool expanded) =>
+            expanded || button == TouchButton.Dodge || button == TouchButton.Spectate;
+
         /// <summary>Share of the stick radius that still stands still, and the share past which the push sprints.</summary>
         public const float StickDeadzone = .12f, SprintFraction = .92f;
+        // Once sprinting, ease clearly inward to walk; thumb jitter near the rim must not toggle speed every frame.
+        public const float SprintReleaseFraction = .78f;
         /// <summary>Degrees turned by a drag the full screen height, per unit of look sensitivity (the default 180 turns 135°).</summary>
         public const float LookScale = .75f;
 
@@ -87,7 +127,14 @@ namespace ProjectHollywood.Player
         }
 
         /// <summary>Pushing the stick to its rim sprints, as clicking the left stick does on a pad.</summary>
-        public static bool Sprinting(Vector2 offset, float radius) => radius > 0 && offset.magnitude >= radius * SprintFraction;
+        public static bool Sprinting(Vector2 offset, float radius, bool wasSprinting = false) =>
+            radius > 0 && !float.IsInfinity(radius) &&
+            !float.IsNaN(offset.x) && !float.IsNaN(offset.y) && !float.IsInfinity(offset.x) && !float.IsInfinity(offset.y) &&
+            offset.magnitude >= radius * (wasSprinting ? SprintReleaseFraction : SprintFraction);
+
+        /// <summary>These action buttons also let their initiating finger steer the camera after the press.</summary>
+        public static bool DragLooks(TouchButton button) => button == TouchButton.Attack || button == TouchButton.Jump ||
+            button == TouchButton.Dodge || button == TouchButton.OilGun || button == TouchButton.Spray;
 
         /// <summary>Camera turn in degrees for a drag in pixels: the same share of the screen turns the same amount on any screen.</summary>
         public static Vector2 LookDegrees(Vector2 pixels, float screenHeight, float sensitivity, bool invertY)
@@ -147,10 +194,12 @@ namespace ProjectHollywood.Player
             {
                 into.Add(TouchButton.Decoy);
                 if (hasSoda) into.Add(TouchButton.Drink);
+                into.Add(TouchButton.Ping);
             }
             else return;
             into.Add(TouchButton.Reveal);
             if (canDodge) into.Add(TouchButton.Dodge);
+            into.Add(TouchButton.LockOn);
             into.Add(TouchButton.Emote);
         }
 
@@ -165,6 +214,7 @@ namespace ProjectHollywood.Player
             {
                 case TouchButton.Attack: return new TouchButtonLook(AttackLabel(s), "", AttackUsable(s), false);
                 case TouchButton.Interact: return new TouchButtonLook("USE", "", s.canInteract, s.canInteract);
+                case TouchButton.Crouch: return new TouchButtonLook(s.crouching ? "STAND" : "CROUCH", "", s.role == PlayerRole.Survivor, s.crouching);
                 case TouchButton.Decoy: return Counted("DECOY", s.decoys);
                 case TouchButton.OilBottle: return Counted("BOTTLE", s.oilBottles);
                 case TouchButton.Drink: return Counted("SODA", s.sodas);
@@ -175,6 +225,8 @@ namespace ProjectHollywood.Player
                         : new TouchButtonLook("PINK", "READY", true, true);
                 case TouchButton.Flashlight: return new TouchButtonLook("LIGHT", s.flashlightOn ? "ON" : "", true, s.flashlightOn);
                 case TouchButton.Reveal: return new TouchButtonLook("REVEAL", s.revealActive ? "ON" : "", !s.revealActive, s.revealActive);
+                case TouchButton.Talk: return new TouchButtonLook("TALK", s.talkOn ? "MIC ON" : "", true, s.talkOn);
+                case TouchButton.LockOn: return new TouchButtonLook("LOCK", s.lockedOn ? "ON" : "", true, s.lockedOn);
                 case TouchButton.Dodge: return new TouchButtonLook("DODGE", "", s.staminaForDodge, false);
                 default: return new TouchButtonLook(DefaultLabel(button), "", true, false);
             }
@@ -228,6 +280,7 @@ namespace ProjectHollywood.Player
             TouchButton.Pause => "PAUSE",
             TouchButton.Talk => "TALK",
             TouchButton.Emote => "EMOTE",
+            TouchButton.LockOn => "LOCK",
             _ => button.ToString().ToUpperInvariant()
         };
 

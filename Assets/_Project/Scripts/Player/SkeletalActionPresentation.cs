@@ -25,6 +25,8 @@ namespace ProjectHollywood.Player
         private Transform _sourceSpine;
         // Baked clip layer (locomotion, vault, death, hit, bat/throw/fire). Null when no motion pack ships, which keeps the procedural poses below.
         private MotionDriver _motion;
+        private BodyRagdoll _ragdoll;
+        public BodyRagdoll Ragdoll => _ragdoll;
         public MotionDriver Motion => _motion;
         public static void Attach(NetworkPlayerCharacter actor)
         {
@@ -35,6 +37,7 @@ namespace ProjectHollywood.Player
         {
             _actor = actor; _hunter = BuildRig(actor.hunterVisualRoot); _survivor = BuildRig(actor.survivorVisualRoot);
             _motion = MotionDriver.Create(actor);
+            _ragdoll = new BodyRagdoll(actor);
             foreach (var animation in actor.hunterVisualRoot.GetComponentsInChildren<RecoveredCharacterAnimation>(true))
                 if (animation.axeAttack) { _sourceHunter = animation; break; }
             if (_sourceHunter)
@@ -120,7 +123,11 @@ namespace ProjectHollywood.Player
             if (!_actor || !_actor.IsSpawned) return;
             var rig = _actor.Role.Value == Networking.PlayerRole.Hunter ? _hunter : _survivor;
             if (!rig.root || !rig.root.activeInHierarchy) return;
+            // A guest slipped on baby oil flops as a physics ragdoll; the baked layers stay off the rig until the get-up.
+            if (_ragdoll.Tick(rig.root, Time.deltaTime)) return;
+            TurnBody(rig, Time.deltaTime);
             _motion?.Apply(Time.deltaTime);
+            _ragdoll.BlendBack(Time.deltaTime);
             if (_actor.IsStunned.Value)
             {
                 if (_motion == null || !_motion.HandlesStun) rig.stun.SampleAnimation(rig.root, Mathf.Repeat((float)_actor.PresentationTime, 1));
@@ -164,8 +171,42 @@ namespace ProjectHollywood.Player
                 if (sinceHit >= 0 && sinceHit < .24f) rig.hit.SampleAnimation(rig.root, sinceHit);
             }
         }
+        // The drawn body pivots instead of snapping: into a roll that faces it round and back to the camera after it
+        // (EvadeRules.EaseTurn), and Diddy (or a guest's bat) squaring up to the swing's target (MeleeAssistRules.Turn). Only
+        // the visual root turns; the capsule, its facing and every hit check are the host's.
+        private float _shownYaw, _turnLinger;
+        private Rig _turnedRig;
+        private Quaternion _turnedRest;
+
+        private void TurnBody(Rig rig, float dt)
+        {
+            var root = rig.root.transform;
+            if (_turnedRig != rig)
+            {
+                if (_turnedRig != null && _turnedRig.root) _turnedRig.root.transform.localRotation = _turnedRest;
+                _turnedRig = rig; _turnedRest = root.localRotation; _shownYaw = _actor.transform.eulerAngles.y; _turnLinger = 0;
+            }
+            float body = _actor.transform.eulerAngles.y, wanted = body;
+            bool swing = false;
+            var state = _actor.ActionState.Value;
+            if (_actor.ActionBusy && (state.kind == CharacterAction.Axe || state.kind == CharacterAction.Bat) &&
+                _actor.ActionElapsed < (state.kind == CharacterAction.Axe ? CombatTimeline.AxeContact : CombatTimeline.BatContact) + .2f)
+            {
+                var target = _actor.SwingTarget;
+                if (target != null) { wanted = LockOnRules.YawTo(_actor.transform.position, target.transform.position); swing = true; }
+            }
+            if (swing || _actor.ShownDodging) _turnLinger = .45f;
+            else if (_turnLinger > 0) _turnLinger -= dt;
+            if (_turnLinger <= 0) { _shownYaw = body; root.localRotation = _turnedRest; return; }
+            _shownYaw = swing ? MeleeAssistRules.Turn(_shownYaw, wanted, dt) : EvadeRules.EaseTurn(_shownYaw, wanted, dt);
+            root.localRotation = Quaternion.Euler(0, Mathf.DeltaAngle(body, _shownYaw), 0) * _turnedRest;
+        }
+
+        // Switched off mid-fall: the rig goes back on the character.
+        private void OnDisable() { _ragdoll?.Abort(); }
         private void OnDestroy()
         {
+            _ragdoll?.Dispose();
             foreach (var rig in new[] { _hunter, _survivor }) if (rig != null)
             { foreach (var clip in rig.clips.Values) if (clip) Destroy(clip); if (rig.stun) Destroy(rig.stun); if (rig.hit) Destroy(rig.hit); }
         }

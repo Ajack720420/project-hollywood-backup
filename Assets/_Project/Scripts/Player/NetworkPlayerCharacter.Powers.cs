@@ -35,7 +35,7 @@ namespace ProjectHollywood.Player
         {
             if (!IsServer || Role.Value != PlayerRole.Hunter || !CanActServer || PinkUsed.Value) return false;
             var match = MatchStateNetwork.Instance;
-            if (match == null || !match.PastHalfway) { MechanicsNoticeServer("NOT YET — THE PINK OPENS UP AT HALFTIME"); return false; }
+            if (match == null || !match.PinkOpen) { MechanicsNoticeServer("NOT YET — THE PINK OPENS UP AT HALFTIME"); return false; }
             PinkUsed.Value = true;
             PinkRemaining.Value = DiddyPowerRules.PinkSeconds;
             PlaySoundClientRpc(SoundCue.AbilityActivate, transform.position);
@@ -51,6 +51,19 @@ namespace ProjectHollywood.Player
             CloakRemaining.Value = DiddyPowerRules.CloakMaxSeconds;
             PlaySoundClientRpc(SoundCue.ItemPickup, transform.position);
             ItemNoticeRpc(new Unity.Collections.FixedString128Bytes($"BLACKOUT SHADES — [I / D-PAD UP] TOGGLES INVISIBILITY ({DiddyPowerRules.CloakMaxSeconds:0}s METER)"));
+        }
+
+        /// <summary>Server: what Diddy brought to this match (MatchVarietyRules), applied as the match starts.</summary>
+        public void ApplyKitServer(DiddyKit kit)
+        {
+            if (!IsServer || Role.Value != PlayerRole.Hunter) return;
+            switch (kit)
+            {
+                case DiddyKit.BlackoutShades: GrantShadesServer(); break;
+                case DiddyKit.OpenBar: BabyOilCount.Value += MatchVarietyRules.OpenBarBottles; break;
+                // The match isn't live yet (KitNow reads None), so the bigger tank is filled from the rules directly.
+                case DiddyKit.PressureWasher: OilGunPressure.Value = OilArsenalRules.Capacity(0) + MatchVarietyRules.CapacityBonus(kit); break;
+            }
         }
 
         // Invisibility (the shades): toggled on and off; on drains the meter, off refills it.

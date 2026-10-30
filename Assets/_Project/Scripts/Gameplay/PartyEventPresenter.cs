@@ -27,6 +27,8 @@ namespace ProjectHollywood.Gameplay
             public Color color;
             public float until;
             public bool forDiddy;
+            /// <summary>A teammate's ping: who placed it (their NetworkObjectId), so their next one replaces it; 0 for events.</summary>
+            public ulong sender;
         }
 
         /// <summary>Markers the HUD and minimap draw for the local player (filter by <c>forDiddy</c> against your role).</summary>

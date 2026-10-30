@@ -132,7 +132,7 @@ namespace ProjectHollywood.Gameplay
                 foreach (var s in chosen) if (!near && Near(s.position, centre, BarricadeRules.DoorSpacing)) near = true;
                 if (near) { crowded++; continue; }
                 bool fits = false, coverable = false;
-                var kinds = BarricadeRules.DoorKindsFor(MapLandmarks.Area(centre));
+                var kinds = BarricadeRules.DoorKindsFor(MapLandmarks.Current.Area(centre));
                 for (int k = 0; k < kinds.Length && !fits; k++)
                 {
                     // Take turns through the area's pieces, so a street of identical houses doesn't get identical dressers.

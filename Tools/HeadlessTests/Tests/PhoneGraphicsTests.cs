@@ -173,5 +173,54 @@ namespace ProjectHollywood.Headless.Tests
                 Assert.IsTrue(on[nearest], $"the lamp overhead at {eye} m is on");
             }
         }
+
+        [TestCase(0, 18f)]
+        [TestCase(1, 32f)]
+        [TestCase(2, 50f)]
+        public void DesktopShadowReachIsUnchanged(int shadows, float metres) =>
+            Assert.AreEqual(metres, PlayerSettingsData.ShadowDistance(shadows, phone: false));
+
+        [Test]
+        public void PhonesAtMediumKeepFewerShadowCastersInReach()
+        {
+            Assert.AreEqual(24f, PlayerSettingsData.ShadowDistance(1, phone: true));
+            Assert.AreEqual(PlayerSettingsData.ShadowDistance(0, false), PlayerSettingsData.ShadowDistance(0, true));
+            Assert.AreEqual(PlayerSettingsData.ShadowDistance(2, false), PlayerSettingsData.ShadowDistance(2, true));
+        }
+
+        [Test]
+        public void DesktopSnowIsUnchanged()
+        {
+            Assert.AreEqual(1f, SnowRules.ParticleShare(true));
+            Assert.AreEqual(1f, SnowRules.CloseShare(true));
+            Assert.AreEqual(1f, SnowRules.FallShare(true));
+            Assert.AreEqual(46f, SnowRules.FallWidth(46f, true), 1e-5f);
+            Assert.AreEqual(.3f, SnowRules.VeilInterval(true));
+            Assert.AreEqual(.2f, SnowRules.VeilPeak(true));
+        }
+
+        [Test]
+        public void PhonesFallAsThickRoundThePlayerWithFewerFlakes()
+        {
+            // Flakes per cubic metre of the fall's box (same height on both): a phone's fewer flakes fill a smaller box as densely.
+            float Density(bool desktop) => 5200f * SnowRules.FallShare(desktop) / (SnowRules.FallWidth(46f, desktop) * SnowRules.FallWidth(46f, desktop));
+            Assert.AreEqual(Density(true), Density(false), Density(true) * 1e-4f);
+            Assert.Less(SnowRules.FallShare(false), .55f, "fewer far flakes to simulate and build every frame");
+            Assert.Greater(SnowRules.FallWidth(46f, false), 25f, "the box still reaches past where the veils start (20 m)");
+            // Fewer particles in all than the old phone tier (55% of every layer), with more of the close flakes.
+            float Particles(float fall, float close) => 5200f * fall + 900f * close;
+            Assert.Less(Particles(SnowRules.FallShare(false), SnowRules.CloseShare(false)), Particles(.55f, .55f) * .9f);
+            Assert.Greater(SnowRules.CloseShare(false), SnowRules.ParticleShare(false));
+        }
+
+        [Test]
+        public void PhonesDrawFewerVeilsButKeepMostOfTheHaze()
+        {
+            // Blended pixels go with how many veils are alive (6 s life / interval); the haze with that times their opacity.
+            float Fill(bool desktop) => 6f / SnowRules.VeilInterval(desktop);
+            float Haze(bool desktop) => Fill(desktop) * SnowRules.VeilPeak(desktop);
+            Assert.LessOrEqual(Fill(false), Fill(true) * .7f);
+            Assert.GreaterOrEqual(Haze(false), Haze(true) * .8f);
+        }
     }
 }

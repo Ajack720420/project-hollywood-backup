@@ -19,7 +19,7 @@ namespace ProjectHollywood.UI
     [DefaultExecutionOrder(-200)]
     public sealed partial class PlayerMenuUI : MonoBehaviour
     {
-        private enum Page { Closed, Pause, Video, Controls, DisplayConfirmation, LeaveConfirmation, Keyboard, Voice, Stats, HowToPlay, Gameplay, Map }
+        private enum Page { Closed, Pause, Video, Controls, DisplayConfirmation, LeaveConfirmation, Keyboard, Voice, Stats, HowToPlay, Gameplay, Map, RestartConfirmation }
         public static PlayerMenuUI Instance { get; private set; }
         public static bool IsOpen => Instance != null && Instance._page != Page.Closed;
         public static bool BlocksGameplay => IsOpen || PhotoMode.Active || Time.frameCount <= _blockThroughFrame;
@@ -92,7 +92,9 @@ namespace ProjectHollywood.UI
 
         private void Update()
         {
+            bool wasTouch = TouchControls.Active;
             GameControls.UpdateDevice();
+            if (wasTouch && !TouchControls.Active) CancelTouchInput();
             RuntimePlayerSettings.FollowScreen();
             AutoResolution.Tick(NetworkPlayerCharacter.LocalPlayer != null, !IsOpen && HasInputFocus);
             if (IsOpen)
@@ -114,6 +116,8 @@ namespace ProjectHollywood.UI
                 UpdateMap();
             }
             else if (PhotoMode.Active) { }   // photo mode reads its own keys (Esc / B go back to this menu)
+            else if (HasInputFocus && TouchControls.Enabled && GameControls.SystemBackPressed && PhoneHudLayout.ActionsExpanded)
+                PhoneHudLayout.ActionsExpanded = false;
             else if (HasInputFocus && GameControls.PausePressed && NetworkPlayerCharacter.LocalPlayer != null)
                 OpenPause();
             else if (HasInputFocus && GameControls.MapPressed && NetworkPlayerCharacter.LocalPlayer != null && MapAvailable)
@@ -122,6 +126,7 @@ namespace ProjectHollywood.UI
 
         private void OnApplicationFocus(bool focused)
         {
+            if (!focused && TouchControls.Enabled) CancelTouchInput();
             // The system's own sheets (sharing an invite, the mic prompt) take focus for a moment; that isn't stepping away.
             if (focused) { ProjectHollywood.Platform.PlatformServices.SystemSheetOpen = false; return; }
             if (ProjectHollywood.Platform.PlatformServices.SystemSheetOpen || VoiceMicrophone.Asking) return;
@@ -133,6 +138,7 @@ namespace ProjectHollywood.UI
         private void OnApplicationPause(bool paused)
         {
             if (!paused || RuntimePlayerSettings.DesktopDisplay) return;
+            CancelTouchInput();
             if (ProjectHollywood.Platform.PlatformServices.SystemSheetOpen || VoiceMicrophone.Asking) return;
             if (_page == Page.Closed && NetworkPlayerCharacter.LocalPlayer != null) OpenPause();
         }
@@ -140,6 +146,7 @@ namespace ProjectHollywood.UI
         private void Begin(bool fromPause)
         {
             if (_page != Page.Closed) return;
+            if (TouchControls.Enabled) CancelTouchInput();
             _fromPause = fromPause;
             _restoreCursorLock = Cursor.lockState == CursorLockMode.Locked;
             _previousSelection = EventSystem.current?.currentSelectedGameObject;
@@ -153,6 +160,13 @@ namespace ProjectHollywood.UI
         {
             Begin(true);
             ShowPause();
+        }
+
+        private static void CancelTouchInput()
+        {
+            TouchControls.Reset();
+            PhoneHudLayout.ActionsExpanded = false;
+            NetworkPlayerCharacter.LocalPlayer?.StopLocalInputForMenu();
         }
 
         public void OpenSettings()
@@ -191,8 +205,10 @@ namespace ProjectHollywood.UI
             var shade = UiFactory.CreatePanel(_canvas.transform, "MenuBackdrop", Vector2.zero, Vector2.one,
                 Vector2.zero, Vector2.zero, new Color(.008f, .014f, .022f, .72f));
             shade.GetComponent<Image>().raycastTarget = true;
-            _panel = UiFactory.CreatePanel(_canvas.transform, "PlayerMenuPanel", new Vector2(.13f, .08f),
-                new Vector2(.87f, .92f), Vector2.zero, Vector2.zero, new Color(.022f, .031f, .041f, .94f));
+            Transform content = SafeAreaFitter.ContentRoot(_canvas.transform);
+            bool phone = PhoneHudLayout.Compact;
+            _panel = UiFactory.CreatePanel(content, "PlayerMenuPanel", phone ? new Vector2(.035f, .04f) : new Vector2(.13f, .08f),
+                phone ? new Vector2(.965f, .96f) : new Vector2(.87f, .92f), Vector2.zero, Vector2.zero, new Color(.022f, .031f, .041f, .94f));
             var heading = Label(title, .045f, .91f, .95f, .99f, 29);
             HollywoodUiTheme.ApplyDisplayFont(heading, true);
             heading.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, .55f);
@@ -243,7 +259,7 @@ namespace ProjectHollywood.UI
             });
             if (photo) Button("PhotoModeButton", "PHOTO MODE", .39f, .29f, .61f, .38f, () => { Close(); PhotoMode.Instance?.Enter(); });
             Button("HowToPlayButton", "HOW TO PLAY", photo ? .63f : .51f, .29f, .85f, .38f, ShowHowToPlay);
-            if (soloMatch) Button("RestartSoloButton", "RESTART MATCH", .15f, .16f, .49f, .25f, () => { Close(); MatchStateNetwork.Instance?.RestartSoloServer(); });
+            if (soloMatch) Button("RestartSoloButton", "RESTART MATCH", .15f, .16f, .49f, .25f, () => { if (TouchControls.Enabled) ShowRestartConfirmation(); else RestartSolo(); });
             Button("LeaveSessionButton", "LEAVE MATCH", soloMatch ? .51f : .15f, .16f, .85f, .25f, ShowLeaveConfirmation);
             // Touch screens have none of those keys: they tap, and PAUSE or Back resumes.
             Label(TouchControls.Active ? "Tap an option    ·    PAUSE or Back resumes"
@@ -267,7 +283,7 @@ namespace ProjectHollywood.UI
             colors.pressedColor = _accent;
             row.colors = colors;
             UiFactory.CreateText(root, "SettingLabel", label, 16, TextAnchor.MiddleLeft, _paper, new Vector2(.03f, 0), new Vector2(.57f, 1), Vector2.zero, Vector2.zero);
-            row.valueText = UiFactory.CreateText(root, "SettingValue", "", 16, TextAnchor.MiddleRight, _paper, new Vector2(.55f, 0), new Vector2(.97f, 1), Vector2.zero, Vector2.zero);
+            row.valueText = UiFactory.CreateText(root, "SettingValue", "", 16, TextAnchor.MiddleCenter, _paper, new Vector2(.55f, 0), new Vector2(.97f, 1), Vector2.zero, Vector2.zero);
             row.valueText.color = HollywoodUiTheme.Gold;
             row.readValue = value;
             row.adjust = direction => { adjust(direction); foreach (var other in _rows) other.Refresh(); };
@@ -319,11 +335,11 @@ namespace ProjectHollywood.UI
             {
                 PlayerPrefs.SetInt(GameFeelRules.ScreenEffectsPreference, 1 - PlayerPrefs.GetInt(GameFeelRules.ScreenEffectsPreference, 1)); PlayerPrefs.Save();
             });
-            Label(!desktop ? "Graphics apply as you change them. Phones draw the world at up to 900p (then Render scale), and Auto resolution lowers it while the phone can't keep up or runs hot; menus and the HUD stay sharp."
+            Label(!desktop ? "Changes save automatically. Auto resolution adjusts world detail; menus stay sharp."
                 : Application.isEditor
                 ? "Graphics apply as you change them. In the Unity editor the Game view sets the window size; resolution applies in the built game."
                 : "Graphics apply as you change them. Resolution and display mode apply with APPLY DISPLAY. V-Sync overrides the frame limit.",
-                .045f, .19f, .48f, .28f, 13);
+                .045f, desktop ? .19f : .165f, desktop ? .48f : .955f, desktop ? .28f : .192f, desktop ? 13 : 11);
             if (desktop) Button("ApplyDisplayButton", "APPLY DISPLAY", .045f, .065f, .34f, .16f, PreviewDisplay);
             Button("OpenControlsButton", "CONTROLS & AUDIO", .365f, .065f, .70f, .16f, ShowControls);
             Button("SettingsBackButton", "BACK", .725f, .065f, .955f, .16f, Back);
@@ -333,7 +349,8 @@ namespace ProjectHollywood.UI
         private void ShowControls()
         {
             Build("CONTROLS & AUDIO", Page.Controls);
-            Label("↑↓ Select    ·    ←→ Adjust    ·    Saved automatically", .045f, .81f, .50f, .88f, 16);
+            bool touch = TouchControls.Active;
+            Label(touch ? "Tap the arrows to adjust · Saved automatically" : "↑↓ Select    ·    ←→ Adjust    ·    Saved automatically", .045f, .81f, .50f, .88f, 16);
             // The look rows follow the device in hand when the page opens: mouse players tune the mouse, pad and touch
             // players the stick (there's no room for both pairs beside the guide).
             if (RuntimePlayerSettings.DesktopDisplay && !GameControls.UsingController && !TouchControls.Enabled)
@@ -341,6 +358,12 @@ namespace ProjectHollywood.UI
                 Row("LookSensitivitySetting", "Mouse sensitivity", 0, 0, () => $"{Settings.mouseSensitivity:0.0}×", d => { Settings.mouseSensitivity = Mathf.Clamp(Mathf.Round((Settings.mouseSensitivity + d * .1f) * 10) / 10, .3f, 3f); Changed(false); });
                 Row("DeadzoneSetting", "Stick deadzone", 0, 1, () => $"{Settings.stickDeadzone * 100:0}%", d => { Settings.stickDeadzone = Mathf.Clamp(Settings.stickDeadzone + d * .025f, .05f, .35f); Changed(false); });
                 Row("InvertLookSetting", "Invert mouse Y", 0, 2, () => Settings.invertMouseY ? "On" : "Off", d => { Settings.invertMouseY = !Settings.invertMouseY; Changed(false); });
+            }
+            else if (touch)
+            {
+                Row("LookSensitivitySetting", "Swipe sensitivity", 0, 0, () => $"{Settings.TouchSensitivity / 180f:0.00}×", d => { Settings.touchSensitivity = Mathf.Clamp(Settings.TouchSensitivity + d * 15, 60, 300); Changed(false); });
+                Row("TouchButtonsSetting", "Touch buttons", 0, 1, () => TouchControlRules.ButtonSizeNames[TouchControls.ButtonSize], d => TouchControls.ButtonSize = Cycle(TouchControls.ButtonSize, d, 3));
+                Row("InvertLookSetting", "Invert swipe Y", 0, 2, () => Settings.InvertTouchY ? "On" : "Off", d => { Settings.invertTouchY = !Settings.InvertTouchY; Changed(false); });
             }
             else
             {
@@ -366,15 +389,16 @@ namespace ProjectHollywood.UI
             // a button flips between the two.
             bool inMatch = NetworkPlayerCharacter.LocalPlayer != null && NetworkPlayerCharacter.LocalPlayer.IsSpawned;
             bool diddy = inMatch ? LocalIsDiddy : _guideDiddy;
-            var pad = Label(ControllerGuide(diddy), .53f, .40f, .955f, .80f, 15);
-            var keys = Label(SecondGuide(diddy), .53f, .18f, .955f, .40f, 14);
+            var pad = Label(touch ? TouchGuide(diddy) : ControllerGuide(diddy), .53f, .40f, .955f, .80f, 15);
+            var keys = Label(touch ? "Tap TALK to switch your microphone on or off.\nAfter an interruption, tap TALK again to speak.\nConnect a controller to use its controls." : SecondGuide(diddy), .53f, .18f, .955f, .40f, 14);
             if (!inMatch)
             {
                 Button flip = null;
                 flip = Button("ControlsSideButton", diddy ? "SHOWING DIDDY · SWITCH" : "SHOWING GUEST · SWITCH", .53f, .81f, .955f, .88f, () =>
                 {
                     _guideDiddy = !_guideDiddy;
-                    pad.text = ControllerGuide(_guideDiddy); keys.text = SecondGuide(_guideDiddy);
+                    pad.text = touch ? TouchGuide(_guideDiddy) : ControllerGuide(_guideDiddy);
+                    if (!touch) keys.text = SecondGuide(_guideDiddy);
                     flip.GetComponentInChildren<Text>().text = _guideDiddy ? "SHOWING DIDDY · SWITCH" : "SHOWING GUEST · SWITCH";
                 });
             }
@@ -408,7 +432,7 @@ namespace ProjectHollywood.UI
             });
             // Phones: the on-screen TALK button, or a line saying how to allow the mic if the player declined it.
             string talk = !VoiceMicrophone.CanTalk ? VoiceMicrophone.ListeningOnly
-                : TouchControls.Enabled ? "Touch: hold TALK to talk. Controller: open mic." : "Keyboard: hold N to talk. Controller: open mic.";
+                : TouchControls.Enabled ? "Touch: tap TALK to switch the mic on or off. Controller: open mic." : "Keyboard: hold N to talk. Controller: open mic.";
             Label("Lobby and results: everyone hears everyone.\nIn a round: only players within about 30 m hear you.\nOnce you're out, you talk with the other ghosts.\n" + talk,
                 .045f, .19f, .48f, .48f, 14);
             var others = VoiceRosterNames();
@@ -444,7 +468,7 @@ namespace ProjectHollywood.UI
             Build("STATS & ACHIEVEMENTS", Page.Stats);
             var s = PlayerProgress.Stats;
             var totals = Label($"MATCHES   {s.matchesPlayed}\nAs a guest   {s.guestMatches}   (won {s.guestWins})\nAs the hunter   {s.hunterMatches}   (won {s.hunterWins})\n\n" +
-                  $"Escapes   {s.escapes}\nStill standing at the end   {s.stillStanding}\nReceipts leaked   {s.receiptsLeaked}\nHunter stuns   {s.hunterStuns}\nGuests signed   {s.guestsSigned}" +
+                  $"Escapes   {s.escapes}\nStill standing at the end   {s.stillStanding}\nReceipts sent   {s.receiptsLeaked}\nHunter stuns   {s.hunterStuns}\nGuests signed   {s.guestsSigned}" +
                   $"\nDiddy's Dares pulled off   {s.daresCompleted}" +
                   SoloBestsText(),
                 .045f, .22f, .40f, .86f, 17);
@@ -590,10 +614,28 @@ namespace ProjectHollywood.UI
             _textBuffer += key; _entryLabel.text = _textBuffer + "│";
         }
 
+        private void ShowRestartConfirmation()
+        {
+            Build("RESTART THIS MATCH?", Page.RestartConfirmation);
+            Label("Your current match progress will be lost.\nYour saved settings and completed match records stay.", .08f, .48f, .92f, .76f, 20);
+            Button("CancelRestartButton", "KEEP PLAYING", .08f, .20f, .48f, .36f, ShowPause);
+            Button("ConfirmRestartButton", "RESTART", .52f, .20f, .92f, .36f, RestartSolo);
+            Finish("CancelRestartButton");
+        }
+
+        private void RestartSolo()
+        {
+            var match = MatchStateNetwork.Instance;
+            if (!SoloMatch.Active || match == null || !match.IsSpawned) { ShowPause(); return; }
+            Close();
+            match.RestartSoloServer();
+        }
+
         private void Back()
         {
+            if (_page == Page.Gameplay && _gameplayAssistPage) { ShowGameplay(); return; }
             if (_displayPending) { RevertDisplay(); return; }
-            if (_page == Page.LeaveConfirmation) { ShowPause(); return; }
+            if (_page == Page.LeaveConfirmation || _page == Page.RestartConfirmation) { ShowPause(); return; }
             if (_page == Page.Voice) { ShowControls(); return; }
             // The map M opened shuts back into the match; the one from the pause menu returns to it.
             if (_page == Page.Map && _mapDirect) { Close(); return; }

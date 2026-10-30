@@ -21,6 +21,11 @@ Shader "ProjectHollywood/Detroit overcast night"
         _CloudColor("Cloud colour", Color) = (.085,.09,.112,1)
         _CloudSpeed("Cloud drift", Float) = .006
         _Stars("Star brightness", Float) = .5
+        _RidgeHeight("Hills height (degrees, 0 = no hills)", Float) = 0
+        _RidgePeak("Extra height at the peak (degrees)", Float) = 0
+        _RidgePeakDirection("Peak direction", Vector) = (0,0,1,0)
+        _RidgeColor("Hills colour", Color) = (.02,.018,.035,1)
+        _RidgeLights("Hillside house lights", Float) = 0
     }
     SubShader
     {
@@ -34,8 +39,8 @@ Shader "ProjectHollywood/Detroit overcast night"
             #include "UnityCG.cginc"
             struct appdata { float4 vertex : POSITION; };
             struct v2f { float4 position : SV_POSITION; float3 direction : TEXCOORD0; };
-            float4 _Zenith, _Horizon, _MoonDirection, _MoonColor, _GlowColor, _GlowDirection, _CloudColor;
-            float _MoonSize, _MoonBrightness, _GlowHeight, _CloudCover, _CloudSpeed, _Stars;
+            float4 _Zenith, _Horizon, _MoonDirection, _MoonColor, _GlowColor, _GlowDirection, _CloudColor, _RidgePeakDirection, _RidgeColor;
+            float _MoonSize, _MoonBrightness, _GlowHeight, _CloudCover, _CloudSpeed, _Stars, _RidgeHeight, _RidgePeak, _RidgeLights;
 
             float hash2(float2 p) { p = frac(p * float2(123.34, 456.21)); p += dot(p, p + 45.32); return frac(p.x * p.y); }
             float noise2(float2 p)
@@ -105,6 +110,24 @@ Shader "ProjectHollywood/Detroit overcast night"
                 // At and below the horizon the sky is the scene's fog colour, exactly what fully fogged ground and trees
                 // look like, so the camera's mist-limited draw distance never shows a seam; it lifts into the sky by ~7 degrees.
                 colour = lerp(unity_FogColor.rgb, colour, smoothstep(-.02, .12, up));
+
+                // Optional hills on the horizon (the After-Party's LA): a dark ridge all round, rising to a peak in one
+                // direction, hazy toward its foot where the city glow lights the mist, with the odd lit window on its slopes.
+                UNITY_BRANCH if (_RidgeHeight > 0)
+                {
+                    float az = atan2(d.z, d.x), deg = degrees(asin(clamp(up, -1, 1)));
+                    float peak = pow(saturate(dot(flat, normalize(_RidgePeakDirection.xz + 1e-5))), 5);
+                    float ridge = _RidgeHeight * (.45 + .55 * fbm(float2(az * 3.2, 1.7), 4)) + _RidgePeak * peak * (.8 + .2 * fbm(float2(az * 9, 4.1), 2));
+                    float hill = 1 - smoothstep(ridge - .12, ridge + .12, deg);
+                    float haze = exp(-max(deg, 0) / max(ridge, .5) * 2.4);
+                    float3 hills = lerp(_RidgeColor.rgb, unity_FogColor.rgb, haze * .7);
+                    // House lights: a small dot in some half-degree cells, only well below the ridgeline.
+                    float2 grid = float2(degrees(az) * 2, deg * 2);
+                    float2 cellId = floor(grid), offset = frac(grid) - .5 - (float2(hash2(cellId + 31), hash2(cellId + 47)) - .5) * .6;
+                    float window = step(.955, hash2(cellId + 19)) * smoothstep(.14, .05, length(offset)) * step(deg, ridge - .6) * step(.4, deg);
+                    hills += window * _RidgeLights * float3(1, .74, .46) * (.35 + .65 * hash2(cellId + 5)) * (1 - haze * .6);
+                    colour = lerp(colour, hills, hill);
+                }
                 return half4(colour, 1);
             }
             ENDCG

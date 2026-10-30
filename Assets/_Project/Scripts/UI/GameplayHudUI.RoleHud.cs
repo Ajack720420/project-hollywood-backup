@@ -23,6 +23,8 @@ namespace ProjectHollywood.UI
         private Text _identityObjective;
         private Text _roundLabel;
         private Text _timerLabel;
+        private int _roundKeyShown = -1, _timerSecondsShown = -1;
+        private string _roundMapShown;
         private Text _statusPrimary;
         private Text _statusSecondary;
         private Text _hudToggleLabel;
@@ -87,7 +89,11 @@ namespace ProjectHollywood.UI
             var matchPanel = Panel(_roleHudRoot, "RoundAndTimer",
                 new Vector2(.422f, .91f), new Vector2(.578f, .985f), new Color(.035f, .045f, .055f, .84f));
             // Touch screens have no F2: a tap on the round timer shows or hides the roster.
-            if (TouchControls.Enabled) TouchTap.Attach(matchPanel.gameObject, () => _showRoster = !_showRoster);
+            if (TouchControls.Enabled) TouchTap.Attach(matchPanel.gameObject, () =>
+            {
+                if (PhoneHudLayout.Compact) PhoneHudLayout.ActionsExpanded = false;
+                _showRoster = !_showRoster;
+            });
             _roundLabel = Label(matchPanel, "RoundLabel", "ROUND 1 · MANSION",
                 10, FontStyle.Bold, new Color(.85f, .82f, .75f), new Vector2(.04f, .59f), new Vector2(.96f, .98f));
             _timerLabel = Label(matchPanel, "RoundTimer", "03:00",
@@ -205,9 +211,7 @@ namespace ProjectHollywood.UI
                 _identityTitle.text = local.HasEscaped.Value ? "YOU ESCAPED!" : "SPECTATING";
                 _identityObjective.text = $"[{GameControls.SpectateLabel}] CYCLE CAMERA";
                 _statusPrimary.text = local.HasEscaped.Value ? "OUT OF THE PARTY · MATCH IN PROGRESS" : "ELIMINATED · MATCH IN PROGRESS";
-                _statusSecondary.text = SoloMatch.FastForward
-                    ? $"FAST-FORWARD x{SoloMatch.FastForwardSpeed:0} · watching the AI guests finish the party."
-                    : "Use the camera cycle control to watch the remaining players.";
+                _statusSecondary.text = "Use the camera cycle control to watch the remaining players.";
                 _statusFill.rectTransform.anchorMax = new Vector2(0f, 1f);
                 if (_statusValue != null) _statusValue.text = "";
                 _hunterTray.gameObject.SetActive(false);
@@ -235,9 +239,15 @@ namespace ProjectHollywood.UI
                     RoundStage.Round3 => "FINAL ROUND",
                     _ => "MATCH"
                 };
-                float remaining = Mathf.Max(0f, match.PhaseTimer.Value);
-                _roundLabel.text = SoloMatch.Active ? $"{round} · {MapLabel} · {SoloMatch.Difficulty.ToString().ToUpperInvariant()}" : $"{round} · {MapLabel}";
-                _timerLabel.text = $"{Mathf.FloorToInt(remaining / 60f):00}:{Mathf.FloorToInt(remaining % 60f):00}";
+                // Rebuilt when they change (the timer once a second), not as new strings every frame.
+                int roundKey = (int)match.CurrentRound.Value << 8 | (SoloMatch.Active ? 0x80 | (int)SoloMatch.Difficulty : 0);
+                if (roundKey != _roundKeyShown || !ReferenceEquals(MapLabel, _roundMapShown))
+                {
+                    _roundKeyShown = roundKey; _roundMapShown = MapLabel;
+                    _roundLabel.text = SoloMatch.Active ? $"{round} · {MapLabel} · {SoloMatch.Difficulty.ToString().ToUpperInvariant()}" : $"{round} · {MapLabel}";
+                }
+                int seconds = Mathf.FloorToInt(Mathf.Max(0f, match.PhaseTimer.Value));
+                if (seconds != _timerSecondsShown) { _timerSecondsShown = seconds; _timerLabel.text = $"{seconds / 60:00}:{seconds % 60:00}"; }
             }
             UpdateCompactRolePresentation(local, playing);
         }
@@ -246,7 +256,7 @@ namespace ProjectHollywood.UI
         {
             _identityTitle.text = "THE HUNTER";
             _identityObjective.text = match.ReceiptMode.Value
-                ? (match.RaidGateOpen ? "CAN'T STOP, WON'T STOP: GUARD THE GATE" : "STOP THE LEAKS · NOBODY LEAVES")
+                ? ReceiptPrimaryAction(match, player)
                 : "ELIMINATE THE SURVIVORS";
             int survivors = 0;
             foreach (var entry in match.Players)
@@ -255,9 +265,9 @@ namespace ProjectHollywood.UI
             int pressure = player.OilGunPressure.Value;
             int capacity = Mathf.Max(1, player.OilGunCapacity);
             int kills = player.OilEliminations.Value;
-            _statusPrimary.text = $"GUESTS LEFT {survivors}  ·  ELIMS {kills}";
-            _statusSecondary.text = $"BABY OIL {player.BabyOilCount.Value}";
-            if (_statusValue != null) _statusValue.text = BigNumber(pressure, capacity);
+            _hostPrimary.Show(_statusPrimary, (survivors, kills), k => $"GUESTS LEFT {k.survivors}  ·  ELIMS {k.kills}");
+            _hostSecondary.Show(_statusSecondary, player.BabyOilCount.Value, oil => $"BABY OIL {oil}");
+            _bigNumber.Show(_statusValue, (pressure, capacity), k => BigNumber(k.value, k.max));
             _statusFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01((float)pressure / capacity), 1f);
 
             string attackKey = GameControls.UsingController ? GameControls.RT : "LMB / V";
@@ -270,37 +280,35 @@ namespace ProjectHollywood.UI
             string cloakKey = GameControls.UsingController ? "D-PAD UP" : "I";
 
             SetAbility(_hunterAbilities[0], attackKey, player.ActionBusy ? "BUSY" : "READY");
-            SetAbility(_hunterAbilities[1], gunKey, pressure <= 0 ? "RECHARGING" : player.OilFireCooldown.Value > 0 ? $"{player.OilFireCooldown.Value:0.0}s" : $"{pressure}/{capacity} READY");
-            SetAbility(_hunterAbilities[2], sprayKey, !OilArsenalRules.SprayUnlocked(kills) ? "UNLOCK AT 2 ELIMS" : player.OilSprayCooldown.Value > 0 ? $"{player.OilSprayCooldown.Value:0.0}s" : pressure < 3 ? "NEED 3 PRESSURE" : "READY");
-            SetAbility(_hunterAbilities[3], rushKey, !OilArsenalRules.RushUnlocked(kills) ? "UNLOCK AT 3 ELIMS" : player.OilRushCooldown.Value > 0 ? $"{player.OilRushCooldown.Value:0.0}s" : pressure < 2 ? "NEED 2 PRESSURE" : "READY");
-            string switchStatus = !YNArsenalRules.SwitchUnlocked(kills) ? "UNLOCK AT 1 ELIM" : player.SwitchActive.Value ? $"ACTIVE · {player.SwitchCharge.Value * 100:0}%" : player.SwitchRecoveryRemaining.Value > 0 ? $"{player.SwitchRecoveryRemaining.Value:0.0}s" : $"{player.SwitchCharge.Value * 100:0}% READY";
+            // Labels with numbers come from HudNumbers (built once each, not every frame).
+            SetAbility(_hunterAbilities[1], gunKey, pressure <= 0 ? "RECHARGING" : player.OilFireCooldown.Value > 0 ? HudNumbers.Seconds(player.OilFireCooldown.Value) : HudNumbers.Ratio("", pressure, capacity, " READY"));
+            SetAbility(_hunterAbilities[2], sprayKey, !player.SprayUnlocked ? "UNLOCK AT 2 ELIMS" : player.OilSprayCooldown.Value > 0 ? HudNumbers.Seconds(player.OilSprayCooldown.Value) : pressure < 3 ? "NEED 3 PRESSURE" : "READY");
+            SetAbility(_hunterAbilities[3], rushKey, !player.RushUnlocked ? "UNLOCK AT 3 ELIMS" : player.OilRushCooldown.Value > 0 ? HudNumbers.Seconds(player.OilRushCooldown.Value) : pressure < 2 ? "NEED 2 PRESSURE" : "READY");
+            string switchStatus = !YNArsenalRules.SwitchUnlocked(kills) ? "UNLOCK AT 1 ELIM" : player.SwitchActive.Value ? HudNumbers.ActivePercentLabel(player.SwitchCharge.Value) : player.SwitchRecoveryRemaining.Value > 0 ? HudNumbers.Seconds(player.SwitchRecoveryRemaining.Value) : HudNumbers.PercentReady(player.SwitchCharge.Value);
             SetAbility(_hunterAbilities[4], switchKey, switchStatus);
-            SetAbility(_hunterAbilities[5], cloakKey, player.IsCloaked.Value ? $"ACTIVE · {player.CloakRemaining.Value:0.0}s" : "READY");
+            SetAbility(_hunterAbilities[5], cloakKey, player.IsCloaked.Value ? HudNumbers.ActiveSeconds(player.CloakRemaining.Value) : "READY");
             SetAbility(_hunterAbilities[6], GameControls.UsingController ? "D-PAD DOWN" : "Z",
-                player.ShoutCooldown.Value > 0f ? $"{player.ShoutCooldown.Value:0.0}s" : "READY");
+                player.ShoutCooldown.Value > 0f ? HudNumbers.Seconds(player.ShoutCooldown.Value) : "READY");
         }
 
         private void UpdateSurvivorRoleHud(MatchStateNetwork match, NetworkPlayerCharacter player)
         {
             _identityTitle.text = "THE SURVIVOR";
-            _identityObjective.text = !match.ReceiptMode.Value ? "OUTLAST THE HUNTER"
-                : match.Raid.Value != RaidStage.None ? "THE FEDS ARE HERE · GET TO THE GATE"
-                : player.CarriedReceipt.Value >= 0 ? "BURNER'S RINGING · LEAK IT AT A TIP LINE"
-                : "FIND THE RECEIPTS · LEAK THEM TO THE FEDS";
+            _identityObjective.text = !match.ReceiptMode.Value ? "OUTLAST THE HUNTER" : ReceiptPrimaryAction(match, player);
             int maxHealth = GameConfig.Instance != null ? GameConfig.Instance.survivorMaxHealth : 100;
             int health = Mathf.Clamp(player.Health.Value, 0, maxHealth);
             // Arms full: say so, in the colour of a warning, so the slowdown never feels like lag.
             int inHand = player.ItemsInHand;
-            string load = inHand >= 2 ? $"  ·  <color=#FF9A5C>HANDS FULL ({inHand}) · SLOWER</color>" : "";
             _statusPrimary.supportRichText = true;
-            _statusPrimary.text = $"<color=#E3262E>+</color> MEDKIT ×{player.MedkitCount.Value}{load}";
-            if (_statusValue != null) _statusValue.text = BigNumber(health, maxHealth);
-            string melee = player.HoldingSpatula ? "SPATULA" : "BAT";
+            _guestPrimary.Show(_statusPrimary, (player.MedkitCount.Value, inHand >= 2 ? inHand : 0), k =>
+                $"<color=#E3262E>+</color> MEDKIT ×{k.medkits}" + (k.inHand >= 2 ? $"  ·  <color=#FF9A5C>HANDS FULL ({k.inHand}) · SLOWER</color>" : ""));
+            _bigNumber.Show(_statusValue, (health, maxHealth), k => BigNumber(k.value, k.max));
             // Shop items only appear while held; the line shrinks to fit (best fit) when several are.
-            string items = (player.HelmetCharges.Value > 0 ? "  ·  HELMET" : "") +
-                (player.GreaseCharges.Value > 0 ? $"  ·  GREASE {player.GreaseCharges.Value}" : "") +
-                (player.SugarRushRemaining.Value > 0 ? $"  ·  RUSH {player.SugarRushRemaining.Value:0}s" : "");
-            _statusSecondary.text = $"{melee} {player.MeleeDurability}/{player.MeleeMaxDurability}  ·  FREEZE {player.FreezeCharges.Value}  ·  TIME {player.TimeCharges.Value}{items}";
+            int rush = player.SugarRushRemaining.Value > 0 ? (int)System.Math.Round(player.SugarRushRemaining.Value, System.MidpointRounding.AwayFromZero) : -1;
+            _guestSecondary.Show(_statusSecondary, (player.HoldingSpatula, player.MeleeDurability, player.MeleeMaxDurability, player.FreezeCharges.Value,
+                player.TimeCharges.Value, player.HelmetCharges.Value > 0, player.GreaseCharges.Value, rush), k =>
+                $"{(k.spatula ? "SPATULA" : "BAT")} {k.durability}/{k.maxDurability}  ·  FREEZE {k.freeze}  ·  TIME {k.time}" +
+                (k.helmet ? "  ·  HELMET" : "") + (k.grease > 0 ? $"  ·  GREASE {k.grease}" : "") + (k.rush >= 0 ? $"  ·  RUSH {k.rush}s" : ""));
             _statusFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01((float)health / Mathf.Max(1, maxHealth)), 1f);
 
             string attackKey = GameControls.UsingController ? GameControls.RT : "LMB / V";
@@ -311,24 +319,47 @@ namespace ProjectHollywood.UI
             string healKey = GameControls.UsingController ? "D-PAD DOWN" : "H";
             string primaryStatus = player.EquippedSurvivorWeapon.Value switch
             {
-                SurvivorWeapon.FreezeRay => player.FreezeCharges.Value <= 0 ? "NO CHARGES" : player.FreezeFireCooldown.Value > 0 ? $"{player.FreezeFireCooldown.Value:0.0}s" : $"{player.FreezeCharges.Value} LEFT · READY",
-                SurvivorWeapon.TimeGun => player.TimeCharges.Value <= 0 ? "NO CHARGES" : player.TimeFireCooldown.Value > 0 ? $"{player.TimeFireCooldown.Value:0.0}s" : $"{player.TimeCharges.Value} LEFT · READY",
-                _ => !player.HasMeleeWeapon ? "BAT EMPTY" : $"{(player.HoldingSpatula ? "SPATULA " : "")}{player.MeleeDurability}/{player.MeleeMaxDurability} · READY"
+                SurvivorWeapon.FreezeRay => player.FreezeCharges.Value <= 0 ? "NO CHARGES" : player.FreezeFireCooldown.Value > 0 ? HudNumbers.Seconds(player.FreezeFireCooldown.Value) : HudNumbers.LeftReady(player.FreezeCharges.Value),
+                SurvivorWeapon.TimeGun => player.TimeCharges.Value <= 0 ? "NO CHARGES" : player.TimeFireCooldown.Value > 0 ? HudNumbers.Seconds(player.TimeFireCooldown.Value) : HudNumbers.LeftReady(player.TimeCharges.Value),
+                _ => !player.HasMeleeWeapon ? "BAT EMPTY" : HudNumbers.Ratio(player.HoldingSpatula ? "SPATULA " : "", player.MeleeDurability, player.MeleeMaxDurability, " · READY")
             };
             SetAbility(_survivorAbilities[0], attackKey, player.ActionBusy ? "BUSY" : primaryStatus);
-            SetAbility(_survivorAbilities[1], freezeKey, player.FreezeCharges.Value <= 0 ? "NO CHARGES" : player.FreezeFireCooldown.Value > 0 ? $"{player.FreezeFireCooldown.Value:0.0}s" : $"{player.FreezeCharges.Value} LEFT · READY");
-            SetAbility(_survivorAbilities[2], timeKey, player.TimeCharges.Value <= 0 ? "NO CHARGES" : player.TimeFireCooldown.Value > 0 ? $"{player.TimeFireCooldown.Value:0.0}s" : $"{player.TimeCharges.Value} LEFT · READY");
+            SetAbility(_survivorAbilities[1], freezeKey, player.FreezeCharges.Value <= 0 ? "NO CHARGES" : player.FreezeFireCooldown.Value > 0 ? HudNumbers.Seconds(player.FreezeFireCooldown.Value) : HudNumbers.LeftReady(player.FreezeCharges.Value));
+            SetAbility(_survivorAbilities[2], timeKey, player.TimeCharges.Value <= 0 ? "NO CHARGES" : player.TimeFireCooldown.Value > 0 ? HudNumbers.Seconds(player.TimeFireCooldown.Value) : HudNumbers.LeftReady(player.TimeCharges.Value));
             var gadget = player.HeldGadget.Value;
             // No gadget in hand: the item slot is the fryer oil, if they have some.
             if (gadget == Gadget.None && player.GreaseCharges.Value > 0)
-                SetAbility(_survivorAbilities[4], GameControls.UsingController ? GameControls.RB : "B", $"{player.GreaseCharges.Value} LEFT · READY");
+                SetAbility(_survivorAbilities[4], GameControls.UsingController ? GameControls.RB : "B", HudNumbers.LeftReady(player.GreaseCharges.Value));
             else
                 SetAbility(_survivorAbilities[4], GameControls.UsingController ? GameControls.RB : "Z",
-                    gadget == Gadget.None ? "FIND ONE" : player.GadgetCharges.Value <= 0 ? "NO CHARGES" : $"{player.GadgetCharges.Value} LEFT · READY");
+                    gadget == Gadget.None ? "FIND ONE" : player.GadgetCharges.Value <= 0 ? "NO CHARGES" : HudNumbers.LeftReady(player.GadgetCharges.Value));
             SetAbility(_survivorAbilities[3], healKey, player.MedkitCount.Value <= 0 ? "NO MEDKITS" : health >= maxHealth ? "FULL HEALTH" : "READY");
             // A lit beam is how the hunter spots you from afar, so the cell says so.
             SetAbility(_survivorAbilities[5], GameControls.UsingController ? "RS PRESS" : "L", player.IsFlashlightOn.Value ? "ON · VISIBLE" : "OFF");
         }
+
+        // A HUD line built from a few values, rebuilt only when they change or something else has written the text since:
+        // building these every frame made new strings every frame (phones feel that as garbage collector hitches).
+        private sealed class KeyedText<TKey> where TKey : struct, System.IEquatable<TKey>
+        {
+            private TKey _key;
+            private string _shown;
+
+            public void Show(Text text, TKey key, System.Func<TKey, string> build)
+            {
+                if (text == null || _shown != null && key.Equals(_key) && ReferenceEquals(text.text, _shown)) return;
+                _key = key;
+                text.text = build(key);
+                _shown = text.text;   // the string the label keeps (an equal one already there stays)
+            }
+        }
+
+        private readonly KeyedText<(int medkits, int inHand)> _guestPrimary = new KeyedText<(int, int)>();
+        private readonly KeyedText<(bool spatula, int durability, int maxDurability, int freeze, int time, bool helmet, int grease, int rush)> _guestSecondary =
+            new KeyedText<(bool, int, int, int, int, bool, int, int)>();
+        private readonly KeyedText<(int survivors, int kills)> _hostPrimary = new KeyedText<(int, int)>();
+        private readonly KeyedText<int> _hostSecondary = new KeyedText<int>();
+        private readonly KeyedText<(int value, int max)> _bigNumber = new KeyedText<(int, int)>();
 
         private static void SetAbility(RoleAbilityCell cell, string input, string status)
         {

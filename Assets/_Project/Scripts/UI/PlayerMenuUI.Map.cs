@@ -14,12 +14,8 @@ namespace ProjectHollywood.UI
     public sealed partial class PlayerMenuUI
     {
         private const int MapIconPool = 40;
-        /// <summary>Places named on the map: the label and where it sits (x, z).</summary>
-        private static readonly (string label, Vector2 at)[] MapPlaces =
-        {
-            ("THE BLOCK", new Vector2(-2f, 22f)), ("WAL-DEBT", new Vector2(76f, -30f)), ("COMBOVER BURGER", new Vector2(72f, 28f)),
-            ("THE MANSION", new Vector2(0f, 104f)), ("POOL", new Vector2(57f, 133f)), ("THE CLUB (BELOW)", new Vector2(0f, 160f)),
-        };
+        /// <summary>Places named on the map: the label and where it sits (MapLandmarks.Map.places).</summary>
+        private static (string label, Vector3 at)[] MapPlaces => MapLandmarks.Current.places;
 
         private bool _mapDirect;
         private RawImage _mapImage;
@@ -52,8 +48,8 @@ namespace ProjectHollywood.UI
 
             // The part of the world shown: every landmark and stash with a margin, as a square, inside the snapshot.
             Vector2 lo = new Vector2(float.MaxValue, float.MaxValue), hi = new Vector2(float.MinValue, float.MinValue);
-            foreach (var spot in MapLandmarks.Phones) Grow(spot.position);
-            foreach (var spot in MapLandmarks.Stashes) Grow(spot.position);
+            foreach (var spot in MapLandmarks.Current.phones) Grow(spot.position);
+            foreach (var spot in MapLandmarks.Current.stashes) Grow(spot.position);
             void Grow(Vector3 p) { lo = Vector2.Min(lo, new Vector2(p.x, p.z)); hi = Vector2.Max(hi, new Vector2(p.x, p.z)); }
             _mapSize = Mathf.Min(Mathf.Max(hi.x - lo.x, hi.y - lo.y) + 70f, minimap.WorldSpan);
             Vector2 centre = (lo + hi) * .5f;
@@ -82,7 +78,7 @@ namespace ProjectHollywood.UI
             // Place names on dark plates, so they read over roofs and trees alike.
             foreach (var (label, at) in MapPlaces)
             {
-                Vector2 uv = MapUv(new Vector3(at.x, 0f, at.y));
+                Vector2 uv = MapUv(new Vector3(at.x, 0f, at.z));
                 var plate = UiFactory.CreatePanel(rect, "Place " + label, uv, uv, Vector2.zero, Vector2.zero, new Color(.02f, .025f, .035f, .72f));
                 plate.GetComponent<Image>().raycastTarget = false;
                 var text = UiFactory.CreateText(plate, "Name", label, 15, TextAnchor.MiddleCenter, new Color(1f, .95f, .82f, 1f),
@@ -124,14 +120,16 @@ namespace ProjectHollywood.UI
                 lines.Add((MapMarkers.PhoneColor, MapMarkers.Describe(MapMarkerKind.Phone), false));
                 lines.Add((MapMarkers.TableColor, "Your traitor / a free signing table", false));
                 lines.Add((new Color(.75f, .55f, 1f), MapMarkers.Describe(MapMarkerKind.Event), false));
+                lines.Add((MapMarkers.TrapColor, MapMarkers.Describe(MapMarkerKind.Trap), false));
             }
             else
             {
                 lines.Add((MapMarkers.PhoneColor, MapMarkers.Describe(MapMarkerKind.Phone), false));
-                lines.Add((MapMarkers.ExitColor, MapMarkers.Describe(MapMarkerKind.Exit) + " (once the Feds raid)", false));
+                lines.Add((MapMarkers.ExitColor, MapMarkers.Describe(MapMarkerKind.Exit) + " (after enough receipts are sent)", false));
                 lines.Add((MapMarkers.ReceiptColor, MapMarkers.Describe(MapMarkerKind.Receipt), false));
                 lines.Add((MapMarkers.MateColor, MapMarkers.Describe(MapMarkerKind.Teammate), false));
                 lines.Add((MapMarkers.DownColor, MapMarkers.Describe(MapMarkerKind.Downed), false));
+                lines.Add((TeamPingRules.ColorOf(TeamPing.Route), MapMarkers.Describe(MapMarkerKind.Ping), false));
                 if (traitor) lines.Add((MapMarkers.DiddyColor, MapMarkers.Describe(MapMarkerKind.Diddy), false));
             }
             var heading = Label("LEGEND", .65f, .73f, .955f, .79f, 17);
@@ -198,17 +196,23 @@ namespace ProjectHollywood.UI
         {
             string where = !here ? "You're out of this round: watching." : "You're " + AreaPhrase(local.transform.position) + ".";
             if (!match.ReceiptMode.Value) return where;
-            string receipts = $"<color=#F7C757>{match.ReceiptsLeaked.Value}/{match.ReceiptsRequired.Value}</color> receipts leaked";
-            string raid = match.Raid.Value != RaidStage.None ? "   ·   <color=#59FF73>THE FEDS ARE HERE: GET TO THE GATE</color>" : "";
-            return where + "   ·   " + receipts + raid;
+            string progress = match.Raid.Value != RaidStage.None
+                ? $"Guests escaped: {match.EscapedCount.Value}/{match.EscapesNeededToWin} needed to win"
+                : $"Receipts sent: {match.ReceiptsLeaked.Value}/{match.ReceiptsRequired.Value}";
+            string next = local != null && local.IsSpawned ? "   ·   " + GameplayHudUI.ReceiptNextAction(match, local) : "";
+            return where + "   ·   " + progress + next;
         }
 
         private static string AreaPhrase(Vector3 p)
         {
-            switch (MapLandmarks.Area(p))
+            if (MapLandmarks.Current.areaPhrase != null) return MapLandmarks.Current.areaPhrase(p);
+            switch (MapLandmarks.Current.Area(p))
             {
                 case MapLandmarks.Club: return "down in <b>THE CLUB</b>, under the mansion";
-                case MapLandmarks.Houses: return "on <b>THE BLOCK</b>";
+                case MapLandmarks.Houses: return $"on <b>{MapLandmarks.Current.houseStreet}</b>";
+                case MapLandmarks.Dispensary: return "in <b>HEXLEAF</b>, the dispensary";
+                case MapLandmarks.Salvage: return "in <b>BAD BOY SALVAGE</b>";
+                case MapLandmarks.PartyLot: return "at <b>THE PARTY LOT</b>";
                 case MapLandmarks.WalDebt: return "in <b>WAL-DEBT</b>";
                 case MapLandmarks.Combover: return "at <b>COMBOVER BURGER</b>";
                 case MapLandmarks.Mansion: return p.y > 3f ? "upstairs in <b>THE MANSION</b>" : "at <b>THE MANSION</b>";

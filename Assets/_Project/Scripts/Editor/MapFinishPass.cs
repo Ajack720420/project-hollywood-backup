@@ -555,88 +555,12 @@ namespace ProjectHollywood.Editor
         }
 
         // ------------------------------------------------------------------ tree bark
-        // The house kit's bark is a flat grey-brown noise, so at night every trunk read as a smooth black cone. All kit
-        // trees (and the hill copies) get the mansion's own photographed bark, with its normal map (Unreal's, green
-        // flipped for Unity), tiled about twice round a trunk and every 2 m up it.
+        // The custom PBR bark pass owns the cylindrical UVs and buried trunk feet. Reapplying the map finish must
+        // not bring back the older oversized surface roots or planar bark mapping.
         static void TreeBark()
         {
-            var bark = Pbr("Detroit tree bark", "TreeBark", new Color(.92f, .84f, .76f), 1f, 1.4f, .35f);
-            bark.SetTexture("_MetallicGlossMap", null); bark.DisableKeyword("_METALLICSPECGLOSSMAP"); bark.SetFloat("_Smoothness", .18f);
-            bark.SetTextureScale("_BaseMap", new Vector2(.34f, .5f));
-            int n = 0;
-            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include))
-            {
-                if (!r.TryGetComponent<MeshFilter>(out var f) || !f.sharedMesh || !f.sharedMesh.name.StartsWith("DHB_Tree")) continue;
-                var list = r.sharedMaterials;
-                for (int i = 0; i < list.Length; i++) if (list[i] && (list[i].name == "Bark" || list[i].name.StartsWith("Bark_"))) { list[i] = bark; n++; }
-                r.sharedMaterials = list;
-            }
-            log.AppendLine($"Tree bark: {n} trunks re-barked.");
-            RootFlares(bark);
-        }
-
-        // The kit trunks go straight into the ground. Each tree gets a root flare: the trunk swelling at its foot into
-        // five surface roots that run out and dive into the soil (one shared mesh per tree kind, sized to its trunk,
-        // turned at random; render only, so walking and navigation are unchanged).
-        static void RootFlares(Material bark)
-        {
-            var g = Group("Tree root flares — render only");
-            var flare = new Dictionary<Mesh, (Mesh mesh, float radius)>();
-            int n = 0;
-            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude))
-            {
-                if (!r.enabled || !r.TryGetComponent<MeshFilter>(out var f) || !f.sharedMesh || !f.sharedMesh.name.StartsWith("DHB_Tree")) continue;
-                var src = f.sharedMesh;
-                if (!flare.TryGetValue(src, out var entry))
-                {
-                    // Trunk radius at the base: the median distance from the axis of the bark vertices within 30 cm of the ground.
-                    var v = src.vertices; var idx = src.GetTriangles(0).Distinct();
-                    var near = idx.Select(k => v[k]).Where(p => p.y < .3f).Select(p => new Vector2(p.x, p.z).magnitude).OrderBy(d => d).ToList();
-                    // Low branches (the spruce sweeps the ground) would inflate it: take the inner quarter and keep it trunk-sized.
-                    float radius = Mathf.Clamp(near.Count > 0 ? near[near.Count / 4] : .2f, .08f, .4f);
-                    entry = (BuildFlare(src.name, radius), radius);
-                    flare[src] = entry;
-                }
-                var t = r.transform;
-                var go = new GameObject("Root flare"); go.transform.SetParent(g, false);
-                float yaw = SdfMesher.Hash(Mathf.RoundToInt(t.position.x * 10), Mathf.RoundToInt(t.position.z * 10), 3) * 360f;
-                go.transform.SetPositionAndRotation(t.position, Quaternion.Euler(0f, yaw, 0f));
-                go.transform.localScale = new Vector3(t.lossyScale.x, t.lossyScale.y, t.lossyScale.z);
-                go.AddComponent<MeshFilter>().sharedMesh = entry.mesh;
-                var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = bark;
-                // A small detail: not drawn once it is under 3.5% of the screen's height (about 50 m away).
-                var lod = go.AddComponent<LODGroup>(); lod.SetLODs(new[] { new LOD(.035f, new Renderer[] { mr }) }); lod.RecalculateBounds();
-                n++;
-            }
-            log.AppendLine($"Root flares: {n} trees, kinds " + string.Join(", ", flare.Select(k => $"{k.Key.name} r={k.Value.radius:F2}")));
-        }
-
-        static Mesh BuildFlare(string kind, float radius)
-        {
-            float R = radius;
-            float Sdf(Vector3 p)
-            {
-                // The trunk foot: swells from inside the trunk (0.6 R, 2.2 R up) to 1.4 R at the ground, so its top is hidden.
-                float h = Mathf.Clamp01(p.y / (R * 2.2f));
-                float swell = R * Mathf.Lerp(1.4f, .6f, Mathf.Sqrt(h));
-                float d = Mathf.Max(new Vector2(p.x, p.z).magnitude - swell, p.y - R * 2.2f);
-                // Five surface roots: capsules from inside the trunk out and down into the soil.
-                for (int i = 0; i < 5; i++)
-                {
-                    float a = (i * 72f + SdfMesher.Hash(i, 7, 1) * 30f) * Mathf.Deg2Rad;
-                    Vector3 dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                    Vector3 a0 = dir * R * .3f + Vector3.up * R * .9f, a1 = dir * R * (2.6f + SdfMesher.Hash(i, 3, 2) * 1.2f) + Vector3.down * R * .5f;
-                    Vector3 pa = p - a0, ba = a1 - a0; float k = Mathf.Clamp01(Vector3.Dot(pa, ba) / ba.sqrMagnitude);
-                    float rr = R * Mathf.Lerp(.42f, .1f, k);
-                    d = SdfMesher.SmoothMin(d, (pa - ba * k).magnitude - rr, R * .35f);
-                }
-                // Bark relief and nothing below the soil.
-                d -= (SdfMesher.Fbm(new Vector3(p.x * 6f / R, p.y * 1.5f / R, p.z * 6f / R), 2) - .5f) * R * .12f;
-                return Mathf.Max(d, -(p.y + R * .25f));
-            }
-            float ext = R * 4.2f;
-            var mesh = SdfMesher.Build("Root flare " + kind, Sdf, new Vector3(-ext, -R * .4f, -ext), new Vector3(ext, R * 3.4f, ext), Mathf.Max(.03f, R / 6f), Vector3.zero, .9f);
-            return SaveMesh(mesh, "RootFlare_" + kind);
+            DetroitTreePolish.ApplyToOpenScene();
+            log.AppendLine("Tree bark: custom PBR maps, cylindrical UVs and buried trunk bases applied.");
         }
 
         // ------------------------------------------------------------------ wood privacy fences

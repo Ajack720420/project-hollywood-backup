@@ -32,7 +32,7 @@ namespace ProjectHollywood.Player
         public int ItemsInHand => UniqueItemRules.ItemsInHand(HasMeleeWeapon, GreaseCharges.Value > 0, HeldGadget.Value != Gadget.None && GadgetCharges.Value > 0,
             FreezeCharges.Value > 0, TimeCharges.Value > 0);
 
-        private bool CollectUniqueItemServer(PickupItemType type)
+        private bool CollectUniqueItemServer(PickupItemType type, bool equip)
         {
             if (Role.Value != PlayerRole.Survivor) return false;
             switch (type)
@@ -42,7 +42,7 @@ namespace ProjectHollywood.Player
                     bool swapped = BatDurability.Value > 0;
                     BatDurability.Value = 0; // one melee slot: the spatula replaces a held bat
                     SpatulaDurability.Value = UniqueItemRules.SpatulaHits;
-                    EquippedSurvivorWeapon.Value = SurvivorWeapon.Bat;
+                    if (equip) EquippedSurvivorWeapon.Value = SurvivorWeapon.Bat;
                     ItemNoticeRpc(swapped ? "SWAPPED THE BAT FOR THE SPATULA" : "SPATULA — SMACK HIM AND FLIP HIM AWAY");
                     return true;
 

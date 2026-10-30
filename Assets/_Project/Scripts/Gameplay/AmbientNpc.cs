@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace ProjectHollywood.Gameplay
 {
-    public enum NpcActivity : byte { Idle, Talk, Phone, SeatedTalk }
+    public enum NpcActivity : byte { Idle, Talk, Phone, SeatedTalk, Dance }
 
     /// <summary>
     /// An ambient Combover/Wal-Debt customer or worker. Purely presentational and local to each peer: no collider, no
@@ -21,6 +21,8 @@ namespace ProjectHollywood.Gameplay
     {
         public GameObject visualPrefab;
         public NpcActivity[] activities = { NpcActivity.Talk, NpcActivity.Idle, NpcActivity.Phone };
+        public string motionPack = "Survivor";
+        public bool preserveMaterials;
         public SeatInteractable seat;
         public Color skin = new Color(.6f, .42f, .3f), top = new Color(.55f, .08f, .06f), trousers = new Color(.1f, .1f, .12f), shoes = new Color(.05f, .04f, .03f);
         public int seed = 1;
@@ -60,8 +62,8 @@ namespace ProjectHollywood.Gameplay
             foreach (var c in _visual.GetComponentsInChildren<Collider>(true)) Destroy(c);
             var bat = _visual.transform.Find("EquippedBaseballBat");
             if (bat) Destroy(bat.gameObject);   // staff and customers are unarmed
-            SurvivorWardrobe.Dress(_visual, new[] { skin, top, trousers, shoes }, _owned);
-            _pack = MotionPack.Load("Survivor");
+            if (!preserveMaterials) SurvivorWardrobe.Dress(_visual, new[] { skin, top, trousers, shoes }, _owned);
+            _pack = MotionPack.Load(string.IsNullOrEmpty(motionPack) ? "Survivor" : motionPack);
             _binding = MotionRigBinding.Bind(_visual, _pack);
             if (_binding == null) { enabled = false; return; }
             _pose = new Quaternion[_pack.bones.Length]; _previous = new Quaternion[_pack.bones.Length];
@@ -86,7 +88,8 @@ namespace ProjectHollywood.Gameplay
 
         private static string ClipFor(NpcActivity activity) => activity switch
         {
-            NpcActivity.Talk => "ambient_talk", NpcActivity.Phone => "ambient_phone", NpcActivity.SeatedTalk => "ambient_seated_talk", _ => "idle",
+            NpcActivity.Talk => "ambient_talk", NpcActivity.Phone => "ambient_phone", NpcActivity.SeatedTalk => "ambient_seated_talk",
+            NpcActivity.Dance => "emote_silly_dance", _ => "idle",
         };
 
         private bool HunterNear()

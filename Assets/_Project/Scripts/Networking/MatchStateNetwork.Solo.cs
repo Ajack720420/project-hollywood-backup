@@ -23,14 +23,6 @@ namespace ProjectHollywood.Networking
             if (Players.Count >= 2 && AllHumansReady) StartCountdownNowServer();
         }
 
-        // Out of the party as a guest: the rest of the match plays at fast-forward instead of minutes of spectating.
-        private void TickSoloServer()
-        {
-            var local = NetworkPlayerCharacter.LocalPlayer;
-            SoloMatch.SetFastForward(Phase.Value == MatchPhase.Playing && local != null && local.IsSpawned &&
-                local.Role.Value == PlayerRole.Survivor && !local.IsAlive.Value);
-        }
-
         /// <summary>Hard/Nightmare hunter bot hunches: the player is warned when the hunch is about them.</summary>
         public void WarnOfHunchServer(NetworkPlayerCharacter target)
         {

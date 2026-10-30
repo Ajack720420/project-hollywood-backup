@@ -216,10 +216,10 @@ namespace ProjectHollywood.UI
             {
                 if (match.ReceiptMode.Value)
                 {
-                    _resultsMetricLabelText.text = "RECEIPTS LEAKED";
+                    _resultsMetricLabelText.text = "RECEIPTS SENT";
                     _resultsMetricValueText.text = $"{match.ReceiptsLeaked.Value}/{match.ReceiptsRequired.Value}";
                     _resultsBadgeText.text = $"GUESTS OUT\n{match.EscapedCount.Value}";
-                    details.Append($"Receipts leaked  {match.ReceiptsLeaked.Value}/{match.ReceiptsRequired.Value}   ·   Guests escaped  {match.EscapedCount.Value}");
+                    details.Append($"Receipts sent  {match.ReceiptsLeaked.Value}/{match.ReceiptsRequired.Value}   ·   Guests escaped  {match.EscapedCount.Value}/{match.EscapesNeededToWin} needed to win");
                 }
                 else
                 {

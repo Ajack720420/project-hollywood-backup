@@ -126,7 +126,10 @@ namespace ProjectHollywood.UI
             _identityTitle.horizontalOverflow = HorizontalWrapMode.Overflow;
             Band(_identityTitle, 32f, 24f, .30f, .80f);
             HudFonts.Use(_identityObjective, false, 12, new Color(.91f, .89f, .85f), FontStyle.Bold, .4f);
-            _identityObjective.horizontalOverflow = HorizontalWrapMode.Overflow;
+            _identityObjective.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _identityObjective.verticalOverflow = VerticalWrapMode.Truncate;
+            _identityObjective.resizeTextForBestFit = true;
+            _identityObjective.resizeTextMinSize = 10; _identityObjective.resizeTextMaxSize = 12;
             Band(_identityObjective, 46f, 24f, .05f, .32f);
             _passChevron = Pin(Make<HudStrokes>(_identityPanel, "PassChevron"), Vector2.zero, Vector2.zero, new Vector2(32f, 7f), new Vector2(9f, 10f));
             _passChevron.thickness = 2f; _passChevron.Draw(HudIcons.Chevron);
@@ -249,22 +252,30 @@ namespace ProjectHollywood.UI
         // ------------------------------------------------------------------ build: receipts HUD
         private void SkinReceiptHud()
         {
-            // Leaks: a tracked kicker and the count over a row of receipt slips, the objective line under them. The gold bar
-            // stays for the raid fuse only.
+            // One readable action first, progress beneath it. The dark card keeps directions legible over scenery.
             _objectiveStrip.GetComponent<Image>().color = Color.clear;
-            _objKicker = SkinText(_objectiveStrip, "LeakKicker", "EVIDENCE LEAKED", false, 11, SkinGold, TextAnchor.MiddleRight, 1.8f);
-            Band(_objKicker, 0f, 58f, .80f, 1f);
+            Card(_objectiveStrip, "ObjectiveCard").Slant(8, 0, 8, 0).Outline(1f, new Color(SkinGold.r, SkinGold.g, SkinGold.b, .35f));
+            _objKicker = SkinText(_objectiveStrip, "LeakKicker", "RECEIPTS SENT", false, 12, SkinGold, TextAnchor.MiddleLeft, .3f);
+            _objKicker.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _objKicker.verticalOverflow = VerticalWrapMode.Truncate;
+            Band(_objKicker, 12f, 70f, .34f, .52f);
             _objCount = SkinText(_objectiveStrip, "LeakCount", "", true, 24, Color.white, TextAnchor.MiddleRight);
-            Band(_objCount, 0f, 0f, .76f, 1.06f);
+            Band(_objCount, 12f, 12f, .30f, .56f);
             _slipRow = new GameObject("ReceiptSlips", typeof(RectTransform)).GetComponent<RectTransform>();
             _slipRow.SetParent(_objectiveStrip, false);
-            _slipRow.anchorMin = new Vector2(0f, .2f); _slipRow.anchorMax = new Vector2(1f, .76f); _slipRow.offsetMin = _slipRow.offsetMax = Vector2.zero;
+            _slipRow.anchorMin = new Vector2(0f, .07f); _slipRow.anchorMax = new Vector2(1f, .30f);
+            _slipRow.offsetMin = new Vector2(12f, 0f); _slipRow.offsetMax = new Vector2(-12f, 0f);
             for (int i = 0; i < 8; i++) _slips.Add(MakeSlip(_slipRow));
-            HudFonts.Use(_objectiveText, false, 12, new Color(.9f, .87f, .82f), FontStyle.Bold, .3f);
-            _objectiveText.alignment = TextAnchor.UpperRight;
-            _objectiveText.horizontalOverflow = HorizontalWrapMode.Overflow; _objectiveText.verticalOverflow = VerticalWrapMode.Overflow;
-            _objectiveText.rectTransform.anchorMin = Vector2.zero; _objectiveText.rectTransform.anchorMax = new Vector2(1f, .18f);
-            _objectiveText.rectTransform.offsetMin = _objectiveText.rectTransform.offsetMax = Vector2.zero;
+            HudFonts.Use(_objectiveText, false, 16, SkinPaper, FontStyle.Bold);
+            _objectiveText.alignment = TextAnchor.UpperLeft;
+            _objectiveText.horizontalOverflow = HorizontalWrapMode.Wrap; _objectiveText.verticalOverflow = VerticalWrapMode.Truncate;
+            _objectiveText.resizeTextForBestFit = true; _objectiveText.resizeTextMinSize = 14; _objectiveText.resizeTextMaxSize = 16;
+            _objectiveText.rectTransform.anchorMin = new Vector2(0f, .53f); _objectiveText.rectTransform.anchorMax = new Vector2(1f, .95f);
+            _objectiveText.rectTransform.offsetMin = new Vector2(12f, 0f); _objectiveText.rectTransform.offsetMax = new Vector2(-12f, 0f);
+            HudFonts.Use(_feedText, false, 13, SkinPaper);
+            _feedText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _feedText.verticalOverflow = VerticalWrapMode.Truncate;
+            _feedText.lineSpacing = 1.12f;
             var fuse = (RectTransform)_objectiveFill.transform.parent;
             fuse.anchorMin = new Vector2(0f, .185f); fuse.anchorMax = new Vector2(1f, .2f);
             fuse.GetComponent<Image>().color = new Color(1f, 1f, 1f, .1f);
@@ -311,6 +322,8 @@ namespace ProjectHollywood.UI
             _uploadPanel.GetComponent<Image>().color = Color.clear;
             Card(_uploadPanel, "UploadCard").Slant(8, 0, 8, 0).Outline(1f, new Color(SkinGold.r, SkinGold.g, SkinGold.b, .55f));
             HudFonts.Use(_uploadLabel, false, 12, Color.white, FontStyle.Bold, 1.2f);
+            _uploadLabel.resizeTextForBestFit = true;
+            _uploadLabel.resizeTextMinSize = 10; _uploadLabel.resizeTextMaxSize = 12;
         }
 
         private static void Bracket(RectTransform parent, bool topLeft)
@@ -347,12 +360,18 @@ namespace ProjectHollywood.UI
             stampRoot.localEulerAngles = new Vector3(0f, 0f, 14f);
             slip.stampFrame = Fill(Make<HudShape>(stampRoot, "StampFrame"));
             slip.stampFrame.fill = false; slip.stampFrame.Outline(1.6f, SkinRed);
-            slip.stamp = SkinText(stampRoot, "StampText", "LEAKED", true, 10, SkinRed, TextAnchor.MiddleCenter, .4f);
+            slip.stamp = SkinText(stampRoot, "StampText", "SENT", true, 10, SkinRed, TextAnchor.MiddleCenter, .4f);
             return slip;
         }
 
         // ------------------------------------------------------------------ per frame
         private string _passFor = "", _bannerSized;
+        private int _passKey, _bulbStep = -1, _pipsRound = -1;
+        private string _objectiveSource, _objectiveUpper;
+        private Color _bulbColour;
+        private float _pipsHalf;
+        private static readonly string KeysLine = $"<color={GoldHex}>F1</color> HELP     <color={GoldHex}>F2</color> ROSTER     <color={GoldHex}>F3</color> HIDE HUD",
+            ShowHudLine = $"<color={GoldHex}>F3</color> SHOW HUD";
 
         /// <summary>Runs after the role HUD has set its texts: the pass kicker, marquee bulbs, vitals art and tickets.</summary>
         private void UpdateHudSkin(NetworkPlayerCharacter local, bool playing)
@@ -364,36 +383,59 @@ namespace ProjectHollywood.UI
             Color accent = hunter ? new Color(1f, .37f, .24f) : new Color(.25f, .84f, .91f);
             float now = Time.unscaledTime;
 
-            string pass = hunter ? $"<color={GoldHex}>THE HOST</color>   <color={MutedHex}>NO PHONES · NO EXITS</color>"
-                : $"<color={GoldHex}>ALL ACCESS</color>   <color={MutedHex}>GUEST · WRISTBAND {1000 + (int)(local.NetworkObjectId * 7919 % 9000):0000}</color>";
-            if (!alive) pass = $"<color={GoldHex}>WRISTBAND CUT</color>   <color={MutedHex}>THE PARTY GOES ON</color>";
-            if (pass != _passFor) { _passFor = pass; _passKicker.text = pass; }
+            // The pass line and the upper-cased objective are rebuilt only when what they say changes (they were new
+            // strings every frame).
+            var kit = MatchStateNetwork.KitNow;
+            int passKey = !alive ? -1 : hunter ? (int)kit : 1000 + (int)(local.NetworkObjectId * 7919 % 9000);
+            if (passKey != _passKey || _passFor.Length == 0)
+            {
+                _passKey = passKey;
+                string pass = hunter ? $"<color={GoldHex}>THE HOST</color>   <color={MutedHex}>{(kit != DiddyKit.None ? "KIT · " + MatchVarietyRules.Name(kit) : "NO PHONES · NO EXITS")}</color>"
+                    : $"<color={GoldHex}>ALL ACCESS</color>   <color={MutedHex}>GUEST · WRISTBAND {passKey:0000}</color>";
+                if (!alive) pass = $"<color={GoldHex}>WRISTBAND CUT</color>   <color={MutedHex}>THE PARTY GOES ON</color>";
+                if (pass != _passFor) { _passFor = pass; _passKicker.text = pass; }
+            }
             _identityTitle.color = Color.white;
             _passChevron.color = accent;
-            _identityObjective.text = _identityObjective.text.ToUpperInvariant();
+            string objective = _identityObjective.text;
+            if (!ReferenceEquals(objective, _objectiveUpper))
+            {
+                if (!ReferenceEquals(objective, _objectiveSource)) { _objectiveSource = objective; _objectiveUpper = objective.ToUpperInvariant(); }
+                _identityObjective.text = _objectiveUpper;
+            }
 
             // Marquee: every other bulb dark, chasing along; in the last thirty seconds they turn red and run faster.
             float remaining = match != null ? Mathf.Max(0f, match.PhaseTimer.Value) : 999f;
             bool hurry = remaining <= 30f;
             int step = Mathf.FloorToInt(now * (hurry ? 9f : 3.2f));
             Color bulbOn = hurry ? new Color(1f, .35f, .26f) : hunter ? new Color(1f, .5f, .37f) : new Color(.97f, .84f, .56f);
-            for (int i = 0; i < _bulbs.Count; i++)
+            // The bulbs and the round pips are re-meshed only when they change (the chase steps a few times a second),
+            // not every frame: each change rebuilds the HUD canvas.
+            if (step != _bulbStep || bulbOn != _bulbColour)
             {
-                bool lit = (i + step) % 4 != 0;
-                _bulbs[i].color = lit ? bulbOn : new Color(bulbOn.r * .45f, bulbOn.g * .4f, bulbOn.b * .35f, 1f);
-                _bulbs[i].glow = lit ? 3.5f : 0f; _bulbs[i].SetVerticesDirty();
+                _bulbStep = step; _bulbColour = bulbOn;
+                for (int i = 0; i < _bulbs.Count; i++)
+                {
+                    bool lit = (i + step) % 4 != 0;
+                    _bulbs[i].color = lit ? bulbOn : new Color(bulbOn.r * .45f, bulbOn.g * .4f, bulbOn.b * .35f, 1f);
+                    _bulbs[i].glow = lit ? 3.5f : 0f; _bulbs[i].SetVerticesDirty();
+                }
             }
             _marqueeKicker.text = hunter ? "LOCKDOWN ENDS IN" : "THE PARTY ENDS IN";
             int round = match == null ? 0 : match.CurrentRound.Value switch { RoundStage.Round1 => 1, RoundStage.Round2 => 2, RoundStage.Round3 => 3, _ => 0 };
             float labelHalf = (_roundLabel.preferredWidth + .8f * Mathf.Max(0, _roundLabel.text.Length - 1)) * .5f;
-            for (int i = 0; i < _roundPips.Count; i++)
+            if (round != _pipsRound || labelHalf != _pipsHalf)
             {
-                var pip = _roundPips[i];
-                bool done = i < round;
-                pip.fill = done; pip.Outline(done ? 0f : 1.2f, SkinGoldDim);
-                pip.color = done ? SkinGold : Color.white;
-                pip.rectTransform.anchoredPosition = new Vector2(-labelHalf - 30f + i * 9f, 15.5f);
-                pip.SetVerticesDirty();
+                _pipsRound = round; _pipsHalf = labelHalf;
+                for (int i = 0; i < _roundPips.Count; i++)
+                {
+                    var pip = _roundPips[i];
+                    bool done = i < round;
+                    pip.fill = done; pip.Outline(done ? 0f : 1.2f, SkinGoldDim);
+                    pip.color = done ? SkinGold : Color.white;
+                    pip.rectTransform.anchoredPosition = new Vector2(-labelHalf - 30f + i * 9f, 15.5f);
+                    pip.SetVerticesDirty();
+                }
             }
 
             // Vitals.
@@ -419,9 +461,7 @@ namespace ProjectHollywood.UI
 
             // F1 / F2 / F3 line: gold keys.
             if (!GameControls.UsingController && !TouchControls.Active)
-                _hudToggleLabel.text = IsGameplayHudVisible
-                    ? $"<color={GoldHex}>F1</color> HELP     <color={GoldHex}>F2</color> ROSTER     <color={GoldHex}>F3</color> HIDE HUD"
-                    : $"<color={GoldHex}>F3</color> SHOW HUD";
+                _hudToggleLabel.text = IsGameplayHudVisible ? KeysLine : ShowHudLine;
             _hudToggleLabel.color = new Color(.8f, .77f, .72f);
             if (_conditionShape != null) _conditionShape.Outline(1f, new Color(_conditionText.color.r, _conditionText.color.g, _conditionText.color.b, .8f));
         }
@@ -473,13 +513,22 @@ namespace ProjectHollywood.UI
             }
         }
 
-        /// <summary>The leak slips: one per receipt the Feds need, stamped LEAKED as they land (the newest stamp punches in).</summary>
-        private void UpdateSlips(int leaked, int required, bool hunter, float stampAge)
+        private readonly KeyedText<(int current, int target)> _objectiveCountCache = new KeyedText<(int, int)>();
+        /// <summary>Sent receipt slips before the raid; the escape target once a gate is opening.</summary>
+        private void UpdateSlips(MatchStateNetwork match, NetworkPlayerCharacter local, float stampAge)
         {
             if (_slipRow == null) return;
-            _objKicker.text = hunter ? "LEAKS TO THE FEDS" : "EVIDENCE LEAKED";
-            _objCount.text = $"{leaked}<size=17><color=#8F897F> / {required}</color></size>";
-            _objKicker.rectTransform.offsetMax = new Vector2(-(_objCount.preferredWidth + 10f), 0f);
+            int leaked = match.ReceiptsLeaked.Value, required = Mathf.Max(1, match.ReceiptsRequired.Value);
+            bool raid = match.Raid.Value != RaidStage.None;
+            bool goalMet = raid && match.GuestsGotOut;
+            bool againstGuests = local.Role.Value == PlayerRole.Hunter || local.IsTraitor.Value;
+            _objKicker.text = goalMet ? (againstGuests ? "GUEST GOAL MET" : "TEAM GOAL MET") : raid ? "ESCAPED / NEEDED" : "RECEIPTS SENT";
+            _objKicker.color = goalMet ? SkinReady : SkinGold;
+            int current = raid ? match.EscapedCount.Value : leaked;
+            int target = raid ? match.EscapesNeededToWin : required;
+            _objectiveCountCache.Show(_objCount, (current, target), k => $"{k.current}<size=17><color=#BDB6AA> / {k.target}</color></size>");
+            Band(_objKicker, 12f, _objCount.preferredWidth + 24f, raid ? .17f : .34f, raid ? .39f : .52f);
+            Band(_objCount, 12f, 12f, raid ? .13f : .30f, raid ? .43f : .56f);
             float width = _slipRow.rect.width, height = _slipRow.rect.height;
             int n = Mathf.Clamp(required, 1, _slips.Count);
             float gap = 6f, slipWidth = Mathf.Min(height * .76f, (width - gap * (n - 1)) / n);

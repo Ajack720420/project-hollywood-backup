@@ -9,7 +9,7 @@ namespace ProjectHollywood.Gameplay
     /// </summary>
     public static class SurvivorCharacters
     {
-        public static readonly string[] Names = { "Aubree", "Jalen", "Nia Long", "Ice Spice" };
+        public static readonly string[] Names = { "Malik (Retail)", "Malik (Shopper)", "Nia Long", "Ice Spice" };
         public const string PreferenceKey = "ph.survivor.character";
         public static int Count => Names.Length;
         public static int Wrap(int index) => ((index % Count) + Count) % Count;

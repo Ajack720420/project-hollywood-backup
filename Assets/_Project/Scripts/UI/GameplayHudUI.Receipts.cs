@@ -18,6 +18,7 @@ namespace ProjectHollywood.UI
         private Image _objectiveFill;
         private Text _bannerText;
         private Text _feedText;
+        private RectTransform _feedPlate;
         private Text _shoutText;
         private Text _shookText;
         private RectTransform _uploadPanel;
@@ -25,11 +26,13 @@ namespace ProjectHollywood.UI
         private Text _uploadLabel;
         private readonly List<Text> _markers = new List<Text>();
         private readonly List<Image> _markerPins = new List<Image>(), _markerArrows = new List<Image>();
-        private readonly Queue<(string text, Color color)> _bannerQueue = new Queue<(string, Color)>();
-        private readonly List<(string text, float at)> _feed = new List<(string, float)>();
+        private readonly GameplayAnnouncementQueue _bannerQueue = new GameplayAnnouncementQueue();
+        private readonly List<(string text, float at, AnnouncementKind kind)> _feed = new List<(string, float, AnnouncementKind)>();
+        private bool _feedChanged;
         private readonly List<(Vector3 position, float at, float range)> _rings = new List<(Vector3, float, float)>();
         private readonly List<(Vector3 position, float at)> _snitches = new List<(Vector3, float)>();
         private float _bannerUntil, _shoutUntil, _flashUntil, _introUntil, _bannerShownAt = -10f;
+        private AnnouncementKind _shownBannerKind;
         private Vector3 _shoutAt;
         private Image _flashOverlay;
         private RectTransform _introCard;
@@ -81,6 +84,10 @@ namespace ProjectHollywood.UI
                 new Vector2(.58f, .52f), new Vector2(.985f, .84f), Vector2.zero, Vector2.zero);
             _feedText.raycastTarget = false;
             _feedText.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, .85f);
+            _feedPlate = Panel(_receiptRoot, "NoticeBackground", Vector2.zero, Vector2.one, new Color(.025f, .032f, .039f, .88f));
+            _feedPlate.GetComponent<Image>().raycastTarget = false;
+            _feedPlate.SetSiblingIndex(_feedText.transform.GetSiblingIndex());
+            _feedPlate.gameObject.SetActive(false);
 
             _shoutText = UiFactory.CreateText(_receiptRoot, "ShoutText", "", 64, TextAnchor.MiddleCenter, new Color(1f, .82f, .2f),
                 new Vector2(.1f, .42f), new Vector2(.9f, .66f), Vector2.zero, Vector2.zero);
@@ -95,7 +102,7 @@ namespace ProjectHollywood.UI
             _uploadPanel = Panel(_receiptRoot, "UploadPanel", new Vector2(.36f, .2f), new Vector2(.64f, .25f), new Color(.035f, .045f, .055f, .88f));
             var uploadBar = Panel(_uploadPanel, "UploadBar", new Vector2(.03f, .12f), new Vector2(.97f, .38f), new Color(.14f, .17f, .18f, 1f));
             _uploadFill = Panel(uploadBar, "UploadFill", Vector2.zero, new Vector2(0f, 1f), new Color(.4f, 1f, .5f, 1f)).GetComponent<Image>();
-            _uploadLabel = Label(_uploadPanel, "UploadLabel", "LEAKING TO THE FEDS...", 12, FontStyle.Bold, Color.white, new Vector2(.03f, .42f), new Vector2(.97f, .98f));
+            _uploadLabel = Label(_uploadPanel, "UploadLabel", "SENDING RECEIPT...", 12, FontStyle.Bold, Color.white, new Vector2(.03f, .42f), new Vector2(.97f, .98f));
             _uploadLabel.alignment = TextAnchor.MiddleCenter;
 
             // The left side, between the role card and the vitals: the middle of the screen belongs to the crosshair and your
@@ -130,29 +137,47 @@ namespace ProjectHollywood.UI
 
         private void OnReceiptAnnouncement(AnnouncementKind kind, string text)
         {
-            Color color = kind switch
+            if (string.IsNullOrEmpty(text)) return;
+            Color color = AnnouncementColor(kind);
+            if (GameplayAnnouncementQueue.Priority(kind) == 0)
             {
-                AnnouncementKind.Leak => new Color(.45f, 1f, .55f),
-                AnnouncementKind.Elimination => new Color(1f, .45f, .35f),
-                AnnouncementKind.Escape => new Color(.45f, .85f, 1f),
-                AnnouncementKind.Raid => new Color(1f, .3f, .3f),
-                AnnouncementKind.Shred => new Color(.98f, .8f, .3f),
-                AnnouncementKind.Stun => new Color(.85f, .55f, 1f),
-                AnnouncementKind.Dare => new Color(1f, .82f, .3f),
-                AnnouncementKind.Deal => new Color(1f, .72f, .2f),
-                AnnouncementKind.Event => new Color(1f, .45f, .9f),
-                AnnouncementKind.Clock => new Color(1f, .62f, .25f),
-                _ => Color.white
-            };
-            if (kind == AnnouncementKind.Elimination || kind == AnnouncementKind.Leak || kind == AnnouncementKind.Escape ||
-                kind == AnnouncementKind.Shred || kind == AnnouncementKind.Stun || kind == AnnouncementKind.Deal ||
-                (kind == AnnouncementKind.Dare && text.Contains("PULLED OFF")))
-            {
-                _feed.Add(($"<color=#{ColorUtility.ToHtmlStringRGB(color)}>{text}</color>", Time.time));
-                if (_feed.Count > 5) _feed.RemoveAt(0);
+                string line = $"<color=#{ColorUtility.ToHtmlStringRGB(color)}>{text}</color>";
+                int last = _feed.Count - 1;
+                if (last >= 0 && _feed[last].text == line && Time.time - _feed[last].at < 1f) return;
+                // A send and its phone move are one update, rather than two competing instructions.
+                if (kind == AnnouncementKind.PhoneMoved && last >= 0 && _feed[last].kind == AnnouncementKind.Leak && Time.time - _feed[last].at < 1f)
+                    _feed[last] = (_feed[last].text + "\n" + line, Time.time, kind);
+                else _feed.Add((line, Time.time, kind));
+                if (_feed.Count > 3) _feed.RemoveAt(0);
+                _feedChanged = true;
             }
-            if (kind != AnnouncementKind.Elimination) _bannerQueue.Enqueue((text, color));
+            else
+            {
+                if (_shownBannerKind == kind && _bannerText.text == text && _bannerUntil > Time.time) return;
+                _bannerQueue.Push(kind, text, Time.time);
+                if (kind == AnnouncementKind.Raid)
+                {
+                    // A phase change replaces the current banner immediately. Old phone directions no longer apply.
+                    _bannerUntil = 0f;
+                    _feed.Clear(); _feedChanged = true;
+                }
+            }
         }
+
+        private static Color AnnouncementColor(AnnouncementKind kind) => kind switch
+        {
+            AnnouncementKind.Leak => new Color(.45f, 1f, .55f),
+            AnnouncementKind.Elimination => new Color(1f, .45f, .35f),
+            AnnouncementKind.Escape => new Color(.45f, .85f, 1f),
+            AnnouncementKind.Raid => new Color(1f, .3f, .3f),
+            AnnouncementKind.Shred => new Color(.98f, .8f, .3f),
+            AnnouncementKind.Stun => new Color(.85f, .55f, 1f),
+            AnnouncementKind.Dare => new Color(1f, .82f, .3f),
+            AnnouncementKind.Deal => new Color(1f, .72f, .2f),
+            AnnouncementKind.Event => new Color(1f, .45f, .9f),
+            AnnouncementKind.Clock => new Color(1f, .62f, .25f),
+            _ => Color.white
+        };
 
         private void OnRingHeard(Vector3 position, float range) => _rings.Add((position, Time.time, range));
 
@@ -182,32 +207,35 @@ namespace ProjectHollywood.UI
                 if (shown > IntroMinSeconds && (local.transform.position - _introFrom).sqrMagnitude > IntroLeaveMetres * IntroLeaveMetres)
                     _introUntil = Mathf.Min(_introUntil, Time.time + IntroLeaveSeconds);
             }
-            bool show = Time.time < _introUntil && local != null && local.IsSpawned && !PlayerMenuUI.IsOpen;
+            // A phone starts with the short objective in its essentials card; the full guide lives in Pause.
+            bool show = !PhoneHudLayout.Compact && IsGameplayHudVisible && Time.time < _introUntil && local != null && local.IsSpawned &&
+                local.IsAlive.Value && !local.HasEscaped.Value && !PlayerMenuUI.IsOpen;
             _introCard.gameObject.SetActive(show);
             if (!show) return;
             bool hunter = local.Role.Value == PlayerRole.Hunter;
-            string shout = GameControls.Hint("D-PAD DOWN", "TAKE THAT!", "Z");
             string gadgetKey = GameControls.Hint(GameControls.RB, "GADGET", "Z");
             if (match.ReceiptMode.Value)
             {
                 SetIntroHeadline(hunter ? "YOU'RE DIDDY. NOBODY LEAVES." : "YOU'RE AT DIDDY'S PARTY. GET OUT.");
                 _introBody.text = IntroBodyText(hunter
-                    ? string.Join("\n", "Guests are hunting for receipts to leak to the Feds.",
-                        "Listen for ringing burner phones. Shred any receipt you find.",
-                        $"Down a guest, then finish them, or [{GameControls.InteractLabel}] carry them to a signing table: one 360 Deal a match buys a secret traitor.",
-                        $"[{shout}] TAKE THAT! makes guests drop everything.  [{GameControls.BoostLabel}] pink cocaine from halftime.",
-                        "Find the Blackout Shades to go invisible. Keep the gates locked until time runs out.")
-                    : string.Join("\n", "1. Find receipts in the houses (your burner rings, he can hear it).",
-                        "2. Leak them at an FBI TIP LINE payphone.",
-                        "3. When the Feds blow the gate, RUN for the EXIT.",
-                        $"Crouch by a wall or under a table to vanish into cover.  [{GameControls.DecoyLabel}] throws a decoy burner.",
-                        $"Stun him with a camera, subpoena or air horn [{gadgetKey}].  Watch out for party events!"));
+                    ? string.Join("\n", "1. Catch guests before they send enough receipts.",
+                        "2. Listen for ringing phones. Destroy receipts you find.",
+                        "3. If a gate opens, stop the guests escaping.",
+                        "You win if time runs out before enough guests escape.",
+                        "Pause for abilities and controls.")
+                    : local.IsTraitor.Value ? string.Join("\n", "You secretly work for Diddy.",
+                        "Help him stop the guests. You win when he wins.", "Pause for your tricks and controls.")
+                    : string.Join("\n", "1. Find a receipt. Carrying it makes your phone ring.",
+                        "2. Take it to a PAYPHONE. Stay nearby while it sends.",
+                        "3. When a gate opens, escape through it.",
+                        $"Your team needs {match.EscapesNeededToWin} guests to escape to win.",
+                        "Pause for abilities and controls."));
             }
             else
             {
                 SetIntroHeadline(hunter ? "YOU'RE DIDDY." : "SURVIVE DIDDY.");
                 _introBody.text = IntroBodyText(hunter
-                    ? string.Join("\n", "Track down every guest.", $"[{shout}] TAKE THAT! shakes up anyone nearby.")
+                    ? string.Join("\n", "Track down every guest.", "TAKE THAT! makes nearby guests drop their items.")
                     : string.Join("\n", "Hide, heal and outlast all three rounds.",
                         $"Grab a camera, subpoena or air horn and stun him with [{gadgetKey}]."));
             }
@@ -243,22 +271,29 @@ namespace ProjectHollywood.UI
             bool active = playing && match.ReceiptMode.Value && local != null && local.IsSpawned;
             bool visible = active && IsGameplayHudVisible && !PlayerMenuUI.IsOpen;
             _receiptRoot.gameObject.SetActive(playing && !PlayerMenuUI.IsOpen);
-            if (!playing) { _bannerQueue.Clear(); _feed.Clear(); _rings.Clear(); _snitches.Clear(); _introPhase = match != null ? match.Phase.Value : MatchPhase.WaitingForPlayers; return; }
+            if (!playing)
+            {
+                _bannerQueue.Clear(); _bannerUntil = _shoutUntil = _flashUntil = _introUntil = 0f;
+                _leaksSeen = -1; _leakLandedAt = -10f; _shownObjectiveFill = 0f;
+                _feed.Clear(); _feedChanged = true; _upperNames.Clear(); _rings.Clear(); _snitches.Clear();
+                _introPhase = match != null ? match.Phase.Value : MatchPhase.WaitingForPlayers;
+                return;
+            }
             UpdateIntroCard(match, local);
             float flashLeft = _flashUntil - Time.time;
             _flashOverlay.color = new Color(1f, 1f, .97f, Mathf.Clamp01(flashLeft / 1.1f) * .95f);
 
-            // Announcements always show: they're the story of the match.
-            if (Time.time >= _bannerUntil && _bannerQueue.Count > 0)
+            // Only major changes take the centre; queued warnings expire instead of becoming stale instructions.
+            if (Time.time >= _bannerUntil && _bannerQueue.TryTake(Time.time, out var notice))
             {
-                var (text, color) = _bannerQueue.Dequeue();
-                _bannerText.text = text; _bannerText.color = color;
-                _bannerUntil = Time.time + (_bannerQueue.Count > 0 ? 2.6f : 4.2f);
+                _bannerText.text = notice.text; _bannerText.color = AnnouncementColor(notice.kind); _shownBannerKind = notice.kind;
+                _bannerUntil = Time.time + 3.2f;
                 _bannerShownAt = Time.time;
             }
             float bannerLeft = _bannerUntil - Time.time;
-            _bannerText.gameObject.SetActive(bannerLeft > 0f);
-            if (bannerLeft > 0f)
+            bool showMessages = IsGameplayHudVisible && !PlayerMenuUI.IsOpen;
+            _bannerText.gameObject.SetActive(showMessages && bannerLeft > 0f);
+            if (showMessages && bannerLeft > 0f)
             {
                 // Each announcement lands: a quick fade up and a punch from slightly large, then the usual fade at the end.
                 float arrive = Mathf.Clamp01((Time.time - _bannerShownAt) / .22f);
@@ -270,13 +305,18 @@ namespace ProjectHollywood.UI
             }
             else UpdateBannerPlate(false, 0f, 1f);
 
-            _feed.RemoveAll(entry => Time.time - entry.at > 10f);
-            var feed = new System.Text.StringBuilder();
-            foreach (var entry in _feed) feed.AppendLine(entry.text);
-            _feedText.text = feed.ToString();
+            // The feed's text is only rebuilt when a line arrives or leaves, not as a new string every frame.
+            if (_feed.RemoveAll(entry => Time.time - entry.at > 6f) > 0 || _feedChanged)
+            {
+                _feedChanged = false;
+                var feed = new System.Text.StringBuilder();
+                int start = PhoneHudLayout.Compact ? Mathf.Max(0, _feed.Count - 1) : 0;
+                for (int i = start; i < _feed.Count; i++) feed.AppendLine(_feed[i].text);
+                _feedText.text = feed.ToString();
+            }
 
             float shoutLeft = _shoutUntil - Time.time;
-            _shoutText.gameObject.SetActive(shoutLeft > 0f);
+            _shoutText.gameObject.SetActive(showMessages && shoutLeft > 0f);
             if (shoutLeft > 0f)
             {
                 float punch = 1f + Mathf.Clamp01((shoutLeft - 1.1f) * 4f) * .5f;
@@ -289,17 +329,18 @@ namespace ProjectHollywood.UI
             _snitches.RemoveAll(s => Time.time - s.at > 5f);
 
             _objectiveStrip.gameObject.SetActive(visible);
-            _shookText.gameObject.SetActive(active && local.ShookRemaining.Value > 0f);
+            _shookText.gameObject.SetActive(visible && local.ShookRemaining.Value > 0f);
             if (_shookText.gameObject.activeSelf)
                 _shookText.rectTransform.anchoredPosition = new Vector2(Mathf.Sin(Time.time * 40f) * 8f, 0f);
-            bool uploading = active && local.UploadProgress.Value > 0f;
+            bool uploading = visible && local.IsAlive.Value && !local.HasEscaped.Value && !local.IsDealt &&
+                (!local.IsTraitor.Value || match.Raid.Value == RaidStage.None) && local.UploadProgress.Value > 0f;
             _uploadPanel.gameObject.SetActive(uploading);
             if (uploading)
             {
                 _uploadFill.rectTransform.anchorMax = new Vector2(local.UploadProgress.Value, 1f);
                 _uploadLabel.text = match != null && match.RaidGateOpen
-                    ? $"SLIPPING PAST THE FEDS... {local.UploadProgress.Value * 100f:0}%"
-                    : $"LEAKING TO THE FEDS... {local.UploadProgress.Value * 100f:0}%";
+                    ? $"ESCAPING... {local.UploadProgress.Value * 100f:0}%"
+                    : $"SENDING RECEIPT... {local.UploadProgress.Value * 100f:0}% · STAY NEARBY";
             }
 
             if (local == null || !local.IsSpawned) { HideMarkers(0); return; }
@@ -307,33 +348,35 @@ namespace ProjectHollywood.UI
             UpdateWorldMarkers(match, local, IsGameplayHudVisible && !PlayerMenuUI.IsOpen);
         }
 
+        // The raided gates this player knows of, by side ("WEST", "WEST + NORTH"); the second team's shows once it blows.
+        private static string KnownGates(MatchStateNetwork match, bool hunter)
+        {
+            string sides = null;
+            for (int b = 0; b < match.BreachCount; b++)
+            {
+                if ((b > 0 && !match.BreachOpen(b)) || (hunter && !match.DiddyKnowsBreach(b))) continue;
+                string side = ReceiptRules.GateSide(match.BreachGate(b));
+                sides = sides == null ? side : $"{sides} + {side}";
+            }
+            return sides;
+        }
+
         private void UpdateObjectiveStrip(MatchStateNetwork match, NetworkPlayerCharacter local)
         {
             int leaked = match.ReceiptsLeaked.Value, required = Mathf.Max(1, match.ReceiptsRequired.Value);
-            bool hunter = local.Role.Value == PlayerRole.Hunter;
-            string gateSide = match.RaidGate.Value.x < 0 ? "WEST" : "EAST";
             float fill = (float)leaked / required;
             Color fillColor = new Color(.98f, .8f, .3f);
-            string text;
+            bool raid = match.Raid.Value != RaidStage.None;
             if (match.Raid.Value == RaidStage.Incoming)
             {
-                text = $"RAID IN {Mathf.CeilToInt(match.RaidFuse.Value)}s  ·  {gateSide} GATE";
                 fill = 1f - match.RaidFuse.Value / ReceiptRules.RaidFuseSeconds; fillColor = new Color(1f, .3f, .3f);
             }
             else if (match.Raid.Value == RaidStage.GateOpen)
             {
-                text = hunter ? $"GUARD THE {gateSide} GATE  ·  ESCAPED {match.EscapedCount.Value}"
-                              : $"RUN TO THE {gateSide} GATE  ·  ESCAPED {match.EscapedCount.Value}";
                 fill = 1f; fillColor = Mathf.Repeat(Time.time, .5f) < .25f ? new Color(1f, .25f, .25f) : new Color(.3f, .45f, 1f);
             }
-            else if (hunter)
-                text = _slipRow != null ? "STOP THE LEAKS  ·  LISTEN FOR RINGING BURNERS" : $"STOP THE LEAKS  ·  {leaked}/{required} UPLOADED";
-            else if (local.CarriedReceipt.Value >= 0)
-                text = _slipRow != null ? $"CARRYING {ReceiptRules.ItemName(match.Receipts[local.CarriedReceipt.Value].item)}  ·  REACH A TIP LINE"
-                    : $"CARRYING {ReceiptRules.ItemName(match.Receipts[local.CarriedReceipt.Value].item)}\nREACH A TIP LINE  ·  {leaked}/{required} UPLOADED";
-            else
-                text = _slipRow != null ? "SEARCH THE HOUSES  ·  YOUR BURNER RINGS NEAR ONE" : $"SEARCH THE HOUSES  ·  {leaked}/{required} UPLOADED";
-            _objectiveText.text = text;
+            _objectiveText.text = ReceiptNextAction(match, local);
+            if (_slipRow == null) _objectiveText.text += $"\nRECEIPTS SENT: {leaked}/{required}";
 
             // An upload lands as a gold flash and a small punch on the card while the bar eases up to the new count, so the
             // team's progress registers mid-chase. A drop (a new match) snaps; the HUD's first second never flashes.
@@ -347,8 +390,16 @@ namespace ProjectHollywood.UI
             float punch = flash * flash;
             if (_objectiveStripImage == null) _objectiveStripImage = _objectiveStrip.GetComponent<Image>();
             _objectiveStripImage.color = _slipRow != null ? Color.clear : Color.Lerp(HudInk, new Color(.98f, .8f, .3f, .9f), .5f * punch);
-            UpdateSlips(leaked, required, hunter, now - _leakLandedAt);
-            if (_slipRow != null) _objectiveFill.transform.parent.gameObject.SetActive(match.Raid.Value != RaidStage.None);
+            UpdateSlips(match, local, now - _leakLandedAt);
+            if (_slipRow != null)
+            {
+                _slipRow.gameObject.SetActive(!raid);
+                _objectiveText.rectTransform.anchorMin = new Vector2(0f, raid ? .46f : .53f);
+                _objectiveText.rectTransform.anchorMax = new Vector2(1f, .95f);
+                var bar = (RectTransform)_objectiveFill.transform.parent;
+                bar.gameObject.SetActive(match.Raid.Value == RaidStage.Incoming);
+                bar.anchorMin = new Vector2(.04f, .07f); bar.anchorMax = new Vector2(.96f, .10f);
+            }
             _objectiveStrip.localScale = Vector3.one * (1f + .06f * punch);
             _objectiveFill.color = Color.Lerp(fillColor, Color.white, punch);
             _objectiveFill.rectTransform.anchorMax = new Vector2(_shownObjectiveFill, 1f);
@@ -356,6 +407,64 @@ namespace ProjectHollywood.UI
         private int _leaksSeen = -1;
         private float _leakLandedAt = -10f, _shownObjectiveFill;
         private Image _objectiveStripImage;
+
+        private static MatchStateNetwork _objectiveMatch;
+        private static NetworkPlayerCharacter _objectiveLocal;
+        private static (PlayerRole role, bool alive, bool escaped, bool traitor, DealStage deal, bool carrying, bool sending,
+            RaidStage raid, RaidStage second, Vector3 gate, Vector3 gateB, bool knows, int reveal, int fuse, int fuseB) _objectiveKey;
+        private static string _objectiveAction, _objectivePrimary;
+
+        // Shared by every objective surface. Rebuild only on a task/state change or a whole countdown second,
+        // rather than allocating gate directions on each HUD's Update every frame.
+        internal static string ReceiptNextAction(MatchStateNetwork match, NetworkPlayerCharacter local)
+        {
+            if (match == null || local == null) return "WAITING FOR THE MATCH";
+            var key = (local.Role.Value, local.IsAlive.Value, local.HasEscaped.Value, local.IsTraitor.Value, local.Deal.Value.stage,
+                local.CarriedReceipt.Value >= 0, local.UploadProgress.Value > 0f, match.Raid.Value, match.RaidB.Value,
+                match.RaidGate.Value, match.RaidGateB.Value, match.DiddyKnowsGate, Mathf.CeilToInt(match.DiddyTipOffIn),
+                Mathf.CeilToInt(match.RaidFuse.Value), Mathf.CeilToInt(match.RaidFuseB.Value));
+            if (_objectiveMatch == match && _objectiveLocal == local && _objectiveAction != null && _objectiveKey.Equals(key))
+                return _objectiveAction;
+            _objectiveMatch = match; _objectiveLocal = local; _objectiveKey = key;
+            _objectiveAction = BuildReceiptAction(match, local);
+            int lineBreak = _objectiveAction.IndexOf('\n');
+            _objectivePrimary = lineBreak < 0 ? _objectiveAction : _objectiveAction.Substring(0, lineBreak);
+            return _objectiveAction;
+        }
+
+        private static string BuildReceiptAction(MatchStateNetwork match, NetworkPlayerCharacter local)
+        {
+            if (local.HasEscaped.Value) return "YOU ESCAPED · SPECTATING";
+            if (!local.IsAlive.Value || (local.Role.Value != PlayerRole.Hunter && local.Role.Value != PlayerRole.Survivor))
+                return "SPECTATING · WATCH THE REMAINING PLAYERS";
+            if (local.IsDowned) return "YOU'RE DOWN · CRAWL TO SAFETY";
+            if (local.IsCarried) return "BEING CARRIED · WAIT FOR RESCUE";
+            if (local.IsTabled) return "TRAPPED · A TEAMMATE CAN FREE YOU";
+            bool hunter = local.Role.Value == PlayerRole.Hunter;
+            if (local.IsTraitor.Value) return "HELP DIDDY STOP THE GUESTS";
+            if (match.Raid.Value == RaidStage.None)
+                return hunter ? "STOP THE GUESTS · DESTROY RECEIPTS"
+                    : local.UploadProgress.Value > 0f ? "SENDING RECEIPT · STAY NEAR THE PHONE"
+                    : local.CarriedReceipt.Value >= 0 ? "TAKE THE RECEIPT TO A PAYPHONE" : "FIND A RECEIPT";
+
+            string gates = KnownGates(match, hunter);
+            if (hunter && gates == null)
+                return $"STOP THE GUESTS · GATE LOCATION IN {Mathf.CeilToInt(match.DiddyTipOffIn)}s";
+            if (match.Raid.Value == RaidStage.Incoming)
+                return $"{gates} GATE OPENS IN {Mathf.CeilToInt(match.RaidFuse.Value)}s";
+            if (!hunter && local.UploadProgress.Value > 0f) return "ESCAPING · STAY AT THE GATE";
+            string word = gates != null && gates.Contains("+") ? "GATES" : "GATE";
+            string action = hunter ? $"STOP GUESTS AT THE {gates} {word}" : $"ESCAPE THROUGH THE {gates} {word}";
+            if (match.RaidB.Value == RaidStage.Incoming)
+                action += $"\n{ReceiptRules.GateSide(match.RaidGateB.Value)} GATE OPENS IN {Mathf.CeilToInt(match.RaidFuseB.Value)}s";
+            return action;
+        }
+
+        private static string ReceiptPrimaryAction(MatchStateNetwork match, NetworkPlayerCharacter local)
+        {
+            ReceiptNextAction(match, local);
+            return match == null || local == null ? "WAITING FOR THE MATCH" : _objectivePrimary;
+        }
 
         private void UpdateWorldMarkers(MatchStateNetwork match, NetworkPlayerCharacter local, bool visible)
         {
@@ -378,22 +487,30 @@ namespace ProjectHollywood.UI
                 }
             if (hunter)
                 foreach (var snitch in _snitches)
-                    used = Marker(used, cam, snitch.position + Vector3.up * 3.2f, "SNITCH!", new Color(1f, .25f, .25f));
+                    used = Marker(used, cam, snitch.position + Vector3.up * 3.2f, "PHONE JUST USED", new Color(1f, .25f, .25f));
             // Party events: the paparazzi's flashes on Diddy (guests), the security sweep's sightings (Diddy).
             foreach (var ping in PartyEventPresenter.Pings)
                 if (ping.forDiddy == hunter && ping.until > Time.time)
-                    used = Marker(used, cam, ping.at, $"{ping.label} · {Vector3.Distance(me, ping.at):0}m", ping.color);
+                    used = Marker(used, cam, ping.at, DistanceLabel(used, ping.label, " · ", Vector3.Distance(me, ping.at)), ping.color);
             if (!match.ReceiptMode.Value) { HideMarkers(used); return; }
 
-            if (match.Raid.Value != RaidStage.None)
-                used = Marker(used, cam, match.EscapePoint + Vector3.up * 3f, $"EXIT {Vector3.Distance(me, match.EscapePoint):0}m", new Color(.4f, 1f, .5f));
-            else
+            if (match.Raid.Value != RaidStage.None && (!hunter || match.DiddysBreach >= 0))
+                for (int b = 0; b < match.BreachCount; b++)
+                {
+                    if (hunter && !match.DiddyKnowsBreach(b)) continue;
+                    Vector3 exit = match.BreachExit(b);
+                    bool open = match.BreachOpen(b);
+                    string label = GateMarkerLabel(match, b);
+                    used = Marker(used, cam, exit + Vector3.up * 3f, DistanceLabel(used, label, " · ", Vector3.Distance(me, exit)),
+                        open ? new Color(.4f, 1f, .5f) : new Color(1f, .82f, .35f));
+                }
+            else if (match.Raid.Value == RaidStage.None)
                 for (int i = 0; i < 2; i++)
                 {
                     Vector3 tip = match.TipLine(i);
                     if (tip == Vector3.zero) continue;
                     bool urgent = !hunter && local.CarriedReceipt.Value >= 0;
-                    used = Marker(used, cam, tip + Vector3.up * 2.7f, $"TIP LINE · {match.TipLineLabel(i)} {Vector3.Distance(me, tip):0}m",
+                    used = Marker(used, cam, tip + Vector3.up * 2.7f, DistanceLabel(used, match.TipLineLabel(i), " ", Vector3.Distance(me, tip), "PAYPHONE · "),
                         urgent ? new Color(1f, .9f, .25f) : new Color(.6f, .75f, 1f, .75f));
                 }
 
@@ -405,7 +522,7 @@ namespace ProjectHollywood.UI
                     var slot = match.Receipts[i];
                     // Close-range sparkle only: guests still have to search the houses.
                     if (slot.state != ReceiptState.Available || Vector3.Distance(me, slot.position) > 13f) continue;
-                    used = Marker(used, cam, slot.position + Vector3.up * 1.2f, ReceiptRules.ItemName(slot.item), new Color(1f, .82f, .35f));
+                    used = Marker(used, cam, slot.position + Vector3.up * 1.2f, "RECEIPT", new Color(1f, .82f, .35f));
                 }
 
             if (hunter)
@@ -416,6 +533,48 @@ namespace ProjectHollywood.UI
                 }
             HideMarkers(used);
         }
+
+        // "[head]name[gap]12m" for marker slot `index`, kept from the last frame while the slot shows the same name at the same
+        // whole metres: the markers are redrawn every frame, and building the label each time made new strings every frame.
+        private string DistanceLabel(int index, string name, string gap, float metres, string head = "")
+        {
+            int m = (int)(metres + .5f);
+            while (_markerLabels.Count <= index) _markerLabels.Add((null, null, -1, null));
+            var shown = _markerLabels[index];
+            if (ReferenceEquals(shown.name, name) && ReferenceEquals(shown.head, head) && shown.metres == m) return shown.label;
+            string label = string.Concat(head, name, gap, m.ToString(), "m");
+            _markerLabels[index] = (head, name, m, label);
+            return label;
+        }
+        private readonly List<(string head, string name, int metres, string label)> _markerLabels = new List<(string, string, int, string)>();
+        private readonly (Vector3 gate, bool open, int seconds)[] _gateMarkerKeys = new (Vector3, bool, int)[2];
+        private readonly string[] _gateMarkerLabels = new string[2];
+
+        private string GateMarkerLabel(MatchStateNetwork match, int breach)
+        {
+            bool open = match.BreachOpen(breach);
+            int seconds = open ? 0 : Mathf.CeilToInt(breach == 0 ? match.RaidFuse.Value : match.RaidFuseB.Value);
+            var key = (match.BreachGate(breach), open, seconds);
+            if (_gateMarkerLabels[breach] == null || !_gateMarkerKeys[breach].Equals(key))
+            {
+                _gateMarkerKeys[breach] = key;
+                string side = ReceiptRules.GateSide(key.Item1);
+                _gateMarkerLabels[breach] = open ? side + " EXIT" : $"{side} GATE · OPENS IN {seconds}s";
+            }
+            return _gateMarkerLabels[breach];
+        }
+
+        // Players' names in capitals, kept until a name changes: the deal markers ask for every guest's every frame.
+        private string UpperName(NetworkPlayerCharacter player)
+        {
+            var raw = player.PlayerNameNet.Value;
+            if (_upperNames.TryGetValue(player, out var known) && known.raw.Equals(raw)) return known.upper;
+            string upper = raw.ToString().ToUpperInvariant();
+            _upperNames[player] = (raw, upper);
+            return upper;
+        }
+        private readonly Dictionary<NetworkPlayerCharacter, (Unity.Collections.FixedString64Bytes raw, string upper)> _upperNames =
+            new Dictionary<NetworkPlayerCharacter, (Unity.Collections.FixedString64Bytes, string)>();
 
         // Tables a guest has seen someone sat at (until that contract ends), so the countdown stays up once spotted.
         private readonly Dictionary<int, double> _spottedTables = new Dictionary<int, double>();
@@ -431,7 +590,7 @@ namespace ProjectHollywood.UI
             foreach (var guest in NetworkPlayerCharacter.MechanicsActors)
             {
                 if (guest == null || guest == local || !guest.IsSpawned || !guest.IsAlive.Value) continue;
-                string name = guest.PlayerNameNet.Value.ToString().ToUpperInvariant();
+                string name = UpperName(guest);
                 float distance = Vector3.Distance(me, guest.transform.position);
                 if (hunter && guest.IsTraitor.Value && !guest.IsHidden.Value)
                     used = Marker(used, cam, guest.transform.position + Vector3.up * 2.3f, $"YOUR TRAITOR · {name} {distance:0}m", new Color(.95f, .75f, .2f));
@@ -479,11 +638,11 @@ namespace ProjectHollywood.UI
                         // In cover, only the traitor right beside them can point them out.
                         if (guest.InCover.Value && fromSpy > StealthRules.CoverAlwaysSeen + 2f) continue;
                         used = Marker(used, cam, guest.transform.position + Vector3.up * 2.1f,
-                            $"SNITCHED · {guest.PlayerNameNet.Value.ToString().ToUpperInvariant()} {Vector3.Distance(me, guest.transform.position):0}m", new Color(1f, .45f, .3f));
+                            $"GUEST SPOTTED · {UpperName(guest)} {Vector3.Distance(me, guest.transform.position):0}m", new Color(1f, .45f, .3f));
                     }
                 }
                 if (match.TraitorTipLive)
-                    used = Marker(used, cam, match.TraitorTipAt.Value + Vector3.up * 2f, $"TIP-OFF · {match.TraitorTipLabel.Value} · {Vector3.Distance(me, match.TraitorTipAt.Value):0}m",
+                    used = Marker(used, cam, match.TraitorTipAt.Value + Vector3.up * 2f, $"TRAITOR SIGNAL · {match.TraitorTipLabel.Value} · {Vector3.Distance(me, match.TraitorTipAt.Value):0}m",
                         blink ? new Color(1f, .3f, .2f) : new Color(1f, .75f, .2f));
             }
             if (hunter && local.IsCarryingGuest)
@@ -502,7 +661,7 @@ namespace ProjectHollywood.UI
             float distance = Vector3.Distance(me, point);
             if (distance <= DealRules.HearRange) return true;
             if (distance > DealRules.SpotRange) return false;
-            return !Physics.Linecast(eye, point, out var hit, ~0, QueryTriggerInteraction.Ignore) ||
+            return !Physics.Linecast(eye, point, out var hit, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ||
                 hit.collider.GetComponentInParent<NetworkPlayerCharacter>() != null || (subject && hit.collider.transform.IsChildOf(subject));
         }
 
@@ -592,7 +751,7 @@ namespace ProjectHollywood.UI
         private static string ReceiptResultsSummary(MatchStateNetwork match)
         {
             if (!match.ReceiptMode.Value) return string.Empty;
-            return $"\n\nReceipts leaked: {match.ReceiptsLeaked.Value}/{match.ReceiptsRequired.Value}  ·  Guests escaped: {match.EscapedCount.Value}";
+            return $"\n\nReceipts sent: {match.ReceiptsLeaked.Value}/{match.ReceiptsRequired.Value}  ·  Guests escaped: {match.EscapedCount.Value}/{match.EscapesNeededToWin} needed to win";
         }
     }
 }

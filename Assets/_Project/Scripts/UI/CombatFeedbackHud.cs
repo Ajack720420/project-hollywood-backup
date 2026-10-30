@@ -95,6 +95,15 @@ namespace ProjectHollywood.UI
                     _threatPosition = feedback.WorldPosition;
                     _threatLife = 1.5f;
                     break;
+                case CombatFeedbackKind.Dodged:
+                    // The guest went through the swing; the swinger is told it was dodged, not missed.
+                    bool swinger = _player.Role.Value == PlayerRole.Hunter;
+                    _notice.text = swinger ? "DODGED" : "DODGED!";
+                    _notice.color = swinger ? new Color(.82f, .82f, .86f) : new Color(.45f, 1f, .95f);
+                    _noticeLife = swinger ? .8f : 1.1f;
+                    _noticeAge = 0;
+                    if (!swinger) { _threatPosition = feedback.WorldPosition; _threatLife = .9f; }
+                    break;
                 case CombatFeedbackKind.NearMiss:
                     _notice.text = "CLOSE CALL!";
                     _notice.color = new Color(1f, .93f, .55f);

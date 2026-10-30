@@ -135,7 +135,9 @@ namespace ProjectHollywood.Player
                 transform.position + Vector3.up * 1.2f, candidate.FlashlightReach);
             return delta.sqrMagnitude < range * range &&
                 (delta.sqrMagnitude < 4 * 4 || shoneOnHim || Vector3.Dot(transform.forward, delta.normalized) > -.25f) &&
-                GameplayPhysics.HasLineOfSight(transform.position + Vector3.up * 1.35f, candidate.transform.position + Vector3.up, transform, candidate.transform);
+                GameplayPhysics.HasLineOfSight(transform.position + Vector3.up * 1.35f, candidate.transform.position + Vector3.up, transform, candidate.transform) &&
+                // The Feds' smoke (FedsSmokeRules) hides anyone in it or behind it.
+                !(MatchStateNetwork.Instance != null && MatchStateNetwork.Instance.SmokeBlocks(transform.position + Vector3.up * 1.35f, candidate.transform.position + Vector3.up));
         }
 
         private float PathLength(Vector3 destination) =>
@@ -169,8 +171,8 @@ namespace ProjectHollywood.Player
             bool visible = Sees(_target);
             bool sprint = false;
             // Raid: the way out is all that matters. Only a guest near it is worth leaving the gate for.
-            bool raid = match != null && match.ReceiptMode.Value && match.Raid.Value != RaidStage.None;
-            if (raid && visible && SurvivorTacticsRules.Flat(_target.transform.position, match.EscapePoint) > ReceiptRules.RaidChaseRadius) visible = false;
+            bool raid = match != null && match.ReceiptMode.Value && match.DiddysBreach >= 0;
+            if (raid && visible && !NearAKnownExit(match, _target.transform.position)) visible = false;
             if (raid && !visible)
             {
                 GuardExit(match, out bool guardSprint, out bool holding);
@@ -186,7 +188,7 @@ namespace ProjectHollywood.Player
                 if (distance < ReceiptRules.ShoutRange - .5f && _actor.ShoutReady && (_target.CarriedReceipt.Value >= 0 || _target.UploadProgress.Value > 0f || distance > 3f))
                     _actor.PerformShoutServer();
                 // After halftime, a guest pulling away gets the pink cocaine.
-                if (distance > 7f && !_actor.PinkUsed.Value && match != null && match.PastHalfway) _actor.TryPinkServer();
+                if (distance > 7f && !_actor.PinkUsed.Value && match != null && match.PinkOpen) _actor.TryPinkServer();
                 // Swing only with a clear line for the axe: a payphone or tree between them eats every swing, so walk round it.
                 // Two whiffs in a row (the lunge stopped short) and he spends a moment closing right in before the next one.
                 if (distance > CombatAimRules.BotSwingDistance + 1.5f) { _whiffs = 0; _closeInUntil = -1f; }
@@ -269,7 +271,9 @@ namespace ProjectHollywood.Player
             else
             {
                 State = HunterBrainState.Patrol;
-                if (WatchTipLine(match, out bool watchSprint, out bool standing))
+                // A trap in hand and somewhere guests must go uncovered: plant it before settling to watch a phone.
+                if (PlantTrap(match)) { _patrolling = false; sprint = true; }
+                else if (WatchTipLine(match, out bool watchSprint, out bool standing))
                 {
                     _patrolling = false;
                     if (standing) return;
@@ -544,8 +548,9 @@ namespace ProjectHollywood.Player
             foreach (var survivor in everyone)
             {
                 if (!survivor || !survivor.IsSpawned || survivor.Role.Value != PlayerRole.Survivor) continue;
+                // In deep snow (the White Party) a guest leaves tracks whether hurt or not: he reads those the same way.
                 bool bleeding = survivor.IsAlive.Value && !survivor.IsDealt && !survivor.IsTraitor.Value && !survivor.IsHidden.Value &&
-                    !survivor.IsSwimming && !survivor.HasEscaped.Value && survivor.Health.Value < full;
+                    !survivor.IsSwimming && !survivor.HasEscaped.Value && (survivor.Health.Value < full || (SoloMatch.Tuning.hunterReadsSnow && Gameplay.SnowfallPresenter.LeavesTracks(survivor)));
                 if (!_trails.TryGetValue(survivor, out var trail))
                 {
                     if (!bleeding) continue;
@@ -650,14 +655,26 @@ namespace ProjectHollywood.Player
         {
             State = HunterBrainState.Patrol;
             _investigating = false; _followingLead = false; _patrolling = false; _searchQueue.Clear(); _watchTip = -1; _watchUntil = -1;
-            Vector3 exit = match.EscapePoint;
+            // Just outside the Feds' cordon on the way in to the newest gate he knows of (a second team's gate draws him,
+            // and the first opens up): inside the cordon they shove him off the gate.
+            int breach = Mathf.Max(0, match.DiddysBreach);
+            Vector3 gate = match.BreachGate(breach);
+            Vector3 exit = ReceiptRules.CordonPost(gate, match.BreachExit(breach));
             float remaining = SurvivorTacticsRules.Flat(transform.position, exit);
             holding = remaining <= 1.5f; sprint = remaining > 3f;
             if (!holding) { _route.SetDestination(exit); return; }
             _route.Clear();
-            Vector3 inward = exit - match.RaidGate.Value; inward.y = 0;
+            Vector3 inward = exit - gate; inward.y = 0;
             float yaw = inward.sqrMagnitude > .01f ? Quaternion.LookRotation(inward).eulerAngles.y : transform.eulerAngles.y;
             _actor.SetBotInputServer(Vector2.zero, Mathf.MoveTowardsAngle(transform.eulerAngles.y, yaw, 240 * Time.deltaTime), false);
+        }
+
+        // During the raid only a guest close to a way out he knows of is worth leaving his post for.
+        private static bool NearAKnownExit(MatchStateNetwork match, Vector3 point)
+        {
+            for (int b = 0; b < match.BreachCount; b++)
+                if (match.DiddyKnowsBreach(b) && SurvivorTacticsRules.Flat(point, match.BreachExit(b)) <= ReceiptRules.RaidChaseRadius) return true;
+            return false;
         }
 
         // Stand a few metres off a payphone, watching it, then move on. Returns false when not watching (patrol instead);
@@ -754,8 +771,53 @@ namespace ProjectHollywood.Player
                     _memory.MarkVisited(i, Time.time);
         }
 
+        // ---------------------------------------------------------------- slip traps
+        // On patrol, with a trap in hand, the bot goes to plant it where guests have to go: in front of a tip-line phone
+        // (where callers stand), on a receipt lying about, and at the way out once the Feds raid. Spots already covered by
+        // one of his traps are skipped; anything over PlantDetour metres away isn't worth the walk.
+        private const float PlantDetour = 32f, PlantReach = 2.2f;
+        private Vector3? _plantSpot; private float _nextPlantLook;
+
+        private bool PlantTrap(MatchStateNetwork match)
+        {
+            if (match == null || match.OilTraps == null || match.OilTrapCharges.Value <= 0 || !match.CanPourOilTrap(_actor)) { _plantSpot = null; return false; }
+            if (_plantSpot == null && Time.time >= _nextPlantLook)
+            {
+                _nextPlantLook = Time.time + 2f;
+                var covered = new List<Vector3>();
+                for (int i = 0; i < match.OilTraps.Count; i++) covered.Add(match.OilTraps[i].position);
+                var wanted = new List<Vector3>();
+                if (match.ReceiptMode.Value)
+                {
+                    if (match.DiddysBreach >= 0) wanted.Add(ReceiptRules.CordonPost(match.BreachGate(match.DiddysBreach), match.BreachExit(match.DiddysBreach), 1f));
+                    for (int i = 0; i < 2; i++) if (match.TipLine(i) != Vector3.zero) wanted.Add(match.TipLineFront(i));
+                    for (int i = 0; i < match.Receipts.Count; i++) if (match.Receipts[i].state == ReceiptState.Available) wanted.Add(match.Receipts[i].position);
+                }
+                float best = PlantDetour;
+                foreach (var spot in wanted)
+                {
+                    if (OilTrapRules.TooClose(spot, covered)) continue;
+                    float d = Vector3.Distance(transform.position, spot);
+                    if (d < best) { best = d; _plantSpot = spot; }
+                }
+            }
+            if (_plantSpot == null) return false;
+            Vector3 at = _plantSpot.Value;
+            Vector3 flat = at - transform.position; flat.y = 0f;
+            if (flat.magnitude <= PlantReach)
+            {
+                match.PlaceOilTrapServer(_actor, at, out _);
+                _plantSpot = null; _nextPlantLook = Time.time + 4f; _patrolling = false;
+                return false;
+            }
+            if (!_route.SetDestination(at, true)) { _plantSpot = null; return false; }
+            _patrolling = false;
+            return true;
+        }
+
         private void Patrol()
         {
+            if (PlantTrap(MatchStateNetwork.Instance)) return;
             EnsurePatrol();
             if (_patrolPoints.Length == 0) return;
             // Coming back from a chase, search or lead: the route in hand is not a patrol route.

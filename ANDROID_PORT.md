@@ -7,7 +7,7 @@ This document covers the work toward an Android build of Project Hollywood that 
 | Area | State |
 | --- | --- |
 | Unity | 6000.5.3f1. Game code is one Assembly-CSharp (no asmdefs under `Assets/_Project`); the embedded `com.detroit.housebuilder` package has its own runtime and editor assemblies |
-| Build scenes | Bootstrap, MainMenu, NetworkTest, Mansion, DetroitNeighborhood |
+| Build scenes | Bootstrap, MainMenu, NetworkTest, Mansion, DetroitNeighborhood, AfterParty, WhiteParty |
 | Render pipeline | URP 17.5 with a single pipeline asset (`Assets/_Project/Config/ProjectHollywoodURP_Pipeline.asset`) used by every quality level. The renderer is Forward+, with SSAO from depth normals and screen-space decals. HDR and soft shadows are on; color space is Gamma. `RuntimePlayerSettings` clones the asset at runtime and drives render scale, shadows, MSAA and SSAO from the Low/Medium/High presets |
 | Input | Input System 1.19 (active handler: Both). Gameplay input is polled in `Player/GameControls.cs` from `Keyboard`, `Mouse` and `Gamepad.current`, plus a few direct reads: `YNArsenalControls`, the emote wheel, the HUD F1–F3 and F8 keys, and Vivox push-to-talk on N. Menus use `InputSystemUIInputModule`, and `OptionStepper` rows accept pointer clicks, so menus already respond to taps |
 | Store layer | Steamworks.NET is Windows-only and fully guarded (`#if UNITY_STANDALONE_WIN && !DISABLESTEAMWORKS`, `SteamStartupRules`). Every other platform runs `PcPlatformServices` |
@@ -324,6 +324,77 @@ Still the heaviest: the street, the front yard and the family homes, at 4,400 to
 - The GPU Resident Drawer on Vulkan.
 - A profiler capture on a device.
 
+## Changed in the tenth pass: snow, shadows, garbage and Android build settings
+
+Done on 27 October 2026 in the desktop editor. Nothing here has run on a device either: the numbers come from the editor on the dev PC with the phone tier switched on.
+
+**Measuring.** The explicit play test `ControllerMenuPlayTests.WhitePartyPhoneCost` (`Editor/WhitePartyPhoneCost.cs`) plays a solo White Party match and stops at seven views (six outdoors, one in the townhouse). For each view it records:
+- draw calls, set-pass calls and triangles, also with the moonlight's shadows reaching 32 m and with no shadows;
+- the snow's particles per layer, and how many full screens of blended pixels each layer covers (every particle's quad at its size and depth; faint pixels cost the same as solid ones);
+- the particle systems' CPU time with the snow on and off;
+- the garbage allocated per frame, by the script that allocates it (read from the editor profiler), plus each HUD part's garbage per call.
+
+Run Unity with `PH_EMULATE_PHONE=1` for the phone tier (counted at Medium). Results are appended to `Recordings/WhiteParty_2026-10-27/phone_cost.txt` under `PHONE_COUNT_LABEL`.
+
+**Snow on phones** (`Gameplay/SnowRules.cs`, used by `SnowfallPresenter`). Desktop is unchanged.
+- **The main fall** keeps 40% of the PC's flakes (was 55%), in a box shrunk to match (29 m across instead of 46 m). Near the player the snow falls as thick as on a PC. Only far flakes go: at a phone's render size they were a pixel or two, yet each one was simulated and rebuilt as a quad every frame, which was the snow's main processor cost.
+- **Close flakes**, the big ones just ahead of the camera, go up from 55% to 80% of the PC's. They cover only a few hundredths of the screen.
+- **Veils**, the big faint sheets of flakes 20–38 m out, come every 0.45 s instead of every 0.3 s. Each is a little denser (peak opacity 0.25 instead of 0.2), so far streets keep most of the haze. The veils were the snow's main graphics cost.
+- Footprints and glints remember which ground colliders are deep snow. Reading a material's name made a new string on every check.
+- **Results over the six outdoor views:**
+  - Blended pixels: −24% (1.67 → 1.27 screens). The veils alone went from 1.06 to 0.66 screens.
+  - Particles: −15% (about 3,730 → 3,180), and the particle work on the dev PC is about 15% lower.
+  - Review shots: `snow_phone/` (phone tier) against `snow_after4/` (PC).
+
+**Shorter moonlight shadows at Medium on phones: 24 m instead of 32 m** (`PlayerSettingsData.ShadowDistance`).
+- Shadow casters were 41–52% of a phone's draw calls on the White Party's streets. Occlusion culling doesn't hide them, and each one near the camera draws once per cascade.
+- In the same run, 24 m drew 10.5% fewer calls over the seven views (9,024 → 8,072).
+- The two cascades now share the shorter reach, so near shadows are sharper.
+- Low (18 m), High (50 m) and desktop are unchanged.
+- Tried and dropped: turning off shadows for props under 0.5 m. It saved 3–5 draw calls per view.
+
+**Less garbage every frame.** This applies on every platform; phones feel garbage as collector hitches. Script garbage in a White Party match fell from about 8.2 KB a frame to about 1.9 KB (−77%).
+- **The match HUD (`GameplayHudUI`)** made about 5.5 KB a frame. Now it makes about 0.25 KB:
+  - Panels that are hidden during play no longer rebuild their texts: the top header, the role banner, the vitals text, the lobby panel and the connection line.
+  - The timer, round label, map label, receipt feed, objective, marker distances and guests' names are rebuilt only when they change.
+  - The role HUD's status lines and the ability tickets' numbers are cached (`UI/HudNumbers.cs`).
+  - The heartbeat trace uses 128 precomputed steps.
+  - The marquee bulbs and round pips are rebuilt only when they change, instead of every frame. Every rebuild re-batches the HUD canvas.
+- **The old arsenal readout (`YNArsenalHud`)** is always hidden, but it built its text every frame (about 0.55 KB).
+- **Left:** UI canvas rebuilds, about 1.2 KB a frame. They come from the heartbeat trace and the other animated HUD pieces.
+
+**Android build settings.**
+- **Static batching is off for Android,** as it already was for Windows. On the dev PC it built 2.4 GB of combined meshes for Detroit, which alone would get a phone app closed. The SRP Batcher stays on.
+- **The scripting backend is IL2CPP for Android,** set explicitly. ARM64, the only architecture set, needs it.
+- **Low-memory warnings** (`Config/PhoneMemory.cs`): when Android warns that memory is low, unused textures, meshes and sounds are unloaded, at most once every 20 s.
+
+**Crossplay development builds** (`Editor/CrossplayDevBuilds.cs`, menu ProjectHollywood › Builds). They build a Windows player and an Android APK from the same files into `Builds/Crossplay_Dev/`, and both carry the same multiplayer build id.
+- **Android build settings:**
+  - A throwaway package id, `com.redumbrellagames.projecthollywood.dev`. The store id is still undecided.
+  - The debug keystore, IL2CPP ARM64 and Vulkan only.
+  - Textures capped at 1024 and compressed with the fast ASTC encoder.
+  - The settings it changes are put back afterwards, and the editor returns to Windows.
+- **Build check:** after a build, the script looks for the id inside the player itself, in Assembly-CSharp.dll or in the APK's IL2CPP metadata, and fails loudly if it's missing. Without the id, a player falls back to its own build GUID and never sees the other platform's lobbies.
+- **Fixed: a missing build id.** An asset-import worker that started mid-build ran `MultiplayerBuildStamper`'s "restore after an aborted build" hook. That reverted the freshly stamped id before the player scripts compiled, and the worker's own log was the only trace. The hook now skips import workers and builds in progress.
+- **Android permissions:** Internet access is now required (`ForceInternetPermission`). On Auto it depends on Unity spotting its own networking APIs, and the game's online play goes through Unity Transport sockets.
+- **First build (27–28 October):**
+  - The Android build took about 1 hour from scratch and about 11 minutes incrementally.
+  - The APK is 765 MB.
+  - It needs roughly 10 GB of free disk for `Library/Bee` (IL2CPP objects and the exported Gradle project).
+  - Two Windows copies hosted and joined an Internet (Relay) session through the cloud project.
+
+**Not done, for later:**
+- Low soft-shadow quality on phones. URP keeps the setting internal, and a build may strip its shader variants unless a pipeline asset uses them, so it needs a device build to check.
+- GPU-instanced flakes, which would also cut the fall's per-particle quad building.
+- Android texture size overrides. They re-import every texture.
+- The bots' scene searches. Each takes about 50 µs on the dev PC, so they aren't worth changing yet.
+
+## Full-coverage grass optimization (29 October 2026)
+
+Android build scenes now keep every full-density lawn and woodland clump in its original place. The rejected sparse mobile distribution is removed. `GrassMobileBuildProcessor` packs vertex buffers to 20 bytes, discards CPU mesh copies and unused desktop distance levels, and assigns a cheaper diffuse grass shader with bounded vertex lighting. `GrassQualityController` fades grass at 16/24/32 m for Low/Medium/High and uses native culling without overlapping crossfade draws. No per-blade runtime updates or new collision are added.
+
+The verified Detroit data uses 47.3 MB of mobile grass GPU buffers versus 125.2 MB of desktop grass data (62.3% less), with all 1,027,666 full-density source triangles retained. These are mesh-buffer counts, not a device memory/FPS measurement. Android Vulkan/GLES3 shader variants and native release/development player-script compilation pass. No device was connected and the existing APK was not regenerated. The next Android build applies the scene processor automatically. Full evidence and previews are in `Recordings/Detroit_GrassMobile_2026-10-29/`.
+
 ## Milestones
 
 1. **Installable dev build, played with a gamepad or touch** (on the device, also try a PlayStation and a generic controller's triggers and B) (needs the package name decision).
@@ -342,3 +413,48 @@ Still the heaviest: the street, the front yard and the family homes, at 4,400 to
 4. **Release.**
    - Release signing, icons, AAB with Play Asset Delivery, and the store target-API requirements.
    - A scripted Android build entry next to the Windows ones.
+
+## Phone HUD simplification (2026-10-29)
+
+Phones below 600 logical dp use an essentials HUD: health (or hunter oil pressure), timer, current objective and urgent conditions. Android configuration supplies the device size, with DPI/aspect fallback for simulation. Tablets retain the existing layout.
+
+- MORE / LESS reveals the wider ability bar and secondary touch actions; movement, attack, jump, crouch and dodge stay direct. USE appears when an interaction is available. Opening Pause, switching to a controller or leaving active play closes MORE.
+- MAP opens the existing full map in place of the persistent phone minimap. Tapping the timer opens the roster and closes MORE.
+- Duplicate role/status cards, the activity feed and the large round introduction are suppressed on phones. The short objective replaces the introduction; the full guide remains in Pause. First-match touch hints fade after four seconds.
+- Ability raycasts sit above the movement touch zone and below Pause. The expanded objective sits in the safe area. No ability or gameplay binding is removed.
+
+Validation: 49 touch-control rules tests passed, including phone/tablet classification and access to secondary actions. Runtime sources compiled against installed Unity references for editor, Android release and Android development defines with zero errors. Device rendering and touch playtesting remain necessary; no APK was built by this change.
+
+## Android interaction and lifecycle audit (2026-10-29)
+
+This pass addresses assumptions inherited from mouse/keyboard play:
+
+- **Finger ownership:** look, action buttons and the emote wheel accept one initiating finger. Another finger cannot double the camera movement, trigger the same press twice, or release another finger's hold. The movement stick already tracked its owner; all controls now release ownership when input is cancelled.
+- **Interrupted gestures:** opening menus, losing focus, backgrounding, changing input device, or rotating/resizing the touch surface clears pending actions, look movement, the stick, the latched emote wheel and TALK. Cancelling an emote press no longer counts as a short tap. Returning requires a fresh gesture.
+- **Missing hold action:** the BOTTLE touch button now reports both the initial press and its held state. A tap throws; holding pours an oil trap using the same gameplay path as B / RB. A menu or interruption cancels an unfinished bottle action rather than throwing on resume.
+- **Voice during interruptions:** mobile focus and pause callbacks immediately request a mic mute, including open-mic mode, without changing the saved preference. Both callback states must be clear before foreground capture resumes. Latched TALK is cleared, so push-to-talk requires another tap. Permission changes also update open-mic mode while connected.
+- **Display pacing:** automatic resolution uses the effective display cadence instead of an unattainable requested FPS (60 requested on 90 Hz is paced at 45). This prevents a normally paced phone from repeatedly reducing resolution. Refresh-rate changes also update the Unlimited frame target without needing to reopen settings. The pacing rule follows [Unity's targetFrameRate documentation](https://docs.unity.cn/6000.1/Documentation/ScriptReference/Application-targetFrameRate.html).
+- **Native navigation and menus:** Android Back dismisses MORE before opening Pause. EXIT uses the same Android background action as Back on the front page. Main-menu buttons, join forms and reconnect actions now fit inside the safe area. Phone pause/settings pages use more of the safe width and height; tablet and desktop panel proportions remain the same.
+- **Touch instructions:** the Controls page prioritizes the touch guide, exposes button sizing beside swipe sensitivity, and stops labelling touch settings as joystick controls. The guide explains MORE/MAP and tap-versus-hold BOTTLE. Voice instructions now correctly say to tap TALK on/off.
+
+Validation: the full headless suite passed **407 tests**, with **3 existing skips**. New tests run the real touch state/input code for held bottles, cancellation, latched voice/emote state and controller isolation; additional tests cover pointer ownership, mobile voice muting and 90/144 Hz resolution budgets. Editor, Android release and Android development runtime-source compile checks use the installed Unity references.
+
+Still requires a device: multi-finger play and thumb reach; rotate both landscape directions with a camera cutout; Home/lock/call/notification interruptions while holding an action or TALK; controller connect/disconnect; mic permission revocation; 60/90/120/144 Hz and battery-saver modes; an extended thermal/memory session; Wi-Fi/cellular transitions and a backgrounded host. No APK, merged-manifest inspection, GPU profiling or physical-device validation was performed in this pass.
+
+## Two-thumb gameplay pass (2026-10-30)
+
+- **Aim from action buttons:** ATTACK, JUMP, DODGE, OIL GUN/FREEZE and SPRAY let the initiating finger drag to look, including outside the button. The action still fires once per press. Action buttons and the ordinary look area share one camera owner, so another finger cannot double the turn or release it. Menus, backgrounding and other input resets release that ownership.
+- **Steadier sprint:** the hunter starts sprinting at 92% of the movement-stick radius and returns to walking below 78%. Small adjustments near the rim no longer flicker between speeds. Releasing the stick clears sprint. The stick turns gold while the hunter is actually sprinting; guest movement hints correctly describe their analog walk/run movement.
+- **Readable crouch state:** the survivor's CROUCH button becomes a lit STAND button while the replicated character is crouching. The hunter's ineffective crouch button is hidden. The controls guide and brief match hints explain the new gestures and role-specific movement.
+
+Validation: **64 focused touch tests passed**, covering exclusive camera ownership across controls, movement plus attack/aim, no repeated attacks from dragging, final swipe delivery, gesture cancellation, sprint jitter/release, and crouch labels. Runtime-source compilation passed against the installed Unity references for editor, Android release and Android development with zero errors. Thumb feel and on-device rendering still need physical-device playtesting; no APK was built for this pass.
+
+## Mobile menu and preference pass (2026-10-29)
+
+- **Phone front menu:** PLAY SOLO, QUICK PLAY, JOIN GAME, OPTIONS, STATS and CREDITS use two rows of large tiles, with EXIT beneath. Opening a page hides the front navigation and gives that page the safe width. Status and reconnect controls have their own space below. The layout switches back to the existing side-by-side layout when the device becomes tablet-sized, without rebuilding forms or losing typed text.
+- **Settings arrows:** clicks are measured against the value/arrow area, not the whole row. Previously the left arrow was still on the right half of the row, so it could increase the value. Values are centred between their arrows. Tapping a setting's label selects it without changing it.
+- **Separate touch preferences:** swipe sensitivity and vertical inversion have their own saved values. Existing saves copy their previous shared controller/swipe settings once; subsequent touch adjustments do not alter controller aiming, and vice versa. The real touch input uses the new preferences.
+- **Accidental restart protection:** on mobile, RESTART MATCH opens a confirmation with KEEP PLAYING selected by default. Back returns to Pause. The match stays paused until the player resumes or confirms the restart.
+- **Settings overlap:** the mobile graphics explanation no longer covers the last two rows; it is a short footer between the settings and navigation buttons.
+
+Validation: **418 headless tests passed, 3 existing skips**. Added coverage for saved-preference migration/round-tripping, independent swipe input, value-area arrow direction and non-overlapping phone-menu targets. Runtime source checks passed against installed Unity references for editor, Android release and Android development, with zero errors. No device rendering, APK build or battery measurements were performed in this pass.

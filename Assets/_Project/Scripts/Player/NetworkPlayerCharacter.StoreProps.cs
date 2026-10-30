@@ -74,7 +74,7 @@ namespace ProjectHollywood.Player
             foreach (float d in new[] { .75f, .55f, .35f })
             {
                 Vector3 p = transform.position + rotation * Vector3.forward * d;
-                if (!Physics.Raycast(p + Vector3.up * 1.2f, Vector3.down, out var hit, 2.5f, ~0, QueryTriggerInteraction.Ignore) || hit.normal.y < .7f) continue;
+                if (!Physics.Raycast(p + Vector3.up * 1.2f, Vector3.down, out var hit, 2.5f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) || hit.normal.y < .7f) continue;
                 if (hit.collider.GetComponentInParent<NetworkPlayerCharacter>() != null) continue;
                 Vector3 centre = hit.point + Vector3.up * (half.y + .02f);
                 if (Blocked(centre, half * .95f, rotation) || !GameplayPhysics.HasLineOfSight(eye, centre, transform, null)) continue;
@@ -85,7 +85,7 @@ namespace ProjectHollywood.Player
 
         private bool Blocked(Vector3 centre, Vector3 half, Quaternion rotation)
         {
-            int n = Physics.OverlapBoxNonAlloc(centre, half, PropHits, rotation, ~0, QueryTriggerInteraction.Ignore);
+            int n = Physics.OverlapBoxNonAlloc(centre, half, PropHits, rotation, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++) if (!PropHits[i].transform.IsChildOf(transform)) return true;
             return false;
         }
@@ -228,7 +228,7 @@ namespace ProjectHollywood.Player
         private bool TryCartStep(ShoppingCartProp cart, Vector3 pusher, float yaw, float distance, out Vector3 next)
         {
             next = pusher + Quaternion.Euler(0, yaw, 0) * Vector3.forward * distance;
-            if (Physics.Raycast(next + Vector3.up * .5f, Vector3.down, out var ground, 1.2f, ~0, QueryTriggerInteraction.Ignore)) next.y = ground.point.y;
+            if (Physics.Raycast(next + Vector3.up * .5f, Vector3.down, out var ground, 1.2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) next.y = ground.point.y;
             Vector3 cartAt = cart.CartPosition(next, yaw);
             return cart.InZone(cartAt) && cart.PoseClear(cartAt, yaw, transform) && GameplayPhysics.CanOccupy(next, 1.8f, CapsuleRadius, transform, cart.transform);
         }

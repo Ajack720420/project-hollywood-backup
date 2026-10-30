@@ -13,14 +13,17 @@
   },
   {
    "key": "idle_crouch",
-   "source": "mixamo-all/emotes-gestures/Mixamo_crouch_idle_mixamo_Motion.Fbx",
-   "category": "emotes-gestures",
+   "source": "mixamo-all/locomotion/Mixamo_crouch_walk_forward_1__mixamo_Motion.Fbx",
+   "category": "locomotion",
    "loop": true,
    "rootMode": "loop",
    "yMode": "keep",
    "trimStart": 0,
    "trimEnd": 0,
-   "contact": 0
+   "contact": 0,
+   "upperBodySource": "idle",
+   "holdPose": true,
+   "poseTime": 0.54
   },
   {
    "key": "idle_injured",
@@ -189,47 +192,52 @@
   },
   {
    "key": "crouch_f",
-   "source": "mixamo-all/locomotion/Mixamo_Crouch_Walk_Forward_mixamo_Motion.Fbx",
+   "source": "mixamo-all/locomotion/Mixamo_crouch_walk_forward_1__mixamo_Motion.Fbx",
    "category": "locomotion",
    "loop": true,
    "rootMode": "loop",
-   "yMode": "keep",
+   "yMode": "ground",
    "trimStart": 0,
    "trimEnd": 0,
-   "contact": 0
+   "contact": 0,
+   "upperBodySource": "walk_f"
   },
   {
    "key": "crouch_b",
-   "source": "mixamo-all/locomotion/Mixamo_crouch_walk_back_mixamo_Motion.Fbx",
+   "source": "mixamo-all/locomotion/Mixamo_crouch_walk_forward_1__mixamo_Motion.Fbx",
    "category": "locomotion",
    "loop": true,
    "rootMode": "loop",
-   "yMode": "keep",
+   "yMode": "ground",
    "trimStart": 0,
    "trimEnd": 0,
-   "contact": 0
+   "contact": 0,
+   "upperBodySource": "walk_f",
+   "reverse": true
   },
   {
    "key": "crouch_l",
-   "source": "mixamo-all/locomotion/Mixamo_Crouch_Walk_Left_mixamo_Motion.Fbx",
+   "source": "mixamo-all/locomotion/Mixamo_crouch_walk_strafe_left_mixamo_Motion.Fbx",
    "category": "locomotion",
    "loop": true,
    "rootMode": "loop",
-   "yMode": "keep",
+   "yMode": "ground",
    "trimStart": 0,
    "trimEnd": 0,
-   "contact": 0
+   "contact": 0,
+   "upperBodySource": "walk_f"
   },
   {
    "key": "crouch_r",
-   "source": "mixamo-all/locomotion/Mixamo_crouch_walk_right_mixamo_Motion.Fbx",
+   "source": "mixamo-all/locomotion/Mixamo_crouch_walk_strafe_right_mixamo_Motion.Fbx",
    "category": "locomotion",
    "loop": true,
    "rootMode": "loop",
-   "yMode": "keep",
+   "yMode": "ground",
    "trimStart": 0,
    "trimEnd": 0,
-   "contact": 0
+   "contact": 0,
+   "upperBodySource": "walk_f"
   },
   {
    "key": "injured_run",

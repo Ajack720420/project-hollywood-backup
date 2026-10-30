@@ -131,7 +131,7 @@ namespace ProjectHollywood.Interaction
 
         public static Vector3 GroundBelow(Vector3 p)
         {
-            return Physics.Raycast(p + Vector3.up * .5f, Vector3.down, out var hit, 4f, ~0, QueryTriggerInteraction.Ignore) &&
+            return Physics.Raycast(p + Vector3.up * .5f, Vector3.down, out var hit, 4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
                 hit.collider.GetComponentInParent<NetworkPlayerCharacter>() == null ? hit.point : p;
         }
 

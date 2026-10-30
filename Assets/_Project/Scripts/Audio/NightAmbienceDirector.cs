@@ -1,3 +1,4 @@
+using ProjectHollywood.Gameplay;
 using ProjectHollywood.Networking;
 using ProjectHollywood.Player;
 using Unity.Netcode;
@@ -17,10 +18,7 @@ namespace ProjectHollywood.Audio
         private readonly AudioLowPassFilter[] _filters = new AudioLowPassFilter[5];
         private Transform[] _houses;
         private readonly RaycastHit[] _roofHits = new RaycastHit[24];
-        private static readonly Vector3[] Clusters = {
-            new Vector3(-54, 1.1f, -39), new Vector3(54, 1.1f, 39),
-            new Vector3(-33, 1.1f, 55), new Vector3(33, 1.1f, -55)
-        };
+
         private float _shelter, _targetShelter, _fade, _duck = 1f;
         private double _nextShelter, _combatUntil;
         private bool _running, _loadAttempted;
@@ -32,7 +30,7 @@ namespace ProjectHollywood.Audio
         private void ActiveSceneChanged(Scene previous, Scene current)
         {
             _sceneHandle = ulong.MaxValue;
-            if (current.name != "DetroitNeighborhood") StopBeds();
+            if (MapLandmarks.For(current.name) == null) StopBeds();
         }
 
         public void DuckForCue(SoundCue cue)
@@ -41,7 +39,7 @@ namespace ProjectHollywood.Audio
             {
                 case SoundCue.MeleeSwing: case SoundCue.MeleeHit: case SoundCue.BatStunHit: case SoundCue.GoreImpact: case SoundCue.BarricadeCrash:
                 case SoundCue.BabyOilThrow: case SoundCue.BabyOilSplash: case SoundCue.PlayerEliminated:
-                case SoundCue.RoundHorn: case SoundCue.Explosion: case SoundCue.AirHorn:
+                case SoundCue.RoundHorn: case SoundCue.Explosion: case SoundCue.AirHorn: case SoundCue.Launch:
                     _combatUntil = Time.unscaledTimeAsDouble + 1.1; break;
             }
         }
@@ -59,7 +57,7 @@ namespace ProjectHollywood.Audio
             var network = NetworkManager.Singleton;
             var camera = Camera.main;
             bool active = _manager != null && _manager.masterVolume > 0f && ambienceVolume > 0f &&
-                SceneManager.GetActiveScene().name == "DetroitNeighborhood" &&
+                MapLandmarks.For(SceneManager.GetActiveScene().name) != null &&
                 network != null && network.IsClient && network.IsConnectedClient &&
                 !AudioListener.pause && camera != null &&
                 camera.TryGetComponent<AudioListener>(out var listener) && listener.isActiveAndEnabled &&
@@ -94,11 +92,13 @@ namespace ProjectHollywood.Audio
             float targetDuck = now < _combatUntil ? .3f : Mathf.Lerp(1f, .45f, threat);
             _duck = Mathf.MoveTowards(_duck, targetDuck, dt * (targetDuck < _duck ? 4f : .5f));
             float level = Mathf.Clamp01(_manager.masterVolume) * ambienceVolume * _fade * _duck;
-            _wind.volume = level * .42f * Mathf.Lerp(1f, .22f, _shelter);
+            // A winter map: the wind is up and nothing sings in the snow.
+            bool winter = MapLandmarks.Current.winter;
+            _wind.volume = level * (winter ? .55f : .42f) * Mathf.Lerp(1f, .22f, _shelter);
             _filters[0].cutoffFrequency = Mathf.Lerp(10500f, 850f, _shelter);
             for (int i = 0; i < _insects.Length; i++)
             {
-                _insects[i].volume = level * .65f * Mathf.Lerp(1f, .045f, _shelter);
+                _insects[i].volume = winter ? 0f : level * .65f * Mathf.Lerp(1f, .045f, _shelter);
                 _filters[i + 1].cutoffFrequency = Mathf.Lerp(9500f, 1100f, _shelter);
             }
         }
@@ -112,7 +112,7 @@ namespace ProjectHollywood.Audio
             if (wind == null || insects == null) return false;
             _wind = Voice("Night wind bed", wind, false, Vector3.zero, 0);
             for (int i = 0; i < _insects.Length; i++)
-                _insects[i] = Voice("Woodland insects " + (i + 1), insects, true, Clusters[i], i + 1);
+                _insects[i] = Voice("Woodland insects " + (i + 1), insects, true, MapLandmarks.Current.ambience[i % MapLandmarks.Current.ambience.Length], i + 1);
             return true;
         }
 
@@ -146,7 +146,7 @@ namespace ProjectHollywood.Audio
             for (int ray = -1; ray <= 1; ray++)
             {
                 Vector3 origin = position + Vector3.right * (ray * .45f);
-                int count = Physics.RaycastNonAlloc(origin, Vector3.up, _roofHits, 10f, ~0, QueryTriggerInteraction.Ignore);
+                int count = Physics.RaycastNonAlloc(origin, Vector3.up, _roofHits, 10f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
                 for (int i = 0; i < count; i++)
                 {
                     bool house = false;

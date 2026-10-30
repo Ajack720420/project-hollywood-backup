@@ -28,6 +28,11 @@ namespace ProjectHollywood.Config
         // Mouse look has its own pair: a multiplier on the raw delta, and an invert that leaves the stick's alone.
         public float mouseSensitivity = 1f;
         public bool invertMouseY;
+        // Zero identifies an older save: migrate the formerly shared swipe/stick settings once.
+        public float touchSensitivity;
+        public bool invertTouchY;
+        public float TouchSensitivity => touchSensitivity > 0f ? touchSensitivity : lookSensitivity;
+        public bool InvertTouchY => touchSensitivity > 0f ? invertTouchY : invertLookY;
         // Phones only: the world's resolution follows how the phone keeps up (AutoResolution). Older saves start with it on.
         public bool autoResolution = true;
         public int defaultsVersion;
@@ -46,6 +51,8 @@ namespace ProjectHollywood.Config
             fieldOfView = FiniteClamp(fieldOfView, 50, 90, 60);
             brightness = FiniteClamp(brightness, .6f, 3.5f, 2.5f);
             lookSensitivity = FiniteClamp(lookSensitivity, 60, 300, 180);
+            if (touchSensitivity <= 0f) { touchSensitivity = lookSensitivity; invertTouchY = invertLookY; }
+            touchSensitivity = FiniteClamp(touchSensitivity, 60, 300, 180);
             stickDeadzone = FiniteClamp(stickDeadzone, .05f, .35f, .15f);
             mouseSensitivity = mouseSensitivity <= 0f ? 1f : FiniteClamp(mouseSensitivity, .3f, 3f, 1f);   // 0: a save from before it existed
         }
@@ -59,6 +66,15 @@ namespace ProjectHollywood.Config
             if (frameLimit != 0) return frameLimit;
             if (!mobile) return -1;
             return displayHz >= 30 && displayHz <= 1000 ? (int)Math.Round(displayHz) : 60;
+        }
+
+        /// <summary>Mobile presentation is paced in whole display intervals: e.g. 60 requested on 90 Hz delivers 45.</summary>
+        public static double EffectiveMobileFrameRate(int frameLimit, double displayHz)
+        {
+            // Normalize fractional nominal rates (59.94 / 89.8 / 119.88) before choosing the interval count.
+            double hz = displayHz >= 30 && displayHz <= 1000 ? Math.Round(displayHz) : 60;
+            double limit = frameLimit > 0 ? frameLimit : hz;
+            return hz / Math.Max(1, Math.Ceiling(hz / limit));
         }
 
         // Phones render the world at most this many pixels tall (the desktop default's 900p) before Render scale; the HUD
@@ -101,6 +117,13 @@ namespace ProjectHollywood.Config
 
         /// <summary>Phones below High start bloom at quarter resolution instead of half (phones never use its high-quality filter).</summary>
         public bool PhoneQuarterBloom => shadows < 2;
+
+        /// <summary>
+        /// How far moonlight shadows reach (metres) for a Shadows tier. Phones at Medium stop at 24 m instead of 32: on the
+        /// White Party's streets the shadow casters were 41-52% of a phone's draw calls, and how many lie in reach falls with
+        /// the square of the distance. The two cascades then share the shorter reach, so near shadows get sharper too.
+        /// </summary>
+        public static float ShadowDistance(int shadows, bool phone) => shadows <= 0 ? 18f : shadows == 1 ? (phone ? 24f : 32f) : 50f;
 
         private static float FiniteClamp(float value, float min, float max, float fallback)
             => float.IsNaN(value) || float.IsInfinity(value) ? fallback : Mathf.Clamp(value, min, max);

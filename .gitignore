@@ -71,3 +71,6 @@ sysinfo.txt
 /Tools/LogicTests/obj/
 /Tools/LogicTests/TestResult.xml
 !/Tools/LogicTests/LogicTests.csproj
+
+# Scratch output from tool sessions (review renders, compile checks, a copied Library)
+.utmp/

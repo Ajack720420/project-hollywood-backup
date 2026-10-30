@@ -34,7 +34,8 @@ namespace ProjectHollywood.Networking
 
         /// <summary>AI Diddy's sight and hearing multipliers from the event that's on (1 when none is).</summary>
         public static float SightFactor => Instance != null && Instance.PartyEventOn(PartyEvent.Blackout) ? PartyEventRules.BlackoutSightFactor : 1f;
-        public static float HearingFactor => Instance != null && Instance.PartyEventOn(PartyEvent.BassDrop) ? PartyEventRules.BassDropHearingFactor : 1f;
+        public static float HearingFactor => (Instance != null && Instance.PartyEventOn(PartyEvent.BassDrop) ? PartyEventRules.BassDropHearingFactor : 1f) *
+            MatchVarietyRules.HearingFactor(KitNow);
 
         // A burner ringing under the bass carries half as far.
         private float RingRange(float range) => range * HearingFactor;

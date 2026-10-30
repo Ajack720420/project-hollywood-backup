@@ -10,7 +10,7 @@ namespace ProjectHollywood.Gameplay
             RaycastHit[] hits, Collider[] overlaps, out Vector3 end)
         {
             end = origin;
-            int count = Physics.OverlapSphereNonAlloc(origin, radius, overlaps, ~0, QueryTriggerInteraction.Ignore);
+            int count = Physics.OverlapSphereNonAlloc(origin, radius, overlaps, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             if (count == overlaps.Length) return null;
             for (int i = 0; i < count; i++)
             {
@@ -19,7 +19,7 @@ namespace ProjectHollywood.Gameplay
                 return null;
             }
             end = origin + direction * range;
-            count = Physics.SphereCastNonAlloc(origin, radius, direction, hits, range, ~0, QueryTriggerInteraction.Ignore);
+            count = Physics.SphereCastNonAlloc(origin, radius, direction, hits, range, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             if (count == hits.Length) { end = origin; return null; }
             float nearest = range + 1; Collider first = null;
             for (int i = 0; i < count; i++)

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using ProjectHollywood.Config;
+using ProjectHollywood.Gameplay;
 using ProjectHollywood.Networking;
 using Unity.Netcode;
 using UnityEngine;
@@ -10,13 +11,15 @@ namespace ProjectHollywood.Player
     {
         public NetworkVariable<uint> MovementEpoch = new NetworkVariable<uint>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
-        private struct PredictedFrame { public MovementCommand input; public Vector3 position; public float vertical; }
+        // dodging: this command was a step of the guest's own dodge (StepOwnDodge), which a replay repeats as dodgeStep.
+        private struct PredictedFrame { public MovementCommand input; public Vector3 position; public float vertical; public bool dodging; public Vector3 dodgeStep; public JumpWindowState jumpState; }
         private readonly List<PredictedFrame> _prediction = new List<PredictedFrame>(MovementProtocol.HistoryLimit);
         private readonly MovementInputBuffer _movementInputs = new MovementInputBuffer();
         private MovementCommand _latestLocal, _previousLocal, _olderLocal;
         private Vector2 _capturedMove;
         private float _capturedYaw;
-        private bool _capturedSprint;
+        private bool _capturedSprint, _capturedJumpCancelled, _serverJumpCancelled;
+        private JumpWindowState _serverJumpWindow, _predictedJumpWindow;
         private uint _localSequence, _localEpoch, _acceptedSequence, _processedSequence, _reconciledSequence;
         private uint _snapshotSerial;
         private MovementSnapshotOrder _snapshotOrder;
@@ -48,6 +51,7 @@ namespace ProjectHollywood.Player
         {
             _capturedMove = Vector2.ClampMagnitude(move, 1);
             _capturedYaw = yaw; _capturedSprint = sprint;
+            _capturedJumpCancelled = false;
             _queuedJump |= jump; _localInputAvailable = true;
         }
 
@@ -64,6 +68,7 @@ namespace ProjectHollywood.Player
             {
                 _serverMoveInput = _capturedMove; _serverLookYaw = _capturedYaw;
                 _serverSprintInput = _capturedSprint; _serverJumpRequested |= _queuedJump;
+                _serverJumpCancelled = _capturedJumpCancelled;
                 _queuedJump = false; _lastMovementInputTime = Time.unscaledTime;
                 return;
             }
@@ -73,16 +78,18 @@ namespace ProjectHollywood.Player
             // Keep sent frames immutable so packet-loss redundancy retransmits the
             // original command even if render-frame input has since changed.
             _latestLocal = new MovementCommand { sequence = _localSequence, epoch = _localEpoch,
-                move = _capturedMove, yaw = _capturedYaw, sprint = _capturedSprint, jump = _queuedJump };
+                move = _capturedMove, yaw = _capturedYaw, sprint = _capturedSprint, jump = _queuedJump, cancelJump = _capturedJumpCancelled };
             _queuedJump = false;
-            if (_serverMovementMode == 0)
+            if (StepOwnDodge(dt)) { }
+            else if (_serverMovementMode == 0)
             {
                 EnsurePredictedController();
                 SimulateOnFoot(_latestLocal.move, _latestLocal.yaw, _latestLocal.sprint,
-                    _latestLocal.jump, ref _predictedVertical, dt, false);
-                _prediction.Add(new PredictedFrame { input = _latestLocal, position = transform.position, vertical = _predictedVertical });
+                    _latestLocal.jump, ref _predictedVertical, dt, false, _latestLocal.cancelJump);
+                _prediction.Add(new PredictedFrame { input = _latestLocal, position = transform.position, vertical = _predictedVertical, jumpState = _predictedJumpWindow });
                 if (_prediction.Count > MovementProtocol.HistoryLimit) _prediction.RemoveAt(0);
             }
+            else _predictedJumpWindow = default;
             SubmitMovementBatchRpc(_olderLocal, _previousLocal, _latestLocal);
         }
 
@@ -107,7 +114,7 @@ namespace ProjectHollywood.Player
         // in CatchUpServerMovement (MovementInputBuffer).
         private void PrepareServerMovement()
         {
-            _holdOnFoot = false;
+            _holdOnFoot = false; _inputConsumed = false;
             if (!_batchedInput || IsOwner || IsBot.Value) return;
             _serverMoveInput = Vector2.zero; _serverSprintInput = _serverJumpRequested = false;
             var tick = _movementInputs.BeginTick(Time.realtimeSinceStartupAsDouble, Time.fixedDeltaTime, out var input);
@@ -119,9 +126,14 @@ namespace ProjectHollywood.Player
         {
             _serverMoveInput = input.move; _serverLookYaw = input.yaw;
             _serverSprintInput = input.sprint; _serverJumpRequested = input.jump;
+            _serverJumpCancelled = input.cancelJump;
             _processedSequence = input.sequence;
             // A waiting input being worked off is input too: TickServerMovement's idle check mustn't zero it.
             _lastMovementInputTime = Time.unscaledTime;
+            _inputConsumed = true;
+            // The command a guest's own dodge started on (RequestSteppedDodgeRpc): from here it is stepped as theirs was.
+            if (_ownerDodgePending && !MovementProtocol.Newer(_ownerDodgeSequence, input.sequence))
+                BeginOwnerDodgeServer((int)(input.sequence - _ownerDodgeSequence));
         }
 
         // After late packets or a host stall: one more waiting input this tick, on foot only, within the buffer's budget.
@@ -130,14 +142,17 @@ namespace ProjectHollywood.Player
             if (!_steppedOnFoot || IsOwner || IsBot.Value || ServerMovementMode != 0
                 || !_movementInputs.TryCatchUp(out var input)) return;
             UseServerInput(input);
+            if (_ownerDodgeActive) { TickMechanicsMovementServer(dt); return; }   // the guest's dodge started on this command
             SyncedYaw.Value = _serverLookYaw;
             StepOnFootServer(dt);
         }
 
         private byte ServerMovementMode => (byte)((!IsAlive.Value || IsHidden.Value || Role.Value == PlayerRole.Spectator
-            || IsStunned.Value) ? 1 : _vaultTimer > 0 ? 2 : IsOilSliding.Value ? 3 : OilRushRemaining.Value > 0 ? 4 : MechanicsMovementLocked ? 5 : 0);
+            || IsStunned.Value) ? 1 : _vaultTimer > 0 ? 2 : IsOilSliding.Value ? 3 : OilRushRemaining.Value > 0 ? 4 : MechanicsMovementLocked && !_ownerDodgeActive ? 5 : 0);
 
-        private void SendMovementSnapshot(bool force = false)
+        // cameraYaw: send the guest's own look yaw, not the body's, where a dodge has turned the body away from the camera
+        // (a reset makes their camera adopt the snapshot's yaw).
+        private void SendMovementSnapshot(bool force = false, bool cameraYaw = false)
         {
             if (!IsSpawned || IsBot.Value || IsOwner) return;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -148,7 +163,7 @@ namespace ProjectHollywood.Player
             MovementSnapshotRpc(new MovementSnapshot
             {
                 serial = _snapshotSerial, sequence = _processedSequence, epoch = MovementEpoch.Value, position = transform.position,
-                yaw = transform.eulerAngles.y, vertical = _verticalVelocity, mode = ServerMovementMode
+                yaw = cameraYaw ? _serverLookYaw : transform.eulerAngles.y, vertical = _verticalVelocity, mode = ServerMovementMode, jumpState = _serverJumpWindow
             });
         }
 
@@ -166,9 +181,11 @@ namespace ProjectHollywood.Player
             _predictionInitialized = true;
             if (state.epoch != _localEpoch) { _localSequence = 0; _queuedJump = false; _latestLocal.sequence = _previousLocal.sequence = _olderLocal.sequence = 0; }
             _localEpoch = state.epoch; _serverMovementMode = state.mode;
+            if (reset) EndOwnDodge();   // the host changed something itself (a hit, a teleport): its word goes
             int anchor = _prediction.FindIndex(p => p.input.sequence == state.sequence);
             LastPredictionError = anchor >= 0 ? Vector3.Distance(_prediction[anchor].position, state.position) : 0;
-            bool correct = reset || anchor < 0 || MovementProtocol.NeedsCorrection(_prediction[anchor].position, state.position);
+            bool correct = reset || anchor < 0 || MovementProtocol.NeedsCorrection(_prediction[anchor].position, state.position)
+                || !JumpRules.SameState(_prediction[anchor].jumpState, state.jumpState);
             _reconciledSequence = state.sequence;
             if (reset) _prediction.Clear();
             else _prediction.RemoveAll(p => !MovementProtocol.Newer(p.input.sequence, state.sequence));
@@ -177,14 +194,16 @@ namespace ProjectHollywood.Player
             if (_cc != null) _cc.enabled = false;
             transform.SetPositionAndRotation(state.position, Quaternion.Euler(0, state.yaw, 0));
             _predictedVertical = state.vertical;
+            _predictedJumpWindow = state.mode == 0 ? state.jumpState : default;
             if (_serverMovementMode == 0)
             {
                 EnsurePredictedController();
                 for (int i = 0; i < _prediction.Count; i++)
                 {
                     var frame = _prediction[i]; var input = frame.input;
-                    SimulateOnFoot(input.move, input.yaw, input.sprint, input.jump, ref _predictedVertical, Time.fixedDeltaTime, false);
-                    frame.position = transform.position; frame.vertical = _predictedVertical; _prediction[i] = frame;
+                    if (frame.dodging) { _predictedJumpWindow = default; _cc.Move(frame.dodgeStep); }
+                    else SimulateOnFoot(input.move, input.yaw, input.sprint, input.jump, ref _predictedVertical, Time.fixedDeltaTime, false, input.cancelJump);
+                    frame.position = transform.position; frame.vertical = _predictedVertical; frame.jumpState = _predictedJumpWindow; _prediction[i] = frame;
                 }
             }
             if (reset || Vector3.Distance(before, transform.position) > 3)
@@ -238,9 +257,26 @@ namespace ProjectHollywood.Player
             MovementEpoch.Value++;
             _movementInputs.Clear(); _acceptedSequence = _processedSequence = 0;
             _serverMoveInput = Vector2.zero; _serverJumpRequested = false;
+            _serverJumpWindow = default; _serverJumpCancelled = false;
+            // A client-stepped dodge lives on the commands of one epoch; the guest's client drops its own on the new one.
+            _ownerDodgeActive = _ownerDodgePending = false;
         }
 
-        private void SimulateOnFoot(Vector2 move, float yaw, bool sprint, bool jump, ref float vertical, float dt, bool server)
+        // The axe's lunge onto the swing's target (MeleeAssistRules): it follows them until they dodge, then keeps its last
+        // line, and stops at striking distance. The host and the owner's prediction both step it.
+        private Vector3 _lungeDirection;
+        private uint _lungeSequence;
+
+        private Vector3 LungeOnto(NetworkPlayerCharacter target, float factor, float dt)
+        {
+            if (_lungeSequence != ActionState.Value.sequence) { _lungeSequence = ActionState.Value.sequence; _lungeDirection = transform.forward; }
+            Vector3 to = target.transform.position - transform.position; to.y = 0;
+            if (!target.IsDodging && to.sqrMagnitude > .01f) _lungeDirection = to.normalized;
+            return Gameplay.MeleeAssistRules.LungeStep(transform.position, target.transform.position, _lungeDirection,
+                Gameplay.MeleeAssistRules.TargetLungeSpeed * factor, dt) / dt;
+        }
+
+        private void SimulateOnFoot(Vector2 move, float yaw, bool sprint, bool jump, ref float vertical, float dt, bool server, bool cancelJump = false)
         {
             transform.rotation = Quaternion.Euler(0, yaw, 0);
             var cfg = GameConfig.Instance;
@@ -251,28 +287,41 @@ namespace ProjectHollywood.Player
                 : IsOilSlowed.Value ? cfg.survivorOilSlowSpeed : IsCrouching.Value ? cfg.survivorCrouchSpeed : cfg.survivorMoveSpeed;
             speed *= ArsenalSpeedFactor() * ReceiptSpeedFactor() * ItemSpeedFactor() * MechanicsSpeedFactor() * DealSpeedFactor() * PowerSpeedFactor() * SwimSpeedFactor();
             Vector3 velocity = (transform.right * move.x + transform.forward * move.y) * speed;
+            // Entry is checked on the host from deliberate running input, before an axe lunge can add its own velocity.
+            if (server) TryAutoOpenNearbyDoorServer(velocity);
             // Axe wind-up: a committed lunge forward (replicated ActionState, so the owner predicts it too).
             if (Role.Value == PlayerRole.Hunter && ActionBusy && Gameplay.CombatAimRules.Lunging(ActionState.Value.kind, ActionElapsed))
             {
-                Vector2 lunge = Gameplay.CombatAimRules.LungeMove(move, speed, ArsenalSpeedFactor() * ReceiptSpeedFactor());
-                velocity = transform.right * lunge.x + transform.forward * lunge.y;
+                float factor = ArsenalSpeedFactor() * ReceiptSpeedFactor();
+                var aimed = SwingTarget;
+                if (aimed != null && dt > 1e-5f) velocity = LungeOnto(aimed, factor, dt);
+                else
+                {
+                    Vector2 lunge = Gameplay.CombatAimRules.LungeMove(move, speed, factor);
+                    velocity = transform.right * lunge.x + transform.forward * lunge.y;
+                }
             }
             // Automatic bot matches drive the host's ordinary owner avatar without setting IsBot.
             if (server && (IsBot.Value || (IsOwner && Role.Value == PlayerRole.Hunter && HunterBotController.BotMatchRequested)))
                 velocity = BotTravelLimit.Step(velocity, dt, ref _botTravelRemaining);
             if (_cc != null && _cc.enabled)
             {
-                if (_cc.isGrounded)
-                {
-                    vertical = -2;
-                    if (jump && !IsDowned && !swimming)
-                    {
-                        if (server && Role.Value == PlayerRole.Survivor && TryTriggerForwardVaultServer()) return;
-                        vertical = Mathf.Sqrt(cfg.jumpHeight * -2 * cfg.gravity);
-                    }
-                }
+                ref var jumpState = ref (server ? ref _serverJumpWindow : ref _predictedJumpWindow);
+                bool grounded = _cc.isGrounded && vertical <= 0f;
+                bool canJump = !cancelJump && IsAlive.Value && !IsHidden.Value && !IsStunned.Value && !IsDowned && !swimming &&
+                    !IsDealt && !IsRecoveryProxy.Value && !MechanicsMovementLocked && !IsDodging;
+                bool launch = JumpRules.Step(ref jumpState, grounded, jump, canJump, dt);
+                if (grounded) vertical = -2;
                 else vertical += cfg.gravity * dt;
-                velocity.y = vertical; _cc.Move(velocity * dt);
+                if (launch)
+                {
+                    if (server && Role.Value == PlayerRole.Survivor && TryTriggerForwardVaultServer()) return;
+                    vertical = Mathf.Sqrt(cfg.jumpHeight * -2 * cfg.gravity);
+                }
+                velocity.y = vertical;
+                var collisions = _cc.Move(velocity * dt);
+                // Hitting a low ceiling ends the upward push immediately instead of scraping it for the rest of the jump.
+                if ((collisions & CollisionFlags.Above) != 0 && vertical > 0f) { vertical = 0f; jumpState = default; }
             }
         }
     }

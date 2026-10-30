@@ -64,7 +64,7 @@ namespace ProjectHollywood.Player
             {
                 Vector3 next = CombatAimRules.BottleAt(from, velocity, CombatAimRules.BottleGravity, i * StepSeconds);
                 Vector3 step = next - previous;
-                if (step.sqrMagnitude > 1e-6f && Physics.SphereCast(previous, .18f, step.normalized, out var hit, step.magnitude, ~0, QueryTriggerInteraction.Ignore) &&
+                if (step.sqrMagnitude > 1e-6f && Physics.SphereCast(previous, .18f, step.normalized, out var hit, step.magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
                     !hit.transform.IsChildOf(_player.transform))
                 { land = hit.point; _points[count++] = land; break; }
                 _points[count++] = land = next; previous = next;

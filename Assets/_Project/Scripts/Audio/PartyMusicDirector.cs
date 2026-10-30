@@ -24,12 +24,8 @@ namespace ProjectHollywood.Audio
         public const float Bpm = 94f;
         private const float Clear = 7000f, Muffled = 620f;
 
-        private static readonly (Vector3 at, float range, float volume)[] DetroitSpeakers =
-        {
-            (new Vector3(.2f, -5.4f, 167f), 52f, 1f),    // the club's dance floor
-            (new Vector3(-21f, 1.8f, 120f), 40f, .75f),  // the mansion lounge
-            (new Vector3(44.6f, 1.4f, 108f), 36f, .65f), // the pool bar
-        };
+        // Where the party plays on the map being played (MapLandmarks.Map.speakers).
+        private static (Vector3 at, float range, float volume)[] Speakers => MapLandmarks.Current.speakers;
 
         private sealed class Speaker
         {
@@ -42,7 +38,7 @@ namespace ProjectHollywood.Audio
         public static PartyMusicDirector Instance { get; private set; }
 
         /// <summary>Where the party is loudest on the Detroit map (the speakers): the club, the lounge, the pool bar.</summary>
-        public static IEnumerable<Vector3> PartySpots { get { foreach (var s in DetroitSpeakers) yield return s.at; } }
+        public static IEnumerable<Vector3> PartySpots { get { foreach (var s in Speakers) yield return s.at; } }
 
         private readonly List<Speaker> _speakers = new List<Speaker>();
         private AudioSource _menu, _floor;
@@ -104,7 +100,7 @@ namespace ProjectHollywood.Audio
             string scene = SceneManager.GetActiveScene().name;
             float master = AudioManager.Instance != null ? AudioManager.Instance.masterVolume : .65f;
             if (scene == MenuScene) { MenuTick(master); return; }
-            if (scene == MapLandmarks.Scene) { MapTick(master); return; }
+            if (MapLandmarks.For(scene) != null) { MapTick(master); return; }
             StopAll();
         }
 
@@ -154,7 +150,7 @@ namespace ProjectHollywood.Audio
         private void StartSpeakers()
         {
             double start = AudioSettings.dspTime + .15;
-            foreach (var (at, range, volume) in DetroitSpeakers)
+            foreach (var (at, range, volume) in Speakers)
             {
                 var source = Voice("Party speaker", true, out var filter);
                 source.transform.position = at;
@@ -188,7 +184,7 @@ namespace ProjectHollywood.Audio
             Vector3 delta = speaker - ear;
             float distance = delta.magnitude;
             if (distance < .5f) return false;
-            int count = Physics.RaycastNonAlloc(ear, delta / distance, _hits, distance, ~0, QueryTriggerInteraction.Ignore);
+            int count = Physics.RaycastNonAlloc(ear, delta / distance, _hits, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
                 if (_hits[i].collider != null && _hits[i].collider.GetComponentInParent<NetworkPlayerCharacter>() == null) return true;
             return false;

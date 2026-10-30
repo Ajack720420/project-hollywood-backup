@@ -10,6 +10,18 @@ namespace ProjectHollywood.UI
     [RequireComponent(typeof(RectTransform))]
     public sealed class SafeAreaFitter : MonoBehaviour
     {
+        /// <summary>Keep backgrounds full bleed, but put interactive menu content inside this root on mobile.</summary>
+        public static Transform ContentRoot(Transform parent)
+        {
+            if (!TouchControls.Enabled) return parent;
+            var root = new GameObject("Menu safe area", typeof(RectTransform)).GetComponent<RectTransform>();
+            root.SetParent(parent, false);
+            root.anchorMin = Vector2.zero; root.anchorMax = Vector2.one;
+            root.offsetMin = root.offsetMax = Vector2.zero;
+            root.gameObject.AddComponent<SafeAreaFitter>();
+            return root;
+        }
+
         private Rect _fittedArea;
         private Vector2Int _fittedScreen;
         private bool _fitted;

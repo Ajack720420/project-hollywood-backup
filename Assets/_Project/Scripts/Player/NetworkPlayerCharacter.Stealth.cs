@@ -44,7 +44,7 @@ namespace ProjectHollywood.Player
 
         private bool CoverBlocked(Vector3 from, Vector3 direction, float reach)
         {
-            int count = Physics.RaycastNonAlloc(from, direction, CoverHits, reach, ~0, QueryTriggerInteraction.Ignore);
+            int count = Physics.RaycastNonAlloc(from, direction, CoverHits, reach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 var hit = CoverHits[i].collider;
@@ -70,7 +70,7 @@ namespace ProjectHollywood.Player
             Vector3 land = transform.position + flat.normalized * Mathf.Clamp(flat.magnitude, StealthRules.DecoyMinThrow, StealthRules.DecoyMaxThrow);
             // It drops short of a wall in the way rather than flying through it.
             Vector3 toLand = land + Vector3.up * .6f - hand;
-            if (Physics.Raycast(hand, toLand.normalized, out var wall, toLand.magnitude, ~0, QueryTriggerInteraction.Ignore) &&
+            if (Physics.Raycast(hand, toLand.normalized, out var wall, toLand.magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
                 wall.collider.GetComponentInParent<NetworkPlayerCharacter>() == null)
                 land = wall.point - toLand.normalized * .35f;
             if (UnityEngine.AI.NavMesh.SamplePosition(land, out var floor, 3f, UnityEngine.AI.NavMesh.AllAreas)) land = floor.position;

@@ -25,8 +25,12 @@ namespace ProjectHollywood.UI
         {
             if (data.button != PointerEventData.InputButton.Left) return;
             Select();
-            RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)transform, data.position, data.pressEventCamera, out var point);
-            Change(point.x < 0 ? -1 : 1);
+            // Both arrows are in the value area on the right. The row centre cannot distinguish them.
+            if (valueText == null) return;
+            var value = valueText.rectTransform;
+            if (!RectTransformUtility.RectangleContainsScreenPoint(value, data.position, data.pressEventCamera)) return;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(value, data.position, data.pressEventCamera, out var point)) return;
+            Change(MenuTouchRules.StepDirection(point.x, value.rect.xMin, value.rect.xMax));
         }
     }
 }
