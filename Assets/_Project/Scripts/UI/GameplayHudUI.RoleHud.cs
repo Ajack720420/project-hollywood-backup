@@ -323,7 +323,7 @@ namespace ProjectHollywood.UI
             {
                 SurvivorWeapon.FreezeRay => player.FreezeCharges.Value <= 0 ? "NO CHARGES" : player.FreezeFireCooldown.Value > 0 ? HudNumbers.Seconds(player.FreezeFireCooldown.Value) : HudNumbers.LeftReady(player.FreezeCharges.Value),
                 SurvivorWeapon.TimeGun => player.TimeCharges.Value <= 0 ? "NO CHARGES" : player.TimeFireCooldown.Value > 0 ? HudNumbers.Seconds(player.TimeFireCooldown.Value) : HudNumbers.LeftReady(player.TimeCharges.Value),
-                _ => !player.HasMeleeWeapon ? "BAT EMPTY" : HudNumbers.Ratio(player.HoldingSpatula ? "SPATULA " : "", player.MeleeDurability, player.MeleeMaxDurability, " · READY")
+                _ => !player.HasMeleeWeapon ? "FIND A BAT" : HudNumbers.Ratio(player.HoldingSpatula ? "SPATULA " : "", player.MeleeDurability, player.MeleeMaxDurability, " · READY")
             };
             SetAbility(_survivorAbilities[0], attackKey, player.ActionBusy ? "BUSY" : primaryStatus);
             SetAbility(_survivorAbilities[1], freezeKey, player.FreezeCharges.Value <= 0 ? "NO CHARGES" : player.FreezeFireCooldown.Value > 0 ? HudNumbers.Seconds(player.FreezeFireCooldown.Value) : HudNumbers.LeftReady(player.FreezeCharges.Value));

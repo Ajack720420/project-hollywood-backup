@@ -692,8 +692,9 @@ namespace ProjectHollywood.UI
 
         // The HUD's own bands (the top panels; the weapon bar, prompt and vitals along the bottom) and a side margin, as
         // shares of the screen: markers stay out of them, so a label never sits on the timer or the weapon cells.
-        private const float MarkerTopBand = .15f, MarkerBottomBand = .18f, MarkerSideBand = .035f;
-        private const float PinLift = 17f;
+        // The top band reaches past the F1/F2/F3 row under the role pass (its bottom is 118 of the HUD's 720 units, 16.4%).
+        private const float MarkerTopBand = .17f, MarkerBottomBand = .18f, MarkerSideBand = .035f;
+        private const float PinLift = 17f, MarkerLabelHalfHeight = 9f;
 
         // A world marker: a pin on the spot with a one-line label above it, fading back a little with distance. Anything
         // off-screen, behind the camera or under the HUD bands slides to the edge of the safe area as a chevron pointing
@@ -708,8 +709,10 @@ namespace ProjectHollywood.UI
             if (behind) { screen.x = Screen.width - screen.x; screen.y = Screen.height - screen.y; }
             // The bands grow with the Interface size setting, as the panels in them do.
             float grow = UiScale.Factor;
+            // The label rides PinLift above its pin, so the pin stays that much (and half a label) under the band: checking
+            // the pin alone let a label sit on the hint row.
             var safe = Rect.MinMaxRect(Screen.width * MarkerSideBand, Screen.height * MarkerBottomBand * grow,
-                Screen.width * (1f - MarkerSideBand), Screen.height * (1f - MarkerTopBand * grow));
+                Screen.width * (1f - MarkerSideBand), Screen.height * (1f - MarkerTopBand * grow) - (PinLift + MarkerLabelHalfHeight) * scale);
             Vector2 point = new Vector2(screen.x, screen.y);
             bool edge = behind || !safe.Contains(point);
             Vector2 toward = Vector2.zero;

@@ -86,8 +86,12 @@ namespace ProjectHollywood.UI
                     player.SwitchUnlocked ? $"Switch {player.SwitchCharge.Value * 100:0}% · {ready(player.SwitchRecoveryRemaining.Value)}" : "Switch is in the power case";
             }
             else
-                text += $"<color=#E8573A><b>CARRYING</b></color>  {player.MeleeWeaponName} {player.MeleeDurability}/{player.MeleeMaxDurability}{action}  ·  {player.MedkitCount.Value} medkit{(player.MedkitCount.Value == 1 ? "" : "s")}\n" +
-                    $"<color=#E8573A><b>GADGETS</b></color>  Freeze {player.FreezeCharges.Value} ({ready(player.FreezeFireCooldown.Value)})  ·  Time {player.TimeCharges.Value} ({ready(player.TimeFireCooldown.Value)})";
+            {
+                string melee = player.HasMeleeWeapon ? $"{player.MeleeWeaponName} {player.MeleeDurability}/{player.MeleeMaxDurability}" : "No bat";
+                string charges(int count, float cooldown) => count > 0 ? $"{count} ({ready(cooldown)})" : "none";
+                text += $"<color=#E8573A><b>CARRYING</b></color>  {melee}{action}  ·  {player.MedkitCount.Value} medkit{(player.MedkitCount.Value == 1 ? "" : "s")}\n" +
+                    $"<color=#E8573A><b>GADGETS</b></color>  Freeze {charges(player.FreezeCharges.Value, player.FreezeFireCooldown.Value)}  ·  Time {charges(player.TimeCharges.Value, player.TimeFireCooldown.Value)}";
+            }
             return text;
         }
     }

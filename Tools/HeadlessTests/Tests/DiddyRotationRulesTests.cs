@@ -81,6 +81,22 @@ namespace ProjectHollywood.Headless.Tests
         }
 
         [Test]
+        public void TheLobbyAndResultsSayWhoIsUpNext()
+        {
+            Assert.AreEqual(DiddyRotationRules.NextIsYou, DiddyRotationRules.LobbyBanner(PlayerRole.None, PlayerRole.None, false, "Me", true));
+            Assert.AreEqual("NEXT UP AS DIDDY: MAYA", DiddyRotationRules.LobbyBanner(PlayerRole.None, PlayerRole.Survivor, false, " Maya ", false));
+            Assert.AreEqual("NEXT UP AS DIDDY: SUPERCALIFRAG…", DiddyRotationRules.LobbyBanner(PlayerRole.None, PlayerRole.None, false, "Supercalifragilistic", false));
+            StringAssert.StartsWith("YOU'RE DIDDY", DiddyRotationRules.LobbyBanner(PlayerRole.Hunter, PlayerRole.None, false, "Maya", false), "cast beats the forecast");
+            StringAssert.Contains("COIN TOSS", DiddyRotationRules.LobbyBanner(PlayerRole.None, PlayerRole.None, true, "Maya", true), "solo has no rotation");
+            Assert.LessOrEqual(DiddyRotationRules.NextIsYou.Length, 44);
+            Assert.LessOrEqual(DiddyRotationRules.LobbyBanner(PlayerRole.None, PlayerRole.None, false, "Supercalifragilistic", false).Length, 44);
+
+            Assert.AreEqual("YOU'RE UP AS DIDDY NEXT", DiddyRotationRules.ResultsNextLine("Maya", true));
+            Assert.AreEqual("NEXT UP AS DIDDY: MAYA", DiddyRotationRules.ResultsNextLine("Maya", false));
+            Assert.AreEqual("", DiddyRotationRules.ResultsNextLine(null, false), "solo or the AI: nothing to say");
+        }
+
+        [Test]
         public void TheGuestIntroNamesAPersonAsDiddy()
         {
             Assert.AreEqual("MAYA IS DIDDY. GET OUT.", DiddyRotationRules.GuestHeadline(" Maya ", true, true));

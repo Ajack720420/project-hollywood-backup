@@ -376,6 +376,22 @@ namespace ProjectHollywood.UI
             _rosterText.text = sb.ToString();
         }
 
+        // The pre-cast banner, rebuilt only when what it says would change (it names the next Diddy).
+        private (PlayerRole known, PlayerRole preference, bool solo, ulong next, string name, ulong me) _lobbyBannerKey;
+        private string _lobbyBannerText;
+        private string LobbyBannerText(MatchStateNetwork match, NetworkPlayerCharacter local, PlayerRole known, PlayerRole preference)
+        {
+            ulong next = match != null ? match.NextDiddy.Value : ulong.MaxValue;
+            string name = next != ulong.MaxValue ? match.NextDiddyName : null;
+            var key = (known, preference, SoloMatch.Active, next, name, local.SessionClientId);
+            if (_lobbyBannerText == null || !_lobbyBannerKey.Equals(key))
+            {
+                _lobbyBannerKey = key;
+                _lobbyBannerText = DiddyRotationRules.LobbyBanner(known, preference, SoloMatch.Active, name, next != ulong.MaxValue && next == local.SessionClientId);
+            }
+            return _lobbyBannerText;
+        }
+
         private void UpdateLocalPlayerHud(NetworkPlayerCharacter local)
         {
             // The role banner and the vitals text sit on panels that are hidden while playing (UpdateRoleHud has just set
@@ -404,7 +420,7 @@ namespace ProjectHollywood.UI
                             : !SoloMatch.Active ? PlayerRole.None
                             : SoloMatch.Role == SoloRole.Hunter ? PlayerRole.Hunter : SoloMatch.Role == SoloRole.Survivor ? PlayerRole.Survivor : PlayerRole.None;
                         PlayerRole preference = match != null ? match.PreferredRoleFor(local.OwnerClientId) : PlayerRole.None;
-                        _roleBannerText.text = DiddyRotationRules.LobbyBanner(known, preference, SoloMatch.Active);
+                        _roleBannerText.text = LobbyBannerText(match, local, known, preference);
                         PlayerRole leaning = known != PlayerRole.None ? known : preference;
                         _roleBannerText.color = leaning == PlayerRole.Hunter ? new Color(0.96f, 0.78f, 0.25f, 1f)
                             : leaning == PlayerRole.Survivor ? new Color(0.38f, 0.88f, 0.96f, 1f) : new Color(.95f, .93f, .88f, 1f);

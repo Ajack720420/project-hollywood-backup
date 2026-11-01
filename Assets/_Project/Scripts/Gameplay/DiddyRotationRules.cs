@@ -49,14 +49,30 @@ namespace ProjectHollywood.Gameplay
         /// The lobby and countdown banner. <paramref name="known"/> is the role when it's settled (cast, or a solo pick of
         /// Diddy or guest); before that it says what the player asked for and that Diddy goes round.
         /// </summary>
-        public static string LobbyBanner(PlayerRole known, PlayerRole preference, bool solo)
+        public static string LobbyBanner(PlayerRole known, PlayerRole preference, bool solo, string nextDiddy = null, bool nextIsMe = false)
         {
             if (known == PlayerRole.Hunter) return "YOU'RE DIDDY — NOBODY LEAVES THE PARTY";
             if (known == PlayerRole.Survivor) return "YOU'RE A GUEST — LEAK THE RECEIPTS, GET OUT";
             if (solo) return "DIDDY OR GUEST? A COIN TOSS AT THE START";
+            if (nextIsMe) return NextIsYou;
+            if (!string.IsNullOrWhiteSpace(nextDiddy)) return "NEXT UP AS DIDDY: " + ShortName(nextDiddy);
             return preference == PlayerRole.Hunter ? "YOU WANT DIDDY — ROLES CAST AT THE START"
                 : preference == PlayerRole.Survivor ? "YOU WANT GUEST — ROLES CAST AT THE START"
                 : "DIDDY TAKES TURNS — ROLES CAST AT THE START";
+        }
+
+        /// <summary>The lobby banner when the rotation has you next: CHANGE ROLE to Guest passes it on.</summary>
+        public const string NextIsYou = "YOU'RE UP AS DIDDY — CHANGE ROLE TO PASS";
+
+        /// <summary>The results screen's line about the coming match, or "" when there's no one to name (solo, the AI).</summary>
+        public static string ResultsNextLine(string nextDiddy, bool nextIsMe) =>
+            nextIsMe ? "YOU'RE UP AS DIDDY NEXT" : string.IsNullOrWhiteSpace(nextDiddy) ? "" : "NEXT UP AS DIDDY: " + ShortName(nextDiddy);
+
+        /// <summary>A player's name in capitals, cut to HeadlineNameLength.</summary>
+        public static string ShortName(string name)
+        {
+            string upper = string.IsNullOrWhiteSpace(name) ? "" : name.Trim().ToUpperInvariant();
+            return upper.Length > HeadlineNameLength ? upper.Substring(0, HeadlineNameLength - 1) + "…" : upper;
         }
 
         /// <summary>Longer names are cut so the headline fits the intro card (about as long as the old party line).</summary>
@@ -68,9 +84,8 @@ namespace ProjectHollywood.Gameplay
         /// </summary>
         public static string GuestHeadline(string diddyName, bool diddyIsHuman, bool receipts)
         {
-            string name = diddyIsHuman && !string.IsNullOrWhiteSpace(diddyName) ? diddyName.Trim().ToUpperInvariant() : "";
+            string name = diddyIsHuman ? ShortName(diddyName) : "";
             if (name.Length == 0) return receipts ? "YOU'RE AT DIDDY'S PARTY. GET OUT." : "SURVIVE DIDDY.";
-            if (name.Length > HeadlineNameLength) name = name.Substring(0, HeadlineNameLength - 1) + "…";
             return receipts ? $"{name} IS DIDDY. GET OUT." : $"{name} IS DIDDY. SURVIVE.";
         }
     }

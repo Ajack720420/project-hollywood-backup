@@ -47,6 +47,14 @@ namespace ProjectHollywood.Networking
             ulong.MaxValue,
             NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Server);
+        /// <summary>
+        /// Online, before a match: the SessionClientId of the person the rotation (DiddyRotationRules) will cast as Diddy
+        /// next, so the lobby, countdown and results can say so. ulong.MaxValue in solo, during play, or for the AI.
+        /// </summary>
+        public NetworkVariable<ulong> NextDiddy = new NetworkVariable<ulong>(
+            ulong.MaxValue,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server);
 
         public NetworkList<PlayerSessionData> Players;
 
@@ -172,6 +180,7 @@ namespace ProjectHollywood.Networking
             {
                 case MatchPhase.WaitingForPlayers:
                     if (SoloMatch.Active) { TickSoloLobbyServer(); break; }
+                    TickNextDiddyServer();
                     if (HunterBotController.BotMatchRequested)
                     {
                         // Uses the same production brains and ordinary match rules as interactive play.
@@ -195,6 +204,7 @@ namespace ProjectHollywood.Networking
                     break;
 
                 case MatchPhase.Countdown:
+                    TickNextDiddyServer();
                     PhaseTimer.Value = Mathf.Max(0f, PhaseTimer.Value - dt);
                     int wholeSec = Mathf.CeilToInt(PhaseTimer.Value);
                     if (wholeSec != _lastWholeSecond && wholeSec > 0 && wholeSec <= 5)
@@ -232,6 +242,7 @@ namespace ProjectHollywood.Networking
                     break;
 
                 case MatchPhase.Results:
+                    TickNextDiddyServer();
                     PhaseTimer.Value = Mathf.Max(0f, PhaseTimer.Value - dt);
                     break;
             }
@@ -483,6 +494,7 @@ namespace ProjectHollywood.Networking
             NetworkPlayerCharacter chosenHunter = SoloMatch.Active ? PickSoloHunter(characters) : null;
             if (chosenHunter == null) chosenHunter = PickRotationHunter(characters);
             _diddyLastTurn[chosenHunter.SessionClientId] = _matchesCast++;
+            NextDiddy.Value = ulong.MaxValue;   // cast now; worked out again for the next match once this one ends
 
             HunterClientId.Value = chosenHunter.OwnerClientId;
             NameHunterBotServer(chosenHunter);
@@ -517,7 +529,7 @@ namespace ProjectHollywood.Networking
         private int _matchesCast;
         private readonly List<DiddyRotationRules.Candidate> _rotation = new List<DiddyRotationRules.Candidate>();
 
-        private NetworkPlayerCharacter PickRotationHunter(NetworkPlayerCharacter[] characters)
+        private NetworkPlayerCharacter PickRotationHunter(IReadOnlyList<NetworkPlayerCharacter> characters)
         {
             _rotation.Clear();
             foreach (var c in characters)
@@ -527,6 +539,42 @@ namespace ProjectHollywood.Networking
                     lastTurn = _diddyLastTurn.TryGetValue(c.SessionClientId, out int last) ? last : -1,
                 });
             return characters[Mathf.Max(0, DiddyRotationRules.Pick(_rotation))];
+        }
+
+        // Twice a second outside play: the same pick AssignRolesAndSpawnPlayersServer will make (same people, same
+        // preferences, same turns), so the lobby can show who's up. Order doesn't matter to the pick (ties go by id).
+        private float _nextDiddyAt;
+        private readonly List<NetworkPlayerCharacter> _castable = new List<NetworkPlayerCharacter>(8);
+        private void TickNextDiddyServer()
+        {
+            if (Time.unscaledTime < _nextDiddyAt) return;
+            _nextDiddyAt = Time.unscaledTime + .5f;
+            ulong next = ulong.MaxValue;
+            if (!SoloMatch.Active)
+            {
+                _castable.Clear();
+                foreach (var c in NetworkPlayerCharacter.MechanicsActors)
+                    if (c != null && c.IsSpawned && !c.IsRecoveryProxy.Value) _castable.Add(c);
+                if (_castable.Count > 0)
+                {
+                    var pick = PickRotationHunter(_castable);
+                    if (!pick.IsBot.Value) next = pick.SessionClientId;
+                }
+            }
+            if (NextDiddy.Value != next) NextDiddy.Value = next;
+        }
+
+        /// <summary>Any peer: the name of the person up next as Diddy (NextDiddy), or null.</summary>
+        public string NextDiddyName
+        {
+            get
+            {
+                ulong next = NextDiddy.Value;
+                if (next == ulong.MaxValue) return null;
+                for (int i = 0; i < Players.Count; i++)
+                    if (Players[i].clientId == next && !Players[i].isBot) return Players[i].playerName.ToString();
+                return null;
+            }
         }
 
         private PlayerRole GetPreferredRole(ulong clientId)

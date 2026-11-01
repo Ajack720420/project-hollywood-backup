@@ -152,7 +152,7 @@ namespace ProjectHollywood.UI
             MapMarkers.Collect(local, match, _markers);
             foreach (var marker in _markers) Icon(marker.world, marker.color, marker.size, marker.pinned, me, camYaw, ppm);
             for (int i = _iconsUsed; i < _icons.Count; i++) if (_icons[i].gameObject.activeSelf) _icons[i].gameObject.SetActive(false);
-            _status.text = KitLine(local, match);
+            _status.text = CachedKitLine(local, match);
         }
 
         private void Place(bool diddy)
@@ -195,6 +195,20 @@ namespace ProjectHollywood.UI
         {
             float r = degrees * Mathf.Deg2Rad, c = Mathf.Cos(r), s = Mathf.Sin(r);
             return new Vector2(v.x * c - v.y * s, v.x * s + v.y * c);
+        }
+
+        // The line is the same for seconds at a time: build it only when something it shows changes (it was a new string
+        // every frame, garbage the phones' HUD budget doesn't have room for).
+        private (bool hunter, int pink, bool pinkUsed, bool half, bool shades, bool cloaked, int cloak, int decoys, string boost, string cloakKey, string decoyKey, bool pad) _kitKey;
+        private string _kitText;
+        private string CachedKitLine(NetworkPlayerCharacter local, MatchStateNetwork match)
+        {
+            bool hunter = local.Role.Value == PlayerRole.Hunter;
+            var key = (hunter, hunter ? Mathf.RoundToInt(local.PinkRemaining.Value) : 0, hunter && local.PinkUsed.Value, hunter && match.PastHalfway,
+                hunter && local.HasShades.Value, hunter && local.IsCloaked.Value, hunter ? Mathf.RoundToInt(local.CloakRemaining.Value) : 0,
+                hunter ? 0 : local.Decoys.Value, GameControls.BoostLabel, GameControls.CloakLabel, GameControls.DecoyLabel, GameControls.UsingController);
+            if (_kitText == null || !_kitKey.Equals(key)) { _kitKey = key; _kitText = KitLine(local, match); }
+            return _kitText;
         }
 
         private static string KitLine(NetworkPlayerCharacter local, MatchStateNetwork match)

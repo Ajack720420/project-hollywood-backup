@@ -182,6 +182,9 @@ namespace ProjectHollywood.Editor.Tests
                 float settle = Time.realtimeSinceStartup + .4f;
                 while (Time.realtimeSinceStartup < settle) yield return null;
                 StringAssert.Contains("Survivor: Malik (Retail)\n", GameObject.Find("LobbyInfo").GetComponent<UnityEngine.UI.Text>().text);
+                // Diddy goes round the lobby (DiddyRotationRules): the only person here is up next, and the banner says so.
+                Assert.AreEqual(me.SessionClientId, match.NextDiddy.Value, "the only person online is up next as Diddy");
+                Assert.AreEqual(DiddyRotationRules.NextIsYou, GameObject.Find("RoleBannerText").GetComponent<UnityEngine.UI.Text>().text);
                 CaptureMenu("lobby_character", "GameplayHudCanvas");
 
                 // The only person online hunts; the three bot guests then take the first three characters.

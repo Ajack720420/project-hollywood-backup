@@ -243,9 +243,14 @@ namespace ProjectHollywood.UI
                         ? $"YOUR DARE   ·   {DiddyDareRules.Title(DiddyDares.Mine).ToUpperInvariant()}   ·   PULLED OFF"
                         : $"YOUR DARE   ·   {DiddyDareRules.Title(DiddyDares.Mine)}   ·   not this time ({DiddyDareRules.Goal(DiddyDares.Mine)})");
                 }
-                _resultsFootnoteText.text = NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer
+                string footnote = NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer
                     ? "Start a rematch now or return to the main menu."
                     : "The host can start a rematch, or you can return to the main menu.";
+                // Diddy goes round (DiddyRotationRules): who the rematch casts, so they can pass in the countdown.
+                var me = ProjectHollywood.Player.NetworkPlayerCharacter.LocalPlayer;
+                string next = DiddyRotationRules.ResultsNextLine(match.NextDiddyName,
+                    me != null && match.NextDiddy.Value != ulong.MaxValue && match.NextDiddy.Value == me.SessionClientId);
+                _resultsFootnoteText.text = next.Length > 0 ? footnote + "   " + next + "." : footnote;
             }
 
             string receiptSummary = ReceiptResultsSummary(match).Trim();
