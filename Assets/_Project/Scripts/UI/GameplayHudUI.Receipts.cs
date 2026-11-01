@@ -38,6 +38,8 @@ namespace ProjectHollywood.UI
         private RectTransform _introCard;
         private Image _introAccent;
         private Text _introTitle, _introBody;
+        private NetworkPlayerCharacter _introDiddy;
+        private string _introGuestHeadline;
         private const float IntroSeconds = 9f, IntroRise = 14f;
         // Once the player has moved this far the card has done its job and fades out within IntroLeaveSeconds.
         private const float IntroLeaveMetres = 6f, IntroLeaveSeconds = 1.2f, IntroMinSeconds = 3.5f;
@@ -196,7 +198,7 @@ namespace ProjectHollywood.UI
         {
             if (match.Phase.Value != _introPhase)
             {
-                if (match.Phase.Value == MatchPhase.Playing) { _introUntil = Time.time + IntroSeconds; _introHasFrom = false; }
+                if (match.Phase.Value == MatchPhase.Playing) { _introUntil = Time.time + IntroSeconds; _introHasFrom = false; _introGuestHeadline = null; }
                 _introPhase = match.Phase.Value;
             }
             // Moving off: the player has read it (or doesn't need it); let it go early.
@@ -214,9 +216,21 @@ namespace ProjectHollywood.UI
             if (!show) return;
             bool hunter = local.Role.Value == PlayerRole.Hunter;
             string gadgetKey = GameControls.Hint(GameControls.RB, "GADGET", "Z");
+            // Guests: a friend cast as Diddy is named (he goes round the lobby, DiddyRotationRules); the AI isn't.
+            NetworkPlayerCharacter diddy = null;
+            if (!hunter)
+                foreach (var actor in NetworkPlayerCharacter.MechanicsActors)
+                    if (actor != null && actor.Role.Value == PlayerRole.Hunter && !actor.IsRecoveryProxy.Value) { diddy = actor; break; }
+            if (_introGuestHeadline == null || diddy != _introDiddy)
+            {
+                _introDiddy = diddy;
+                _introGuestHeadline = DiddyRotationRules.GuestHeadline(diddy != null ? diddy.PlayerNameNet.Value.ToString() : "",
+                    diddy != null && !diddy.IsBot.Value, match.ReceiptMode.Value);
+            }
+            string guestHeadline = _introGuestHeadline;
             if (match.ReceiptMode.Value)
             {
-                SetIntroHeadline(hunter ? "YOU'RE DIDDY. NOBODY LEAVES." : "YOU'RE AT DIDDY'S PARTY. GET OUT.");
+                SetIntroHeadline(hunter ? "YOU'RE DIDDY. NOBODY LEAVES." : guestHeadline);
                 _introBody.text = IntroBodyText(hunter
                     ? string.Join("\n", "1. Catch guests before they send enough receipts.",
                         "2. Listen for ringing phones. Destroy receipts you find.",
@@ -233,7 +247,7 @@ namespace ProjectHollywood.UI
             }
             else
             {
-                SetIntroHeadline(hunter ? "YOU'RE DIDDY." : "SURVIVE DIDDY.");
+                SetIntroHeadline(hunter ? "YOU'RE DIDDY." : guestHeadline);
                 _introBody.text = IntroBodyText(hunter
                     ? string.Join("\n", "Track down every guest.", "TAKE THAT! makes nearby guests drop their items.")
                     : string.Join("\n", "Hide, heal and outlast all three rounds.",

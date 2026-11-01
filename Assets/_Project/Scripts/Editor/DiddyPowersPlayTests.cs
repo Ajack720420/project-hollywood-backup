@@ -40,6 +40,18 @@ namespace ProjectHollywood.Editor.Tests
             bool Unlocked(DiddyPower p) => p == DiddyPower.Switch ? hunter.SwitchUnlocked : p == DiddyPower.Spray ? hunter.SprayUnlocked : hunter.RushUnlocked;
             Assert.IsFalse(Unlocked(inCase), "not his until he opens it");
             foreach (var p in DiddyPowerSetRules.Each) if (p != inCase) Assert.IsTrue(Unlocked(p), p + " from the start, no eliminations needed");
+
+            // ---- Random starts keep off the party crowd (2026-11-01: a guest began inside a poolside NPC's body).
+            Assert.IsNotNull(match.StartPool, "the match planned random starts");
+            int crowd = 0;
+            foreach (var npc in Object.FindObjectsByType<AmbientNpc>(FindObjectsInactive.Include))
+            {
+                crowd++; Vector3 npcAt = npc.transform.position;
+                foreach (var s in match.StartPool)
+                    if (Mathf.Abs(npcAt.y - s.y) < 2f)
+                        Assert.GreaterOrEqual(new Vector2(npcAt.x - s.x, npcAt.z - s.z).magnitude, MatchStateNetwork.StartClearOfCrowd - .01f, $"a start at {s} is on {npc.name}");
+            }
+            Assert.Greater(crowd, 0, "Detroit has a party crowd to keep clear of");
             yield return GameFrames(3);
             if (Object.FindAnyObjectByType<ShadesPresenter>() != null)
                 Assert.IsTrue(PartyEventPresenter.Pings.Any(p => p.forDiddy && p.label == DiddyPowerSetRules.Name(inCase) + " CASE"), "the case is marked on his screen");

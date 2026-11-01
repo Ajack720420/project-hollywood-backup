@@ -63,7 +63,10 @@ namespace ProjectHollywood.Gameplay
                 : $"YOUR POWERS: {Names(set)} · {Name(missing)} IS IN A CASE ON THE MAP";
         }
 
-        /// <summary>The HUD status of a power he hasn't got yet.</summary>
-        public const string LockedStatus = "LOCKED · FIND CASE";
+        /// <summary>The HUD status of a power he hasn't got yet (short: "LOCKED · FIND CASE" spilled off its ticket).</summary>
+        public const string LockedStatus = "FIND CASE";
+
+        /// <summary>Whether a HUD status means "not his yet": the HUD dims that ticket.</summary>
+        public static bool IsLockedStatus(string status) => status == LockedStatus || status.Contains("LOCK");
     }
 }

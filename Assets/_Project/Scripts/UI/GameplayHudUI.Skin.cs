@@ -478,7 +478,7 @@ namespace ProjectHollywood.UI
                 if (cell.KeyCap == null) continue;
                 bool equipped = i == 0;
                 string status = cell.Status.text;
-                bool dim = status.Contains("LOCK") || status.StartsWith("NO ") || status.Contains("EMPTY");
+                bool dim = DiddyPowerSetRules.IsLockedStatus(status) || status.StartsWith("NO ") || status.Contains("EMPTY");
                 if (equipped)
                 {
                     cell.Background.color = Color.white;
@@ -510,7 +510,24 @@ namespace ProjectHollywood.UI
                     : status.Contains("ACTIVE") || status.Contains("ON ·") ? SkinWarn
                     : (status.Length > 1 && char.IsDigit(status[0]) && status.EndsWith("s")) ? new Color(.62f, .9f, .96f)
                     : new Color(.78f, .76f, .72f);
+                FitTicketStatus(cell.Status);
             }
+        }
+
+        // A long status ("NEED 3 PRESSURE" across eight of Diddy's tickets) steps its type down to fit its ticket instead of
+        // running onto the next one; short ones keep the designed size. Only writes the size when it changes.
+        private const int TicketStatusSize = 10, TicketStatusMinSize = 7;
+        private static void FitTicketStatus(Text status)
+        {
+            float room = status.rectTransform.rect.width;
+            string text = status.text;
+            if (room <= 1f || string.IsNullOrEmpty(text)) return;
+            int size = Mathf.Max(1, status.fontSize), spaces = 0;
+            foreach (char c in text) if (c == ' ') spaces++;
+            // preferredWidth is at the current size; HudTracking adds .2 per glyph and .18 of the size per word gap.
+            float wide = (status.preferredWidth + spaces * size * .18f) * TicketStatusSize / size + text.Length * .2f;
+            int want = wide <= room ? TicketStatusSize : Mathf.Clamp(Mathf.FloorToInt(TicketStatusSize * room / wide), TicketStatusMinSize, TicketStatusSize);
+            if (want != status.fontSize) status.fontSize = want;
         }
 
         private readonly KeyedText<(int current, int target)> _objectiveCountCache = new KeyedText<(int, int)>();

@@ -127,9 +127,9 @@ namespace ProjectHollywood.UI
                 foreach(var player in match.Players) if(local!=null&&player.clientId==local.OwnerClientId)
                 {ready=player.isReady;preference=player.preferredRole;break;}
                 _readyButton.GetComponentInChildren<Text>().text=ready?"NOT READY":"READY";
-                _roleButton.interactable=match.Phase.Value==MatchPhase.WaitingForPlayers;
+                _roleButton.interactable=match.Phase.Value==MatchPhase.WaitingForPlayers||match.Phase.Value==MatchPhase.Countdown;
                 _characterButton.interactable=match.Phase.Value!=MatchPhase.Playing;
-                string role=preference==PlayerRole.None?"Any":preference.ToString();
+                string role=preference==PlayerRole.Hunter?"Diddy":preference==PlayerRole.Survivor?"Guest":"Any";
                 // The build goes with the code: a friend on PC or phone needs the same one to see and join this lobby.
                 string share=SessionController.Instance?.ShareableJoinInfo??"";
                 _lobbyInfo.text=$"LOBBY · {match.ReadyHumans} human players ready\nRole: {role} · Survivor: {LobbyCharacterText(local)}\n"+

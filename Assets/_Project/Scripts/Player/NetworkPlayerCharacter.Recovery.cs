@@ -122,10 +122,13 @@ namespace ProjectHollywood.Player
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         public void SetLobbyRoleRpc(PlayerRole preference)
         {
-            if (MatchStateNetwork.Instance == null || MatchStateNetwork.Instance.Phase.Value != MatchPhase.WaitingForPlayers) return;
+            var match = MatchStateNetwork.Instance;
+            if (match == null || (match.Phase.Value != MatchPhase.WaitingForPlayers && match.Phase.Value != MatchPhase.Countdown)) return;
             if (preference != PlayerRole.Hunter && preference != PlayerRole.Survivor) preference = PlayerRole.None;
-            MatchStateNetwork.Instance.UpdatePlayerPreferenceServer(OwnerClientId, PlayerNameNet.Value.ToString(), preference);
-            MatchStateNetwork.Instance.SetReadyServer(OwnerClientId, false);
+            match.UpdatePlayerPreferenceServer(OwnerClientId, PlayerNameNet.Value.ToString(), preference);
+            // In the lobby a change asks for a fresh READY. In a countdown (a rematch goes straight into one) it just counts
+            // for the coming match: roles are cast as it starts, and un-readying would call the countdown off.
+            if (match.Phase.Value == MatchPhase.WaitingForPlayers) match.SetReadyServer(OwnerClientId, false);
         }
     }
 }

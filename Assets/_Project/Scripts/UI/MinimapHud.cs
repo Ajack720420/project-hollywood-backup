@@ -99,8 +99,16 @@ namespace ProjectHollywood.UI
             _status.rectTransform.SetParent(go.transform, false);
             _status.rectTransform.anchorMin = _status.rectTransform.anchorMax = new Vector2(1f, 0f); _status.rectTransform.pivot = new Vector2(1f, 0f);
             _status.rectTransform.anchoredPosition = new Vector2(-28f, 28f); _status.rectTransform.sizeDelta = new Vector2(420f, 32f);
-            _status.font = HollywoodUiTheme.DisplayFont; _status.fontSize = 17; _status.alignment = TextAnchor.LowerRight;
-            _status.color = HollywoodUiTheme.Paper; _status.raycastTarget = false;
+            // The HUD's label face (the condensed display face at this size was a smudge at 720p), with a drop shadow so it
+            // reads over a lit street or the snow.
+            _status.font = HollywoodUiTheme.DisplayFont;
+            HudFonts.Use(_status, false, 20, HollywoodUiTheme.Paper, FontStyle.Bold, .4f);
+            // One line, growing away from the screen edge: at this size Diddy's longest line ("PINK READY [Y hold] · INVISIBLE
+            // 12s [LB]") is wider than the box, and a wrap would have lost its second half under the box's bottom.
+            _status.alignment = TextAnchor.LowerRight; _status.raycastTarget = false;
+            _status.horizontalOverflow = HorizontalWrapMode.Overflow; _status.verticalOverflow = VerticalWrapMode.Overflow;
+            var shadow = _status.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, .85f); shadow.effectDistance = new Vector2(1.5f, -1.5f);
             // Phones: the map and its kit line sit inside the safe area, clear of a camera cutout.
             if (TouchControls.Enabled)
             {

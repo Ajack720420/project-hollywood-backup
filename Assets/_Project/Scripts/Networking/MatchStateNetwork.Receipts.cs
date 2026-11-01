@@ -134,6 +134,10 @@ namespace ProjectHollywood.Networking
 
         private readonly List<Vector3> _guestStarts = new List<Vector3>();
         private List<Vector3> _startPool;
+        /// <summary>How far (flat) a start keeps from a party NPC standing on the map.</summary>
+        public const float StartClearOfCrowd = 1.5f;
+        /// <summary>The start pool (server, once planned): for the tests.</summary>
+        public IReadOnlyList<Vector3> StartPool => _startPool;
         // The middle of the guests' fixed house-front spawns: the street new starts look toward.
         private Vector3 StreetCentre
         {
@@ -158,11 +162,18 @@ namespace ProjectHollywood.Networking
             Vector3 street = survivorSpawnPoints != null && survivorSpawnPoints.Length > 0 && survivorSpawnPoints[0] ? survivorSpawnPoints[0].position : Vector3.zero;
             if (!NavMesh.SamplePosition(street, out var streetHit, 3f, NavMesh.AllAreas)) return _startPool;
             var path = new NavMeshPath();
+            // The party crowd (AmbientNpc: no collider) stands on some of the same clear-floor points as the receipt and
+            // hiding marks: a guest started inside a poolside guest's body, her arm round his neck. Keep starts off them.
+            var crowd = new List<Vector3>();
+            foreach (var npc in FindObjectsByType<AmbientNpc>(FindObjectsInactive.Include)) crowd.Add(npc.transform.position);
             foreach (var mark in marks)
             {
                 if (!NavMesh.SamplePosition(mark, out var hit, 1.5f, NavMesh.AllAreas) || Mathf.Abs(hit.position.y - mark.y) > .8f) continue;
                 bool crowded = false;
                 foreach (var p in _startPool) if (Vector3.Distance(p, hit.position) < 4f) { crowded = true; break; }
+                foreach (var npc in crowd)
+                    if (!crowded && Mathf.Abs(npc.y - hit.position.y) < 2f && new Vector2(npc.x - hit.position.x, npc.z - hit.position.z).sqrMagnitude < StartClearOfCrowd * StartClearOfCrowd)
+                        crowded = true;
                 if (crowded || !BotNavigationWorld.Path(hit.position, streetHit.position, path, out _)) continue;
                 _startPool.Add(hit.position + Vector3.up * .05f);
             }

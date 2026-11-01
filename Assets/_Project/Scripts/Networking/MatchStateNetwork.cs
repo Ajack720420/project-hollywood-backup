@@ -478,52 +478,11 @@ namespace ProjectHollywood.Networking
                 c => c.IsSpawned && !c.IsRecoveryProxy.Value);
             if (characters.Length == 0) return;
 
-            // Choose exactly 1 Hunter:
-            // Priority 1: A human player who selected PreferredRole == Hunter
-            // Priority 2: A human player who did NOT explicitly select Survivor
-            // Priority 3: First human player (or index 0)
-            // Solo: the player's PLAY SOLO choice decides, and a bot plays Diddy when the player is a guest.
+            // Choose exactly 1 Hunter. Solo: the player's PLAY SOLO choice decides, and a bot plays Diddy when the player is a
+            // guest. Online: Diddy goes round the people in the lobby (DiddyRotationRules), asked-for-Diddy first.
             NetworkPlayerCharacter chosenHunter = SoloMatch.Active ? PickSoloHunter(characters) : null;
-
-            for (int i = 0; i < characters.Length && chosenHunter == null; i++)
-            {
-                var c = characters[i];
-                if (!c.IsBot.Value && GetPreferredRole(c.OwnerClientId) == PlayerRole.Hunter)
-                {
-                    chosenHunter = c;
-                    break;
-                }
-            }
-
-            if (chosenHunter == null)
-            {
-                for (int i = 0; i < characters.Length; i++)
-                {
-                    var c = characters[i];
-                    if (!c.IsBot.Value && GetPreferredRole(c.OwnerClientId) != PlayerRole.Survivor)
-                    {
-                        chosenHunter = c;
-                        break;
-                    }
-                }
-            }
-
-            if (chosenHunter == null)
-            {
-                for (int i = 0; i < characters.Length; i++)
-                {
-                    if (!characters[i].IsBot.Value)
-                    {
-                        chosenHunter = characters[i];
-                        break;
-                    }
-                }
-            }
-
-            if (chosenHunter == null)
-            {
-                chosenHunter = characters[0];
-            }
+            if (chosenHunter == null) chosenHunter = PickRotationHunter(characters);
+            _diddyLastTurn[chosenHunter.SessionClientId] = _matchesCast++;
 
             HunterClientId.Value = chosenHunter.OwnerClientId;
             NameHunterBotServer(chosenHunter);
@@ -551,6 +510,23 @@ namespace ProjectHollywood.Networking
                 }
             }
             AssignSurvivorLooksServer();
+        }
+
+        // Server: whose turn as Diddy was when, this session (SessionClientId -> match number), for DiddyRotationRules.
+        private readonly Dictionary<ulong, int> _diddyLastTurn = new Dictionary<ulong, int>();
+        private int _matchesCast;
+        private readonly List<DiddyRotationRules.Candidate> _rotation = new List<DiddyRotationRules.Candidate>();
+
+        private NetworkPlayerCharacter PickRotationHunter(NetworkPlayerCharacter[] characters)
+        {
+            _rotation.Clear();
+            foreach (var c in characters)
+                _rotation.Add(new DiddyRotationRules.Candidate
+                {
+                    id = c.SessionClientId, human = !c.IsBot.Value, preference = GetPreferredRole(c.OwnerClientId),
+                    lastTurn = _diddyLastTurn.TryGetValue(c.SessionClientId, out int last) ? last : -1,
+                });
+            return characters[Mathf.Max(0, DiddyRotationRules.Pick(_rotation))];
         }
 
         private PlayerRole GetPreferredRole(ulong clientId)

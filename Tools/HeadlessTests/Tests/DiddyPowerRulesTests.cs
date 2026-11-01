@@ -44,7 +44,10 @@ namespace ProjectHollywood.Headless.Tests
             Assert.AreEqual("YOUR POWERS: SWITCH + OIL RUSH · WIDE SPRAY IS IN A CASE ON THE MAP",
                 DiddyPowerSetRules.StartNotice(DiddyPower.Switch | DiddyPower.Rush));
             Assert.AreEqual("YOUR POWERS: SWITCH + WIDE SPRAY + OIL RUSH", DiddyPowerSetRules.StartNotice(DiddyPower.All));
-            StringAssert.Contains("LOCK", DiddyPowerSetRules.LockedStatus, "the HUD dims a ticket whose status says LOCK");
+            Assert.IsTrue(DiddyPowerSetRules.IsLockedStatus(DiddyPowerSetRules.LockedStatus), "the HUD dims a ticket that isn't his yet");
+            Assert.IsTrue(DiddyPowerSetRules.IsLockedStatus("UNLOCK AT 2 ELIMINATIONS"));
+            Assert.IsFalse(DiddyPowerSetRules.IsLockedStatus("READY"));
+            Assert.LessOrEqual(DiddyPowerSetRules.LockedStatus.Length, 10, "short enough for a ticket (\"LOCKED · FIND CASE\" spilled over)");
         }
     }
 

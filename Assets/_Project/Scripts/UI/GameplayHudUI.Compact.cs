@@ -162,7 +162,7 @@ namespace ProjectHollywood.UI
             var cells = hunter ? _hunterAbilities : _survivorAbilities;
             foreach (var cell in cells)
             {
-                bool locked = cell.Status.text.Contains("LOCK");   // "LOCKED · FIND CASE" (DiddyPowerSetRules)
+                bool locked = DiddyPowerSetRules.IsLockedStatus(cell.Status.text);   // "FIND CASE" (DiddyPowerSetRules)
                 cell.Input.text = cell.Input.text.Replace("D-PAD UP", "↑").Replace("D-PAD DOWN", "↓").Replace("D-PAD L", "←").Replace("D-PAD R", "→");
                 if (cell.KeyCap == null) cell.Background.color = new Color(.025f, .032f, .039f, locked ? .48f : .72f);
                 cell.Title.color = locked ? new Color(.64f, .66f, .65f) : HudPaper;
@@ -226,7 +226,7 @@ namespace ProjectHollywood.UI
         private float _readyChimeAt = -10f;
 
         private static bool AbilityWaiting(string status) =>
-            status.Contains("LOCK") || status.Contains("RECHARGING") || status.StartsWith("NEED ") || status.StartsWith("NO ") ||
+            DiddyPowerSetRules.IsLockedStatus(status) || status.Contains("RECHARGING") || status.StartsWith("NEED ") || status.StartsWith("NO ") ||
             (status.Length > 1 && char.IsDigit(status[0]) && status.EndsWith("s"));
 
         private void FlashWhenReady(RoleAbilityCell cell, Color accent)

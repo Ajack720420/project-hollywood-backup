@@ -314,6 +314,8 @@ namespace ProjectHollywood.UI
             if (_topPhaseText != null) _topPhaseText.text = phaseLabel;
 
             float t = Mathf.Max(0f, match.PhaseTimer.Value);
+            // A countdown rounds up, as the big 3-2-1 does (it showed 00:02 under a big 3).
+            if (match.Phase.Value == MatchPhase.Countdown) t = Mathf.Ceil(t);
             int mins = Mathf.FloorToInt(t / 60f);
             int secs = Mathf.FloorToInt(t % 60f);
             if (_topTimerText != null) _topTimerText.text = $"{mins:00}:{secs:00}";
@@ -385,20 +387,28 @@ namespace ProjectHollywood.UI
                     _roleBannerText.text = $"ELIMINATED — SPECTATING ([{GameControls.SpectateLabel}] to Cycle Camera)";
                     _roleBannerText.color = new Color(1f, 0.35f, 0.35f, 1f);
                 }
-                else if (local.Role.Value == PlayerRole.Hunter)
-                {
-                    _roleBannerText.text = "HUNTER: P. DIDDY — Eliminate All Survivors!";
-                    _roleBannerText.color = new Color(0.96f, 0.78f, 0.25f, 1f);
-                }
-                else if (local.Role.Value == PlayerRole.Survivor)
-                {
-                    _roleBannerText.text = "SURVIVOR: MANSION GUEST — Hide & Survive 3 Rounds!";
-                    _roleBannerText.color = new Color(0.38f, 0.88f, 0.96f, 1f);
-                }
                 else
                 {
-                    _roleBannerText.text = "SPECTATOR — Watching Active Match";
-                    _roleBannerText.color = Color.gray;
+                    // Roles are only cast as the match starts (Diddy goes round the lobby, DiddyRotationRules): before that
+                    // everyone stands in as a guest, so the banner says what they asked for, not "SURVIVOR" for all.
+                    var match = MatchStateNetwork.Instance;
+                    bool cast = match != null && (match.Phase.Value == MatchPhase.Playing || match.Phase.Value == MatchPhase.Results);
+                    if (cast && local.Role.Value == PlayerRole.Spectator)
+                    {
+                        _roleBannerText.text = "SPECTATOR — Watching Active Match";
+                        _roleBannerText.color = Color.gray;
+                    }
+                    else
+                    {
+                        PlayerRole known = cast ? local.Role.Value
+                            : !SoloMatch.Active ? PlayerRole.None
+                            : SoloMatch.Role == SoloRole.Hunter ? PlayerRole.Hunter : SoloMatch.Role == SoloRole.Survivor ? PlayerRole.Survivor : PlayerRole.None;
+                        PlayerRole preference = match != null ? match.PreferredRoleFor(local.OwnerClientId) : PlayerRole.None;
+                        _roleBannerText.text = DiddyRotationRules.LobbyBanner(known, preference, SoloMatch.Active);
+                        PlayerRole leaning = known != PlayerRole.None ? known : preference;
+                        _roleBannerText.color = leaning == PlayerRole.Hunter ? new Color(0.96f, 0.78f, 0.25f, 1f)
+                            : leaning == PlayerRole.Survivor ? new Color(0.38f, 0.88f, 0.96f, 1f) : new Color(.95f, .93f, .88f, 1f);
+                    }
                 }
             }
 
