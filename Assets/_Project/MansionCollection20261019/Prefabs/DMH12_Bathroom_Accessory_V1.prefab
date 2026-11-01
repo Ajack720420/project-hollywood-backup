@@ -10,7 +10,6 @@ GameObject:
   m_Component:
   - component: {fileID: 7934833904274440419}
   - component: {fileID: 266730039878640026}
-  - component: {fileID: 4787034324414820588}
   m_Layer: 0
   m_Name: Visual_LOD0
   m_TagString: Untagged
@@ -50,37 +49,6 @@ Animation:
   m_AnimatePhysics: 0
   m_UpdateMode: 0
   m_CullingType: 0
---- !u!205 &4787034324414820588
-LODGroup:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 582763146258013575}
-  serializedVersion: 3
-  m_LocalReferencePoint: {x: 0, y: 0.2275, z: 0.009096777}
-  m_Size: 0.455
-  m_FadeMode: 0
-  m_AnimateCrossFading: 0
-  m_LastLODIsBillboard: 0
-  m_LODs:
-  - screenRelativeHeight: 0.25
-    fadeTransitionWidth: 0
-    renderers:
-    - renderer: {fileID: 5048427776837908419}
-    - renderer: {fileID: 0}
-  - screenRelativeHeight: 0.125
-    fadeTransitionWidth: 0
-    renderers:
-    - renderer: {fileID: 0}
-    - renderer: {fileID: 0}
-  - screenRelativeHeight: 0.01
-    fadeTransitionWidth: 0
-    renderers:
-    - renderer: {fileID: 0}
-    - renderer: {fileID: 0}
-  m_Enabled: 1
-  m_GlobalIlluminationLOD: 0
 --- !u!1 &1020930114039840772
 GameObject:
   m_ObjectHideFlags: 0
@@ -91,7 +59,6 @@ GameObject:
   m_Component:
   - component: {fileID: 994400142836841337}
   - component: {fileID: 1768409526475775021}
-  - component: {fileID: 2354130802390127330}
   m_Layer: 0
   m_Name: Visual_LOD2
   m_TagString: Untagged
@@ -131,37 +98,6 @@ Animation:
   m_AnimatePhysics: 0
   m_UpdateMode: 0
   m_CullingType: 0
---- !u!205 &2354130802390127330
-LODGroup:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1020930114039840772}
-  serializedVersion: 3
-  m_LocalReferencePoint: {x: 0, y: 0.2275, z: 0.009096777}
-  m_Size: 0.455
-  m_FadeMode: 0
-  m_AnimateCrossFading: 0
-  m_LastLODIsBillboard: 0
-  m_LODs:
-  - screenRelativeHeight: 0.25
-    fadeTransitionWidth: 0
-    renderers:
-    - renderer: {fileID: 0}
-    - renderer: {fileID: 0}
-  - screenRelativeHeight: 0.125
-    fadeTransitionWidth: 0
-    renderers:
-    - renderer: {fileID: 0}
-    - renderer: {fileID: 0}
-  - screenRelativeHeight: 0.01
-    fadeTransitionWidth: 0
-    renderers:
-    - renderer: {fileID: 3296672453851205196}
-    - renderer: {fileID: 0}
-  m_Enabled: 1
-  m_GlobalIlluminationLOD: 0
 --- !u!1 &2454343906605863066
 GameObject:
   m_ObjectHideFlags: 0
@@ -419,7 +355,6 @@ GameObject:
   m_Component:
   - component: {fileID: 2074015394493236022}
   - component: {fileID: 199325939740275651}
-  - component: {fileID: 556980350599435999}
   m_Layer: 0
   m_Name: Visual_LOD1
   m_TagString: Untagged
@@ -459,37 +394,6 @@ Animation:
   m_AnimatePhysics: 0
   m_UpdateMode: 0
   m_CullingType: 0
---- !u!205 &556980350599435999
-LODGroup:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7348483248589084044}
-  serializedVersion: 3
-  m_LocalReferencePoint: {x: 0, y: 0.2275, z: 0.009096777}
-  m_Size: 0.455
-  m_FadeMode: 0
-  m_AnimateCrossFading: 0
-  m_LastLODIsBillboard: 0
-  m_LODs:
-  - screenRelativeHeight: 0.25
-    fadeTransitionWidth: 0
-    renderers:
-    - renderer: {fileID: 0}
-    - renderer: {fileID: 0}
-  - screenRelativeHeight: 0.125
-    fadeTransitionWidth: 0
-    renderers:
-    - renderer: {fileID: 1117509668236912638}
-    - renderer: {fileID: 0}
-  - screenRelativeHeight: 0.01
-    fadeTransitionWidth: 0
-    renderers:
-    - renderer: {fileID: 0}
-    - renderer: {fileID: 0}
-  m_Enabled: 1
-  m_GlobalIlluminationLOD: 0
 --- !u!1 &7861135146778237004
 GameObject:
   m_ObjectHideFlags: 0

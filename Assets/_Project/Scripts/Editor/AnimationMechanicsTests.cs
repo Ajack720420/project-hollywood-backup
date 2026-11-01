@@ -156,7 +156,10 @@ namespace ProjectHollywood.Editor.Tests
                 Assert.Less(seat.PelvisTarget.y - seat.ApproachPoint.y, .75f);
             }
             var npcs = root.GetComponentsInChildren<AmbientNpc>(true);
-            Assert.GreaterOrEqual(npcs.Length, 3); Assert.LessOrEqual(npcs.Length, 8, "a small number of ambient characters");
+            // The mechanics pass's own handful, plus the NPC cast's two groups added under the same parent (NpcCastIntegration).
+            int cast = npcs.Count(n => n.GetComponentsInParent<Transform>(true).Any(t => t.name == "Imported character NPC cast (added)" || t.name == "Additional party crowd (added)"));
+            Assert.GreaterOrEqual(npcs.Length - cast, 3); Assert.LessOrEqual(npcs.Length - cast, 8, "a small number of ambient characters");
+            Assert.LessOrEqual(cast, 12, "the imported cast: six club guests and six party guests");
             foreach (var npc in npcs)
             {
                 Assert.IsNotNull(npc.visualPrefab, npc.name);
@@ -194,6 +197,19 @@ namespace ProjectHollywood.Editor.Tests
         }
 
         static IEnumerator WaitGameSeconds(float s) { float t = Time.time; yield return new WaitUntil(() => Time.time > t + s); }
+
+        // Everything TickReactionsServer and TryReactServer check before a guest flinches at Diddy.
+        static string FearReport(NetworkPlayerCharacter guest, NetworkPlayerCharacter hunter)
+        {
+            object Field(string name) => typeof(NetworkPlayerCharacter).GetField(name, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.GetValue(guest);
+            Vector3 d = hunter.transform.position - guest.transform.position; d.y = 0;
+            bool sight = GameplayPhysics.HasLineOfSight(guest.transform.position + Vector3.up * 1.5f, hunter.transform.position + Vector3.up * 1.5f, guest.transform, hunter.transform);
+            var blocker = Physics.Linecast(guest.transform.position + Vector3.up * 1.5f, hunter.transform.position + Vector3.up * 1.5f, out var hit, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ? hit.collider.name : "none";
+            return $"guest {guest.transform.position:F2} Diddy {hunter.transform.position:F2} at {d.magnitude:F2} m (radius {MechanicsTuning.Instance.fearRadius}), " +
+                $"facing {Vector3.Dot(guest.transform.forward, d.normalized):F2}, sight {sight} (first hit {blocker}), away {Field("_hunterAwayFor")} s, " +
+                $"next fear {Field("_nextFearAt")} now {guest.PresentationTime:F1}, body {guest.BodyAction.Value.kind} busy {guest.BodyActionBusy}, " +
+                $"action busy {guest.ActionBusy}, hold {guest.Hold.Value.kind}, hidden {guest.IsHidden.Value}, cloaked {hunter.IsCloaked.Value}";
+        }
         static MotionDriver DriverOf(NetworkPlayerCharacter p) => p.GetComponent<SkeletalActionPresentation>().Motion;
 
         static Vector3 OnFloor(Vector3 p) => Physics.Raycast(p + Vector3.up * 1.5f, Vector3.down, out var hit, 4f, ~0, QueryTriggerInteraction.Ignore) ? hit.point + Vector3.up * .02f : p;
@@ -368,6 +384,7 @@ namespace ProjectHollywood.Editor.Tests
             Assert.IsFalse(hunter.TryGrabCartServer(cart), "one pusher at a time");
             yield return Place(hunter, seat.ApproachPoint, 0);
             yield return Until(() => !survivor.IsBodyAction(BodyActionKind.PushEnter), "took hold of the cart", 3);
+            Assert.IsTrue(cart, "the cart is still there once taken hold of");
             Vector3 start = cart.transform.position; float worst = 0; int overlaps = 0; bool pushPose = false;
             // Two and a half seconds of game time: straight ahead, then steering 70 degrees to the right.
             float pushStart = Time.time; int pushFrame = Time.frameCount;
@@ -444,7 +461,9 @@ namespace ProjectHollywood.Editor.Tests
                 var store = GameObject.Find(ExpansionStore.RootName).transform;
                 Vector3 open = OnFloor(store.TransformPoint(new Vector3(-9f, .05f, 7.2f)));
                 yield return Place(survivor, open, store.eulerAngles.y);
-                yield return Place(hunter, open + store.right * 9f, store.eulerAngles.y);
+                // Out of the guest's fear radius until the fear step, even after the 2.2 m side evade towards him: a flinch
+                // any earlier starts its cooldown and the fear step can't fire.
+                yield return Place(hunter, OnFloor(open + store.right * 11f), store.eulerAngles.y);
 
                 // ---- Emotes: replicate, spam-limited, loop until moving, never grant movement.
                 Assert.IsTrue(survivor.PerformEmoteServer(EmoteId.Chicken));
@@ -573,7 +592,11 @@ namespace ProjectHollywood.Editor.Tests
                 for (int i = 0; i < 60 && !survivor.IsKnockedDown; i++) { survivor.AccumulateSlickServer(.02f); yield return null; }
                 Assert.IsTrue(survivor.IsKnockedDown, "moving through a slick slips the guest over");
                 before = survivor.transform.position;
-                yield return UntilKey(() => motion.CurrentKey, "oil_slip", "slip plays", 2);
+                // The fall is a physics ragdoll (BodyRagdoll): the baked layers, and so the slip clip, stay off the rig
+                // until the get-up. With PH_NO_RAGDOLL=1 the clip plays instead.
+                var ragdoll = survivor.GetComponent<SkeletalActionPresentation>().Ragdoll;
+                if (System.Environment.GetEnvironmentVariable("PH_NO_RAGDOLL") == "1") yield return UntilKey(() => motion.CurrentKey, "oil_slip", "slip plays", 2);
+                else yield return Until(() => ragdoll.Active && ragdoll.Current == BodyRagdoll.Kind.Slip, "the slip flops as a ragdoll", 2);
                 yield return WaitGameSeconds(.6f);
                 Assert.Less(Vector3.Distance(new Vector3(before.x, 0, before.z), new Vector3(survivor.transform.position.x, 0, survivor.transform.position.z)), .05f, "no control while down");
                 var late = MotionDriver.Create(survivor); late.Apply(.016f);
@@ -591,7 +614,10 @@ namespace ProjectHollywood.Editor.Tests
 
                 // ---- Fear: the hunter stepping in close makes the guest flinch (cooldown-limited).
                 yield return Place(hunter, survivor.transform.position + survivor.transform.forward * 4f, survivor.transform.eulerAngles.y + 180);
-                yield return Until(() => survivor.IsBodyAction(BodyActionKind.Reaction) && survivor.BodyAction.Value.variant == (byte)ReactionKind.Fear, "fear reaction", 3);
+                bool Flinched() => survivor.IsBodyAction(BodyActionKind.Reaction) && survivor.BodyAction.Value.variant == (byte)ReactionKind.Fear;
+                float fearFrom = Time.realtimeSinceStartup;
+                while (!Flinched() && Time.realtimeSinceStartup < fearFrom + 3) yield return null;
+                Assert.IsTrue(Flinched(), "fear reaction: " + FearReport(survivor, hunter));
                 yield return UntilKey(() => motion.CurrentKey, "react_fear", "fear plays", 2);
 
                 // ---- Round end: the living winner celebrates and the loser is disappointed.

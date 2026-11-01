@@ -65,7 +65,8 @@ namespace ProjectHollywood.Player
         {
             var data=camera.GetComponent<UniversalAdditionalCameraData>();if(data==null)data=camera.gameObject.AddComponent<UniversalAdditionalCameraData>();
             bool oldPost=data.renderPostProcessing;data.renderPostProcessing=false;
-            var rt=RenderTexture.GetTemporary(64,36,0,RenderTextureFormat.ARGBFloat,RenderTextureReadWrite.Linear);
+            // URP's render graph wants a depth buffer on the target; without one it logs a stack-traced warning every meter.
+            var rt=RenderTexture.GetTemporary(64,36,24,RenderTextureFormat.ARGBFloat,RenderTextureReadWrite.Linear);
             try { RenderPipeline.SubmitRenderRequest(camera,new RenderPipeline.StandardRequest { destination=rt }); }
             catch { RenderTexture.ReleaseTemporary(rt);throw; }
             finally { data.renderPostProcessing=oldPost; }
@@ -91,7 +92,7 @@ namespace ProjectHollywood.Player
         {
             var data=camera.GetComponent<UniversalAdditionalCameraData>();if(data==null)data=camera.gameObject.AddComponent<UniversalAdditionalCameraData>();
             bool oldPost=data.renderPostProcessing;data.renderPostProcessing=false;
-            var rt=RenderTexture.GetTemporary(64,36,0,RenderTextureFormat.ARGBHalf,RenderTextureReadWrite.Linear);
+            var rt=RenderTexture.GetTemporary(64,36,24,RenderTextureFormat.ARGBHalf,RenderTextureReadWrite.Linear);
             var pixels=new Texture2D(64,36,TextureFormat.RGBAFloat,false,true);var old=RenderTexture.active;
             try
             {

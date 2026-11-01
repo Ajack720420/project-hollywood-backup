@@ -67,6 +67,9 @@ namespace ProjectHollywood.Editor.Tests
             yield return Until(() => guest.IsOilSlowed.Value, "The aimed bottle should splash the guest it was thrown at", 4);
 
             // Oil rush: unlocked after three eliminations; ramming the guest knocks them flat and ends the rush.
+            // The bottle landed on a guest the oil gun had already coated, which knocks them flat (NoteDirectSplashServer):
+            // let that knockdown's immunity run out first, or no ram could floor them again so soon.
+            yield return GameSeconds(MechanicsTuning.Instance.knockdownImmunity);
             yield return Place(3f);
             hunter.OilEliminations.Value = 3; hunter.OilGunPressure.Value = hunter.OilGunCapacity; hunter.OilRushCooldown.Value = 0;
             hunter.PerformOilRushServer();

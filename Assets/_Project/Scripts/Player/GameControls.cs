@@ -233,11 +233,13 @@ namespace ProjectHollywood.Player
                 input.dodge |= Pressed(mouse.backButton) || Pressed(mouse.forwardButton);
             }
             // Toggle sprint latches the keyboard's and pad's button; the touch stick's rim sprint (added next) stays as it is.
-            // Once a frame: a second read in the same frame must not see the same press and toggle it back off.
-            if (_sprintFrame != Time.frameCount)
+            // Once a frame: a second read in the same frame must not see the same press and toggle it back off. A held
+            // sprint (toggle off) is just the button, so it's read fresh every time rather than reusing an earlier read.
+            bool toggleSprint = GameplayAssistPreferences.ToggleSprint;
+            if (!toggleSprint || _sprintFrame != Time.frameCount)
             {
                 _sprintFrame = Time.frameCount;
-                _sprinting = SprintToggleRules.Step(ref _sprintLatch, GameplayAssistPreferences.ToggleSprint, input.sprintPressed,
+                _sprinting = SprintToggleRules.Step(ref _sprintLatch, toggleSprint, input.sprintPressed,
                     input.sprint, input.move, deltaTime);
             }
             input.sprint = _sprinting;

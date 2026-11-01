@@ -49,7 +49,7 @@ namespace ProjectHollywood.Editor.Tests
             diddy.TeleportServer(back.position, 0);
             yield return null; yield return null;
             Assert.IsFalse(GameplayPhysics.HasLineOfSight(diddy.transform.position + Vector3.up * .9f, guest.transform.position + Vector3.up * .9f, diddy.transform, guest.transform),
-                "the booth is between them at axe height");
+                $"the booth is between them at axe height (Diddy {diddy.transform.position:F2}, guest {guest.transform.position:F2}, phone {tip:F2}, caller's spot {spot:F2})");
             brain.enabled = true;
             yield return Until(() => guest.Health.Value < 100, "AI Diddy never landed the axe past the payphone", 10);
 

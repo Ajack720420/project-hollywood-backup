@@ -71,6 +71,8 @@ namespace ProjectHollywood.Editor
      {
       var model=AssetDatabase.LoadAssetAtPath<GameObject>(HouseholdRoot+"/"+item.lods[level].file);if(!model)throw new FileNotFoundException(item.lods[level].file);
       var instance=(GameObject)PrefabUtility.InstantiatePrefab(model);instance.transform.SetParent(root.transform,false);PrefabUtility.UnpackPrefabInstance(instance,PrefabUnpackMode.Completely,InteractionMode.AutomatedAction);
+      // The importer's own group would switch the same renderers as the root group below (SharedLodGroupFix).
+      foreach(var imported in instance.GetComponentsInChildren<LODGroup>(true))UnityEngine.Object.DestroyImmediate(imported);
       var wanted=instance.GetComponentsInChildren<Transform>(true).FirstOrDefault(t=>t.name==item.lods[level].node);if(!wanted)throw new InvalidOperationException("Missing mesh "+item.lods[level].node);
       foreach(var f in instance.GetComponentsInChildren<MeshFilter>(true))if(f&&f.transform!=wanted&&!f.transform.IsChildOf(wanted))UnityEngine.Object.DestroyImmediate(f.gameObject);
       instance.name="Visual_LOD"+level;var bounds=ExpansionKit.RenderBounds(instance);

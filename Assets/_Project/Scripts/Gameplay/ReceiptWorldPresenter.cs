@@ -200,7 +200,10 @@ namespace ProjectHollywood.Gameplay
             root.transform.SetParent(transform, false);
             // Open side toward MatchStateNetwork.TipLineFront, where callers stand.
             root.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
-            var body = root.AddComponent<BoxCollider>();
+            // The solid booth is on the Default layer so it blocks sight lines and the axe like any wall: line-of-sight
+            // queries skip Ignore Raycast (cosmetic ragdoll limbs live there), where the root and its reach trigger stay.
+            var body = new GameObject("Booth body").AddComponent<BoxCollider>();
+            body.transform.SetParent(root.transform, false);
             body.center = new Vector3(0f, 1.2f, 0f); body.size = new Vector3(1f, 2.4f, .66f);
             // The booth goes up after the bots' collision navigation is built: carve it so routes go round it, not into it.
             var obstacle = root.AddComponent<UnityEngine.AI.NavMeshObstacle>();

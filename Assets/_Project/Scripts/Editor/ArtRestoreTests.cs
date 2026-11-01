@@ -85,7 +85,9 @@ namespace ProjectHollywood.Editor.Tests
             var go=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/NetworkPlayer.prefab");
             var player=go.GetComponent<NetworkPlayerCharacter>();
             Assert.IsNotNull(player.hunterVisualRoot.GetComponent<SkinnedMeshRenderer>());
-            Assert.IsNotNull(player.survivorVisualRoot.GetComponent<SkinnedMeshRenderer>());
+            // The CC4 survivors' root holds every look (SurvivorLooks); their skinned meshes are its children.
+            Assert.IsNotNull(player.survivorVisualRoot.GetComponent<SurvivorLooks>());
+            Assert.IsNotNull(player.survivorVisualRoot.GetComponentInChildren<SkinnedMeshRenderer>(true));
             Assert.IsNotNull(player.equippedBatVisual);Assert.IsNotNull(player.equippedOilVisual);
             Assert.IsNotNull(player.hunterVisualRoot.GetComponent<RecoveredCharacterAnimation>().walk);
         }

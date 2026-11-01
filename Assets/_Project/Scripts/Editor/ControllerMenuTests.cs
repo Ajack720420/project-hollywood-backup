@@ -110,6 +110,8 @@ namespace ProjectHollywood.Editor.Tests
             try
             {
                 pad.MakeCurrent();
+                // A new pad's sticks rest where they are (ControllerRules.StickMovedFrom): settle it centred, then push.
+                InputSystem.QueueStateEvent(pad, new GamepadState()); InputSystem.Update(); GameControls.UpdateDevice();
                 InputSystem.QueueStateEvent(pad, new GamepadState { rightStick=Vector2.up }); InputSystem.Update();
                 GameControls.UpdateDevice(); Assert.IsTrue(GameControls.UsingController);
                 Assert.Less(GameControls.Read(new PlayerSettingsData { invertLookY=true }, .1f, false).look.y, 0);

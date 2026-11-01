@@ -3,6 +3,7 @@ using System.Collections;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using ProjectHollywood.Config;
 using ProjectHollywood.Gameplay;
 using ProjectHollywood.Interaction;
 using ProjectHollywood.Networking;
@@ -67,7 +68,13 @@ namespace ProjectHollywood.Editor.Tests
                 int live = medkits.Count(p => p.LiveThisMatch);
                 log.AppendLine($"medkits live {live}/{medkits.Length}");
                 Assert.AreEqual(Mathf.Min(MatchVarietyRules.MedkitsPerMatch, medkits.Length), live);
-                Assert.AreEqual(live, medkits.Count(p => p.IsAvailable.Value), "only the live ones are out");
+                // A guest whose random start is beside a live medkit collects it on the spot (automatic pickup), so a live
+                // spot can already be empty; a spot that isn't live must never be out.
+                int startKits = GameConfig.Instance != null ? GameConfig.Instance.initialMedkits : 1;
+                int pocketed = Object.FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None)
+                    .Where(c => c.Role.Value == PlayerRole.Survivor).Sum(c => Mathf.Max(0, c.MedkitCount.Value - startKits));
+                Assert.AreEqual(0, medkits.Count(p => !p.LiveThisMatch && p.IsAvailable.Value), "only the live ones are out");
+                Assert.AreEqual(live, medkits.Count(p => p.IsAvailable.Value) + pocketed, "every live medkit is out or in a guest's pocket");
 
                 // ---- Round two: a house locked down, spills on the block.
                 match.RequestAdvanceRoundOrEndServerRpc();

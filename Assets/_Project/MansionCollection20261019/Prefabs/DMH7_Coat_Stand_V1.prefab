@@ -10,7 +10,6 @@ GameObject:
   m_Component:
   - component: {fileID: 6180539923279735829}
   - component: {fileID: 1162333660564143840}
-  - component: {fileID: 3195518395966642006}
   m_Layer: 0
   m_Name: Visual_LOD2
   m_TagString: Untagged
@@ -50,40 +49,6 @@ Animation:
   m_AnimatePhysics: 0
   m_UpdateMode: 0
   m_CullingType: 0
---- !u!205 &3195518395966642006
-LODGroup:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 827960691812068964}
-  serializedVersion: 3
-  m_LocalReferencePoint: {x: 0.13209999, y: 0.91717225, z: 0}
-  m_Size: 1.8343445
-  m_FadeMode: 0
-  m_AnimateCrossFading: 0
-  m_LastLODIsBillboard: 0
-  m_LODs:
-  - screenRelativeHeight: 0.25
-    fadeTransitionWidth: 0
-    renderers:
-    - renderer: {fileID: 0}
-    - renderer: {fileID: 0}
-    - renderer: {fileID: 0}
-  - screenRelativeHeight: 0.125
-    fadeTransitionWidth: 0
-    renderers:
-    - renderer: {fileID: 0}
-    - renderer: {fileID: 0}
-    - renderer: {fileID: 0}
-  - screenRelativeHeight: 0.01
-    fadeTransitionWidth: 0
-    renderers:
-    - renderer: {fileID: 810160481049333452}
-    - renderer: {fileID: 0}
-    - renderer: {fileID: 0}
-  m_Enabled: 1
-  m_GlobalIlluminationLOD: 0
 --- !u!1 &2067489759397726678
 GameObject:
   m_ObjectHideFlags: 0
@@ -249,7 +214,6 @@ GameObject:
   m_Component:
   - component: {fileID: 3402331865671552796}
   - component: {fileID: 5102628153246468139}
-  - component: {fileID: 3214194586298386130}
   m_Layer: 0
   m_Name: Visual_LOD1
   m_TagString: Untagged
@@ -289,40 +253,6 @@ Animation:
   m_AnimatePhysics: 0
   m_UpdateMode: 0
   m_CullingType: 0
---- !u!205 &3214194586298386130
-LODGroup:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5819908481157346633}
-  serializedVersion: 3
-  m_LocalReferencePoint: {x: 0.13209999, y: 0.91717225, z: 0}
-  m_Size: 1.8343445
-  m_FadeMode: 0
-  m_AnimateCrossFading: 0
-  m_LastLODIsBillboard: 0
-  m_LODs:
-  - screenRelativeHeight: 0.25
-    fadeTransitionWidth: 0
-    renderers:
-    - renderer: {fileID: 0}
-    - renderer: {fileID: 0}
-    - renderer: {fileID: 0}
-  - screenRelativeHeight: 0.125
-    fadeTransitionWidth: 0
-    renderers:
-    - renderer: {fileID: 37107656509738233}
-    - renderer: {fileID: 0}
-    - renderer: {fileID: 0}
-  - screenRelativeHeight: 0.01
-    fadeTransitionWidth: 0
-    renderers:
-    - renderer: {fileID: 0}
-    - renderer: {fileID: 0}
-    - renderer: {fileID: 0}
-  m_Enabled: 1
-  m_GlobalIlluminationLOD: 0
 --- !u!1 &6042268450463521556
 GameObject:
   m_ObjectHideFlags: 0
@@ -333,7 +263,6 @@ GameObject:
   m_Component:
   - component: {fileID: 9125576905035991037}
   - component: {fileID: 283383656356268477}
-  - component: {fileID: 5099446567840770728}
   m_Layer: 0
   m_Name: Visual_LOD0
   m_TagString: Untagged
@@ -373,40 +302,6 @@ Animation:
   m_AnimatePhysics: 0
   m_UpdateMode: 0
   m_CullingType: 0
---- !u!205 &5099446567840770728
-LODGroup:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6042268450463521556}
-  serializedVersion: 3
-  m_LocalReferencePoint: {x: 0.13209999, y: 0.91717225, z: 0}
-  m_Size: 1.8343445
-  m_FadeMode: 0
-  m_AnimateCrossFading: 0
-  m_LastLODIsBillboard: 0
-  m_LODs:
-  - screenRelativeHeight: 0.25
-    fadeTransitionWidth: 0
-    renderers:
-    - renderer: {fileID: 8754799964671571337}
-    - renderer: {fileID: 0}
-    - renderer: {fileID: 0}
-  - screenRelativeHeight: 0.125
-    fadeTransitionWidth: 0
-    renderers:
-    - renderer: {fileID: 0}
-    - renderer: {fileID: 0}
-    - renderer: {fileID: 0}
-  - screenRelativeHeight: 0.01
-    fadeTransitionWidth: 0
-    renderers:
-    - renderer: {fileID: 0}
-    - renderer: {fileID: 0}
-    - renderer: {fileID: 0}
-  m_Enabled: 1
-  m_GlobalIlluminationLOD: 0
 --- !u!1 &6818328476717163088
 GameObject:
   m_ObjectHideFlags: 0

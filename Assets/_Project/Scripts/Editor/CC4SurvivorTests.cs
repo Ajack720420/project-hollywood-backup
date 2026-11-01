@@ -16,6 +16,7 @@ namespace ProjectHollywood.Editor.Tests
     public class CC4SurvivorTests
     {
         static readonly string[] Packs = { "CC4MalikRetailStaff", "CC4MalikShopper", "CC4Nia", "CC4IceSpice" };
+        static readonly string[] DiddyOnlyClips = { "kick_door" };
 
         static GameObject Visual() => (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(CC4Survivors.VisualPath));
 
@@ -83,7 +84,9 @@ namespace ProjectHollywood.Editor.Tests
             Assert.IsNotNull(asset, name + " pack missing");
             var pack = MotionPack.FromBytes(asset.bytes);
             var survivor = MotionPack.FromBytes(AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/_Project/Resources/Motion/SurvivorPack.bytes").bytes);
-            CollectionAssert.IsSubsetOf(survivor.clips.Keys.ToList(), pack.clips.Keys.ToList(), "every survivor clip is baked for " + name);
+            // The shared survivor bake also carries clips only Diddy plays (DoorBracePresenter's kick on his own body).
+            var guestClips = survivor.clips.Keys.Where(k => !DiddyOnlyClips.Contains(k)).ToList();
+            CollectionAssert.IsSubsetOf(guestClips, pack.clips.Keys.ToList(), "every survivor clip is baked for " + name);
             var go = Visual();
             try
             {

@@ -57,7 +57,15 @@ namespace ProjectHollywood.Editor.Tests
             Assert.IsTrue(match.FedsSmokeOffer(me.transform.position), "the HUD offers the Feds' smoke");
             Assert.IsTrue(me.PerformEmoteServer(EmoteId.Point), "the guest points");
             if (match.FedsSmokes.Count == 0)
-                Assert.Fail($"the Feds didn't throw: {match.FedsSignalServer(me)} (guest {me.transform.position:F1}, exit {exitA:F1}, Diddy {diddy.transform.position:F1})");
+            {
+                // What the scenery puts in the way of each sightline FedsSignalServer tries (way out low, way out high, gate high).
+                Vector3 eyes = me.transform.position + Vector3.up * 1.6f;
+                string blockers = string.Join("; ", new[] { exitA + Vector3.up * 2.5f, exitA + Vector3.up * 4f, gateA + Vector3.up * 4f }.Select(to =>
+                    Physics.RaycastAll(eyes, (to - eyes).normalized, (to - eyes).magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                        .Where(h => h.collider.GetComponentInParent<NetworkPlayerCharacter>() == null).OrderBy(h => h.distance)
+                        .Select(h => $"{h.collider.transform.parent?.name}/{h.collider.name} at {h.point:F1}").FirstOrDefault() ?? "clear"));
+                Assert.Fail($"the Feds didn't throw: {match.FedsSignalServer(me)} (guest {me.transform.position:F1}, exit {exitA:F1}, Diddy {diddy.transform.position:F1}; in the way: {blockers})");
+            }
             Assert.AreEqual(1, match.FedsSmokes.Count, "the Feds threw a canister");
             Assert.Greater(match.FedsSmokeCooldownLeft, FedsSmokeRules.Cooldown - 1f);
             StringAssert.Contains("RELOADING", match.FedsSignalServer(me), "one canister at a time");

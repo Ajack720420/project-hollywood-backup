@@ -87,10 +87,16 @@ namespace ProjectHollywood.Editor.Tests
             var guest = guests.First(g => g.IsBot.Value);
             int freezeSlot = Enumerable.Range(0, match.Gadgets.Count).First(i => match.Gadgets[i].gadget == Gadget.FreezeRay);
             guest.TeleportServer(match.Gadgets[freezeSlot].position, 0); yield return null; yield return null;
-            Assert.IsTrue(match.CanGrabGadget(guest, freezeSlot));
-            match.GrabGadgetServer(guest, freezeSlot);
+            // Standing on it, automatic pickup may already have pocketed it (without putting it in hand); otherwise grab it by hand.
+            bool byHand = match.Gadgets[freezeSlot].available;
+            if (byHand)
+            {
+                Assert.IsTrue(match.CanGrabGadget(guest, freezeSlot), $"grab the freeze ray: at {match.Gadgets[freezeSlot].position:F2}, " +
+                    $"guest {guest.transform.position:F2}, charges {guest.FreezeCharges.Value}, hidden {guest.IsHidden.Value}, alive {guest.IsAlive.Value}");
+                match.GrabGadgetServer(guest, freezeSlot);
+            }
             Assert.AreEqual(1, guest.FreezeCharges.Value);
-            Assert.AreEqual(SurvivorWeapon.FreezeRay, guest.EquippedSurvivorWeapon.Value);
+            if (byHand) Assert.AreEqual(SurvivorWeapon.FreezeRay, guest.EquippedSurvivorWeapon.Value);
             Assert.IsFalse(match.Gadgets[freezeSlot].available);
 
             // Leak at line 0: the line burns and opens elsewhere.
