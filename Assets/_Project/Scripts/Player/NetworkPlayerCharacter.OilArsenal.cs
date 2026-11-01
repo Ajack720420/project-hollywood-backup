@@ -19,8 +19,8 @@ namespace ProjectHollywood.Player
         public NetworkVariable<float> OilRushRemaining=new NetworkVariable<float>(0);
         public int OilGunCapacity=>OilArsenalRules.Capacity(OilEliminations.Value)+MatchVarietyRules.CapacityBonus(MatchStateNetwork.KitNow);
         // Unlocked by eliminations, or from the start with the Entourage kit (MatchVarietyRules).
-        public bool SprayUnlocked=>OilArsenalRules.SprayUnlocked(OilEliminations.Value)||MatchVarietyRules.ArsenalUnlocked(MatchStateNetwork.KitNow);
-        public bool RushUnlocked=>OilArsenalRules.RushUnlocked(OilEliminations.Value)||MatchVarietyRules.ArsenalUnlocked(MatchStateNetwork.KitNow);
+        public bool SprayUnlocked=>HasPower(DiddyPower.Spray);
+        public bool RushUnlocked=>HasPower(DiddyPower.Rush);
         private NetworkPlayerCharacter _oilPullSource;
         private float _oilRecharge, _oilImmunity, _oilBlockedTime;
         private Vector3 _oilRushDirection;
@@ -282,7 +282,8 @@ namespace ProjectHollywood.Player
         [Rpc(SendTo.Owner,InvokePermission=RpcInvokePermission.Server)]
         private void PresentOilUnlockRpc(int kills)
         {
-            string message=kills==1?"UNLOCKED: [X] SWITCH MODE + PRESSURE TANK 8":kills==2?"UNLOCKED: [R] WIDE SPRAY":kills==3?"UNLOCKED: [T] OIL RUSH":"ELIMINATION: +2 PRESSURE";
+            // Powers come from the start-of-match set and the power case now (DiddyPowerSetRules); eliminations grow the tank.
+            string message=kills==1?"ELIMINATION: PRESSURE TANK 8 · +2 PRESSURE":"ELIMINATION: +2 PRESSURE";
             UI.OilArsenalHud.Notice(this,message,4);
         }
     }

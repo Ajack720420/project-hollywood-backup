@@ -56,6 +56,8 @@ namespace ProjectHollywood.UI
                        "3. If a gate opens, stop guests escaping. You win if time runs out before enough escape.\n\n" +
                        $"• Two axe hits put a guest down. Finish them, or [{GameControls.InteractLabel}] carry them to a signing table.\n" +
                        "• One guest a match can sign the 360 Deal and secretly turn traitor for you.\n" +
+                       $"• X-RAY [{GameControls.Hint(GameControls.LB, "X-RAY", "Enter")}]: {XRayRules.Seconds:0}s of seeing every guest within {XRayRules.Range:0} m through walls, hiders too. Recharges {XRayRules.Cooldown:0}s; the guests it finds are warned.\n" +
+                       "• You start with two of SWITCH, WIDE SPRAY and OIL RUSH. The third is in a gold power case by a signing table, marked on your map.\n" +
                        "• TAKE THAT! makes guests nearby drop what they're holding.\n" +
                        "• Pink cocaine opens up at halftime: double speed for ten seconds, once.\n" +
                        "• The Blackout Shades are hidden by a signing table. Find them to toggle invisibility.";
@@ -104,7 +106,7 @@ namespace ProjectHollywood.UI
             return diddy
                 ? $"CONTROLLER · DIDDY\nLS Move · RS Look · LS press {SprintWord}\n[{a}] Jump · [{b}] Crouch · [{x}] Interact / pick up\n" +
                   $"[{GameControls.RT}] Attack · [{GameControls.LT}] Oil gun · [{GameControls.RB}] Oil bottle\nTap [{y}] Next weapon · Hold [{y}] Pink cocaine\n" +
-                  $"D-pad ↑ Invisibility · ↓ TAKE THAT! · ← Spray · → Rush\n[{GameControls.LB}] Reveal · RS press Flashlight · Hold [{view}] Emote\n[{GameControls.PauseLabel}] Pause"
+                  $"D-pad ↑ Invisibility · ↓ TAKE THAT! · ← Spray · → Rush\n[{GameControls.LB}] X-ray · RS press Flashlight · Hold [{view}] Emote\n[{GameControls.PauseLabel}] Pause"
                 : $"CONTROLLER · GUEST\nLS Move · RS Look · LS press Dodge\n[{a}] Jump / vault · [{b}] Crouch (cover) · [{x}] Interact\n" +
                   $"[{GameControls.RT}] Attack · [{GameControls.LT}] Freeze ray · [{GameControls.RB}] Gadget / cooking oil\nTap [{y}] Next weapon\n" +
                   $"D-pad ↑ Decoy · ↓ Heal · ← Energy drink · → Ping\n[{GameControls.LB}] Reveal · RS press Flashlight · Hold [{view}] Emote\n[{view}] Spectate when out · [{GameControls.PauseLabel}] Pause";
@@ -120,7 +122,7 @@ namespace ProjectHollywood.UI
                 (diddy ? "Left side: move · rim: sprint (gold when active)\n" : "Left side: ease to walk · push farther to run\n") +
                 "Look: drag right side or ATTACK / JUMP / DODGE\n" +
                 (diddy ? "JUMP · USE · ATTACK\n" : "CROUCH / STAND · USE · NEXT when out\n") + abilities +
-                (diddy ? "BOTTLE: tap to throw · hold to pour a trap\nOil gun · spray · rush · switch · cloak · shout\n"
+                (diddy ? "BOTTLE: tap to throw · hold to pour a trap\nOil gun · spray · rush · switch · cloak · shout · X-RAY\n"
                     : "Freeze · time · medkit · gadget · light\nDECOY · SODA · PING · REVEAL · DODGE\n") +
                 "Tap timer: roster · hold EMOTE and slide · PAUSE";
         }
@@ -128,7 +130,7 @@ namespace ProjectHollywood.UI
         // Short lines: the column is narrow, and a wrapped binding reads as two.
         private static string KeyboardGuide(bool diddy) => diddy
             ? $"KEYBOARD & MOUSE · DIDDY\nWASD Move · Mouse Look · Shift {SprintWord} · Space Jump\nC Crouch · F Interact / pick up · LMB / V Attack\n" +
-              "1-3 Weapons · G Oil gun · B Oil bottle · R Spray\nT Rush · Z TAKE THAT! · H Pink cocaine · M Map\nI Invisibility · L Light · Enter Reveal · Alt Dodge\nHold J Emote · Esc Pause · F3 HUD"
+              "1-3 Weapons · G Oil gun · B Oil bottle · R Spray\nT Rush · Z TAKE THAT! · H Pink cocaine · M Map\nI Invisibility · L Light · Enter X-ray · Alt Dodge\nHold J Emote · Esc Pause · F3 HUD"
             : "KEYBOARD & MOUSE · GUEST\nWASD Move · Mouse Look · Space Jump / vault\nC Crouch (cover) · F Interact · LMB / V Attack\n" +
               "1-3 Weapons · G Freeze · Y Time gun · T Ping · M Map\nZ Gadget / cooking oil · B Spill oil · X Decoy\nH Heal · R Energy drink · Alt / Mouse 4 Dodge · L Light\nEnter Reveal · Hold J Emote · Tab Spectate · Esc Pause";
     }

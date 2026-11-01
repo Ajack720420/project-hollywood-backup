@@ -120,8 +120,8 @@ namespace ProjectHollywood.UI
             _survivorTray = Panel(_abilityTray, "SurvivorAbilityTray", Vector2.zero, Vector2.one, Color.clear);
             _survivorTray.GetComponent<Image>().raycastTarget = false;
 
-            _hunterAbilities = new RoleAbilityCell[7];
-            string[] hunterNames = { "ATTACK", "OIL GUN", "WIDE SPRAY", "OIL RUSH", "SWITCH", "CLOAK", "TAKE THAT!" };
+            _hunterAbilities = new RoleAbilityCell[8];
+            string[] hunterNames = { "ATTACK", "OIL GUN", "WIDE SPRAY", "OIL RUSH", "SWITCH", "CLOAK", "TAKE THAT!", "X-RAY" };
             for (int i = 0; i < _hunterAbilities.Length; i++)
                 _hunterAbilities[i] = AbilityCell(_hunterTray, i, _hunterAbilities.Length, hunterNames[i], new Color(.95f, .39f, .22f));
 
@@ -282,13 +282,15 @@ namespace ProjectHollywood.UI
             SetAbility(_hunterAbilities[0], attackKey, player.ActionBusy ? "BUSY" : "READY");
             // Labels with numbers come from HudNumbers (built once each, not every frame).
             SetAbility(_hunterAbilities[1], gunKey, pressure <= 0 ? "RECHARGING" : player.OilFireCooldown.Value > 0 ? HudNumbers.Seconds(player.OilFireCooldown.Value) : HudNumbers.Ratio("", pressure, capacity, " READY"));
-            SetAbility(_hunterAbilities[2], sprayKey, !player.SprayUnlocked ? "UNLOCK AT 2 ELIMS" : player.OilSprayCooldown.Value > 0 ? HudNumbers.Seconds(player.OilSprayCooldown.Value) : pressure < 3 ? "NEED 3 PRESSURE" : "READY");
-            SetAbility(_hunterAbilities[3], rushKey, !player.RushUnlocked ? "UNLOCK AT 3 ELIMS" : player.OilRushCooldown.Value > 0 ? HudNumbers.Seconds(player.OilRushCooldown.Value) : pressure < 2 ? "NEED 2 PRESSURE" : "READY");
-            string switchStatus = !YNArsenalRules.SwitchUnlocked(kills) ? "UNLOCK AT 1 ELIM" : player.SwitchActive.Value ? HudNumbers.ActivePercentLabel(player.SwitchCharge.Value) : player.SwitchRecoveryRemaining.Value > 0 ? HudNumbers.Seconds(player.SwitchRecoveryRemaining.Value) : HudNumbers.PercentReady(player.SwitchCharge.Value);
+            SetAbility(_hunterAbilities[2], sprayKey, !player.SprayUnlocked ? DiddyPowerSetRules.LockedStatus : player.OilSprayCooldown.Value > 0 ? HudNumbers.Seconds(player.OilSprayCooldown.Value) : pressure < 3 ? "NEED 3 PRESSURE" : "READY");
+            SetAbility(_hunterAbilities[3], rushKey, !player.RushUnlocked ? DiddyPowerSetRules.LockedStatus : player.OilRushCooldown.Value > 0 ? HudNumbers.Seconds(player.OilRushCooldown.Value) : pressure < 2 ? "NEED 2 PRESSURE" : "READY");
+            string switchStatus = !player.SwitchUnlocked ? DiddyPowerSetRules.LockedStatus : player.SwitchActive.Value ? HudNumbers.ActivePercentLabel(player.SwitchCharge.Value) : player.SwitchRecoveryRemaining.Value > 0 ? HudNumbers.Seconds(player.SwitchRecoveryRemaining.Value) : HudNumbers.PercentReady(player.SwitchCharge.Value);
             SetAbility(_hunterAbilities[4], switchKey, switchStatus);
             SetAbility(_hunterAbilities[5], cloakKey, player.IsCloaked.Value ? HudNumbers.ActiveSeconds(player.CloakRemaining.Value) : "READY");
             SetAbility(_hunterAbilities[6], GameControls.UsingController ? "D-PAD DOWN" : "Z",
                 player.ShoutCooldown.Value > 0f ? HudNumbers.Seconds(player.ShoutCooldown.Value) : "READY");
+            SetAbility(_hunterAbilities[7], GameControls.UsingController ? GameControls.LB : "ENTER",
+                player.XRayOn ? HudNumbers.ActiveSeconds(player.XRayRemaining.Value) : player.XRayCooldown.Value > 0f ? HudNumbers.Seconds(player.XRayCooldown.Value) : "READY");
         }
 
         private void UpdateSurvivorRoleHud(MatchStateNetwork match, NetworkPlayerCharacter player)

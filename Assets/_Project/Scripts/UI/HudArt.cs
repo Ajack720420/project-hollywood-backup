@@ -72,6 +72,7 @@ namespace ProjectHollywood.UI
         public static readonly Vector2[][] Contract = { L(5, 8, 25, 8, 25, 22, 5, 22, 5, 8), L(9, 13, 15, 13), L(9, 17, 19, 17) };
         public static readonly Vector2[][] Shades = { L(3, 13, 27, 13), L(4, 13, 6, 19, 12, 19, 13, 13), L(17, 13, 18, 19, 24, 19, 26, 13), L(4, 26, 26, 4) };
         public static readonly Vector2[][] Horn = { L(5, 12, 10, 12, 18, 6, 18, 24, 10, 18, 5, 18, 5, 12), L(21, 11, 23, 15, 21, 19), L(24, 8, 27, 15, 24, 22) };
+        public static readonly Vector2[][] Eye = { L(3, 15, 8, 10, 15, 8, 22, 10, 27, 15, 22, 20, 15, 22, 8, 20, 3, 15), L(12, 15, 15, 12, 18, 15, 15, 18, 12, 15), L(15, 3, 15, 5), L(6, 6, 7.5f, 7.5f), L(24, 6, 22.5f, 7.5f) };
         public static readonly Vector2[][] Chevron = { new[] { new Vector2(.2f, .9f), new Vector2(.75f, .5f), new Vector2(.2f, .1f) } };
         public static readonly Vector2[][] Cross = { new[] { new Vector2(.5f, .08f), new Vector2(.5f, .92f) }, new[] { new Vector2(.08f, .5f), new Vector2(.92f, .5f) } };
 
@@ -93,6 +94,7 @@ namespace ProjectHollywood.UI
                 case "SWITCH": return Contract;
                 case "CLOAK": return Shades;
                 case "TAKE THAT!": return Horn;
+                case "X-RAY": return Eye;
                 default: return Chevron;
             }
         }

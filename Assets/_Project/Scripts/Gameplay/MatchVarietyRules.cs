@@ -57,7 +57,7 @@ namespace ProjectHollywood.Gameplay
         {
             DiddyKit.BlackoutShades => "HE CAN GO INVISIBLE FROM THE START",
             DiddyKit.PressureWasher => $"HIS OIL GUN HOLDS {PressureWasherBonus} MORE AND REFILLS FASTER",
-            DiddyKit.Entourage => "WIDE SPRAY AND OIL RUSH ARE UNLOCKED ALREADY",
+            DiddyKit.Entourage => "SWITCH, WIDE SPRAY AND OIL RUSH: HE HAS THE WHOLE ARSENAL",
             DiddyKit.BigEars => "HE HEARS RINGING BURNERS FROM FURTHER AWAY",
             DiddyKit.OpenBar => $"HE STARTS WITH {OpenBarBottles} EXTRA BOTTLES OF BABY OIL",
             DiddyKit.EarlyPink => "HIS PINK COCAINE IS READY FROM THE FIRST ROUND",

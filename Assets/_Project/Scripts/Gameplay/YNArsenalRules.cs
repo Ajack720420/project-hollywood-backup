@@ -17,7 +17,6 @@ namespace ProjectHollywood.Gameplay
         public const float SwitchMinCharge = .30f, SwitchRecovery = 8f, SwitchQueueInterval = .22f;
         public const float SwitchBurstInterval = .16f, SwitchRadius = 8f, SwitchDragSpeed = .65f;
         public static float MuzzleHeight(bool crouching) => crouching ? .82f : 1.35f;
-        public static bool SwitchUnlocked(int eliminations) => eliminations >= 1;
         public static bool ValidWeapon(SurvivorWeapon value) => value >= SurvivorWeapon.Bat && value <= SurvivorWeapon.TimeGun;
         public static bool CanQueue(float meter, int count, int pressure) =>
             GameplayPhysics.IsFinite(meter) && meter >= SwitchQueueCost && count >= 0 && count < MaxQueuedShots && pressure > 0;

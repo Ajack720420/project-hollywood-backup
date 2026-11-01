@@ -159,6 +159,10 @@ namespace ProjectHollywood.Player
             if (shadesMatch != null && shadesMatch.ShadesOut.Value && !_actor.HasShades.Value && !Sees(_target) &&
                 Vector3.Distance(shadesMatch.ShadesAt.Value, transform.position) < 30f && _route.SetDestination(shadesMatch.ShadesAt.Value))
             { _route.Tick(true); return; }
+            // His power case (DiddyPowerSetRules) within reach and nobody in sight: go and open it.
+            if (shadesMatch != null && shadesMatch.PowerCase.Value != DiddyPower.None && !Sees(_target) &&
+                Vector3.Distance(shadesMatch.PowerCaseAt.Value, transform.position) < PowerCaseDetour && _route.SetDestination(shadesMatch.PowerCaseAt.Value))
+            { _route.Tick(true); return; }
             if (_swungAt != null)
             {
                 bool landed = !_swungAt.IsAlive.Value || _swungAt.Health.Value < _swungHealth || _swungAt.HelmetCharges.Value < _swungHelmet;
@@ -401,6 +405,7 @@ namespace ProjectHollywood.Player
             TrackSurvivors(everyone);
             if (tuning.hunterReadsBlood && BloodTrailsAllowed) RecordTrails(everyone);
             if (tuning.hunterIntuitionSeconds > 0 && Time.time >= _hunchAt) Hunch(everyone, tuning.hunterIntuitionSeconds);
+            XRayTick(everyone);
             if (_target && (!_target.IsAlive.Value || _target.Role.Value != PlayerRole.Survivor)) _target = null;
             if (!_target || (!Sees(_target) && Time.time - _seenAt > 4))
             {
@@ -491,6 +496,24 @@ namespace ProjectHollywood.Player
 
         // Hard and Nightmare solo: now and then Diddy gets a hunch about the nearest guest, hidden or not, and goes to
         // search roughly where they are. The first hunch comes one full interval into his hunt.
+        private const float PowerCaseDetour = 45f, XRayAfterLostSeconds = 10f;
+
+        // His X-ray (XRayRules), once he has lost everyone for a while. While it's on, every guest it shows is a lead as good
+        // as a sighting; a hiding guest's is their hiding spot's way in, which SearchTick then opens.
+        private void XRayTick(NetworkPlayerCharacter[] everyone)
+        {
+            if (!_actor.XRayOn && Time.time - _seenAt > XRayAfterLostSeconds && XRayRules.Ready(_actor.XRayRemaining.Value, _actor.XRayCooldown.Value))
+                _actor.TryXRayServer();
+            if (!_actor.XRayOn) return;
+            foreach (var guest in everyone)
+            {
+                if (!_actor.XRayShows(guest) || !guest.IsLoyalGuest) continue;
+                var spot = guest.IsHidden.Value ? guest.CurrentHidingSpot : null;
+                if (spot != null) _memory.Report(spot.entryPoint ? spot.entryPoint.position : spot.transform.position, HunterLeadSource.HidingNoise, 1f, Time.time);
+                else _memory.Report(guest.transform.position, HunterLeadSource.Sight, .95f, Time.time, (long)guest.NetworkObjectId);
+            }
+        }
+
         private void Hunch(NetworkPlayerCharacter[] everyone, float interval)
         {
             bool first = _hunchAt <= 0;

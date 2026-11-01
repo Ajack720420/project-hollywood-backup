@@ -235,6 +235,8 @@ namespace ProjectHollywood.Player
             Role.OnValueChanged += (_, _) => RefreshVisualState();
             IsAlive.OnValueChanged += (_, _) => RefreshVisualState();
             IsHidden.OnValueChanged += (_, _) => RefreshVisualState();
+            // Diddy's screen draws the X-ray (XRayVision decides whose screen from the local player).
+            XRayRemaining.OnValueChanged += (_, now) => { if (now > 0f) XRayVision.Ensure(); };
             IsCloaked.OnValueChanged += (_, _) => RefreshVisualState();
             BatDurability.OnValueChanged += (_, _) => RefreshVisualState();
             BabyOilCount.OnValueChanged += (_, _) => RefreshVisualState();
@@ -450,7 +452,8 @@ namespace ProjectHollywood.Player
             if (input.rush) RequestOilRushRpc();
             if (Role.Value == PlayerRole.Hunter) HandleHunterBottleInput(input);
             if (input.heal) RequestHealServerRpc();
-            if (input.reveal) RequestSeeAbilityServerRpc();
+            // Diddy's Reveal is his X-ray (XRayRules); a guest's still lights a beacon over him.
+            if (input.reveal) { if (Role.Value == PlayerRole.Hunter) RequestXRayRpc(); else RequestSeeAbilityServerRpc(); }
             if (input.cloak) RequestCloakAbilityServerRpc();
             if (input.shout && Role.Value == PlayerRole.Hunter) RequestShoutRpc();
             // A guest's decoy burner (X / D-pad up) goes where they're aiming; Diddy's boost is H / Y.
@@ -650,6 +653,7 @@ namespace ProjectHollywood.Player
             TickDealServer(dt);
             TickCoverServer();
             TickPowersServer(dt);
+            TickXRayServer(dt);
             TickMechanicsServer(dt);
             if (_meleeCooldownTimer > 0f) _meleeCooldownTimer -= dt;
             if (_seeCooldownTimer > 0f) _seeCooldownTimer -= dt;

@@ -120,16 +120,13 @@ namespace ProjectHollywood.Headless.Tests
         }
 
         [Test]
-        public void OilArsenalUnlocksInOrderAsTheHunterSignsGuests()
+        public void OilTankGrowsAsTheHunterSignsGuests()
         {
             for (int kills = 0; kills < 6; kills++)
             {
                 Assert.GreaterOrEqual(OilArsenalRules.Capacity(kills), OilArsenalRules.Capacity(0));
                 Assert.LessOrEqual(OilArsenalRules.RechargeSeconds(kills), OilArsenalRules.RechargeSeconds(0));
-                if (OilArsenalRules.RushUnlocked(kills)) Assert.IsTrue(OilArsenalRules.SprayUnlocked(kills), "rush comes after spray");
             }
-            Assert.IsFalse(OilArsenalRules.SprayUnlocked(0));
-            Assert.IsFalse(OilArsenalRules.RushUnlocked(2));
         }
 
         // ------------------------------------------------------------------ survivor arsenal

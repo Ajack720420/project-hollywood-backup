@@ -76,14 +76,14 @@ namespace ProjectHollywood.UI
             string text = $"<color=#E8573A><b>HEALTH</b></color>  {player.Health.Value}/{maxHp}{state}\n";
             if (player.Role.Value == PlayerRole.Hunter)
             {
-                string spray = player.SprayUnlocked ? ready(player.OilSprayCooldown.Value) : "2 eliminations";
-                string rush = player.RushUnlocked ? ready(player.OilRushCooldown.Value) : "3 eliminations";
+                string spray = player.SprayUnlocked ? ready(player.OilSprayCooldown.Value) : "in the power case";
+                string rush = player.RushUnlocked ? ready(player.OilRushCooldown.Value) : "in the power case";
                 if (player.SprayUnlocked && player.OilGunPressure.Value < 3) spray = "Need 3 pressure";
                 if (player.RushUnlocked && player.OilGunPressure.Value < 2) rush = "Need 2 pressure";
                 text += $"{player.ActiveHunterEquipment.Value}{action} · Pressure {player.OilGunPressure.Value}/{player.OilGunCapacity} · Bottles {player.BabyOilCount.Value}\n";
                 text += $"Spray {spray} · Rush {rush}\n";
                 text += player.SwitchActive.Value || player.SwitchBursting ? $"Switch: {player.SwitchQueuedShots.Value} queued · {player.SwitchCharge.Value * 100:0}%" :
-                    YNArsenalRules.SwitchUnlocked(player.OilEliminations.Value) ? $"Switch {player.SwitchCharge.Value * 100:0}% · {ready(player.SwitchRecoveryRemaining.Value)}" : "Switch unlocks after 1 elimination";
+                    player.SwitchUnlocked ? $"Switch {player.SwitchCharge.Value * 100:0}% · {ready(player.SwitchRecoveryRemaining.Value)}" : "Switch is in the power case";
             }
             else
                 text += $"<color=#E8573A><b>CARRYING</b></color>  {player.MeleeWeaponName} {player.MeleeDurability}/{player.MeleeMaxDurability}{action}  ·  {player.MedkitCount.Value} medkit{(player.MedkitCount.Value == 1 ? "" : "s")}\n" +

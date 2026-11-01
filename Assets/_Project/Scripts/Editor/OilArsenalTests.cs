@@ -35,14 +35,9 @@ namespace ProjectHollywood.Editor.Tests
             Assert.That(step.magnitude,Is.EqualTo(.1f).Within(.001f));
             Assert.AreEqual(Vector3.zero,OilArsenalRules.SlideVelocity(Vector3.forward,Vector3.one,1,0));
         }
-        [TestCase(0,6,false,false)] [TestCase(1,8,false,false)]
-        [TestCase(2,8,true,false)] [TestCase(3,8,true,true)]
-        public void UnlocksFollowEliminations(int kills,int capacity,bool spray,bool rush)
-        {
-            Assert.AreEqual(capacity,OilArsenalRules.Capacity(kills));
-            Assert.AreEqual(spray,OilArsenalRules.SprayUnlocked(kills));
-            Assert.AreEqual(rush,OilArsenalRules.RushUnlocked(kills));
-        }
+        // Eliminations grow the tank; the powers themselves come from DiddyPowerSetRules.
+        [TestCase(0,6)] [TestCase(1,8)] [TestCase(3,8)]
+        public void TankGrowsWithEliminations(int kills,int capacity)=>Assert.AreEqual(capacity,OilArsenalRules.Capacity(kills));
         [TestCase("RequestOilGunRpc")] [TestCase("RequestOilSprayRpc")] [TestCase("RequestOilRushRpc")]
         public void AbilitiesRequireObjectOwnership(string method)
         {

@@ -133,7 +133,7 @@ namespace ProjectHollywood.Player
         {
             if (!CanActServer || Role.Value != PlayerRole.Hunter || IsHidden.Value || _vaultTimer > 0 || OilRushRemaining.Value > 0) return;
             if (SwitchActive.Value) { ReleaseSwitchServer(); return; }
-            if (ActionBusy || SwitchBursting || !YNArsenalRules.SwitchUnlocked(OilEliminations.Value) || SwitchRecoveryRemaining.Value > 0 ||
+            if (ActionBusy || SwitchBursting || !SwitchUnlocked || SwitchRecoveryRemaining.Value > 0 ||
                 SwitchCharge.Value < YNArsenalRules.SwitchMinCharge || TimeSlowRemaining.Value > 0) return;
             SwitchActive.Value = true; SwitchQueuedShots.Value = 0; _switchQueueCooldown = _switchFieldTimer = 0;
             ActiveHunterEquipment.Value = HunterEquipment.OilGun;

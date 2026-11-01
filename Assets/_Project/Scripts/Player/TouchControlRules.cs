@@ -50,6 +50,8 @@ namespace ProjectHollywood.Player
         public HunterEquipment hunterEquipment;
         public SurvivorWeapon survivorWeapon;
         public bool holdingSpatula, hasMeleeWeapon, traitor, canInteract, flashlightOn, revealActive, pinkActive, pinkUsed, pastHalfway, staminaForDodge, lockedOn, talkOn;
+        /// <summary>Diddy's X-ray recharge, seconds (0 = ready).</summary>
+        public float xrayCooldown;
         public bool crouching;
         public int decoys, oilBottles, sodas;
     }
@@ -167,6 +169,7 @@ namespace ProjectHollywood.Player
             "SWITCH" => TouchButton.Switch,
             "CLOAK" => TouchButton.Cloak,
             "TAKE THAT!" => TouchButton.Shout,
+            "X-RAY" => TouchButton.Reveal,
             "TIME" => TouchButton.QuickTime,
             "MEDKIT" => TouchButton.Heal,
             "GADGET" => TouchButton.Gadget,
@@ -224,7 +227,10 @@ namespace ProjectHollywood.Player
                         : !s.pastHalfway ? new TouchButtonLook("PINK", "HALFTIME", false, false)
                         : new TouchButtonLook("PINK", "READY", true, true);
                 case TouchButton.Flashlight: return new TouchButtonLook("LIGHT", s.flashlightOn ? "ON" : "", true, s.flashlightOn);
-                case TouchButton.Reveal: return new TouchButtonLook("REVEAL", s.revealActive ? "ON" : "", !s.revealActive, s.revealActive);
+                // Diddy's Reveal is his X-ray (XRayRules): dim while it recharges.
+                case TouchButton.Reveal:
+                    return s.role == PlayerRole.Hunter ? new TouchButtonLook("X-RAY", s.revealActive ? "ON" : "", !s.revealActive && s.xrayCooldown <= 0f, s.revealActive)
+                        : new TouchButtonLook("REVEAL", s.revealActive ? "ON" : "", !s.revealActive, s.revealActive);
                 case TouchButton.Talk: return new TouchButtonLook("TALK", s.talkOn ? "MIC ON" : "", true, s.talkOn);
                 case TouchButton.LockOn: return new TouchButtonLook("LOCK", s.lockedOn ? "ON" : "", true, s.lockedOn);
                 case TouchButton.Dodge: return new TouchButtonLook("DODGE", "", s.staminaForDodge, false);

@@ -53,6 +53,8 @@
     <Compile Include="$(ScriptsRoot)Gameplay/SubwayRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/OilTrapRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/OilArsenalRules.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/DiddyPowerSetRules.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/XRayRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/RateClock.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/PhoneLightRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/LockOnRules.cs" />

@@ -52,6 +52,7 @@ namespace ProjectHollywood.Networking
             var kit = KitOverride ?? MatchVarietyRules.Draw(_varietyRng, _lastKit);
             if (kit != DiddyKit.None) _lastKit = kit;
             Kit.Value = kit;
+            DealDiddyPowersServer(kit);
             if (kit == DiddyKit.None) return;
             foreach (var c in NetworkPlayerCharacter.MechanicsActors)
                 if (c != null && c.IsSpawned && c.Role.Value == PlayerRole.Hunter) c.ApplyKitServer(kit);

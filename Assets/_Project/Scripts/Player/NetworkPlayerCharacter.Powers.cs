@@ -16,6 +16,33 @@ namespace ProjectHollywood.Player
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         public NetworkVariable<bool> HasShades = new NetworkVariable<bool>(false,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        /// <summary>Which of SWITCH, WIDE SPRAY and OIL RUSH Diddy has this match (DiddyPowerSetRules): a random two at the
+        /// start, the third from the power case on the map.</summary>
+        public NetworkVariable<DiddyPower> DiddyPowers = new NetworkVariable<DiddyPower>(DiddyPower.None,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+
+        // The Entourage kit brings the whole arsenal.
+        private bool HasPower(DiddyPower power) => DiddyPowerSetRules.Has(DiddyPowers.Value, power) || MatchVarietyRules.ArsenalUnlocked(MatchStateNetwork.KitNow);
+        public bool SwitchUnlocked => HasPower(DiddyPower.Switch);
+
+        /// <summary>Server: the powers Diddy starts this match with.</summary>
+        public void GrantStartingPowersServer(DiddyPower set)
+        {
+            if (!IsServer || Role.Value != PlayerRole.Hunter) return;
+            DiddyPowers.Value = set;
+            ItemNoticeRpc(new Unity.Collections.FixedString128Bytes(DiddyPowerSetRules.StartNotice(set)));
+        }
+
+        /// <summary>Server: Diddy opened the power case. False when he already had it.</summary>
+        public bool UnlockPowerServer(DiddyPower power)
+        {
+            if (!IsServer || Role.Value != PlayerRole.Hunter || DiddyPowerSetRules.Has(DiddyPowers.Value, power)) return false;
+            DiddyPowers.Value |= power;
+            PlaySoundClientRpc(SoundCue.ItemPickup, transform.position);
+            string key = power == DiddyPower.Switch ? "X / LT+Y" : power == DiddyPower.Spray ? "R / D-PAD LEFT" : "T / D-PAD RIGHT";
+            ItemNoticeRpc(new Unity.Collections.FixedString128Bytes($"POWER CASE — {DiddyPowerSetRules.Name(power)} UNLOCKED [{key}]"));
+            return true;
+        }
 
         private float PowerSpeedFactor()
         {
@@ -90,6 +117,8 @@ namespace ProjectHollywood.Player
             if (PinkUsed.Value) PinkUsed.Value = false;
             if (PinkRemaining.Value != 0f) PinkRemaining.Value = 0f;
             if (HasShades.Value) HasShades.Value = false;
+            if (DiddyPowers.Value != DiddyPower.None) DiddyPowers.Value = DiddyPower.None;
+            ResetXRayServer();
         }
     }
 }

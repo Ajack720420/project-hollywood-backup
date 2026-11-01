@@ -34,6 +34,14 @@ namespace ProjectHollywood.Gameplay
         /// <summary>Markers the HUD and minimap draw for the local player (filter by <c>forDiddy</c> against your role).</summary>
         public static readonly List<EventPing> Pings = new List<EventPing>();
 
+        /// <summary>Puts a marker up, or moves the one with the same sender: for markers refreshed every frame (the X-ray,
+        /// Diddy's power case), whose short <c>until</c> lets them lapse once nothing refreshes them.</summary>
+        public static void Hold(EventPing ping)
+        {
+            for (int i = 0; i < Pings.Count; i++) if (Pings[i].sender == ping.sender) { Pings[i] = ping; return; }
+            Pings.Add(ping);
+        }
+
         // What's left of each when the power is out. The street is lit mostly by the ambient sky colour, so that is the big
         // one; these leave shapes readable (Recordings/PartyEvents_2026-10-22/events.png review).
         private const float FlickerSeconds = .9f, KeepDirectional = .3f, KeepOther = .05f, KeepAmbient = .4f;

@@ -10,8 +10,6 @@ namespace ProjectHollywood.Gameplay
         public const float SpreadCooldown=7f, RushCooldown=10f, RushDuration=.5f, RushSpeed=10f, RamReach=1.3f;
         public static int Capacity(int kills)=>kills>=1?8:6;
         public static float RechargeSeconds(int kills)=>kills>=1?3f:4f;
-        public static bool SprayUnlocked(int kills)=>kills>=2;
-        public static bool RushUnlocked(int kills)=>kills>=3;
         public static Vector3 SlideVelocity(Vector3 towards,Vector3 steering,float distance,float dt)
         {
             towards.y=steering.y=0;

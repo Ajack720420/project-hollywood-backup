@@ -11,9 +11,6 @@ namespace ProjectHollywood.Editor.Tests
 {
     public sealed class YNArsenalTests
     {
-        [TestCase(-1, false)] [TestCase(0, false)] [TestCase(1, true)] [TestCase(3, true)]
-        public void SwitchUnlockRequiresAnElimination(int kills, bool expected) => Assert.AreEqual(expected, YNArsenalRules.SwitchUnlocked(kills));
-
         [TestCase(1, 0, 3, true)] [TestCase(.12f, 2, 1, true)]
         [TestCase(.119f, 0, 3, false)] [TestCase(1, 3, 3, false)] [TestCase(1, 0, 0, false)]
         [TestCase(float.NaN, 0, 3, false)] [TestCase(float.PositiveInfinity, 0, 3, false)]

@@ -58,7 +58,7 @@ namespace ProjectHollywood.UI
                 _readout.text = $"SURVIVOR ARSENAL · {_player.EquippedSurvivorWeapon.Value}\n{select}\n[{fireKey}] Fire selected weapon\n[{freezeKey}] Freeze: {_player.FreezeCharges.Value} shots · {Ready(_player.FreezeFireCooldown.Value)}\n[{timeKey}] Time: {_player.TimeCharges.Value} shots · {Ready(_player.TimeFireCooldown.Value)}\n2.75s freeze / 4s slow · charges per round";
             else
             {
-                string state = !YNArsenalRules.SwitchUnlocked(_player.OilEliminations.Value) ? "LOCKED · GET 1 ELIMINATION" :
+                string state = !_player.SwitchUnlocked ? "LOCKED · IN THE POWER CASE" :
                     _player.SwitchActive.Value ? $"AIMING · [{freezeKey}] QUEUE / [{switchKey}] RELEASE" : _player.SwitchQueuedShots.Value > 0 ? "BURST FIRING" : Ready(_player.SwitchRecoveryRemaining.Value);
                 string status = _player.FrozenRemaining.Value > 0 ? $"FROZEN {_player.FrozenRemaining.Value:0.0}s" :
                     _player.TimeSlowRemaining.Value > 0 ? $"TIME SLOWED {_player.TimeSlowRemaining.Value:0.0}s" :

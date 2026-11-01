@@ -1,26 +1,94 @@
 using ProjectHollywood.Networking;
+using ProjectHollywood.Player;
 using UnityEngine;
 
 namespace ProjectHollywood.Gameplay
 {
     /// <summary>
-    /// The match's Blackout Shades (DiddyPowerRules) where they lie: a pair of black sunglasses turning slowly above the
-    /// ground with a faint violet sheen, on every peer. Presentation only.
+    /// What Diddy can find lying around, where it lies, on every peer: the match's Blackout Shades (DiddyPowerRules), black
+    /// sunglasses turning slowly above the ground with a faint violet sheen, and his power case (DiddyPowerSetRules), a gold
+    /// briefcase banded in the colour of the power inside. On Diddy's own screen both carry a marker on the HUD and minimap.
+    /// Presentation only.
     /// </summary>
     public sealed class ShadesPresenter : MonoBehaviour
     {
-        private Transform _shades;
+        // Marker ids (PartyEventPresenter.EventPing.sender) no NetworkObjectId reaches.
+        private const ulong CaseMarker = ulong.MaxValue - 1, ShadesMarker = ulong.MaxValue - 2;
+
+        private Transform _shades, _case;
+        private Renderer _caseBand;
+        private DiddyPower _caseShown;
 
         private void LateUpdate()
         {
             var match = MatchStateNetwork.Instance;
-            bool show = match != null && match.IsSpawned && match.ShadesOut.Value;
-            if (show && _shades == null) _shades = Build();
-            if (_shades == null) return;
-            _shades.gameObject.SetActive(show);
-            if (!show) return;
-            _shades.position = match.ShadesAt.Value + Vector3.up * (.55f + Mathf.Sin(Time.time * 2f) * .06f);
-            _shades.rotation = Quaternion.Euler(0f, Time.time * 70f, 0f);
+            bool live = match != null && match.IsSpawned;
+            bool shades = live && match.ShadesOut.Value;
+            if (shades && _shades == null) _shades = Build();
+            if (_shades != null)
+            {
+                _shades.gameObject.SetActive(shades);
+                if (shades)
+                {
+                    _shades.position = match.ShadesAt.Value + Vector3.up * (.55f + Mathf.Sin(Time.time * 2f) * .06f);
+                    _shades.rotation = Quaternion.Euler(0f, Time.time * 70f, 0f);
+                }
+            }
+
+            var power = live ? match.PowerCase.Value : DiddyPower.None;
+            if (power != DiddyPower.None && _case == null) _case = BuildCase();
+            if (_case != null)
+            {
+                _case.gameObject.SetActive(power != DiddyPower.None);
+                if (power != DiddyPower.None)
+                {
+                    if (power != _caseShown) { _caseShown = power; _caseBand.sharedMaterial = BandMaterial(power); }
+                    _case.position = match.PowerCaseAt.Value + Vector3.up * (.6f + Mathf.Sin(Time.time * 2.4f) * .07f);
+                    _case.rotation = Quaternion.Euler(0f, Time.time * 55f, 0f);
+                }
+            }
+
+            // Diddy's markers, refreshed every frame so they lapse when the thing is taken.
+            var me = NetworkPlayerCharacter.LocalPlayer;
+            if (me == null || !me.IsSpawned || me.Role.Value != PlayerRole.Hunter) return;
+            if (power != DiddyPower.None)
+                PartyEventPresenter.Hold(new PartyEventPresenter.EventPing { at = match.PowerCaseAt.Value + Vector3.up * 1.4f,
+                    label = DiddyPowerSetRules.Name(power) + " CASE", color = BandColour(power), until = Time.time + .25f, forDiddy = true, sender = CaseMarker });
+            if (shades && !me.HasShades.Value)
+                PartyEventPresenter.Hold(new PartyEventPresenter.EventPing { at = match.ShadesAt.Value + Vector3.up * 1.3f,
+                    label = "BLACKOUT SHADES", color = new Color(.7f, .45f, 1f), until = Time.time + .25f, forDiddy = true, sender = ShadesMarker });
+        }
+
+        private static Color BandColour(DiddyPower power) => power switch
+        {
+            DiddyPower.Switch => new Color(.3f, .85f, 1f), DiddyPower.Spray => new Color(1f, .55f, .15f), _ => new Color(1f, .25f, .2f),
+        };
+
+        private static Material BandMaterial(DiddyPower power)
+        {
+            var colour = BandColour(power);
+            var band = ReceiptWorldPresenter.Mat("PowerCaseBand" + power, colour);
+            band.EnableKeyword("_EMISSION"); band.SetColor("_EmissionColor", colour * 2.2f);
+            return band;
+        }
+
+        private Transform BuildCase()
+        {
+            var root = new GameObject("DiddyPowerCase").transform;
+            root.SetParent(transform, false);
+            var gold = ReceiptWorldPresenter.Mat("PowerCaseGold", new Color(.78f, .6f, .22f));
+            var dark = ReceiptWorldPresenter.Mat("PowerCaseTrim", new Color(.08f, .07f, .06f));
+            ReceiptWorldPresenter.Part(root, "Body", PrimitiveType.Cube, Vector3.zero, new Vector3(.5f, .36f, .13f), gold);
+            ReceiptWorldPresenter.Part(root, "Seam", PrimitiveType.Cube, new Vector3(0f, .1f, 0f), new Vector3(.51f, .02f, .14f), dark);
+            ReceiptWorldPresenter.Part(root, "Handle", PrimitiveType.Cube, new Vector3(0f, .21f, 0f), new Vector3(.16f, .035f, .04f), dark);
+            foreach (float x in new[] { -.09f, .09f })
+            {
+                ReceiptWorldPresenter.Part(root, "HandlePost", PrimitiveType.Cube, new Vector3(x, .19f, 0f), new Vector3(.025f, .04f, .03f), dark);
+                ReceiptWorldPresenter.Part(root, "Latch", PrimitiveType.Cube, new Vector3(x * 1.6f, .1f, .07f), new Vector3(.04f, .05f, .01f), dark);
+            }
+            _caseBand = ReceiptWorldPresenter.Part(root, "Band", PrimitiveType.Cube, new Vector3(0f, -.04f, 0f), new Vector3(.515f, .06f, .14f), gold).GetComponent<Renderer>();
+            root.localScale = Vector3.one * 1.6f;   // big enough to spot across a yard
+            return root;
         }
 
         private Transform Build()

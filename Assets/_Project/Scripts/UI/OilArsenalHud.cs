@@ -76,8 +76,8 @@ namespace ProjectHollywood.UI
             int kills=_player.OilEliminations.Value;
             int pressure=_player.OilGunPressure.Value;
             string fire=pressure<1?"RECHARGING":_player.OilFireCooldown.Value>0?$"{_player.OilFireCooldown.Value:0.0}s":"READY";
-            string spray=!_player.SprayUnlocked?"2 KILLS":_player.OilSprayCooldown.Value>0?$"{_player.OilSprayCooldown.Value:0.0}s":pressure<3?"NEEDS 3 PRESSURE":"READY · 3 PRESSURE";
-            string rush=!_player.RushUnlocked?"3 KILLS":_player.OilRushCooldown.Value>0?$"{_player.OilRushCooldown.Value:0.0}s":pressure<2?"NEEDS 2 PRESSURE":"READY · 2 PRESSURE";
+            string spray=!_player.SprayUnlocked?"IN THE POWER CASE":_player.OilSprayCooldown.Value>0?$"{_player.OilSprayCooldown.Value:0.0}s":pressure<3?"NEEDS 3 PRESSURE":"READY · 3 PRESSURE";
+            string rush=!_player.RushUnlocked?"IN THE POWER CASE":_player.OilRushCooldown.Value>0?$"{_player.OilRushCooldown.Value:0.0}s":pressure<2?"NEEDS 2 PRESSURE":"READY · 2 PRESSURE";
             string gun=GameControls.Hint(GameControls.LT,"OIL GUN","G / MMB");
             string sprayKey=GameControls.Hint("D-pad Left","WIDE SPRAY","R");
             string rushKey=GameControls.Hint("D-pad Right","OIL RUSH","T");
