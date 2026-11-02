@@ -104,6 +104,13 @@ namespace ProjectHollywood.Networking
         public bool traitor;
         public byte traitorOil;
         public double tripReadyAt, lockReadyAt, oilReadyAt;
+        // A guest's gadget, decoy burners and soda, whether they got out through the gate, the character they play, and
+        // Diddy's wait to shout again.
+        public Gameplay.Gadget gadget;
+        public int gadgetCharges;
+        public byte decoys, sodas, look;
+        public bool escaped;
+        public float shoutCooldown;
         public double capturedAt;
     }
 

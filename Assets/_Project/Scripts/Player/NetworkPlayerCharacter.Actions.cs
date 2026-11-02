@@ -84,9 +84,8 @@ namespace ProjectHollywood.Player
             GameplayPhysics.HasLineOfSight(transform.position + Vector3.up * .9f, target.transform.position + Vector3.up * .9f, transform, target.transform);
 
         // A finishing blow on a guest on the floor: walls and shut doors stop it, but a guest who crawled under a desk or a
-        // booth table is still in reach (clear at chest height or at knee height).
-        private bool CanFinishWithBlade(NetworkPlayerCharacter downed) =>
-            CanReachWithBlade(downed) || OpenFloorBetween(transform.position, downed.transform.position);
+        // booth table is still in reach (HasClearReachTo: clear at chest height or at knee height).
+        private bool CanFinishWithBlade(NetworkPlayerCharacter downed) => HasClearReachTo(downed);
 
         public void PerformPrimaryAttackServer()
         {

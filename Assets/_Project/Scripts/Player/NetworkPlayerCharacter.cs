@@ -464,7 +464,7 @@ namespace ProjectHollywood.Player
             if (input.gadget && Role.Value == PlayerRole.Survivor)
             {
                 if (HeldGadget.Value == Gadget.None && GreaseCharges.Value > 0) RequestCookingOilRpc();
-                else RequestUseGadgetRpc(_localCameraPitch);
+                else RequestUseGadgetAtRpc(CrosshairAimPoint());
             }
             else if (input.oilBottle && Role.Value == PlayerRole.Survivor && (GreaseCharges.Value > 0 || IsTraitor.Value)) RequestCookingOilRpc();
             if (input.flashlight) ToggleFlashlightServerRpc();

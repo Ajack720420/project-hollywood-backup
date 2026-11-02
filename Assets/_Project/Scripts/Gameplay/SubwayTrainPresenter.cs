@@ -191,6 +191,17 @@ namespace ProjectHollywood.Gameplay
             }
         }
 
+        /// <summary>
+        /// Host: where a rider who dropped out comes back: the platform of the station their train is heading for (the
+        /// car itself may be in the tunnel by then).
+        /// </summary>
+        public Vector3 RecoverySpot(int train)
+        {
+            var state = Trains[Mathf.Clamp(train, 0, 1)];
+            int destination = state.direction > 0 ? 1 : 0;
+            return WhitePartyLayout.Platform(destination, state.direction > 0 ? -1 : 1, 0f) + Vector3.up * .05f;
+        }
+
         // In front of one of the car's doors on the platform, or the platform's middle if those are taken.
         private Vector3 LetOffPoint(int train, int car, int door, int station, int direction)
         {

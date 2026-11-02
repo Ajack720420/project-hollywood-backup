@@ -47,7 +47,7 @@ namespace ProjectHollywood.Editor.Tests
             Assert.AreEqual(7, restored.switchRecovery);
         }
 
-        [TestCase("SelectSurvivorWeaponRpc")] [TestCase("RequestSurvivorRayRpc")] [TestCase("RequestSurvivorRayAtRpc")] [TestCase("ToggleSwitchRpc")]
+        [TestCase("SelectSurvivorWeaponRpc")] [TestCase("RequestSurvivorRayRpc")] [TestCase("RequestSurvivorRayAtRpc")] [TestCase("RequestUseGadgetAtRpc")] [TestCase("ToggleSwitchRpc")]
         public void NewCommandsRequireOwningClient(string method)
         {
             var info = typeof(NetworkPlayerCharacter).GetMethod(method);

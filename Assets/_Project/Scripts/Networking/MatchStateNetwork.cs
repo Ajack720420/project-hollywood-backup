@@ -260,8 +260,10 @@ namespace ProjectHollywood.Networking
         public void RegisterSpawnedCharacterServer(NetworkPlayerCharacter character)
         {
             if (!IsServer || character == null || character.IsRecoveryProxy.Value) return;
-            AssignSurvivorLooksServer();
-            if (TryRestorePlayerServer(character)) return;
+            // A returning player gets their own character back first (RestoreRecoveryStateServer), so nobody else's moves.
+            bool restored = TryRestorePlayerServer(character);
+            AssignSurvivorLooksServer(restored ? null : character);
+            if (restored) return;
 
             ulong id = character.SessionClientId;
             for (int i = 0; i < Players.Count; i++)
@@ -591,16 +593,23 @@ namespace ProjectHollywood.Networking
 
         // Each guest plays a different survivor character: people get the one they picked (first come, first served, in
         // join order), bots take the rest and go by that character's name.
-        public void AssignSurvivorLooksServer()
+        public void AssignSurvivorLooksServer() => AssignSurvivorLooksServer(null);
+
+        // Mid-match nobody changes character (a bot would change body and name in front of everyone): the guests in the
+        // match keep theirs and only a newcomer is handed a free one.
+        private void AssignSurvivorLooksServer(NetworkPlayerCharacter newcomer)
         {
             if (!IsServer) return;
+            bool keep = Phase.Value == MatchPhase.Playing;
+            bool Settled(NetworkPlayerCharacter c) => keep && c != newcomer && c.Role.Value == PlayerRole.Survivor;
             var everyone = new List<NetworkPlayerCharacter>();
             foreach (var c in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
                 if (c.IsSpawned && !c.IsRecoveryProxy.Value && c.Role.Value != PlayerRole.Hunter) everyone.Add(c);
-            everyone.Sort((a, b) => a.IsBot.Value != b.IsBot.Value ? (a.IsBot.Value ? 1 : -1)
+            everyone.Sort((a, b) => Settled(a) != Settled(b) ? (Settled(a) ? -1 : 1)
+                : a.IsBot.Value != b.IsBot.Value ? (a.IsBot.Value ? 1 : -1)
                 : a.IsBot.Value ? a.NetworkObjectId.CompareTo(b.NetworkObjectId) : a.SessionClientId.CompareTo(b.SessionClientId));
             var wanted = new List<int>(everyone.Count);
-            foreach (var c in everyone) wanted.Add(c.IsBot.Value ? -1 : c.WantedSurvivorLookServer);
+            foreach (var c in everyone) wanted.Add(Settled(c) ? c.SurvivorLook.Value : c.IsBot.Value ? -1 : c.WantedSurvivorLookServer);
             var looks = SurvivorCharacters.Assign(wanted);
             for (int i = 0; i < everyone.Count; i++)
             {

@@ -160,7 +160,7 @@ namespace ProjectHollywood.Player
             // One 360 Deal a match, and only one on offer at a time.
             var match = MatchStateNetwork.Instance;
             if (match == null || !match.CanOfferDeal) return false;
-            if (guest == null || !guest.IsDowned || guest.IsFalling || !InReach(guest.transform.position, DealRules.PickUpRange)) return false;
+            if (guest == null || !guest.IsDowned || guest.IsFalling || !InReach(guest.transform.position, DealRules.PickUpRange) || !HasClearReachTo(guest)) return false;
             CarriedGuest.Value = guest.NetworkObjectId;
             // A body in his arms can't be hidden: picking someone up drops the shades' invisibility.
             if (IsCloaked.Value) IsCloaked.Value = false;
@@ -192,7 +192,7 @@ namespace ProjectHollywood.Player
             CarriedGuest.Value = DealRules.NoOne;
             if (guest != null && guest.IsCarried && guest.Deal.Value.other == NetworkObjectId)
             {
-                Vector3 spot = DropSpot(transform.position + transform.right * .75f + transform.forward * .2f, guest);
+                Vector3 spot = DropSpot(guest);
                 if (freed) guest.RiseFromDealServer(spot, transform.eulerAngles.y + 90f, false);
                 else guest.LieDownServer(spot, transform.eulerAngles.y);
                 MatchStateNetwork.Instance?.OnGuestDroppedServer(guest, this, freed);
@@ -200,16 +200,32 @@ namespace ProjectHollywood.Player
             if (stunSelf > 0f && IsAlive.Value) ApplyStunServer(stunSelf);
         }
 
-        private Vector3 DropSpot(Vector3 wanted, NetworkPlayerCharacter guest)
+        // Where a guest he lets go of lands: beside him on the side he carries them, else the other side, behind or in front.
+        // Never through a wall: the nearest walkable floor to a point past a thin wall can be the room on its far side.
+        private static readonly Vector2[] s_DropOffsets = { new Vector2(.75f, .2f), new Vector2(-.75f, .2f), new Vector2(0f, -.8f), new Vector2(0f, .8f) };
+        private Vector3 DropSpot(NetworkPlayerCharacter guest)
         {
-            Vector3 spot = wanted;
-            if (UnityEngine.AI.NavMesh.SamplePosition(wanted, out var hit, 1.5f, UnityEngine.AI.NavMesh.AllAreas) && Mathf.Abs(hit.position.y - transform.position.y) < 1.2f)
-                spot = hit.position;
             float radius = guest._cc != null ? guest._cc.radius : .38f;
-            if (!GameplayPhysics.CanOccupy(spot, 1.8f, radius, guest.transform) && !GameplayPhysics.CanOccupy(spot, 1.8f, radius, guest.transform, transform))
-                spot = transform.position;
-            return spot;
+            foreach (var offset in s_DropOffsets)
+            {
+                Vector3 spot = transform.position + transform.right * offset.x + transform.forward * offset.y;
+                if (UnityEngine.AI.NavMesh.SamplePosition(spot, out var hit, 1.5f, UnityEngine.AI.NavMesh.AllAreas) && Mathf.Abs(hit.position.y - transform.position.y) < 1.2f)
+                    spot = hit.position;
+                if (!OpenFloorBetween(transform.position, spot)) continue;
+                if (GameplayPhysics.CanOccupy(spot, 1.8f, radius, guest.transform) || GameplayPhysics.CanOccupy(spot, 1.8f, radius, guest.transform, transform))
+                    return spot;
+            }
+            return transform.position;
         }
+
+        /// <summary>
+        /// Nothing solid between this character and another one close by (walls, shut doors): clear at chest height, or
+        /// along the floor at knee height for someone lying under a desk or a booth table. Every hands-on deal move (pick
+        /// up, help up, the finishing blow, the traitor's trip) needs it.
+        /// </summary>
+        public bool HasClearReachTo(NetworkPlayerCharacter other) =>
+            other != null && (GameplayPhysics.HasLineOfSight(transform.position + Vector3.up * .9f, other.transform.position + Vector3.up * .9f, transform, other.transform) ||
+                OpenFloorBetween(transform.position, other.transform.position));
 
         // Somewhere to stand up: right here if there is headroom, otherwise the nearest clear floor close by. Down on the
         // floor a guest is a low capsule and can crawl under a desk, a booth table or a parked car.
@@ -281,7 +297,7 @@ namespace ProjectHollywood.Player
         public bool TryHelpUpServer(NetworkPlayerCharacter guest)
         {
             if (!CanStartDealAssist() || guest == null || guest == this || !guest.IsDowned || guest.IsFalling) return false;
-            if (!InReach(guest.transform.position, DealRules.HelpRange) || SomeoneAssisting(guest)) return false;
+            if (!InReach(guest.transform.position, DealRules.HelpRange) || !HasClearReachTo(guest) || SomeoneAssisting(guest)) return false;
             BeginDealAssistServer(guest, BodyActionKind.DealHelp, DealRules.HelpUpSeconds, guest.transform.position);
             return true;
         }
@@ -473,6 +489,7 @@ namespace ProjectHollywood.Player
                 Vector3 d = other.transform.position - transform.position; d.y = 0f;
                 if (Mathf.Abs(other.transform.position.y - transform.position.y) > 1.2f || d.magnitude > bestDistance) continue;
                 if (d.sqrMagnitude > .01f && Vector3.Dot(transform.forward, d.normalized) < .2f) continue;
+                if (!HasClearReachTo(other)) continue;
                 bestDistance = d.magnitude; best = other;
             }
             if (best == null || !best.TryKnockdownServer(MechanicsRules.StumbleKnockdown, "YOU TRIPPED!")) return false;
@@ -507,6 +524,8 @@ namespace ProjectHollywood.Player
             var deal = Deal.Value;
             if (deal.stage == DealStage.None) return;
             if (!IsAlive.Value) { ClearDealServer(); return; }
+            // The match is over: no signing, coming to or wriggling free on the results screen (the next match clears it).
+            if (!DealActive) return;
             double now = PresentationTime;
             switch (deal.stage)
             {
@@ -639,7 +658,7 @@ namespace ProjectHollywood.Player
                 if (stage == DealStage.Downed && other.IsFalling) continue;
                 Vector3 d = other.transform.position - transform.position;
                 float distance = new Vector2(d.x, d.z).magnitude;
-                if (Mathf.Abs(d.y) < 1.6f && distance <= bestDistance) { bestDistance = distance; best = other; }
+                if (Mathf.Abs(d.y) < 1.6f && distance <= bestDistance && HasClearReachTo(other)) { bestDistance = distance; best = other; }
             }
             return best;
         }

@@ -34,6 +34,8 @@ namespace ProjectHollywood.Player
             // A disconnected hiding occupant is released by OnNetworkDespawn. Store the safe
             // exit rather than restoring an unoccupied/locked hiding transform later.
             Vector3 position = transform.position;
+            // A train rider is inside a moving car: they come back on the platform it's heading for.
+            if (IsRidingTrain && SubwayTrainPresenter.Active != null) position = SubwayTrainPresenter.Active.RecoverySpot(RidingTrain.Value);
             state.previousClientId = SessionClientId; state.name = RecoveryName(); state.role = Role.Value;
             state.position = position; state.yaw = transform.eulerAngles.y; state.health = Health.Value; state.alive = IsAlive.Value;
             state.medkits = MedkitCount.Value; state.oil = BabyOilCount.Value; state.bat = BatDurability.Value;
@@ -56,6 +58,9 @@ namespace ProjectHollywood.Player
             state.deal = _dealAtDeparture ?? Deal.Value;
             state.traitor = IsTraitor.Value; state.traitorOil = TraitorOil.Value;
             state.tripReadyAt = _tripReadyAt; state.lockReadyAt = _lockReadyAt; state.oilReadyAt = _oilReadyAt;
+            state.gadget = HeldGadget.Value; state.gadgetCharges = GadgetCharges.Value;
+            state.decoys = Decoys.Value; state.sodas = SodaCount.Value; state.look = SurvivorLook.Value;
+            state.escaped = HasEscaped.Value; state.shoutCooldown = ShoutCooldown.Value;
             state.capturedAt = Time.realtimeSinceStartupAsDouble;
             return state;
         }
@@ -110,14 +115,32 @@ namespace ProjectHollywood.Player
             TimeImmunityRemaining.Value = YNArsenalRules.RecoverTimer(state.timeImmunity, elapsed);
             SwitchCharge.Value = GameplayPhysics.IsFinite(state.switchCharge) ? Mathf.Clamp01(state.switchCharge) : 0;
             SwitchRecoveryRemaining.Value = YNArsenalRules.RecoverTimer(state.switchRecovery, elapsed);
+            // What was in their hands and pockets, whether they'd got out, and who they play (a full set of decoys or the
+            // character shuffle would otherwise come with every reconnect).
+            HeldGadget.Value = guest && state.gadgetCharges > 0 ? state.gadget : Gadget.None;
+            GadgetCharges.Value = HeldGadget.Value != Gadget.None ? state.gadgetCharges : 0;
+            Decoys.Value = guest ? (byte)Mathf.Min(state.decoys, StealthRules.DecoysPerMatch) : (byte)0;
+            SodaCount.Value = guest ? state.sodas : (byte)0;
+            HasEscaped.Value = guest && state.escaped;
+            ShoutCooldown.Value = state.role == PlayerRole.Hunter ? Mathf.Max(0f, state.shoutCooldown - elapsed) : 0f;
+            WantedSurvivorLookServer = state.look; SetSurvivorLookServer(state.look);
             TeleportServer(state.position, state.yaw);
             if (guest) RestoreDealServer(state);
         }
 
         private DealState? _dealAtDeparture;
 
-        private static Vector3 FloorSpotNear(Vector3 at) =>
-            UnityEngine.AI.NavMesh.SamplePosition(at, out var hit, 2.5f, UnityEngine.AI.NavMesh.AllAreas) ? hit.position : at;
+        // Straight down onto the floor, then the nearest walkable spot on this side of any wall.
+        private Vector3 FloorSpotNear(Vector3 at)
+        {
+            Vector3 floor = at; float nearest = float.PositiveInfinity;
+            foreach (var hit in Physics.RaycastAll(at + Vector3.up * .3f, Vector3.down, 4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                if (hit.distance < nearest && !hit.collider.GetComponentInParent<NetworkPlayerCharacter>()) { nearest = hit.distance; floor = hit.point; }
+            if (UnityEngine.AI.NavMesh.SamplePosition(floor, out var walk, 1.5f, UnityEngine.AI.NavMesh.AllAreas) &&
+                Mathf.Abs(walk.position.y - floor.y) < 1.2f && OpenFloorBetween(floor, walk.position))
+                return walk.position;
+            return floor;
+        }
 
         // A guest who drops out comes back where they were in the 360 Deal: still down, still in Diddy's arms (or back on
         // the floor if he can't hold them now), still at their table (on the floor if someone else has it), still his

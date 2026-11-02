@@ -31,7 +31,20 @@ namespace ProjectHollywood.Player
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         public void RequestUseGadgetRpc(float pitch) => PerformGadgetServer();
 
-        public void PerformGadgetServer()
+        // Owner aim: the point under the crosshair. The camera sits over the right shoulder, so the body's own facing points
+        // off to the side of what the player sees (about 11 degrees at 3 m, past the subpoena's 9): aim from the crosshair,
+        // like the oil gun and the freeze/time guns (CombatAimRules.AimAngles).
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        public void RequestUseGadgetAtRpc(Vector3 aim) => PerformGadgetAtServer(aim);
+
+        public void PerformGadgetAtServer(Vector3 aim)
+        {
+            if (!GameplayPhysics.IsFinite(aim)) return;
+            CombatAimRules.AimAngles(transform.eulerAngles.y, ArsenalMuzzleOrigin(), aim, out float yawOffset, out _);
+            PerformGadgetServer(yawOffset);
+        }
+
+        public void PerformGadgetServer(float yawOffset = 0f)
         {
             if (!CanActServer || Role.Value != PlayerRole.Survivor || IsHidden.Value || ActionBusy || _vaultTimer > 0f ||
                 ShookRemaining.Value > 0f || Time.time < _gadgetReadyAt) return;
@@ -42,10 +55,10 @@ namespace ProjectHollywood.Player
             BeginCharacterActionServer(thrown ? CharacterAction.Throw : CharacterAction.Fire,
                 thrown ? CombatTimeline.ThrowDuration : CombatTimeline.FireDuration,
                 thrown ? CombatTimeline.ThrowContact : CombatTimeline.FireContact,
-                () => ResolveGadgetServer(gadget));
+                () => ResolveGadgetServer(gadget, Mathf.Clamp(yawOffset, -CombatAimRules.MaxAimYawOffset, CombatAimRules.MaxAimYawOffset)));
         }
 
-        private void ResolveGadgetServer(Gadget gadget)
+        private void ResolveGadgetServer(Gadget gadget, float yawOffset)
         {
             var match = MatchStateNetwork.Instance;
             if (match == null || HeldGadget.Value != gadget || GadgetCharges.Value <= 0) return;
@@ -57,7 +70,7 @@ namespace ProjectHollywood.Player
                 if (c.IsSpawned && c.IsAlive.Value && c.Role.Value == PlayerRole.Hunter && !c.IsHidden.Value) { hunter = c; break; }
 
             Vector3 origin = ArsenalMuzzleOrigin();
-            Vector3 forward = transform.forward; forward.y = 0f; forward.Normalize();
+            Vector3 forward = Quaternion.Euler(0f, transform.eulerAngles.y + yawOffset, 0f) * Vector3.forward;
             float reach = gadget == Gadget.Subpoena ? GadgetRules.SubpoenaRange : gadget == Gadget.PaparazziCamera ? GadgetRules.CameraRange : GadgetRules.HornRadius;
             Vector3 to = origin + forward * reach;
             bool hit = false;

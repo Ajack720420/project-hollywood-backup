@@ -335,7 +335,8 @@ namespace ProjectHollywood.Player
                 if (downed != null)
                 {
                     State = HunterBrainState.Carry;
-                    if (best <= DealRules.PickUpRange - .2f)
+                    // Close but on the far side of a wall: walk round to them (a swing or a pick-up can't reach through it).
+                    if (best <= DealRules.PickUpRange - .2f && _actor.HasClearReachTo(downed))
                     {
                         if (OfferDeal(match, downed) && _actor.TryPickUpGuestServer(downed)) { _route.Clear(); return true; }
                         // No table within carrying distance, or he's had his signature: finish them where they lie.
