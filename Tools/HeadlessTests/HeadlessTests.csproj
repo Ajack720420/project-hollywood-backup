@@ -40,6 +40,7 @@
     <Compile Include="$(ScriptsRoot)Gameplay/CharacterAction.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/CombatAimRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/CombatFeedback.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/DealRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/GadgetRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/GameplayPhysics.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/HouseEscapeRules.cs" />

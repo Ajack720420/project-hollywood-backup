@@ -84,7 +84,8 @@ namespace ProjectHollywood.Headless.Tests
             int salt = Math.Abs(fieldName.GetHashCode() % 97) + 3;
             int n = variant * 1000 + salt;
             if (type == typeof(bool)) return variant % 2 == 1;
-            if (type == typeof(byte)) return (byte)(n % 250 + 1);
+            // Not n % 250: n steps by 1000 per variant, a multiple of 250, so every variant gave the same byte.
+            if (type == typeof(byte)) return (byte)((salt + variant * 50) % 250 + 1);
             if (type == typeof(sbyte)) return (sbyte)(n % 120 + 1);
             if (type == typeof(short)) return (short)n;
             if (type == typeof(ushort)) return (ushort)n;
