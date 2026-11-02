@@ -164,7 +164,7 @@ namespace ProjectHollywood.Editor
         }
 
         // Anything that swings, slides, spins, scales, walks, falls or is carried, or that the network moves.
-        private static bool Moves(Transform t)
+        internal static bool Moves(Transform t)
         {
             for (var at = t; at != null; at = at.parent)
             {

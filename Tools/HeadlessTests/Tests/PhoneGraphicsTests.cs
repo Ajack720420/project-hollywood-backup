@@ -222,5 +222,17 @@ namespace ProjectHollywood.Headless.Tests
             Assert.LessOrEqual(Fill(false), Fill(true) * .7f);
             Assert.GreaterOrEqual(Haze(false), Haze(true) * .8f);
         }
+
+        [TestCase(0, false, 1, 512)]
+        [TestCase(1, false, 2, 1024)]
+        [TestCase(2, false, 4, 2048)]
+        [TestCase(0, true, 1, 512)]
+        [TestCase(1, true, 1, 2048)]
+        [TestCase(2, true, 4, 2048)]
+        public void PhonesAtMediumDrawOneBiggerShadowCascade(int shadows, bool phone, int cascades, int resolution)
+        {
+            Assert.AreEqual(cascades, PlayerSettingsData.ShadowCascades(shadows, phone));
+            Assert.AreEqual(resolution, PlayerSettingsData.ShadowResolution(shadows, phone));
+        }
     }
 }

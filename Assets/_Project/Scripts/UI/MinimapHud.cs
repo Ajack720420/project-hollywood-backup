@@ -260,11 +260,14 @@ namespace ProjectHollywood.UI
             {
                 RenderSettings.ambientMode = AmbientMode.Flat; RenderSettings.ambientLight = new Color(.85f, .85f, .9f); RenderSettings.fog = false;
                 DynamicGI.UpdateEnvironment();
+                // The whole map from above: pieces the mist hides from the player's camera are drawn too.
+                FogDetailCulling.Suspend(true);
                 RenderPipeline.SubmitRenderRequest(camera, new RenderPipeline.StandardRequest { destination = _snapshot });
             }
             catch (System.Exception error) { Debug.LogWarning("[Minimap] snapshot failed: " + error.Message); }
             finally
             {
+                FogDetailCulling.Suspend(false);
                 RenderSettings.ambientMode = mode; RenderSettings.ambientLight = flat; RenderSettings.fog = fog;
                 RenderSettings.ambientSkyColor = sky; RenderSettings.ambientEquatorColor = equator; RenderSettings.ambientGroundColor = ground;
                 DynamicGI.UpdateEnvironment();

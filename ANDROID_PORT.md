@@ -458,3 +458,58 @@ Validation: **64 focused touch tests passed**, covering exclusive camera ownersh
 - **Settings overlap:** the mobile graphics explanation no longer covers the last two rows; it is a short footer between the settings and navigation buttons.
 
 Validation: **418 headless tests passed, 3 existing skips**. Added coverage for saved-preference migration/round-tripping, independent swipe input, value-area arrow direction and non-overlapping phone-menu targets. Runtime source checks passed against installed Unity references for editor, Android release and Android development, with zero errors. No device rendering, APK build or battery measurements were performed in this pass.
+
+## Changed in the eleventh pass: phone draw calls, shadows and mesh detail (2 November 2026)
+
+Measured in the desktop editor with the phone tier switched on (`PH_EMULATE_PHONE=1`, Medium), with the new explicit play test `ControllerMenuPlayTests.PhoneDrawSurvey` (`Editor/PhoneDrawSurvey.cs`; `PHONE_SURVEY_MAP` picks DetroitNeighborhood, AfterParty or WhiteParty). For each view it records draws and triangles with and without shadows, then sorts the drawn renderers by scene root, by size and distance, and by mesh. It also renders the same frame with and without the mist rule below and counts the pixels that differ. Output: `Recordings/PhonePerf_2026-11-02/survey.txt`. Nothing here has run on a device yet.
+
+**Where the draws went.** Outdoors, half the draw calls were objects 50–120 m away, deep in the night mist. Indoors, the moon's shadow pass was half or more of a room's draw calls (club, mansion, dispensary), because every piece of furniture was drawn again into both shadow cascades. Ten to fourteen 50,000-triangle parked cars were in every street view.
+
+**Pieces the mist hides are not drawn** (phones only; `Gameplay/FogDetailCulling.cs`, `Gameplay/FogCullRules.cs`, build step `Editor/FogDetailCullingProcessor.cs`).
+- A static piece is skipped once its size on a 900p screen, times the share of its colour the exponential-squared mist lets through, is under one pixel. The test uses its depth along the view, which is the depth URP's fog uses.
+- Only pieces whose top is below the camera's eye are skipped. Above the eye, a piece can stand against the sky, which is darker than the mist, so even a fully fogged roof still shows as a silhouette there.
+- Which pieces may be skipped is fixed when the scene is built: renderers the occlusion bake marked as never moving, whose materials all take the scene fog and don't glow. Emissive and HDR-bright materials (lit windows, neon), signs, LED walls, the sky and the lamp glows are never skipped.
+- Only `Renderer.forceRenderingOff` is used, so scripts that switch renderers on and off are unaffected. The minimap's top-down snapshot draws everything.
+- Result: Detroit's street views draw 3–6% fewer calls and 6–14% fewer triangles. Every view on all three maps is pixel-identical, with no pixel changing by more than 10%.
+
+**Furniture in the moon's shadow stops casting** (every platform; `Editor/MoonShadowedCasters.cs`).
+- This is the White Party phone pass's test, generalised. A static piece up to 4 m across that lies wholly in other casters' moon shadow, within 15 m, adds nothing to the shadow map. It is tested against the casters' own triangles, at many points on it and around it.
+- Detroit: 938 pieces stop casting (351 in the mansion, 116 in the club). After-Party: 465 (321 in the dispensary).
+- The scenes are not edited. ProjectHollywood › Performance › *Find moon-shadowed casters* writes `Generated/MoonShadowedCasters/<map>.txt`, and a build step switches those shadows off. It first checks that each piece is still the same mesh in the same place.
+- **Re-run it after changing a map's pieces.** `PhonePerfPassTests` fails when the list no longer fits the scene.
+
+**One bigger moon shadow map on phones at Medium** (`PlayerSettingsData.ShadowCascades` / `ShadowResolution`): one 2048 cascade instead of two.
+- URP packs two cascades as 512-pixel tiles, so the new map is as sharp up close and sharper further out.
+- Each caster near the camera is drawn once instead of twice. This saved 7–21% of draws indoors (club 1,628 → 1,290).
+- Desktop presets are unchanged.
+
+**Mesh LODs for heavy imported props** (every platform; `Editor/HeavyPropMeshLods.cs`).
+- Props over 8,000 triangles outside LOD groups draw from copies with Mesh LODs: the parked cars, rocks, cranes, shelving and so on. Walls, floors and ceilings (`ARCH_`) are left whole.
+- Up close a prop is unchanged; further off Unity picks a simplified level by its size on screen.
+- ProjectHollywood › Performance › *Make Mesh LODs for heavy props* writes the copies to `Generated/MeshLods`, about 32 MB, with low mesh compression. Copies the White Party pass already made of the same car are reused. A build step swaps them in, so the scene files are unchanged.
+
+**The decal pass only where it's used** (every platform; `RuntimePlayerSettings.ApplySceneFeatures`).
+- URP runs the screen-space decal pass, and the mid-frame depth copy it needs, every frame even when no decal exists. On a phone's tiled GPU that copy also splits the frame's single render pass in two.
+- The After-Party, the White Party and the menu have no decals, so the pass is off there. Detroit keeps it, because its ground mist reads that depth.
+
+**Phone tier, Medium, against the morning's baseline** (draws / triangles; views drift by ±100 draws between runs because bots and NPCs move):
+
+| View | Before | After |
+| --- | --- | --- |
+| Detroit street | 4,771 / 3.65M | 4,648 / 3.25M |
+| Detroit back alley | 3,413 / 1.93M | 3,193 / 1.65M |
+| Detroit estate drive | 3,444 / 2.70M | 3,189 / 2.25M |
+| Detroit Wal-Debt floor | 2,525 / 2.75M | 2,250 / 2.17M |
+| Mansion foyer | 2,049 / 1.63M | 1,787 / 1.35M |
+| Mansion gallery | 2,039 / 1.76M | 1,629 / 1.29M |
+| Club | 1,702 / 1.50M | 1,281 / 1.13M |
+| After-Party avenue | 3,462 / 2.69M | 3,263 / 2.11M |
+| After-Party dispensary | 3,347 / 2.71M | 2,452 / 2.31M |
+| After-Party house | 2,480 / 1.56M | 2,242 / 1.34M |
+| White Party street | 1,732 / 2.97M | 1,627 / 2.54M |
+| White Party townhouse inside | 390 / 1.10M | 327 / 0.84M |
+
+**Still the biggest costs:** Detroit's outdoor views at 3,000–4,700 draws, and the family-home view (5,500 draws through every window, with the indoor haze too thin to cull). Next levers:
+- Let the mist rule skip pieces above the eye when something taller stands behind them, which needs a baked "backdrop" per direction.
+- Cull far networked pickups by their live bounds.
+- Profile on the tablet.

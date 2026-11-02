@@ -121,9 +121,20 @@ namespace ProjectHollywood.Config
         /// <summary>
         /// How far moonlight shadows reach (metres) for a Shadows tier. Phones at Medium stop at 24 m instead of 32: on the
         /// White Party's streets the shadow casters were 41-52% of a phone's draw calls, and how many lie in reach falls with
-        /// the square of the distance. The two cascades then share the shorter reach, so near shadows get sharper too.
+        /// the square of the distance. The shorter reach also spreads the shadow map over less ground, so shadows get sharper.
         /// </summary>
         public static float ShadowDistance(int shadows, bool phone) => shadows <= 0 ? 18f : shadows == 1 ? (phone ? 24f : 32f) : 50f;
+
+        /// <summary>
+        /// Moonlight shadow cascades: one on Low, two on Medium, four on High. Phones at Medium draw one cascade at twice the
+        /// map size instead: URP splits two cascades into 512-pixel tiles, so one 2048 map is as sharp up close and sharper
+        /// further out, and every caster near the camera is drawn into the shadow map once instead of twice. Indoors, where
+        /// the moon pass was half or more of a room's draw calls, that removed 7-21% of them (PhoneDrawSurvey, 2 Nov 2026).
+        /// </summary>
+        public static int ShadowCascades(int shadows, bool phone) => shadows <= 0 ? 1 : shadows == 1 ? (phone ? 1 : 2) : 4;
+
+        /// <summary>The moonlight shadow map's size for a Shadows tier (see ShadowCascades).</summary>
+        public static int ShadowResolution(int shadows, bool phone) => shadows <= 0 ? 512 : shadows == 1 ? (phone ? 2048 : 1024) : 2048;
 
         private static float FiniteClamp(float value, float min, float max, float fallback)
             => float.IsNaN(value) || float.IsInfinity(value) ? fallback : Mathf.Clamp(value, min, max);

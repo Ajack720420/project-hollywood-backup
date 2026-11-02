@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections;
+using System.Linq;
 using NUnit.Framework;
 using ProjectHollywood.Config;
 using ProjectHollywood.Editor.Expansion;
@@ -162,6 +163,35 @@ namespace ProjectHollywood.Editor.Tests
             AssertColor(outdoorSky, RenderSettings.ambientSkyColor, "the street ambient is back exactly");
             Assert.AreEqual(outdoorFog, RenderSettings.fogDensity, 1e-6f, "the street mist is back exactly");
 
+            // Phones skip static pieces the mist hides (FogDetailCulling), forced on here: from the street some go, the
+            // minimap's snapshot sees them all, and switched off they all come back.
+            Assert.Greater(FogDetailCulling.ListedCount, 1000, "Detroit's static pieces are listed for the mist rule");
+            Assert.IsTrue(RuntimePlayerSettings.DecalPassOn, "Detroit's ground mist keeps the decal pass and its depth copy");
+            Assert.IsTrue(MoonShadowedCastersProcessor.LastRun.TryGetValue("DetroitNeighborhood", out var moonList), "the moon-shadow list was applied");
+            Assert.Greater(moonList.off, 500, "pieces in other casters' moon shadow stop casting");
+            Assert.AreEqual(0, moonList.stale, "the moon-shadow list fits the scene");
+            int ForcedOff() => Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None).Count(r => r.forceRenderingOff);
+            int offBefore = ForcedOff();
+            FogDetailCulling.Override = true;
+            try
+            {
+                view.rotation = Quaternion.identity;
+                yield return GameSeconds(.5f);
+                int hidden = FogDetailCulling.HiddenCount;
+                Assert.Greater(hidden, 100, "pieces far up the misty street are skipped");
+                Assert.AreEqual(offBefore + hidden, ForcedOff(), "skipped pieces are only switched off for drawing");
+                FogDetailCulling.Suspend(true);
+                Assert.AreEqual(offBefore, ForcedOff(), "the minimap snapshot draws everything");
+                FogDetailCulling.Suspend(false);
+                Assert.AreEqual(offBefore + hidden, ForcedOff());
+            }
+            finally { FogDetailCulling.Override = null; FogDetailCulling.Suspend(false); }
+            FogDetailCulling.Override = false;
+            yield return GameSeconds(.3f);
+            Assert.AreEqual(0, FogDetailCulling.HiddenCount, "switched off, every piece comes back");
+            Assert.AreEqual(offBefore, ForcedOff());
+            FogDetailCulling.Override = null;
+
             // The blackout takes the glow and the ambient down with the lamps, and brings them back.
             match.StartPartyEventServer(PartyEvent.Blackout);
             yield return GameSeconds(1.5f);
@@ -178,7 +208,7 @@ namespace ProjectHollywood.Editor.Tests
             var pipeline = QualitySettings.renderPipeline as UniversalRenderPipelineAsset;
             Assert.IsNotNull(pipeline, "the runtime pipeline clone is in use");
             int shadows = RuntimePlayerSettings.Data.shadows;
-            Assert.AreEqual(shadows == 0 ? 1 : shadows == 1 ? 2 : 4, pipeline.shadowCascadeCount, "cascades follow the preset");
+            Assert.AreEqual(PlayerSettingsData.ShadowCascades(shadows, !RuntimePlayerSettings.DesktopDisplay), pipeline.shadowCascadeCount, "cascades follow the preset");
             Assert.IsTrue(pipeline.supportsSoftShadows, "soft shadows");
             Assert.IsTrue(pipeline.rendererDataList[0].TryGetRendererFeature(out ScreenSpaceAmbientOcclusion ao), "the renderer has ambient occlusion");
             Assert.AreEqual(shadows > 0, ao.isActive, "ambient occlusion follows the preset");

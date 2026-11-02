@@ -4,6 +4,7 @@ using System.Reflection;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
 
 namespace ProjectHollywood.Config
 {
@@ -26,6 +27,9 @@ namespace ProjectHollywood.Config
         // The renderer asset is shared with the saved pipeline, so ambient occlusion is switched on it and put back.
         private static ScreenSpaceAmbientOcclusion _ambientOcclusion;
         private static bool _ambientOcclusionWasActive;
+        // Screen-space decals, also on the shared renderer asset, switched per scene (ApplySceneFeatures) and put back.
+        private static DecalRendererFeature _decals;
+        private static bool _decalsWereActive, _sceneNeedsDecalPass = true;
         // Phones: a global volume above every scene grade that changes only how bloom is filtered, never how strong it is.
         private static Volume _phoneBloomVolume;
         private static Bloom _phoneBloom;
@@ -69,6 +73,9 @@ namespace ProjectHollywood.Config
                 _initialized=true;
             }
             Apply();
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+            SceneManager.sceneLoaded += OnSceneLoaded;
+            ApplySceneFeatures();
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null || !DesktopDisplay) return;
             EnsureDisplayDefaults();
             // The editor's Game view sets its own size; Screen.SetResolution only means something in a player build.
@@ -148,10 +155,10 @@ namespace ProjectHollywood.Config
                 // renderer's own choice (PlayerSettingsData.UpscalesWithFsr).
                 _pipeline.upscalingFilter = PlayerSettingsData.UpscalesWithFsr(phone, _pipeline.renderScale) ? UpscalingFilterSelection.FSR : _authoredUpscaling;
                 _pipeline.shadowDistance = PlayerSettingsData.ShadowDistance(Data.shadows, phone);
-                _pipeline.mainLightShadowmapResolution = Data.shadows == 0 ? 512 : Data.shadows == 1 ? 1024 : 2048;
+                _pipeline.mainLightShadowmapResolution = PlayerSettingsData.ShadowResolution(Data.shadows, phone);
                 _pipeline.msaaSampleCount = Data.antiAliasing == 0 ? 1 : Data.antiAliasing == 1 ? 2 : 4;
-                // Shadow cascades sharpen the near shadows: one on Low, two on Medium, four on High.
-                _pipeline.shadowCascadeCount = Data.shadows == 0 ? 1 : Data.shadows == 1 ? 2 : 4;
+                // Shadow cascades sharpen the near shadows: one on Low, two on Medium (one bigger map on phones), four on High.
+                _pipeline.shadowCascadeCount = PlayerSettingsData.ShadowCascades(Data.shadows, phone);
                 if (_ambientOcclusion == null && _pipeline.rendererDataList.Length > 0 && _pipeline.rendererDataList[0] != null &&
                     _pipeline.rendererDataList[0].TryGetRendererFeature(out _ambientOcclusion))
                     _ambientOcclusionWasActive = _ambientOcclusion.isActive;
@@ -163,6 +170,50 @@ namespace ProjectHollywood.Config
                 }
             }
             if (phone) ApplyPhoneBloom(Data.PhoneQuarterBloom);
+            SetDecalPass();
+        }
+
+        private static void OnSceneLoaded(Scene scene, LoadSceneMode mode) => ApplySceneFeatures();
+
+        /// <summary>
+        /// The screen-space decal pass only where something uses it. URP schedules it, and the mid-frame depth copy it needs,
+        /// on every frame whether or not a decal exists. Detroit, the After-Party, the White Party and the menu have no
+        /// decals; on a phone's tiled GPU that copy also splits the frame's one render pass in two. Detroit keeps the pass:
+        /// its ground mist reads the depth the pass makes the renderer copy (DetroitGroundMist.shader).
+        /// </summary>
+        public static void ApplySceneFeatures()
+        {
+            _sceneNeedsDecalPass = UnityEngine.Object.FindAnyObjectByType<DecalProjector>(FindObjectsInactive.Include) != null || DepthReadersLoaded();
+            SetDecalPass();
+        }
+
+        /// <summary>True while the decal pass is on (tests).</summary>
+        public static bool DecalPassOn => _decals != null ? _decals.isActive : _sceneNeedsDecalPass;
+
+        // Materials whose shaders sample the camera depth texture during the transparent pass.
+        private static readonly string[] DepthReadingShaders = { "ProjectHollywood/Detroit drifting ground mist" };
+
+        private static bool DepthReadersLoaded()
+        {
+            foreach (var renderer in UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include))
+            {
+                var material = renderer.sharedMaterial;
+                if (material == null || material.shader == null) continue;
+                if (Array.IndexOf(DepthReadingShaders, material.shader.name) >= 0) return true;
+            }
+            return false;
+        }
+
+        private static void SetDecalPass()
+        {
+            if (_pipeline == null || _pipeline.rendererDataList.Length == 0 || _pipeline.rendererDataList[0] == null) return;
+            if (_decals == null)
+            {
+                if (!_pipeline.rendererDataList[0].TryGetRendererFeature(out _decals)) return;
+                _decalsWereActive = _decals.isActive;
+            }
+            bool on = _decalsWereActive && _sceneNeedsDecalPass;
+            if (_decals.isActive != on) _decals.SetActive(on);
         }
 
         // URP keeps ambient occlusion's depth source and pass order internal, so they are reached by name. The fast form
@@ -267,6 +318,10 @@ namespace ProjectHollywood.Config
                 UnityEngine.Object.Destroy(_pipeline);
             }
             if (_ambientOcclusion != null) _ambientOcclusion.SetActive(_ambientOcclusionWasActive);
+            if (_decals != null) _decals.SetActive(_decalsWereActive);
+            _decals = null;
+            _sceneNeedsDecalPass = true;
+            SceneManager.sceneLoaded -= OnSceneLoaded;
             if (_aoSettings != null)
             {
                 _aoSource.SetValue(_aoSettings, _aoSourceWas); _aoAfterOpaque.SetValue(_aoSettings, _aoAfterOpaqueWas);
