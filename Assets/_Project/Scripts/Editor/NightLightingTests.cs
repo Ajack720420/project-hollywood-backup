@@ -37,12 +37,54 @@ namespace ProjectHollywood.Editor.Tests
         }
 
         [Test]
-        public void StreetLampsAreStrongerAndOtherFixturesAreNot()
+        public void StreetLampsAreStrongestAndOtherFixturesALittleStronger()
         {
             var street = NightLightingRules.GlowFor("Light source").Value;
-            Assert.AreEqual(12f * 1.8f, NightLightingRules.DressedIntensity(street, 12f), 1e-4f);
+            Assert.AreEqual(12f * 2.5f, NightLightingRules.DressedIntensity(street, 12f), 1e-4f);
             var porch = NightLightingRules.GlowFor("Lot_03_CraftsmanFrame porch practical").Value;
-            Assert.AreEqual(.85f, NightLightingRules.DressedIntensity(porch, .85f), 1e-6f, "porch lights keep their authored light");
+            Assert.AreEqual(.85f * 1.3f, NightLightingRules.DressedIntensity(porch, .85f), 1e-5f, "porch lights a little stronger");
+            foreach (var style in NightLightingRules.Glows)
+                Assert.LessOrEqual(NightLightingRules.DressedIntensity(style, 1f), NightLightingRules.DressedIntensity(street, 1f), style.name);
+        }
+
+        // The moonlit balance on Detroit's authored night (sky ambient .16/.21/.31 at the default Brightness 2.5, moon .4
+        // from 32 degrees up, colour .62/.74/1): open ground ends up about as bright as before, but the moon, which casts
+        // shadows, now gives most of it instead of a fifth.
+        [Test]
+        public void TheMoonCarriesTheOutdoorLightAndTheOpenStreetStaysAsBright()
+        {
+            float Luma(Color c) => .2126f * c.r + .7152f * c.g + .0722f * c.b;
+            float sky = Luma(new Color(.16f, .21f, .31f)) * 2.5f, moon = .4f * Mathf.Sin(32f * Mathf.Deg2Rad) * Luma(new Color(.62f, .74f, 1f));
+            float before = sky + moon * 1.3f;
+            float ambient = sky * NightLightingRules.OutdoorAmbient.x, moonlight = moon * NightLightingRules.MoonGain;
+            Assert.AreEqual(before, ambient + moonlight, before * .15f, "the open street stays about as bright");
+            Assert.Greater(moonlight / (ambient + moonlight), .5f, "the moon gives most of the light, so its shadows read");
+            Assert.AreEqual(1f, NightLightingRules.MoonShadowStrength, "solid moon shadows: a stronger moon must not shine through walls");
+        }
+
+        [Test]
+        public void OnlyTheWetStreetSurfacesMirrorTheLamps()
+        {
+            Assert.IsTrue(NightLightingRules.IsWetRoad("ImgGenFlint_WeatheredAsphalt_Asphalt_Street_V0_4mUV"), "Detroit and After-Party streets");
+            Assert.IsTrue(NightLightingRules.IsWetRoad("WP_Asphalt"), "the White Party's slushy carriageways");
+            Assert.IsTrue(NightLightingRules.IsWetRoad("WP_Asphalt (Instance)"));
+            Assert.IsFalse(NightLightingRules.IsWetRoad("WP_CourtAsphalt"), "not the basketball court");
+            Assert.IsFalse(NightLightingRules.IsWetRoad("ImgGenFlint_WeatheredAsphalt_Asphalt_Drive_V0_4mUV"), "not driveways");
+            Assert.IsFalse(NightLightingRules.IsWetRoad(null));
+            Assert.AreEqual(30f, NightLightingRules.ReflectedIntensity(30f), "a Detroit street lamp reflects with its own light");
+            Assert.AreEqual(NightLightingRules.ReflectionFloor, NightLightingRules.ReflectedIntensity(5f), "a weak lamp's head still shows in the road");
+        }
+
+        [Test]
+        public void TheDispensaryIsIndoorsThoughItsCeilingHasNoCollision()
+        {
+            var zones = NightLightingRules.IndoorZones(AfterPartyLayout.Scene);
+            Assert.AreEqual(1, zones.Length);
+            Assert.IsTrue(zones[0].Contains(AfterPartyLayout.Dispensary(-4.5f, 1.65f, -9f)), "the sales floor");
+            Assert.IsTrue(zones[0].Contains(AfterPartyLayout.Dispensary(-17.8f, 1.6f, -20.1f)), "the vault");
+            Assert.IsFalse(zones[0].Contains(AfterPartyLayout.Dispensary(-4f, 1.7f, 9f)), "the storefront outside");
+            Assert.IsFalse(zones[0].Contains(AfterPartyLayout.Dispensary(-6f, 7f, -10f)), "over the roof");
+            Assert.AreEqual(0, NightLightingRules.IndoorZones("DetroitNeighborhood").Length, "Detroit's ceilings all collide");
         }
 
         [Test]
@@ -91,6 +133,10 @@ namespace ProjectHollywood.Editor.Tests
             Assert.GreaterOrEqual(director.HaloCount, 40, "street, porch and estate lamps glow");
             Assert.GreaterOrEqual(director.ShaftCount, 12, "street lamps cast shafts");
             Assert.AreEqual(1f, director.MeanHaloLevel, .02f, "every glow is lit");
+            Assert.GreaterOrEqual(director.ReflectionCount, 8, "street lamps beside the wet street are mirrored in it");
+            foreach (var light in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+                if (light.type == LightType.Directional && light.isActiveAndEnabled)
+                    Assert.AreEqual(NightLightingRules.MoonShadowStrength, light.shadowStrength, 1e-4f, "solid moon shadows");
 
             // Rooms and streets.
             var m = GameObject.Find(ExpansionMansion.RootName).transform;

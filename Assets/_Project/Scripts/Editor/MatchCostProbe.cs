@@ -255,9 +255,16 @@ namespace ProjectHollywood.Editor.Tests
             var moon = Object.FindObjectsByType<Light>(FindObjectsInactive.Exclude).FirstOrDefault(l => l.type == LightType.Directional);
             // 0 = no limit (every layer back to the light's shadow distance).
             void MoonCasters(float metres) { if (moon) moon.layerShadowCullDistances = Enumerable.Repeat(metres, 32).ToArray(); }
+            // The street lamps' reflections in the wet road (one draw, NightLightingDirector).
+            void Reflections(bool on)
+            {
+                var r = NightLightingDirector.Instance ? NightLightingDirector.Instance.transform.Find("Lamp reflections")?.GetComponent<Renderer>() : null;
+                if (r) r.enabled = on;
+            }
             var variants = new (string name, System.Action on, System.Action off)[]
             {
                 ("as set", null, null),
+                ("wet road reflections off", () => Reflections(false), () => Reflections(true)),
                 ("check: camera occlusion culling off", () => cam.useOcclusionCulling = false, () => cam.useOcclusionCulling = true),
                 ("moon casters within 100 m", () => MoonCasters(100f), () => MoonCasters(0f)),
                 ("moon casters within 72 m", () => MoonCasters(72f), () => MoonCasters(0f)),
@@ -512,6 +519,8 @@ namespace ProjectHollywood.Editor.Tests
             foreach (var (name, eye, yaw, pitch) in new[]
                      {
                          ("street", new Vector3(-24f, 1.7f, -2.5f), 90f, 4f),
+                         // Over the shoulder down a wet street, with two lamps' reflections on screen (GraphicsVariantShots d04).
+                         ("wet street", new Vector3(24f, 2.15f, -2f), 266f, 6f),
                          ("front yard", new Vector3(0f, 1.7f, -14f), 0f, 3f),
                          ("family home", new Vector3(-32.2f, 1.7f, -24.9f), 90f, 0f),
                          ("Combover dining", new Vector3(62.2f, 1.7f, 16.5f), 90f, 0f),
@@ -542,7 +551,7 @@ namespace ProjectHollywood.Editor.Tests
                                   $"{Stat("triangles") / 1000}k tris, {Stat("shadowCasters")} shadow casters, far {cam.farClipPlane:0} m");
                     if (gpuPasses && (name == "street" || name == "family home" || name == "Combover dining" || name == "club"))
                         yield return GpuPasses(sb);
-                    if (experiments && pipeline && (name == "street" || name == "family home" || name == "estate drive"))
+                    if (experiments && pipeline && (name == "street" || name == "wet street" || name == "family home" || name == "estate drive"))
                         yield return Experiments(sb, sampler, cam, extra, pipeline, rt, name,
                             Path.GetFullPath(Path.Combine(Application.dataPath, "../Recordings/Perf_2026-10-23", label + "_shots")));
                     if (name != "street") continue;

@@ -29,6 +29,9 @@ namespace ProjectHollywood.Config
         public static float IndoorWeight;
         /// <summary>The power-cut dimmer (1 with the lights on), set by the blackout.</summary>
         public static float Dimmer = 1f;
+        /// <summary>Outdoors, the scene's sky, horizon and ground ambient are scaled by these (set by the night lighting director,
+        /// whose moon then carries more of the light); indoors blends to <see cref="Indoor"/> as before.</summary>
+        public static Vector3 OutdoorScale = Vector3.one;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Install()
@@ -51,16 +54,16 @@ namespace ProjectHollywood.Config
                 _flat = RenderSettings.ambientLight; _reflection = RenderSettings.reflectionIntensity;
                 _fogColor = RenderSettings.fogColor; _fogDensity = RenderSettings.fogDensity;
                 // A new scene starts outdoors with the power on; its own director sets its indoor palette.
-                Indoor = null; IndoorWeight = 0f; Dimmer = 1f;
+                Indoor = null; IndoorWeight = 0f; Dimmer = 1f; OutdoorScale = Vector3.one;
             }
             float gain = RuntimePlayerSettings.Data.brightness * Dimmer;
             float inside = Indoor.HasValue ? Mathf.Clamp01(IndoorWeight) : 0f;
             var indoor = Indoor ?? new IndoorAmbient { sky = _sky, equator = _equator, ground = _ground, fogColor = _fogColor, fogDensity = _fogDensity };
             // ambientLight is the same setting as ambientSkyColor, so it goes first and the sky colour wins.
             RenderSettings.ambientLight = _flat * gain;
-            RenderSettings.ambientSkyColor = Color.Lerp(_sky, indoor.sky, inside) * gain;
-            RenderSettings.ambientEquatorColor = Color.Lerp(_equator, indoor.equator, inside) * gain;
-            RenderSettings.ambientGroundColor = Color.Lerp(_ground, indoor.ground, inside) * gain;
+            RenderSettings.ambientSkyColor = Color.Lerp(_sky * OutdoorScale.x, indoor.sky, inside) * gain;
+            RenderSettings.ambientEquatorColor = Color.Lerp(_equator * OutdoorScale.y, indoor.equator, inside) * gain;
+            RenderSettings.ambientGroundColor = Color.Lerp(_ground * OutdoorScale.z, indoor.ground, inside) * gain;
             RenderSettings.reflectionIntensity = Mathf.Clamp01(_reflection * gain);
             RenderSettings.fogColor = Color.Lerp(_fogColor, indoor.fogColor, inside);
             RenderSettings.fogDensity = Mathf.Lerp(_fogDensity, indoor.fogDensity, inside);
