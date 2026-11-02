@@ -271,7 +271,8 @@ namespace ProjectHollywood.Player
         {
             ShutdownGameplayAssists();
             ResetOrbitPresentation();
-            if (IsServer) ClearDealServer();
+            // The recovery capture below must still see the deal this guest is leaving (down, carried, at a table).
+            if (IsServer) { _dealAtDeparture = Deal.Value; ClearDealServer(); }
             ShutdownMechanics();
             StealthAudioDirector.Unregister(this);
             UnregisterChaseActor();
@@ -446,7 +447,7 @@ namespace ProjectHollywood.Player
             if (input.oilGun)
             {
                 if (Role.Value == PlayerRole.Hunter) RequestQuickOilGunAtRpc(CrosshairAimPoint());
-                else RequestSurvivorRayRpc(false, _localCameraPitch);
+                else RequestSurvivorRayAtRpc(false, CrosshairAimPoint());
             }
             if (input.spray) RequestOilGunAtRpc(CrosshairAimPoint(), true);
             if (input.rush) RequestOilRushRpc();

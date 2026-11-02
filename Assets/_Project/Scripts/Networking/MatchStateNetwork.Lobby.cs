@@ -70,6 +70,7 @@ namespace ProjectHollywood.Networking
                 platform = platform
             });
             if (state.role == PlayerRole.Hunter) HunterClientId.Value = character.OwnerClientId;
+            TransferSessionProgressServer(state.previousClientId, character);
             SessionController.Instance.CacheRecoveryState(character);
             return true;
         }

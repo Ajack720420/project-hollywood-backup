@@ -788,7 +788,7 @@ namespace ProjectHollywood.Networking
             {
                 if (doors[i] != null && doors[i].IsSpawned)
                 {
-                    doors[i].IsOpen.Value = false;
+                    doors[i].ResetForMatchServer();
                 }
             }
 

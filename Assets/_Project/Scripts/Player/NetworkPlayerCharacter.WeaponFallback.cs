@@ -65,7 +65,7 @@ namespace ProjectHollywood.Player
             if (Role.Value != PlayerRole.Survivor) { RequestPrimaryAttackServerRpc(); return; }
             var weapon = EquippedSurvivorWeapon.Value;
             if (FallbackOn) weapon = UsableSurvivorWeapon;
-            if (weapon != SurvivorWeapon.Bat) { RequestSurvivorRayRpc(weapon == SurvivorWeapon.TimeGun, _localCameraPitch); return; }
+            if (weapon != SurvivorWeapon.Bat) { RequestSurvivorRayAtRpc(weapon == SurvivorWeapon.TimeGun, CrosshairAimPoint()); return; }
             // Back to the bat first: both requests reach the host in order, and a guest's select starts no action.
             if (EquippedSurvivorWeapon.Value != SurvivorWeapon.Bat) SelectSurvivorWeaponRpc(SurvivorWeapon.Bat);
             RequestPrimaryAttackServerRpc();

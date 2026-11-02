@@ -55,6 +55,15 @@ namespace ProjectHollywood.Interaction
         private double _braceReadyAt, _kickReadyAt;
         private int _houseIndex = -2;
 
+        /// <summary>Server: a new match. Shut, with no brace, jam, lockdown, kick or brace cooldown left over from the last one.</summary>
+        public void ResetForMatchServer()
+        {
+            if (!IsServer) return;
+            if (IsOpen.Value) IsOpen.Value = false;
+            JammedUntil.Value = 0; BracedUntil.Value = 0; BraceKicks.Value = 0; LockedUntil.Value = 0;
+            _braceReadyAt = _kickReadyAt = 0; _kickDue = 0; _kicker = null;
+        }
+
         /// <summary>The house this is an outside door of (on its wall line), or null for any other door.</summary>
         public HouseLayout.House OutsideHouse
         {

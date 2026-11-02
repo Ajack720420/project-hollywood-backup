@@ -193,5 +193,28 @@ namespace ProjectHollywood.Networking
 
         [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
         private void DareCompletedRpc(DiddyDare dare, RpcParams rpcParams = default) => DiddyDares.Completed(dare);
+
+        /// <summary>
+        /// Server: a player rejoined mid-match on a new connection id. Their leaks, stuns, dare and Diddy turn move over from
+        /// the old id, so the results and the highlights still count what they did before the drop.
+        /// </summary>
+        private void TransferSessionProgressServer(ulong previousClientId, NetworkPlayerCharacter player)
+        {
+            if (!IsServer || player == null) return;
+            ulong current = player.SessionClientId;
+            if (current == previousClientId) return;
+            if (_stats.TryGetValue(previousClientId, out var stats)) { _stats.Remove(previousClientId); _stats[current] = stats; }
+            if (_diddyLastTurn.TryGetValue(previousClientId, out int turn)) { _diddyLastTurn.Remove(previousClientId); _diddyLastTurn[current] = turn; }
+            if (_dares.TryGetValue(previousClientId, out var tracker))
+            {
+                _dares.Remove(previousClientId); _dares[current] = tracker;
+                tracker.player = player;
+                // Their HUD gets the dare back quietly (no second "dare dealt" shout-out).
+                DareRestoredRpc(tracker.dare, tracker.done, RpcTarget.Single(player.OwnerClientId, RpcTargetUse.Temp));
+            }
+        }
+
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
+        private void DareRestoredRpc(DiddyDare dare, bool done, RpcParams rpcParams = default) => DiddyDares.Judged(dare, done);
     }
 }

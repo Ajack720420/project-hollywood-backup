@@ -47,7 +47,7 @@ namespace ProjectHollywood.Player
             }
             if (Role.Value == PlayerRole.Survivor && input.cycleWeapon)
                 SelectSurvivorWeaponRpc((SurvivorWeapon)(((int)EquippedSurvivorWeapon.Value + 1) % 3));
-            if (input.quickTime) RequestSurvivorRayRpc(true, _localCameraPitch);
+            if (input.quickTime) RequestSurvivorRayAtRpc(true, CrosshairAimPoint());
             // Holding the north button: Diddy's pink cocaine (H on the keyboard).
             if (Role.Value == PlayerRole.Hunter && input.boostHold) RequestPinkRpc();
         }
@@ -69,23 +69,36 @@ namespace ProjectHollywood.Player
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         public void RequestSurvivorRayRpc(bool timeGun, float pitch) => PerformSurvivorRayServer(timeGun, pitch);
 
-        public void PerformSurvivorRayServer(bool timeGun, float pitch)
+        // Owner aim: the point under the crosshair. The camera sits behind and over the shoulder, so its angles alone send
+        // the ray off to the side of what the player sees (the oil gun aims the same way, CombatAimRules.AimAngles).
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        public void RequestSurvivorRayAtRpc(bool timeGun, Vector3 aim) => PerformSurvivorRayAtServer(timeGun, aim);
+
+        public void PerformSurvivorRayAtServer(bool timeGun, Vector3 aim)
+        {
+            if (!GameplayPhysics.IsFinite(aim)) return;
+            CombatAimRules.AimAngles(transform.eulerAngles.y, ArsenalMuzzleOrigin(), aim, out float yawOffset, out float pitch);
+            PerformSurvivorRayServer(timeGun, pitch, yawOffset);
+        }
+
+        public void PerformSurvivorRayServer(bool timeGun, float pitch, float yawOffset = 0f)
         {
             if (!CanActServer || ActionBusy || Role.Value != PlayerRole.Survivor || IsHidden.Value || _vaultTimer > 0 ||
-                !GameplayPhysics.IsFinite(pitch)) return;
+                !GameplayPhysics.IsFinite(pitch) || !GameplayPhysics.IsFinite(yawOffset)) return;
+            yawOffset = Mathf.Clamp(yawOffset, -CombatAimRules.MaxAimYawOffset, CombatAimRules.MaxAimYawOffset);
             if (timeGun ? TimeCharges.Value <= 0 || TimeFireCooldown.Value > 0 : FreezeCharges.Value <= 0 || FreezeFireCooldown.Value > 0) return;
             EquippedSurvivorWeapon.Value = timeGun ? SurvivorWeapon.TimeGun : SurvivorWeapon.FreezeRay;
             BeginCharacterActionServer(CharacterAction.Fire, CombatTimeline.FireDuration, CombatTimeline.FireContact,
-                () => ResolveSurvivorRayServer(timeGun, pitch));
+                () => ResolveSurvivorRayServer(timeGun, pitch, yawOffset));
         }
 
-        private void ResolveSurvivorRayServer(bool timeGun, float pitch)
+        private void ResolveSurvivorRayServer(bool timeGun, float pitch, float yawOffset)
         {
             if (timeGun ? TimeCharges.Value <= 0 : FreezeCharges.Value <= 0) return;
             if (timeGun) { TimeCharges.Value--; TimeFireCooldown.Value = YNArsenalRules.TimeCooldown; }
             else { FreezeCharges.Value--; FreezeFireCooldown.Value = YNArsenalRules.FreezeCooldown; }
             Vector3 origin = ArsenalMuzzleOrigin();
-            var target = CastArsenalRay(origin, transform.eulerAngles.y, pitch, YNArsenalRules.RayRange, YNArsenalRules.RayRadius, out var end);
+            var target = CastArsenalRay(origin, transform.eulerAngles.y + yawOffset, pitch, YNArsenalRules.RayRange, YNArsenalRules.RayRadius, out var end);
             bool hit = target != null && target.TryApplySurvivorRayServer(timeGun);
             PresentSurvivorRayRpc(origin, end, timeGun, hit);
         }

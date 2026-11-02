@@ -50,6 +50,12 @@ namespace ProjectHollywood.Player
             state.stun = StunRemaining.Value; state.oilSlow = OilSlowRemaining.Value; state.cloak = CloakRemaining.Value;
             state.reveal = SeeRemaining.Value; state.meleeCooldown = _meleeCooldownTimer;
             state.cloakCooldown = _cloakCooldownTimer; state.revealCooldown = _seeCooldownTimer;
+            state.cloaked = IsCloaked.Value;
+            // Leaving clears the deal (OnNetworkDespawn) before the last capture runs, so that capture uses the deal as it
+            // stood a moment before.
+            state.deal = _dealAtDeparture ?? Deal.Value;
+            state.traitor = IsTraitor.Value; state.traitorOil = TraitorOil.Value;
+            state.tripReadyAt = _tripReadyAt; state.lockReadyAt = _lockReadyAt; state.oilReadyAt = _oilReadyAt;
             state.capturedAt = Time.realtimeSinceStartupAsDouble;
             return state;
         }
@@ -80,7 +86,8 @@ namespace ProjectHollywood.Player
             SugarRushRemaining.Value = guest ? Mathf.Clamp(state.sugarRush - elapsed, 0, UniqueItemRules.SugarRushSeconds) : 0;
             StunRemaining.Value = Mathf.Max(0, state.stun - elapsed); IsStunned.Value = StunRemaining.Value > 0;
             OilSlowRemaining.Value = Mathf.Max(0, state.oilSlow - elapsed); IsOilSlowed.Value = OilSlowRemaining.Value > 0;
-            CloakRemaining.Value = Mathf.Max(0, state.cloak - elapsed); IsCloaked.Value = CloakRemaining.Value > 0;
+            // Only a cloak that was switched on drains while away; the shades' meter stays charged while it is off.
+            CloakRemaining.Value = Mathf.Max(0, state.cloak - (state.cloaked ? elapsed : 0f)); IsCloaked.Value = state.cloaked && CloakRemaining.Value > 0;
             SeeRemaining.Value = Mathf.Max(0, state.reveal - elapsed); IsSeeActive.Value = SeeRemaining.Value > 0;
             _meleeCooldownTimer = Mathf.Max(0, state.meleeCooldown - elapsed);
             _cloakCooldownTimer = Mathf.Max(0, state.cloakCooldown - elapsed);
@@ -104,6 +111,79 @@ namespace ProjectHollywood.Player
             SwitchCharge.Value = GameplayPhysics.IsFinite(state.switchCharge) ? Mathf.Clamp01(state.switchCharge) : 0;
             SwitchRecoveryRemaining.Value = YNArsenalRules.RecoverTimer(state.switchRecovery, elapsed);
             TeleportServer(state.position, state.yaw);
+            if (guest) RestoreDealServer(state);
+        }
+
+        private DealState? _dealAtDeparture;
+
+        private static Vector3 FloorSpotNear(Vector3 at) =>
+            UnityEngine.AI.NavMesh.SamplePosition(at, out var hit, 2.5f, UnityEngine.AI.NavMesh.AllAreas) ? hit.position : at;
+
+        // A guest who drops out comes back where they were in the 360 Deal: still down, still in Diddy's arms (or back on
+        // the floor if he can't hold them now), still at their table (on the floor if someone else has it), still his
+        // traitor. Deadlines are server time, so whatever ran out meanwhile happens on the next tick.
+        private void RestoreDealServer(RecoverablePlayerState state)
+        {
+            if (state.traitor)
+            {
+                IsTraitor.Value = true; TraitorOil.Value = state.traitorOil;
+                _tripReadyAt = state.tripReadyAt; _lockReadyAt = state.lockReadyAt; _oilReadyAt = state.oilReadyAt;
+            }
+            var deal = state.deal;
+            var match = MatchStateNetwork.Instance;
+            if (!state.alive || deal.stage == DealStage.None || match == null || !match.DealActive)
+            {
+                // Keeps the strike count and the get-up time (a second trip to a table still signs).
+                if (state.alive && (deal.strikes != 0 || deal.risen != 0))
+                    Deal.Value = new DealState { stage = DealStage.None, strikes = deal.strikes, other = DealRules.NoOne, since = deal.since, risen = deal.risen };
+                return;
+            }
+            if (deal.stage == DealStage.Carried)
+            {
+                var carrier = ById(deal.other);
+                if (match.CanOfferDeal && carrier != null && carrier.IsSpawned && carrier.IsAlive.Value && carrier.Role.Value == PlayerRole.Hunter &&
+                    !carrier.IsCarryingGuest && !carrier.IsStunned.Value && carrier.FrozenRemaining.Value <= 0f)
+                {
+                    carrier.CarriedGuest.Value = NetworkObjectId;
+                    Deal.Value = deal;
+                    ApplyCapsuleShape();
+                    if (_cc != null) _cc.enabled = false;
+                    ResetMovementEpochServer(); SendMovementSnapshot(true);
+                    return;
+                }
+                // The saved spot is up on his shoulder: down onto the floor under it.
+                LieDownServer(FloorSpotNear(transform.position), transform.eulerAngles.y);
+                return;
+            }
+            if (deal.stage == DealStage.Tabled)
+            {
+                int table = (int)deal.other;
+                if (match.TableFree(table))
+                {
+                    var slot = match.DealTables[table];
+                    Deal.Value = deal;
+                    match.OccupyTableServer(table, this);
+                    ApplyCapsuleShape();
+                    if (_cc != null) _cc.enabled = false;
+                    transform.SetPositionAndRotation(DealRules.ChairPoint(slot.position, slot.yaw), Quaternion.Euler(0f, slot.yaw, 0f));
+                    SyncedPosition.Value = transform.position; SyncedYaw.Value = slot.yaw;
+                    ResetMovementEpochServer(); SendMovementSnapshot(true);
+                    return;
+                }
+                // Someone else is at that table now: on the floor beside it.
+                Vector3 beside = transform.position;
+                if (table >= 0 && table < match.DealTables.Count)
+                {
+                    var taken = match.DealTables[table];
+                    beside = DealRules.ChairPoint(taken.position, taken.yaw) + Quaternion.Euler(0f, taken.yaw, 0f) * Vector3.right * .9f;
+                }
+                LieDownServer(FloorSpotNear(beside), transform.eulerAngles.y);
+                return;
+            }
+            // Down on the floor, with the same time left to get up.
+            Deal.Value = deal;
+            ApplyCapsuleShape();
+            ResetMovementEpochServer(); SendMovementSnapshot(true);
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]

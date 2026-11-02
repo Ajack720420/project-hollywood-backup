@@ -79,6 +79,15 @@ namespace ProjectHollywood.Player
 
         private NetworkPlayerCharacter _finishTarget;
 
+        // Nothing solid between the swing and its target (walls, shut doors): the check every melee hit makes.
+        private bool CanReachWithBlade(NetworkPlayerCharacter target) =>
+            GameplayPhysics.HasLineOfSight(transform.position + Vector3.up * .9f, target.transform.position + Vector3.up * .9f, transform, target.transform);
+
+        // A finishing blow on a guest on the floor: walls and shut doors stop it, but a guest who crawled under a desk or a
+        // booth table is still in reach (clear at chest height or at knee height).
+        private bool CanFinishWithBlade(NetworkPlayerCharacter downed) =>
+            CanReachWithBlade(downed) || OpenFloorBetween(transform.position, downed.transform.position);
+
         public void PerformPrimaryAttackServer()
         {
             // Diddy's traitor has dirty work instead of a swing (NetworkPlayerCharacter.Deal).
@@ -99,7 +108,8 @@ namespace ProjectHollywood.Player
             {
                 var downed = NearestDealt(DealStage.Downed, cfg.hunterMeleeRange);
                 Vector3 toDowned = downed != null ? downed.transform.position - transform.position : Vector3.zero; toDowned.y = 0;
-                if (downed != null && (toDowned.sqrMagnitude < .25f || Vector3.Dot(transform.forward, toDowned.normalized) > .2f)) _finishTarget = downed;
+                if (downed != null && (toDowned.sqrMagnitude < .25f || Vector3.Dot(transform.forward, toDowned.normalized) > .2f) && CanFinishWithBlade(downed))
+                    _finishTarget = downed;
             }
             // The opponent the swing goes for (MeleeAssistRules): the lunge steers onto them and the blade favours them. A
             // finishing blow keeps its own target.
@@ -221,7 +231,7 @@ namespace ProjectHollywood.Player
                     (target.IsDealt && !(axe && target.IsDowned && !target.IsFalling)) || (axe && target.IsLaunchProtected) ||
                     target.Role.Value != (axe ? PlayerRole.Survivor : PlayerRole.Hunter) || (axe && target.HasEvadedSwing(this))) continue;
                 if (!MeleeAssistRules.InSweep(transform.position, sweep, target.transform.position, range, target.NetworkObjectId == aimed) ||
-                    !GameplayPhysics.HasLineOfSight(transform.position + Vector3.up * .9f, target.transform.position + Vector3.up * .9f, transform, target.transform)) continue;
+                    !CanReachWithBlade(target)) continue;
                 // Mid-dodge the blade passes through them (EvadeRules), for the rest of this swing.
                 if (axe && target.DodgeEvading) { target.EvadedSwingServer(this); evaded = true; continue; }
                 Vector3 delta = target.transform.position - transform.position; delta.y = 0;
@@ -274,7 +284,8 @@ namespace ProjectHollywood.Player
             {
                 var downed = _finishTarget;
                 Vector3 delta = downed != null ? downed.transform.position - transform.position : Vector3.zero; delta.y = 0;
-                if (downed != null && downed.IsDowned && !downed.IsFalling && delta.magnitude <= range + 1f)
+                // Never through a wall or a shut door (CanFinishWithBlade).
+                if (downed != null && downed.IsDowned && !downed.IsFalling && delta.magnitude <= range + 1f && CanFinishWithBlade(downed))
                 {
                     _finishTarget = null;
                     Vector3 swingDirection = delta.sqrMagnitude > .01f ? delta.normalized : transform.forward;

@@ -96,6 +96,14 @@ namespace ProjectHollywood.Networking
         public float oilFireCooldown, oilSprayCooldown, oilRushCooldown, oilRecharge;
         public bool alive, crouching, flashlight;
         public float stun, oilSlow, cloak, reveal, meleeCooldown, cloakCooldown, revealCooldown;
+        // Invisibility switched on (the cloak meter alone can't tell: with the shades it stays charged while off).
+        public bool cloaked;
+        // The 360 Deal (DealRules): down, carried or at a table, and whether they signed. Times are server presentation
+        // time, so they keep running while the player is away.
+        public Gameplay.DealState deal;
+        public bool traitor;
+        public byte traitorOil;
+        public double tripReadyAt, lockReadyAt, oilReadyAt;
         public double capturedAt;
     }
 
