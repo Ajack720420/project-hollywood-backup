@@ -32,7 +32,8 @@ namespace ProjectHollywood.Platform
                 inMatch ? match.CurrentRound.Value : RoundStage.None,
                 SceneManager.GetActiveScene().name,
                 inMatch ? match.Players.Count : 0,
-                GameConfig.Instance != null ? GameConfig.Instance.maxPlayers : 5);
+                GameConfig.Instance != null ? GameConfig.Instance.maxPlayers : 5,
+                inMatch && match.IsHangout);
             var platform = PlatformServices.Current;
             if (line == _last && platform == _sentTo) return; // a store installed later still gets the current line
             _last = line; _sentTo = platform;
@@ -42,10 +43,11 @@ namespace ProjectHollywood.Platform
 
     public static class PlatformPresenceRules
     {
-        public static string Describe(bool inMatch, MatchPhase phase, RoundStage round, string scene, int players, int capacity)
+        public static string Describe(bool inMatch, MatchPhase phase, RoundStage round, string scene, int players, int capacity, bool hangout = false)
         {
             if (!inMatch) return "In the main menu";
             string map = MapName(scene);
+            if (hangout) return $"Hanging out · {map} ({players}/{capacity})";
             switch (phase)
             {
                 case MatchPhase.WaitingForPlayers:

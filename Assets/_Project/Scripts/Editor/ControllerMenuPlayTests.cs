@@ -90,6 +90,8 @@ namespace ProjectHollywood.Editor.Tests
             while (Time.realtimeSinceStartup < settle) yield return null;
             Assert.AreEqual("Nav_PLAY SOLO", EventSystem.current.currentSelectedGameObject.name);
             yield return Tap(GamepadButton.DpadDown);
+            Assert.AreEqual("Nav_HANGOUT", EventSystem.current.currentSelectedGameObject.name);
+            yield return Tap(GamepadButton.DpadDown);
             yield return Tap(GamepadButton.DpadDown);
             yield return Tap(GamepadButton.DpadDown);
             Assert.AreEqual("Nav_OPTIONS", EventSystem.current.currentSelectedGameObject.name);

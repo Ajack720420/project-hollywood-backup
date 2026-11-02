@@ -1,0 +1,128 @@
+using System.Collections.Generic;
+using ProjectHollywood.Audio;
+using ProjectHollywood.Config;
+using ProjectHollywood.Gameplay;
+using ProjectHollywood.Networking;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace ProjectHollywood.Player
+{
+    /// <summary>
+    /// A guest at a HANGOUT (HangoutRules): the attack is a slap (a smack with a bat or spatula in hand) that throws a
+    /// friend across the room as a ragdoll and does no damage; the pause menu warps you to a friend or back to a spawn.
+    /// </summary>
+    public partial class NetworkPlayerCharacter
+    {
+        private static bool HangoutOn => MatchStateNetwork.HangoutLive;
+        private ulong _hangoutWarpLast = ulong.MaxValue;
+        private float _nextHangoutTeleportAt;
+        private static readonly List<NetworkPlayerCharacter> s_HangoutFriends = new List<NetworkPlayerCharacter>(8);
+
+        // Server, from PerformPrimaryAttackServer: true when the swing was the hangout's (taken or refused), so the match's
+        // own melee rules never run there.
+        private bool TryHangoutSwingServer()
+        {
+            if (!HangoutOn || Role.Value != PlayerRole.Survivor) return false;
+            if (!CanActServer || IsHidden.Value || ActionBusy || _vaultTimer > 0 || _meleeCooldownTimer > 0 || MechanicsBlocksCombat) return true;
+            bool armed = HasMeleeWeapon && EquippedSurvivorWeapon.Value == SurvivorWeapon.Bat;
+            float duration = CombatTimeline.BatDuration;
+            _meleeCooldownTimer = Mathf.Max(duration, HangoutRules.SlapCooldown);
+            var aimed = PickHangoutTargetServer();
+            BeginCharacterActionServer(CharacterAction.Bat, duration, CombatTimeline.BatContact, () => HangoutContactServer(armed),
+                aimed != null ? aimed.NetworkObjectId : 0);
+            PlaySoundClientRpc(SoundCue.MeleeSwing, transform.position);
+            return true;
+        }
+
+        // Anyone standing in the open can be slapped: no sides at a hangout.
+        private bool CanSlap(NetworkPlayerCharacter target) =>
+            target != null && target != this && target.IsSpawned && target.IsAlive.Value && !target.IsHidden.Value &&
+            !target.IsRecoveryProxy.Value && target.Role.Value == PlayerRole.Survivor && !target.IsKnockedDown;
+
+        private NetworkPlayerCharacter PickHangoutTargetServer()
+        {
+            NetworkPlayerCharacter best = null; float bestScore = float.MaxValue;
+            float yaw = transform.eulerAngles.y;
+            Vector3 eye = transform.position + Vector3.up * .9f;
+            foreach (var other in MechanicsActors)
+            {
+                if (!CanSlap(other) || !MeleeAssistRules.Score(transform.position, yaw, other.transform.position, MeleeAssistRules.BatMagnetRange, out float score) || score >= bestScore) continue;
+                if (!GameplayPhysics.HasLineOfSight(eye, other.transform.position + Vector3.up * .9f, transform, other.transform)) continue;
+                best = other; bestScore = score;
+            }
+            return best;
+        }
+
+        // The swing lands on the first friend in its sweep and throws them (BodyRagdoll on every screen). No damage, no stun.
+        private void HangoutContactServer(bool armed)
+        {
+            var cfg = GameConfig.Instance;
+            float range = armed && cfg != null ? cfg.baseballBatRange : HangoutRules.SlapRange;
+            Vector3 sweep = SwingDirection();
+            ulong aimed = ActionState.Value.target;
+            s_SwingCandidates.Clear(); s_SwingCandidates.AddRange(MechanicsActors);
+            foreach (var target in s_SwingCandidates)
+            {
+                if (!CanSlap(target) || !MeleeAssistRules.InSweep(transform.position, sweep, target.transform.position, range, target.NetworkObjectId == aimed) ||
+                    !CanReachWithBlade(target)) continue;
+                Vector3 away = target.transform.position - transform.position; away.y = 0;
+                away = away.sqrMagnitude > .01f ? away.normalized : sweep;
+                target.LaunchServer(away, armed ? HangoutRules.BatSpeed : HangoutRules.SlapSpeed, armed ? HangoutRules.BatUp : HangoutRules.SlapUp,
+                    armed ? HangoutRules.BatNotice : HangoutRules.SlapNotice);
+                PlaySoundClientRpc(armed ? SoundCue.BatStunHit : SoundCue.MeleeHit, target.transform.position);
+                PlayImpactEffectClientRpc(armed ? ImpactEffectKind.BatStun : ImpactEffectKind.SpatulaSmack, ImpactPoint(target, away), away, target.NetworkObjectId);
+                return;
+            }
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        public void RequestHangoutWarpRpc() => WarpToFriendServer();
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        public void RequestHangoutRespawnRpc()
+        {
+            if (Time.unscaledTime < _nextHangoutTeleportAt) return;
+            _nextHangoutTeleportAt = Time.unscaledTime + 1f;
+            InterruptMechanicsServer(MechanicsInterrupt.Reset);
+            MatchStateNetwork.Instance?.RespawnInHangoutServer(this);
+        }
+
+        /// <summary>
+        /// Server: warp next to a friend, the next one along each time (HangoutRules.NextFriend), on a free spot they can
+        /// see. Returns who they were warped to, or null.
+        /// </summary>
+        public NetworkPlayerCharacter WarpToFriendServer()
+        {
+            if (!IsServer || !HangoutOn || !CanActServer || IsHidden.Value || IsKnockedDown || Time.unscaledTime < _nextHangoutTeleportAt) return null;
+            s_HangoutFriends.Clear();
+            foreach (var other in MechanicsActors)
+                if (other != null && other != this && other.IsSpawned && other.IsAlive.Value && !other.IsHidden.Value && !other.IsRecoveryProxy.Value &&
+                    other.Role.Value == PlayerRole.Survivor) s_HangoutFriends.Add(other);
+            if (s_HangoutFriends.Count == 0) { MechanicsNoticeServer("NOBODY ELSE IS HERE YET"); return null; }
+            s_HangoutFriends.Sort((a, b) => a.SessionClientId.CompareTo(b.SessionClientId));
+            var ids = new ulong[s_HangoutFriends.Count];
+            for (int i = 0; i < ids.Length; i++) ids[i] = s_HangoutFriends[i].SessionClientId;
+            int pick = HangoutRules.NextFriend(ids, SessionClientId, _hangoutWarpLast);
+            if (pick < 0) return null;
+            var friend = s_HangoutFriends[pick];
+            _hangoutWarpLast = friend.SessionClientId;
+            _nextHangoutTeleportAt = Time.unscaledTime + 1f;
+            InterruptMechanicsServer(MechanicsInterrupt.Reset);
+
+            Vector3 at = friend.transform.position, spot = at;
+            float height = _cc != null ? _cc.height : 1.8f, radius = _cc != null ? _cc.radius : .35f;
+            for (int attempt = 0; attempt < HangoutRules.WarpAttempts; attempt++)
+            {
+                Vector3 candidate = HangoutRules.WarpSpot(at, friend.transform.eulerAngles.y, attempt);
+                if (!GameplayPhysics.CanOccupy(candidate, height, radius, transform) ||
+                    !GameplayPhysics.HasLineOfSight(at + Vector3.up, candidate + Vector3.up, friend.transform, transform)) continue;
+                spot = candidate; break;
+            }
+            Vector3 face = at - spot; face.y = 0;
+            TeleportServer(spot, face.sqrMagnitude > .01f ? Quaternion.LookRotation(face).eulerAngles.y : friend.transform.eulerAngles.y);
+            MechanicsNoticeServer("PULLED UP ON " + friend.PlayerNameNet.Value.ToString().ToUpperInvariant());
+            return friend;
+        }
+    }
+}

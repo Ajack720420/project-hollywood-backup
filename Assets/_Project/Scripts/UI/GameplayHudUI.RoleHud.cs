@@ -232,7 +232,8 @@ namespace ProjectHollywood.UI
 
             if (hunter || survivor)
             {
-                string round = match.CurrentRound.Value switch
+                bool hangout = match.IsHangout;
+                string round = hangout ? "HANGOUT" : match.CurrentRound.Value switch
                 {
                     RoundStage.Round1 => "ROUND 1",
                     RoundStage.Round2 => "ROUND 2",
@@ -240,14 +241,15 @@ namespace ProjectHollywood.UI
                     _ => "MATCH"
                 };
                 // Rebuilt when they change (the timer once a second), not as new strings every frame.
-                int roundKey = (int)match.CurrentRound.Value << 8 | (SoloMatch.Active ? 0x80 | (int)SoloMatch.Difficulty : 0);
+                int roundKey = (int)match.CurrentRound.Value << 8 | (SoloMatch.Active ? 0x80 | (int)SoloMatch.Difficulty : 0) | (hangout ? 1 << 16 : 0);
                 if (roundKey != _roundKeyShown || !ReferenceEquals(MapLabel, _roundMapShown))
                 {
                     _roundKeyShown = roundKey; _roundMapShown = MapLabel;
                     _roundLabel.text = SoloMatch.Active ? $"{round} · {MapLabel} · {SoloMatch.Difficulty.ToString().ToUpperInvariant()}" : $"{round} · {MapLabel}";
                 }
                 int seconds = Mathf.FloorToInt(Mathf.Max(0f, match.PhaseTimer.Value));
-                if (seconds != _timerSecondsShown) { _timerSecondsShown = seconds; _timerLabel.text = $"{seconds / 60:00}:{seconds % 60:00}"; }
+                // A hangout's clock counts up: how long you've all been hanging out.
+                if (seconds != _timerSecondsShown) { _timerSecondsShown = seconds; _timerLabel.text = hangout ? HangoutRules.Elapsed(seconds) : $"{seconds / 60:00}:{seconds % 60:00}"; }
             }
             UpdateCompactRolePresentation(local, playing);
         }
@@ -295,8 +297,9 @@ namespace ProjectHollywood.UI
 
         private void UpdateSurvivorRoleHud(MatchStateNetwork match, NetworkPlayerCharacter player)
         {
-            _identityTitle.text = "THE SURVIVOR";
-            _identityObjective.text = !match.ReceiptMode.Value ? "OUTLAST THE HUNTER" : ReceiptPrimaryAction(match, player);
+            bool hangout = match.IsHangout;
+            _identityTitle.text = hangout ? "HANGING OUT" : "THE SURVIVOR";
+            _identityObjective.text = hangout ? "NO DIDDY · NO CLOCK · SLAP YOUR FRIENDS" : !match.ReceiptMode.Value ? "OUTLAST THE HUNTER" : ReceiptPrimaryAction(match, player);
             int maxHealth = GameConfig.Instance != null ? GameConfig.Instance.survivorMaxHealth : 100;
             int health = Mathf.Clamp(player.Health.Value, 0, maxHealth);
             // Arms full: say so, in the colour of a warning, so the slowdown never feels like lag.
@@ -323,7 +326,7 @@ namespace ProjectHollywood.UI
             {
                 SurvivorWeapon.FreezeRay => player.FreezeCharges.Value <= 0 ? "NO CHARGES" : player.FreezeFireCooldown.Value > 0 ? HudNumbers.Seconds(player.FreezeFireCooldown.Value) : HudNumbers.LeftReady(player.FreezeCharges.Value),
                 SurvivorWeapon.TimeGun => player.TimeCharges.Value <= 0 ? "NO CHARGES" : player.TimeFireCooldown.Value > 0 ? HudNumbers.Seconds(player.TimeFireCooldown.Value) : HudNumbers.LeftReady(player.TimeCharges.Value),
-                _ => !player.HasMeleeWeapon ? "FIND A BAT" : HudNumbers.Ratio(player.HoldingSpatula ? "SPATULA " : "", player.MeleeDurability, player.MeleeMaxDurability, " · READY")
+                _ => !player.HasMeleeWeapon ? (hangout ? "SLAP" : "FIND A BAT") : HudNumbers.Ratio(player.HoldingSpatula ? "SPATULA " : "", player.MeleeDurability, player.MeleeMaxDurability, " · READY")
             };
             SetAbility(_survivorAbilities[0], attackKey, player.ActionBusy ? "BUSY" : primaryStatus);
             SetAbility(_survivorAbilities[1], freezeKey, player.FreezeCharges.Value <= 0 ? "NO CHARGES" : player.FreezeFireCooldown.Value > 0 ? HudNumbers.Seconds(player.FreezeFireCooldown.Value) : HudNumbers.LeftReady(player.FreezeCharges.Value));

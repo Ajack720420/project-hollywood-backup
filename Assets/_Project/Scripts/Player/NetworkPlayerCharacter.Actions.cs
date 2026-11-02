@@ -93,6 +93,8 @@ namespace ProjectHollywood.Player
             if (IsTraitor.Value) { TryTraitorDirtyWorkServer(); return; }
             // A guest swinging out of a dodge's recovery: the swing wins.
             if (DodgeRecovering) EndDodgeServer();
+            // At a hangout it's a slap (or a bat smack) that throws a friend, whatever's in hand (NetworkPlayerCharacter.Hangout).
+            if (TryHangoutSwingServer()) return;
             if (!CanActServer || IsHidden.Value || ActionBusy || _vaultTimer > 0 || _meleeCooldownTimer > 0 || MechanicsBlocksCombat ||
                 (Role.Value == PlayerRole.Hunter && (SwitchActive.Value || SwitchBursting)) ||
                 (Role.Value == PlayerRole.Survivor && (!HasMeleeWeapon || EquippedSurvivorWeapon.Value != SurvivorWeapon.Bat))) return;

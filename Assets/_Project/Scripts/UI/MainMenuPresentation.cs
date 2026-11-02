@@ -39,13 +39,14 @@ namespace ProjectHollywood.UI
             _frontTitle = title;
             title.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, .65f);
             _frontTagline = Label(shade, "ONE HUNTER. FOUR GUESTS.\nNOBODY LEAVES QUIETLY.", .12f,.57f,.94f,.66f,14,new Color(.67f,.69f,.68f));
-            Nav(shade, "PLAY SOLO", .50f, () => ShowPage("solo"));
-            Nav(shade, "QUICK PLAY", .44f, () => ShowPage("host"));
-            Nav(shade, "JOIN GAME", .38f, () => ShowPage("join"));
-            Nav(shade, "OPTIONS", .32f, () => PlayerMenuUI.Instance?.OpenSettings());
-            Nav(shade, "STATS", .26f, () => PlayerMenuUI.Instance?.OpenStats());
-            Nav(shade, "CREDITS", .20f, () => ShowPage("credits"));
-            Nav(shade, "EXIT", .14f, ExitMenu);
+            Nav(shade, "PLAY SOLO", .515f, () => ShowPage("solo"));
+            Nav(shade, "HANGOUT", .462f, () => ShowPage("hangout"));
+            Nav(shade, "QUICK PLAY", .409f, () => ShowPage("host"));
+            Nav(shade, "JOIN GAME", .356f, () => ShowPage("join"));
+            Nav(shade, "OPTIONS", .303f, () => PlayerMenuUI.Instance?.OpenSettings());
+            Nav(shade, "STATS", .25f, () => PlayerMenuUI.Instance?.OpenStats());
+            Nav(shade, "CREDITS", .197f, () => ShowPage("credits"));
+            Nav(shade, "EXIT", .144f, ExitMenu);
             _frontFooter = Label(shade,"REDUMBRELLA GAMES · FREAK OFF: THE GAME",.12f,.04f,.96f,.09f,10,new Color(.45f,.48f,.49f));
             _page = UiFactory.CreatePanel(content,"MenuPage",new Vector2(.385f,.13f),new Vector2(.91f,.86f),Vector2.zero,Vector2.zero,_panel);
             _page.gameObject.SetActive(false);
@@ -82,7 +83,7 @@ namespace ProjectHollywood.UI
 
         private void Nav(Transform parent,string text,float y,UnityEngine.Events.UnityAction action)
         {
-            var button=UiFactory.CreateButton(parent,"Nav_"+text,text,21,new Color(1,1,1,.015f),_paper,new Vector2(.10f,y),new Vector2(.95f,y+.058f),Vector2.zero,Vector2.zero,()=>{ AudioManager.Instance?.Play2D(SoundCue.UiClick);action(); });
+            var button=UiFactory.CreateButton(parent,"Nav_"+text,text,21,new Color(1,1,1,.015f),_paper,new Vector2(.10f,y),new Vector2(.95f,y+.05f),Vector2.zero,Vector2.zero,()=>{ AudioManager.Instance?.Play2D(SoundCue.UiClick);action(); });
             _frontButtons.Add((RectTransform)button.transform);
             var label=button.GetComponentInChildren<Text>();label.alignment=TextAnchor.MiddleLeft;
             HollywoodUiTheme.ApplyDisplayFont(label, true);
@@ -91,7 +92,7 @@ namespace ProjectHollywood.UI
 
         private Button ActionButton(string name,string text,float x0,float y0,float x1,float y1,UnityEngine.Events.UnityAction action)
         {
-            bool primary = name == "StartSoloBtn" || name == "QuickMatchBtn" || name == "HostLocalBtn" || name == "JoinLocalBtn";
+            bool primary = name == "StartSoloBtn" || name == "QuickMatchBtn" || name == "HostLocalBtn" || name == "JoinLocalBtn" || name == "HostHangoutBtn";
             var button = UiFactory.CreateButton(_page,name,text,16,primary ? _accent : HollywoodUiTheme.ButtonInk,_paper,
                 new Vector2(x0,y0),new Vector2(x1,y1),Vector2.zero,Vector2.zero,action);
             HollywoodUiTheme.StyleButton(button, primary);
@@ -114,7 +115,7 @@ namespace ProjectHollywood.UI
             _playerNameInput=null;_portInput=null;_ipAddressInput=null;_relayJoinCodeInput=null;
             UiFactory.CreatePanel(_page, "PageAccent", new Vector2(.07f, .79f), new Vector2(.20f, .797f),
                 Vector2.zero, Vector2.zero, _accent);
-            var pageTitle = Label(_page,page=="host"?"QUICK PLAY":page=="join"?"JOIN GAME":page=="solo"?"PLAY SOLO":page.ToUpperInvariant(),.07f,.83f,.85f,.95f,28);
+            var pageTitle = Label(_page,page=="host"?"QUICK PLAY":page=="join"?"JOIN GAME":page=="solo"?"PLAY SOLO":page=="hangout"?"HANGOUT":page.ToUpperInvariant(),.07f,.83f,.85f,.95f,28);
             HollywoodUiTheme.ApplyDisplayFont(pageTitle, true);
             UiFactory.CreateButton(_page,"ClosePage","×",24,new Color(0,0,0,0),_paper,new Vector2(.88f,.87f),new Vector2(.98f,.97f),Vector2.zero,Vector2.zero,ClosePage);
             if(page=="host"||page=="join")
@@ -158,8 +159,9 @@ namespace ProjectHollywood.UI
                 Label(_page,$"Your build: {NetBuildIdentity.DisplayLabel}  ·  friends on PC or phone need the same build",.07f,.015f,.92f,.065f,11,HollywoodUiTheme.Muted);
             }
             else if(page=="solo") BuildSoloPage();
+            else if(page=="hangout") BuildHangoutPage();
             else Label(_page,"FREAK OFF: THE GAME\n\nOriginal Unreal project: RedUmbrella Games\n\nCharacter meshes, environments, textures and fonts\nrecovered from the supplied project.\nUnity gameplay and presentation adapted for this port.",.07f,.12f,.92f,.78f,18);
-            UiNavigation.Wire(_page, page=="host"?"HostLocalBtn":page=="join"?"JoinLocalBtn":page=="solo"?"StartSoloBtn":"ClosePage");
+            UiNavigation.Wire(_page, page=="host"?"HostLocalBtn":page=="join"?"JoinLocalBtn":page=="solo"?"StartSoloBtn":page=="hangout"?"HostHangoutBtn":"ClosePage");
         }
 
         private void PasteJoinCode()

@@ -104,7 +104,8 @@ namespace ProjectHollywood.Networking
                 string seed = "ph-" + match.VoiceChannelId.Value;
                 string name = JoinTicket.CleanName(local != null ? local.PlayerNameNet.Value.ToString() : SessionController.Instance?.localPlayerName);
                 if (seed != _channelSeed || name != _displayName) { _channelSeed = seed; _displayName = name; Voice.SetSessionChannel(seed, name); }
-                bool playing = match.Phase.Value == MatchPhase.Playing;
+                // A hangout is one party line for everyone (HangoutRules.RoundVoice); a real round goes proximity.
+                bool playing = ProjectHollywood.Gameplay.HangoutRules.RoundVoice(match.Phase.Value == MatchPhase.Playing, match.HangoutMode.Value);
                 bool alive = local != null && local.IsAlive.Value;
                 bool spectator = local == null || local.Role.Value == PlayerRole.Spectator;
                 Voice.SetRouting(VoiceRoutingRules.UseProximity(playing, alive, spectator), VoiceRoutingRules.MuteGroupOutput(playing, alive, spectator), local != null ? local.gameObject : null);

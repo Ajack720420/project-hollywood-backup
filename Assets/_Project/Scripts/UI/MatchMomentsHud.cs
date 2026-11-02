@@ -99,6 +99,8 @@ namespace ProjectHollywood.UI
             if (phase != _phase)
             {
                 if (phase == MatchPhase.Playing && _phase == MatchPhase.Countdown) Big("LET'S PARTY!", Gold, 1.2f, 1f);
+                // A hangout opens straight from the lobby, no countdown.
+                if (phase == MatchPhase.Playing && _phase == MatchPhase.WaitingForPlayers && match.IsHangout) Big("PULL UP!", Gold, 1.2f, 1f);
                 if (phase == MatchPhase.Results) ShowVerdict(match, local);
                 else HideVerdict();
                 _phase = phase;

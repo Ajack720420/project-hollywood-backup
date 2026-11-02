@@ -405,7 +405,7 @@ namespace ProjectHollywood.UI
             }
 
             // Marquee: every other bulb dark, chasing along; in the last thirty seconds they turn red and run faster.
-            float remaining = match != null ? Mathf.Max(0f, match.PhaseTimer.Value) : 999f;
+            float remaining = match != null && !match.IsHangout ? Mathf.Max(0f, match.PhaseTimer.Value) : 999f;
             bool hurry = remaining <= 30f;
             int step = Mathf.FloorToInt(now * (hurry ? 9f : 3.2f));
             Color bulbOn = hurry ? new Color(1f, .35f, .26f) : hunter ? new Color(1f, .5f, .37f) : new Color(.97f, .84f, .56f);

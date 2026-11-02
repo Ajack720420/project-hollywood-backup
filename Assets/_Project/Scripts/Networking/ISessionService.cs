@@ -5,6 +5,7 @@ using Unity.Netcode.Transports.UTP;
 using Unity.Services.Authentication;
 using Unity.Services.Core;
 using Unity.Services.Multiplayer;
+using ProjectHollywood.Gameplay;
 using UnityEngine;
 
 namespace ProjectHollywood.Networking
@@ -214,9 +215,11 @@ namespace ProjectHollywood.Networking
                 int capacity = Mathf.Clamp(maxPlayers, 2, 5);
                 var sessionOptions = new SessionOptions
                 {
-                    Name = "Freak Off: The Game · " + JoinTicket.CleanName(SessionController.Instance != null ? SessionController.Instance.localPlayerName : "Host"),
+                    // A hangout is friends-only: private sessions never show up in searches or Quick Join, only by code.
+                    Name = HangoutSession.Hosting ? HangoutRules.SessionName(JoinTicket.CleanName(SessionController.Instance != null ? SessionController.Instance.localPlayerName : "Host"))
+                        : "Freak Off: The Game · " + JoinTicket.CleanName(SessionController.Instance != null ? SessionController.Instance.localPlayerName : "Host"),
                     MaxPlayers = capacity,
-                    IsPrivate = false,
+                    IsPrivate = HangoutRules.PrivateSession(HangoutSession.Hosting),
                     IsLocked = false,
                     SessionProperties = new System.Collections.Generic.Dictionary<string, SessionProperty>
                     {

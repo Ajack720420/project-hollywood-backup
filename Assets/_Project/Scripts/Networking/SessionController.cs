@@ -195,7 +195,7 @@ namespace ProjectHollywood.Networking
             int occupied = CountOccupiedHumanSlots(NetworkManager.Singleton.ConnectedClientsIds, _pendingConnections);
             var match = MatchStateNetwork.Instance;
             bool remote = request.ClientNetworkId != NetworkManager.ServerClientId;
-            if (remote && !restoring && match != null && match.IsSpawned && !AllowsFreshPlayers(match.Phase.Value))
+            if (remote && !restoring && match != null && match.IsSpawned && !match.AcceptsFreshPlayers)
             { response.Approved = false; response.CreatePlayerObject = false; response.Reason = NetDisconnectRules.MatchStartedReason; return; }
             int bots = 0;
             if (match != null && match.IsSpawned) foreach (var player in match.Players) if (player.isBot) bots++;
@@ -260,7 +260,8 @@ namespace ProjectHollywood.Networking
             }
         }
 
-        public async Task<SessionResult> StartLocalHostAsync(string address, ushort port, string gameplayScene)
+        /// <param name="hangout">Host a HANGOUT (HangoutRules) instead of a match.</param>
+        public async Task<SessionResult> StartLocalHostAsync(string address, ushort port, string gameplayScene, bool hangout = false)
         {
             if (!BeginSessionOperation()) return SessionResult.Fail("A connection operation is already active.");
             try
@@ -269,9 +270,11 @@ namespace ProjectHollywood.Networking
                 PrepareConnectionPayload();
                 selectedGameplayScene = string.IsNullOrWhiteSpace(gameplayScene) ? "Mansion" : gameplayScene;
                 ActiveService = _localService;
+                HangoutSession.Hosting = hangout;
     
-                LogStatus($"Starting Local Host on {address}:{port} -> {selectedGameplayScene}...");
+                LogStatus($"Starting {(hangout ? "LAN hangout" : "Local Host")} on {address}:{port} -> {selectedGameplayScene}...");
                 var result = await _localService.HostSessionAsync(address, port, config != null ? config.maxPlayers : 5);
+                if (!result.success) HangoutSession.Hosting = false;
                 LogStatus(result.success ? $"Hosting at {result.joinCodeOrEndpoint}" : result.errorMessage);
                 WriteTelemetry($"HOST_START success={result.success} endpoint={result.joinCodeOrEndpoint} error={result.errorMessage}");
                 return result;
@@ -301,7 +304,8 @@ namespace ProjectHollywood.Networking
             finally { IsSessionBusy = false; }
         }
 
-        public async Task<SessionResult> StartRelayHostAsync(string gameplayScene)
+        /// <param name="hangout">Host a friends-only HANGOUT (HangoutRules): a private session, joined by code.</param>
+        public async Task<SessionResult> StartRelayHostAsync(string gameplayScene, bool hangout = false)
         {
             if (!BeginSessionOperation()) return SessionResult.Fail("A connection operation is already active.");
             try
@@ -310,9 +314,11 @@ namespace ProjectHollywood.Networking
                 PrepareConnectionPayload();
                 selectedGameplayScene = string.IsNullOrWhiteSpace(gameplayScene) ? "Mansion" : gameplayScene;
                 ActiveService = _mpsService;
+                HangoutSession.Hosting = hangout;
     
-                LogStatus("Creating Relay Session via Unity Multiplayer Services...");
+                LogStatus(hangout ? "Opening a private hangout via Unity Multiplayer Services..." : "Creating Relay Session via Unity Multiplayer Services...");
                 var result = await _mpsService.HostSessionAsync(string.Empty, 0, config != null ? config.maxPlayers : 5);
+                if (!result.success) HangoutSession.Hosting = false;
                 LogStatus(result.success ? $"Relay Join Code: {result.joinCodeOrEndpoint}" : result.errorMessage);
                 WriteTelemetry($"RELAY_HOST_START success={result.success} code={result.joinCodeOrEndpoint} error={result.errorMessage}");
                 return result;

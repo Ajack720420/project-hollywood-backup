@@ -266,7 +266,8 @@ namespace ProjectHollywood.UI
         {
             var match = MatchStateNetwork.Instance;
             playing &= match != null;
-            float remaining = playing ? Mathf.Max(0f, match.PhaseTimer.Value) : 999f;
+            // A hangout's clock counts up, so it never runs low.
+            float remaining = playing && !match.IsHangout ? Mathf.Max(0f, match.PhaseTimer.Value) : 999f;
             int left = Mathf.CeilToInt(remaining);
             if (!playing || match.CurrentRound.Value != RoundStage.Round3 || left < 1 || left > 10)
             {

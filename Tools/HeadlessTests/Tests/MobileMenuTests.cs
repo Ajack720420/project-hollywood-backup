@@ -45,7 +45,7 @@ namespace ProjectHollywood.Headless.Tests
         [Test]
         public void PhoneFrontButtonsHaveSeparateGenerousTargetsAndLeaveStatusSpace()
         {
-            for (int i = 0; i < 7; i++)
+            for (int i = 0; i < 8; i++)
             {
                 MenuTouchRules.FrontButtonBounds(i, out var min, out var max);
                 Assert.GreaterOrEqual(min.y, .20f, "reserve the bottom for status/reconnect");

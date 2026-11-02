@@ -48,6 +48,7 @@ namespace ProjectHollywood.Networking
             { LogStatus("A connection is already active or being prepared."); return false; }
             IsSessionBusy = true;
             ProjectHollywood.Gameplay.SoloMatch.End(); // any new host or join is a multiplayer session unless StartSoloAsync says otherwise
+            ProjectHollywood.Gameplay.HangoutSession.Hosting = false; // ...and a match, unless a host call asks for a hangout
             return true;
         }
 

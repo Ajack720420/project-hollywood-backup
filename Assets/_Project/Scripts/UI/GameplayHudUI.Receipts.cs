@@ -211,7 +211,7 @@ namespace ProjectHollywood.UI
             }
             // A phone starts with the short objective in its essentials card; the full guide lives in Pause.
             bool show = !PhoneHudLayout.Compact && IsGameplayHudVisible && Time.time < _introUntil && local != null && local.IsSpawned &&
-                local.IsAlive.Value && !local.HasEscaped.Value && !PlayerMenuUI.IsOpen;
+                local.IsAlive.Value && !local.HasEscaped.Value && !PlayerMenuUI.IsOpen && !match.IsHangout;   // a hangout has no Diddy to brief
             _introCard.gameObject.SetActive(show);
             if (!show) return;
             bool hunter = local.Role.Value == PlayerRole.Hunter;

@@ -300,6 +300,7 @@ namespace ProjectHollywood.UI
             {
                 MatchPhase.WaitingForPlayers => "LOBBY: WAITING FOR PLAYERS (OR AI TIMER)",
                 MatchPhase.Countdown => "MATCH STARTING — GET READY!",
+                MatchPhase.Playing when match.IsHangout => "HANGOUT · NO DIDDY, NO CLOCK",
                 MatchPhase.Playing => match.CurrentRound.Value switch
                 {
                     RoundStage.Round1 => "PLAYING — ROUND 1 OF 3",
@@ -339,7 +340,7 @@ namespace ProjectHollywood.UI
             int maxCap = GameConfig.Instance != null ? GameConfig.Instance.maxPlayers : 5;
             StringBuilder sb = new StringBuilder();
             bool lobby = match.Phase.Value == MatchPhase.WaitingForPlayers || match.Phase.Value == MatchPhase.Countdown;
-            sb.AppendLine($"<color=#E8573A><b>{MapLabel}</b></color>  <color=#AAB4B8>{(lobby ? "LOBBY" : "PARTY")}  {match.Players.Count}/{maxCap}</color>");
+            sb.AppendLine($"<color=#E8573A><b>{MapLabel}</b></color>  <color=#AAB4B8>{(lobby ? "LOBBY" : match.IsHangout ? "HANGOUT" : "PARTY")}  {match.Players.Count}/{maxCap}</color>");
             sb.AppendLine();
 
             // Only a lobby that mixes PC and phone players tags names with their platform.

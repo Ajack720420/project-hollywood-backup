@@ -19,7 +19,7 @@ namespace ProjectHollywood.UI
     [DefaultExecutionOrder(-200)]
     public sealed partial class PlayerMenuUI : MonoBehaviour
     {
-        private enum Page { Closed, Pause, Video, Controls, DisplayConfirmation, LeaveConfirmation, Keyboard, Voice, Stats, HowToPlay, Gameplay, Map, RestartConfirmation }
+        private enum Page { Closed, Pause, Video, Controls, DisplayConfirmation, LeaveConfirmation, Keyboard, Voice, Stats, HowToPlay, Gameplay, Map, RestartConfirmation, Hangout }
         public static PlayerMenuUI Instance { get; private set; }
         public static bool IsOpen => Instance != null && Instance._page != Page.Closed;
         public static bool BlocksGameplay => IsOpen || PhotoMode.Active || Time.frameCount <= _blockThroughFrame;
@@ -238,7 +238,9 @@ namespace ProjectHollywood.UI
         {
             Build("PAUSED", Page.Pause);
             string dare = DiddyDares.Mine == DiddyDare.None ? "" : "\n" + DiddyDares.Status + (SoloMatch.Active ? $" (+{DiddyDareRules.SoloBonus:N0})" : " (secret)");
+            bool hangout = HangoutLive;
             Label((SoloMatch.Active ? $"Solo match paused · {SoloMatch.Difficulty}. Diddy is frozen mid-step until you resume."
+                : hangout ? "Hangout · everyone keeps going while this menu is open. Invite people from HANGOUT."
                 : "The multiplayer match continues while this menu is open.") + dare, .045f, .78f, .96f, .89f, dare.Length > 0 ? 15 : 17);
             Button("ResumeButton", "RESUME GAME", .15f, .68f, .85f, .77f, () => Close());
             // Three settings pages side by side; then the map (once the match has one) beside the stats.
@@ -260,7 +262,8 @@ namespace ProjectHollywood.UI
             if (photo) Button("PhotoModeButton", "PHOTO MODE", .39f, .29f, .61f, .38f, () => { Close(); PhotoMode.Instance?.Enter(); });
             Button("HowToPlayButton", "HOW TO PLAY", photo ? .63f : .51f, .29f, .85f, .38f, ShowHowToPlay);
             if (soloMatch) Button("RestartSoloButton", "RESTART MATCH", .15f, .16f, .49f, .25f, () => { if (TouchControls.Enabled) ShowRestartConfirmation(); else RestartSolo(); });
-            Button("LeaveSessionButton", "LEAVE MATCH", soloMatch ? .51f : .15f, .16f, .85f, .25f, ShowLeaveConfirmation);
+            if (hangout) Button("HangoutButton", "HANGOUT: INVITE · WARP", .15f, .16f, .49f, .25f, ShowHangout);
+            Button("LeaveSessionButton", hangout ? "LEAVE HANGOUT" : "LEAVE MATCH", soloMatch || hangout ? .51f : .15f, .16f, .85f, .25f, ShowLeaveConfirmation);
             // Touch screens have none of those keys: they tap, and PAUSE or Back resumes.
             Label(TouchControls.Active ? "Tap an option    ·    PAUSE or Back resumes"
                 : $"[{GameControls.PauseLabel} / Esc] Resume    ·    [D-pad / ↑↓] Navigate    ·    [{GameControls.South} / Enter] Select", .08f, .055f, .96f, .12f, 15);
@@ -566,7 +569,7 @@ namespace ProjectHollywood.UI
 
         private void ShowLeaveConfirmation()
         {
-            Build("LEAVE THIS MATCH?", Page.LeaveConfirmation);
+            Build(HangoutLive ? "LEAVE THE HANGOUT?" : "LEAVE THIS MATCH?", Page.LeaveConfirmation);
             bool host = NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer;
             Label(host ? "You are the host. Leaving will disconnect everyone in this session." : "You will disconnect and return to the main menu.", .10f, .53f, .90f, .77f, 22);
             Button("CancelLeaveButton", "KEEP PLAYING", .10f, .27f, .48f, .40f, ShowPause);
@@ -635,7 +638,7 @@ namespace ProjectHollywood.UI
         {
             if (_page == Page.Gameplay && _gameplayAssistPage) { ShowGameplay(); return; }
             if (_displayPending) { RevertDisplay(); return; }
-            if (_page == Page.LeaveConfirmation || _page == Page.RestartConfirmation) { ShowPause(); return; }
+            if (_page == Page.LeaveConfirmation || _page == Page.RestartConfirmation || _page == Page.Hangout) { ShowPause(); return; }
             if (_page == Page.Voice) { ShowControls(); return; }
             // The map M opened shuts back into the match; the one from the pause menu returns to it.
             if (_page == Page.Map && _mapDirect) { Close(); return; }

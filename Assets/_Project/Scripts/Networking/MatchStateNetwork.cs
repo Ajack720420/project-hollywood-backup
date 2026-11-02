@@ -89,6 +89,7 @@ namespace ProjectHollywood.Networking
             if (IsServer)
             {
                 var cfg = GameConfig.Instance;
+                HangoutMode.Value = HangoutSession.Hosting;
                 Phase.Value = MatchPhase.WaitingForPlayers;
                 CurrentRound.Value = RoundStage.None;
                 PhaseTimer.Value = cfg != null ? cfg.aiSpawnWaitSeconds : 25f;
@@ -137,7 +138,7 @@ namespace ProjectHollywood.Networking
         {
             // Every peer forgets last match's dare before the host deals the next one.
             if (newValue == MatchPhase.WaitingForPlayers || newValue == MatchPhase.Countdown) DiddyDares.Reset();
-            if (IsServer) SessionController.Instance?.PublishLobbyPhase(SessionController.AllowsFreshPlayers(newValue));
+            if (IsServer) SessionController.Instance?.PublishLobbyPhase(AcceptsFreshPlayers);
             if (AudioManager.Instance != null)
             {
                 if (newValue == MatchPhase.Playing || newValue == MatchPhase.Results)
@@ -179,6 +180,7 @@ namespace ProjectHollywood.Networking
             switch (Phase.Value)
             {
                 case MatchPhase.WaitingForPlayers:
+                    if (HangoutMode.Value) { TickHangoutLobbyServer(); break; }
                     if (SoloMatch.Active) { TickSoloLobbyServer(); break; }
                     TickNextDiddyServer();
                     if (HunterBotController.BotMatchRequested)
@@ -220,6 +222,7 @@ namespace ProjectHollywood.Networking
                     break;
 
                 case MatchPhase.Playing:
+                    if (HangoutMode.Value) { TickHangoutServer(dt); break; }
                     TickReceiptsServer(dt);
                     if (Phase.Value != MatchPhase.Playing) break;
                     TickBarricadesServer();
@@ -271,7 +274,8 @@ namespace ProjectHollywood.Networking
                 if (Players[i].clientId == id) return;
             }
 
-            PlayerRole initialRole = (Phase.Value == MatchPhase.Playing && !character.IsBot.Value)
+            // Mid-match a newcomer watches; at a hangout they're straight in.
+            PlayerRole initialRole = HangoutRules.ArrivesAsSpectator(Phase.Value == MatchPhase.Playing, HangoutMode.Value, character.IsBot.Value)
                 ? PlayerRole.Spectator
                 : PlayerRole.Survivor;
 
@@ -315,6 +319,7 @@ namespace ProjectHollywood.Networking
             });
 
             if (Phase.Value == MatchPhase.Countdown && !AllHumansReady) CancelCountdownServer();
+            AnnounceHangoutArrivalServer(character, pName);
 
             if (SessionController.Instance != null)
             {
@@ -370,6 +375,7 @@ namespace ProjectHollywood.Networking
             for (int i = Players.Count - 1; i >= 0; i--)
             {
                 if (Players[i].clientId != clientId) continue;
+                if (!reserved) AnnounceHangoutDepartureServer(Players[i].playerName.ToString());
                 if (reserved)
                 {
                     var data = Players[i]; data.isConnected = false; data.isReady = false;
@@ -391,7 +397,7 @@ namespace ProjectHollywood.Networking
         public void StartCountdownNowServer()
         {
             if (!IsServer) return;
-            if (Phase.Value == MatchPhase.Playing) return;
+            if (Phase.Value == MatchPhase.Playing || HangoutMode.Value) return;
 
             if (!AllHumansReady) { SessionController.Instance?.LogStatus("Every player must be ready before starting."); return; }
 
@@ -659,6 +665,7 @@ namespace ProjectHollywood.Networking
         {
             if (!IsServer) return;
             SyncPlayerStatsServer(eliminatedSurvivor);
+            if (HangoutMode.Value) return;   // nobody is out of a hangout: they're back up in a few seconds (TickHangoutServer)
             NoteEliminationForSoloServer(eliminatedSurvivor);
 
             if (SessionController.Instance != null)
@@ -672,7 +679,7 @@ namespace ProjectHollywood.Networking
 
         private void EvaluateMatchContinuationServer()
         {
-            if (!IsServer || Phase.Value != MatchPhase.Playing) return;
+            if (!IsServer || Phase.Value != MatchPhase.Playing || HangoutMode.Value) return;
 
             int livingSurvivors = 0;
             bool livingHunter = false;
@@ -699,7 +706,7 @@ namespace ProjectHollywood.Networking
 
         private void AdvanceRoundOrFinishServer()
         {
-            if (!IsServer || Phase.Value != MatchPhase.Playing) return;
+            if (!IsServer || Phase.Value != MatchPhase.Playing || HangoutMode.Value) return;
             var cfg = GameConfig.Instance;
 
             if (CurrentRound.Value == RoundStage.Round1)
