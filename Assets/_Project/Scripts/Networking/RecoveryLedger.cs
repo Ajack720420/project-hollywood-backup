@@ -12,7 +12,8 @@ namespace ProjectHollywood.Networking
         // 6: the ticket carries the multiplayer build id (NetBuildIdentity) checked by NetConnectionAdmissionPolicy.
         // 7: the ticket and the roster carry the player's platform (PC or phone), for crossplay lobbies.
         // 8: hangouts (MatchStateNetwork.HangoutMode and the hangout RPCs).
-        public const string Protocol = "PH-NGO-GAMEPLAY-8";
+        // 9: hangout guns and cars (HangoutGunId, the HangoutVehicle prefab and its RPCs).
+        public const string Protocol = "PH-NGO-GAMEPLAY-9";
         public string protocol, build;
         public string name, peer, capability;
         public int role, platform;

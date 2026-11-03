@@ -428,9 +428,12 @@ namespace ProjectHollywood.Player
                 return;
             }
 
-            if (!(IsServer && Role.Value == PlayerRole.Hunter && HunterBotController.BotMatchRequested))
+            if (IsRidingVehicle) QueueLocalMovement(Vector2.zero, _localCameraYaw, false, false);   // the car does the moving
+            else if (!(IsServer && Role.Value == PlayerRole.Hunter && HunterBotController.BotMatchRequested))
                 QueueLocalMovement(input.move, _localCameraYaw, input.sprint, input.jump);
-            if (!_mechanicsSwallowsDigits) GatherYNArsenalInput();
+            // A hangout has its own guns (NetworkPlayerCharacter.Guns); a match has the arsenal.
+            if (HangoutOn) { if (!_mechanicsSwallowsDigits && !IsRidingVehicle) GatherHangoutGunInput(); }
+            else if (!_mechanicsSwallowsDigits) GatherYNArsenalInput();
             if (input.crouch) ToggleCrouchServerRpc();
             if (input.interact) RequestInteractServerRpc();
 
@@ -444,9 +447,12 @@ namespace ProjectHollywood.Player
                 SetCursorLocked(true);
                 attackPressed = false;
             }
+            if (IsRidingVehicle) { GatherVehicleInput(input, attackPressed); return; }
             // To the weapon in hand, or the one the empty-weapon fallback switches to (NetworkPlayerCharacter.WeaponFallback).
-            if (attackPressed) SendAttackPress();
-            TickWeaponFallback();
+            // At a hangout the attack button is the slap, the gun in hand, or in a car the horn (NetworkPlayerCharacter.Guns / Vehicles).
+            if (HangoutOn) HangoutAttack(attackPressed, pointerOverUi);
+            else if (attackPressed) SendAttackPress();
+            if (!HangoutOn) TickWeaponFallback();
 
             // Oil gun and match-unlocked moves; B retains the original oil bottle.
             if (input.oilGun)
@@ -557,6 +563,7 @@ namespace ProjectHollywood.Player
         public void PerformInteractServer()
         {
             if (!CanActServer || IsRidingTrain) return;
+            if (IsRidingVehicle) { RidingVehicle.ExitServer(this); return; }
             if (TryDealInteractServer()) return;
             if (TryMechanicsInteractServer()) return;
 
@@ -634,7 +641,7 @@ namespace ProjectHollywood.Player
 
             if (IsHidden.Value)
             {
-                CurrentInteractionPrompt = IsRidingTrain ? RidePrompt() : $"[{GameControls.InteractLabel}] Exit Hiding Spot";
+                CurrentInteractionPrompt = IsRidingTrain ? RidePrompt() : IsRidingVehicle ? VehiclePrompt() : $"[{GameControls.InteractLabel}] Exit Hiding Spot";
                 return;
             }
 
@@ -715,6 +722,7 @@ namespace ProjectHollywood.Player
             if (!IsAlive.Value || Role.Value == PlayerRole.Spectator || IsHidden.Value)
             {
                 if (!IsAlive.Value && Role.Value == PlayerRole.Survivor && !IsHidden.Value) SettleFallenBodyServer(dt);
+                if (IsHidden.Value && IsAlive.Value) FollowVehicleServer();   // a rider's body goes where the car goes
                 SyncedPosition.Value = transform.position;
                 SyncedYaw.Value = transform.eulerAngles.y;
                 return;
@@ -1269,7 +1277,7 @@ namespace ProjectHollywood.Player
             cam.fieldOfView = RuntimePlayerSettings.Data.fieldOfView + SpeedFovKick() + FovPunch(Mathf.Min(Time.unscaledDeltaTime, .05f));
             if (PlayerMenuUI.IsOpen || PhotoMode.Active) return;   // photo mode flies the camera itself
 
-            Transform targetTransform = RideCameraTarget() ?? transform;
+            Transform targetTransform = RideCameraTarget() ?? VehicleCameraTarget() ?? transform;
             if (!IsAlive.Value || Role.Value == PlayerRole.Spectator)
             {
                 // Spectator mode: follow living players (cycle with Tab), starting on the hunter who got you.

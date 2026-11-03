@@ -51,7 +51,10 @@ namespace ProjectHollywood.Networking
             WinReason.Value = MatchWinReason.None;
             PhaseTimer.Value = 0f;
             Phase.Value = MatchPhase.Playing;
-            Announce(AnnouncementKind.Info, "HANGOUT IS LIVE · NO DIDDY, NO CLOCK · INVITE YOUR PEOPLE FROM THE PAUSE MENU");
+            int cars = SpawnHangoutVehiclesServer();
+            Announce(AnnouncementKind.Info, cars > 0
+                ? "HANGOUT IS LIVE · GUNS ON 1-4 · CARS ON F · INVITE YOUR PEOPLE FROM THE PAUSE MENU"
+                : "HANGOUT IS LIVE · GUNS ON 1-4 · INVITE YOUR PEOPLE FROM THE PAUSE MENU");
             SessionController.Instance?.WriteTelemetry($"HANGOUT_BEGIN players={Players.Count}");
         }
 
@@ -94,6 +97,7 @@ namespace ProjectHollywood.Networking
             if (!IsServer || !HangoutMode.Value) return;
             HangoutMode.Value = false;
             _hangoutDownSince.Clear();
+            HangoutVehicles.DespawnAllServer();   // a real match has no cars (riders are put on their feet first)
             ResetWorldInteractablesServer();
             int slot = 0;
             foreach (var character in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
@@ -110,6 +114,19 @@ namespace ProjectHollywood.Networking
             PhaseTimer.Value = GameConfig.Instance != null ? GameConfig.Instance.aiSpawnWaitSeconds : 25f;
             Phase.Value = MatchPhase.WaitingForPlayers;
             SessionController.Instance?.WriteTelemetry($"HANGOUT_TO_MATCH players={Players.Count}");
+        }
+
+        // The cars: out on open ground around the spawn points, a different model each.
+        private int SpawnHangoutVehiclesServer()
+        {
+            HangoutVehicles.DespawnAllServer();
+            if (!HangoutVehicles.Available) return 0;
+            var anchors = new List<Vector3>();
+            if (survivorSpawnPoints != null) foreach (var point in survivorSpawnPoints) if (point != null) anchors.Add(point.position);
+            if (anchors.Count == 0) anchors.Add(Vector3.zero);
+            int spawned = HangoutVehicles.SpawnSetServer(anchors, VehicleRules.CarsFor(Players.Count));
+            SessionController.Instance?.WriteTelemetry($"HANGOUT_CARS spawned={spawned}");
+            return spawned;
         }
 
         private void AnnounceHangoutArrivalServer(NetworkPlayerCharacter character, string name)

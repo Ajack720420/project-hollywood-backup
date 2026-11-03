@@ -421,7 +421,7 @@ namespace ProjectHollywood.UI
                     _bulbs[i].glow = lit ? 3.5f : 0f; _bulbs[i].SetVerticesDirty();
                 }
             }
-            _marqueeKicker.text = hunter ? "LOCKDOWN ENDS IN" : "THE PARTY ENDS IN";
+            _marqueeKicker.text = match != null && match.IsHangout ? "HANGING OUT FOR" : hunter ? "LOCKDOWN ENDS IN" : "THE PARTY ENDS IN";
             int round = match == null ? 0 : match.CurrentRound.Value switch { RoundStage.Round1 => 1, RoundStage.Round2 => 2, RoundStage.Round3 => 3, _ => 0 };
             float labelHalf = (_roundLabel.preferredWidth + .8f * Mathf.Max(0, _roundLabel.text.Length - 1)) * .5f;
             if (round != _pipsRound || labelHalf != _pipsHalf)

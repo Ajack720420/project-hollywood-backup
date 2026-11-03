@@ -70,7 +70,7 @@ namespace ProjectHollywood.UI
         private string CompactVitals(NetworkPlayerCharacter player, int maxHp)
         {
             string state = player.IsStunned.Value ? $" · STUN {player.StunRemaining.Value:0.0}s" :
-                player.IsHidden.Value ? " · HIDDEN" : player.IsOilSlowed.Value ? $" · SLOWED {player.OilSlowRemaining.Value:0.0}s" : "";
+                player.IsHidden.Value ? (player.IsRidingVehicle ? " · IN A CAR" : " · HIDDEN") : player.IsOilSlowed.Value ? $" · SLOWED {player.OilSlowRemaining.Value:0.0}s" : "";
             string action = player.ActionBusy ? $" · {player.ActionState.Value.kind}" : "";
             string ready(float seconds) => seconds > 0 ? $"{seconds:0.0}s" : "READY";
             string text = $"<color=#E8573A><b>HEALTH</b></color>  {player.Health.Value}/{maxHp}{state}\n";

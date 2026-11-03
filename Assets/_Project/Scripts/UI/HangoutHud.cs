@@ -1,0 +1,72 @@
+using ProjectHollywood.Gameplay;
+using ProjectHollywood.Networking;
+using ProjectHollywood.Player;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace ProjectHollywood.UI
+{
+    /// <summary>
+    /// Owner-only readout at a hangout: a crosshair while a gun is out, which gun it is and how to change it, and a small
+    /// speedometer with the controls while sitting in a car. Built once and only touched when what it says changes.
+    /// </summary>
+    public sealed class HangoutHud : MonoBehaviour
+    {
+        private NetworkPlayerCharacter _player;
+        private Text _hint, _reticle, _speed;
+        private string _hintShown = "", _speedShown = "";
+        private bool _reticleOn;
+
+        public static void Attach(NetworkPlayerCharacter player)
+        {
+            if (player.GetComponentInChildren<HangoutHud>()) return;
+            var go = new GameObject("Hangout HUD", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+            go.transform.SetParent(player.transform, false);
+            go.AddComponent<HangoutHud>().Build(player);
+        }
+
+        private void Build(NetworkPlayerCharacter player)
+        {
+            _player = player;
+            var canvas = GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 3;
+            var scaler = GetComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            UiScale.Apply(scaler, new Vector2(1280, 720)); scaler.matchWidthOrHeight = .5f;
+            _reticle = UiFactory.CreateText(transform, "Gun reticle", "+", 26, TextAnchor.MiddleCenter, new Color(1f, .92f, .55f),
+                new Vector2(.48f, .48f), new Vector2(.52f, .52f), Vector2.zero, Vector2.zero);
+            _hint = UiFactory.CreateText(transform, "Gun and car hint", "", 15, TextAnchor.MiddleCenter, new Color(.97f, .93f, .82f),
+                new Vector2(.2f, .245f), new Vector2(.8f, .295f), Vector2.zero, Vector2.zero);
+            _speed = UiFactory.CreateText(transform, "Speedometer", "", 34, TextAnchor.MiddleRight, new Color(1f, .93f, .7f),
+                new Vector2(.74f, .07f), new Vector2(.975f, .17f), Vector2.zero, Vector2.zero);
+            HollywoodUiTheme.ApplyDisplayFont(_speed, true);
+            // Over a dark street or a bright window alike.
+            foreach (var text in new[] { _hint, _speed, _reticle }) text.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, .9f);
+            foreach (var graphic in GetComponentsInChildren<Graphic>()) graphic.raycastTarget = false;
+            _reticle.enabled = false;
+        }
+
+        private void Update()
+        {
+            if (!_player) return;
+            bool live = MatchStateNetwork.HangoutLive && _player.IsSpawned && _player.IsAlive.Value && GameplayHudUI.IsGameplayHudVisible &&
+                !PlayerMenuUI.IsOpen && _player.Role.Value == PlayerRole.Survivor;
+            var car = live ? _player.RidingVehicle : null;
+            var gun = live && car == null && !_player.IsHidden.Value ? _player.HangoutGunHeld : HangoutGun.Fists;
+
+            bool reticle = gun != HangoutGun.Fists;
+            if (reticle != _reticleOn) { _reticleOn = reticle; _reticle.enabled = reticle; }
+
+            string hint = "";
+            if (car != null)
+                hint = car.SeatOf(_player) == 0
+                    ? GameControls.UsingController ? $"[{GameControls.South}] handbrake  ·  [{GameControls.RT}] horn  ·  [{GameControls.West}] get out"
+                        : TouchControls.Active ? "USE gets out  ·  JUMP handbrake  ·  ATTACK horn" : "[W A S D] drive  ·  [Space] handbrake  ·  [Click] horn  ·  [F] get out"
+                    : $"Riding with {car.DriverName}  ·  [{GameControls.InteractLabel}] get out";
+            else if (live && !_player.IsHidden.Value)
+                hint = HangoutGunRules.Hint(gun, GameControls.UsingController, TouchControls.Active);
+            if (hint != _hintShown) { _hintShown = hint; _hint.text = hint; }
+
+            string speed = car != null && car.SeatOf(_player) == 0 ? Mathf.RoundToInt(Mathf.Abs(car.SpeedMetresPerSecond) * 3.6f) + " km/h" : "";
+            if (speed != _speedShown) { _speedShown = speed; _speed.text = speed; }
+        }
+    }
+}

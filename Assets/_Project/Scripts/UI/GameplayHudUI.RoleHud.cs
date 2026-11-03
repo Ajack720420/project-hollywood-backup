@@ -299,7 +299,7 @@ namespace ProjectHollywood.UI
         {
             bool hangout = match.IsHangout;
             _identityTitle.text = hangout ? "HANGING OUT" : "THE SURVIVOR";
-            _identityObjective.text = hangout ? "NO DIDDY · NO CLOCK · SLAP YOUR FRIENDS" : !match.ReceiptMode.Value ? "OUTLAST THE HUNTER" : ReceiptPrimaryAction(match, player);
+            _identityObjective.text = hangout ? "NO DIDDY · NO CLOCK · GUNS [1-4] · CARS [F]" : !match.ReceiptMode.Value ? "OUTLAST THE HUNTER" : ReceiptPrimaryAction(match, player);
             int maxHealth = GameConfig.Instance != null ? GameConfig.Instance.survivorMaxHealth : 100;
             int health = Mathf.Clamp(player.Health.Value, 0, maxHealth);
             // Arms full: say so, in the colour of a warning, so the slowdown never feels like lag.
@@ -322,7 +322,7 @@ namespace ProjectHollywood.UI
                 ? $"{YNArsenalControls.NorthLabel(GameControls.PlayStation)} → {GameControls.RT}"
                 : "Y";
             string healKey = GameControls.UsingController ? "D-PAD DOWN" : "H";
-            string primaryStatus = player.EquippedSurvivorWeapon.Value switch
+            string primaryStatus = hangout && player.HangoutGunHeld != HangoutGun.Fists ? HangoutGunRules.Name(player.HangoutGunHeld) : player.EquippedSurvivorWeapon.Value switch
             {
                 SurvivorWeapon.FreezeRay => player.FreezeCharges.Value <= 0 ? "NO CHARGES" : player.FreezeFireCooldown.Value > 0 ? HudNumbers.Seconds(player.FreezeFireCooldown.Value) : HudNumbers.LeftReady(player.FreezeCharges.Value),
                 SurvivorWeapon.TimeGun => player.TimeCharges.Value <= 0 ? "NO CHARGES" : player.TimeFireCooldown.Value > 0 ? HudNumbers.Seconds(player.TimeFireCooldown.Value) : HudNumbers.LeftReady(player.TimeCharges.Value),

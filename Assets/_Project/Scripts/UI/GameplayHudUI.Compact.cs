@@ -184,13 +184,15 @@ namespace ProjectHollywood.UI
             }
             else
             {
-                cells[0].Title.text = local.EquippedSurvivorWeapon.Value switch { SurvivorWeapon.FreezeRay => "FREEZE RAY", SurvivorWeapon.TimeGun => "TIME GUN", _ => "BAT" };
+                cells[0].Title.text = MatchStateNetwork.HangoutLive ? (local.HangoutGunHeld == HangoutGun.Fists ? "FISTS" : "GUN")
+                    : local.EquippedSurvivorWeapon.Value switch { SurvivorWeapon.FreezeRay => "FREEZE RAY", SurvivorWeapon.TimeGun => "TIME GUN", _ => "BAT" };
                 _survivorAbilities[4].Title.text = local.HeldGadget.Value switch
                 {
                     Gadget.PaparazziCamera => "CAMERA", Gadget.Subpoena => "SUBPOENA", Gadget.AirHorn => "AIR HORN",
                     _ => local.GreaseCharges.Value > 0 ? "FRYER OIL" : "GADGET"
                 };
-                _identityObjective.text = MatchStateNetwork.Instance.ReceiptMode.Value ? ReceiptPrimaryAction(MatchStateNetwork.Instance, local) : "Hide · heal · outlast the hunter";
+                _identityObjective.text = MatchStateNetwork.Instance.ReceiptMode.Value ? ReceiptPrimaryAction(MatchStateNetwork.Instance, local)
+                    : MatchStateNetwork.HangoutLive ? "No Diddy · guns on 1-4 · cars on F" : "Hide · heal · outlast the hunter";
             }
             if (cells[0].Status.text.StartsWith("NO ") || cells[0].Status.text.Contains("EMPTY")) cells[0].Status.color = new Color(.95f, .62f, .47f);
             SkinTickets(cells, accent);
@@ -199,7 +201,7 @@ namespace ProjectHollywood.UI
                 local.IsStunned.Value ? $"STUNNED  {local.StunRemaining.Value:0.0}s" :
                 local.IsOilSlowed.Value ? $"OIL SLOWED  {local.OilSlowRemaining.Value:0.0}s" :
                 local.TimeSlowRemaining.Value > 0 ? $"TIME SLOWED  {local.TimeSlowRemaining.Value:0.0}s" :
-                local.IsHidden.Value ? "HIDDEN" : local.IsCloaked.Value ? $"CLOAKED  {local.CloakRemaining.Value:0.0}s" : "";
+                local.IsHidden.Value ? (local.IsRidingVehicle ? "IN A CAR" : "HIDDEN") : local.IsCloaked.Value ? $"CLOAKED  {local.CloakRemaining.Value:0.0}s" : "";
             // Round three's sweeps (MatchVarietyRules): the last seconds before each one, so a guest can get into hiding.
             var sweepMatch = MatchStateNetwork.Instance;
             bool sweepSoon = condition.Length == 0 && sweepMatch != null && sweepMatch.SweepIn.Value > 0f && sweepMatch.SweepIn.Value <= MatchVarietyRules.SweepWarningSeconds;

@@ -127,6 +127,8 @@ namespace ProjectHollywood.Networking
             NetworkManager.Singleton.OnClientDisconnectCallback += HandleClientDisconnected;
             NetworkManager.Singleton.OnClientConnectedCallback += HandleClientConnected;
             NetworkManager.Singleton.OnTransportFailure += HandleTransportFailure;
+            // Hangout cars are a runtime-registered prefab: every peer holds the same list before the network starts.
+            HangoutVehicles.EnsureRegistered(NetworkManager.Singleton);
         }
 
         private void UnbindNetworkCallbacks()

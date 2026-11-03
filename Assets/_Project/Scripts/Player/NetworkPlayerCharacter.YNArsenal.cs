@@ -56,6 +56,7 @@ namespace ProjectHollywood.Player
         {
             if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
             YNArsenalPresentation.Attach(this);
+            HangoutGunPresentation.Attach(this);
             if (IsOwner && !IsBot.Value && !IsRecoveryProxy.Value) UI.YNArsenalHud.Attach(this);
         }
 

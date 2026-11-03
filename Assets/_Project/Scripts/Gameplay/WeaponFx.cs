@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 
 namespace ProjectHollywood.Gameplay
 {
-    public enum WeaponShotStyle { Oil, Cryo, Chrono }
+    public enum WeaponShotStyle { Oil, Cryo, Chrono, Bullet }
 
     /// <summary>Local, bounded VFX driven only by the existing confirmed weapon events.</summary>
     public static class WeaponFx
@@ -107,8 +107,8 @@ namespace ProjectHollywood.Gameplay
         {
             _start=start;_end=end;_style=style;_axis=(end-start).sqrMagnitude>.0001f?(end-start).normalized:Vector3.forward;
             _side=Vector3.Cross(_axis,Vector3.up);if(_side.sqrMagnitude<.01f)_side=Vector3.right;_side.Normalize();_up=Vector3.Cross(_side,_axis).normalized;
-            _colour=style==WeaponShotStyle.Oil?new Color(.82f,.91f,1,.45f):style==WeaponShotStyle.Cryo?new Color(.24f,.77f,1):new Color(1,.58f,.14f);
-            _core=Line("Jet core",style==WeaponShotStyle.Oil?.025f:.018f,style==WeaponShotStyle.Oil?_colour:new Color(.9f,.98f,1));
+            _colour=style==WeaponShotStyle.Oil?new Color(.82f,.91f,1,.45f):style==WeaponShotStyle.Cryo?new Color(.24f,.77f,1):style==WeaponShotStyle.Bullet?new Color(1f,.82f,.42f):new Color(1,.58f,.14f);
+            _core=Line("Jet core",style==WeaponShotStyle.Oil?.025f:style==WeaponShotStyle.Bullet?.012f:.018f,style==WeaponShotStyle.Oil?_colour:style==WeaponShotStyle.Bullet?new Color(1f,.95f,.72f):new Color(.9f,.98f,1));
             _sheath=Line("Soft moving sheath",style==WeaponShotStyle.Oil?.075f:.065f,new Color(_colour.r,_colour.g,_colour.b,.25f));
             if(style==WeaponShotStyle.Oil)
             {
@@ -128,7 +128,7 @@ namespace ProjectHollywood.Gameplay
                 _particles.Add(WeaponFx.Burst(transform,"Impact droplets or shards",end,normal,_colour,hit?28:14,3.5f,.08f,.7f));
                 _particles.Add(WeaponFx.Burst(transform,"Impact vapor",end,normal,new Color(_colour.r,_colour.g,_colour.b,.25f),6,.75f,.3f,.65f,true));
             }
-            if(style!=WeaponShotStyle.Oil)
+            if(style!=WeaponShotStyle.Oil&&style!=WeaponShotStyle.Bullet)
                 for(int i=0;i<(style==WeaponShotStyle.Chrono?5:2);i++)
                 {
                     var ring=Line("Expanding "+style+" pulse",.014f,new Color(_colour.r,_colour.g,_colour.b,.7f));ring.loop=true;ring.positionCount=40;_rings.Add(ring);
@@ -156,10 +156,10 @@ namespace ProjectHollywood.Gameplay
                 _core.enabled=_sheath.enabled=fade>0;
                 for(int i=0;i<12;i++)
                 {
-                    float t=i/11f;float wiggle=_style==WeaponShotStyle.Oil?Mathf.Sin(t*22-age*65)*.025f:Mathf.Sin(t*32-age*48)*.012f;
+                    float t=i/11f;float wiggle=_style==WeaponShotStyle.Oil?Mathf.Sin(t*22-age*65)*.025f:_style==WeaponShotStyle.Bullet?0f:Mathf.Sin(t*32-age*48)*.012f;
                     Vector3 p=Vector3.Lerp(_start,_end,t)+_side*(wiggle*Mathf.Sin(t*Mathf.PI));_core.SetPosition(i,p);_sheath.SetPosition(i,p);
                 }
-                var core=_style==WeaponShotStyle.Oil?_colour:new Color(.88f,.97f,1);core.a=fade;
+                var core=_style==WeaponShotStyle.Oil?_colour:_style==WeaponShotStyle.Bullet?new Color(1f,.95f,.72f):new Color(.88f,.97f,1);core.a=fade;
                 core.a*= _style==WeaponShotStyle.Oil?.38f:1;
                 _core.startColor=_core.endColor=core;_sheath.startColor=_sheath.endColor=new Color(_colour.r,_colour.g,_colour.b,fade*(_style==WeaponShotStyle.Oil?.08f:.24f));
             }

@@ -42,6 +42,7 @@ namespace ProjectHollywood.UI
             else Label("Only the host can turn this into a real match.", .15f, .36f, .85f, .45f, 15);
             _hangoutNote = Label("", .15f, .27f, .85f, .34f, 15);
             Button("HangoutBackButton", "BACK", .15f, .16f, .85f, .25f, ShowPause);
+            Label("[1-4] fists, pistol, SMG, shotgun   ·   [F] get in or out of a car   ·   click honks", .15f, .06f, .95f, .14f, 14);
             Finish("CopyHangoutCodeButton");
         }
 
