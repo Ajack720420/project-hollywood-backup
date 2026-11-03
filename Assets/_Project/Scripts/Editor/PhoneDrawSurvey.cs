@@ -37,6 +37,20 @@ namespace ProjectHollywood.Editor.Tests
                     ("garden", new Vector3(-40f, 2f, -14f), At(new Vector3(-40f, 2f, -14f), new Vector3(-54f, 1f, -38f))),
                     ("ranch fronts", new Vector3(4f, 1.8f, -24f), At(new Vector3(4f, 1.8f, -24f), new Vector3(-16f, 2.5f, -36f))),
                 };
+            if (map == FreakwoodHillsLayout.Scene)
+            {
+                Vector3 C(float x, float y, float z) => FreakwoodHillsLayout.Chateau(x, y, z);
+                return new[]
+                {
+                    ("pool garden", new Vector3(-22f, 2.6f, -10.5f), At(new Vector3(-22f, 2.6f, -10.5f), new Vector3(6f, 9f, 44f))),
+                    ("walk of fame", new Vector3(26f, 1.8f, -22f), At(new Vector3(26f, 1.8f, -22f), new Vector3(30f, 6f, 40f))),
+                    ("motor court", new Vector3(-1f, 1.8f, 62f), At(new Vector3(-1f, 1.8f, 62f), new Vector3(-12f, 3f, 69f))),
+                    ("grand hall", C(0f, 2.9f, -1.2f), At(C(0f, 2.9f, -1.2f), C(0f, 5f, 16f))),
+                    ("palm dr", new Vector3(-12f, 1.8f, -79f), At(new Vector3(-12f, 1.8f, -79f), new Vector3(-12f, 4f, -40f))),
+                    ("party tent", new Vector3(8f, 1.8f, -19f), At(new Vector3(8f, 1.8f, -19f), new Vector3(8f, 2f, -42f))),
+                    ("bel air ln", new Vector3(-50f, 1.8f, -3f), At(new Vector3(-50f, 1.8f, -3f), new Vector3(-64f, 4f, 22f))),
+                };
+            }
             if (map == "WhiteParty")
                 return new[]
                 {

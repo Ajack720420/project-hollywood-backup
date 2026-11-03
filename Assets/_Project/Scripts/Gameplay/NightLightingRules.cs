@@ -19,13 +19,13 @@ namespace ProjectHollywood.Gameplay
         /// </summary>
         public const string DayMarker = "09 Daylight atmosphere and practical lights";
 
-        /// <summary>Indoors on a sunny day: the bounce off sunlit floors and walls, warmer and dimmer than the open sky, with
-        /// almost no haze (authored values, before Brightness).</summary>
+        /// <summary>Indoors on a sunny day: the bounce off sunlit floors and walls, a little warmer and dimmer than the open sky,
+        /// with almost no haze (authored values, before Brightness). Near-neutral: a warmer bounce turned cream plaster brown.</summary>
         public static readonly IndoorAmbient DayIndoor = new IndoorAmbient
         {
-            sky = new Color(.2f, .19f, .172f),
-            equator = new Color(.18f, .168f, .15f),
-            ground = new Color(.125f, .114f, .1f),
+            sky = new Color(.235f, .228f, .214f),
+            equator = new Color(.21f, .203f, .19f),
+            ground = new Color(.145f, .138f, .125f),
             fogColor = new Color(.62f, .6f, .56f),
             fogDensity = .0012f,
         };

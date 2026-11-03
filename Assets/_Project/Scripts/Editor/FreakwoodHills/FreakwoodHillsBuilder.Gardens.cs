@@ -516,6 +516,22 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                 set[whitePaint].Lathe(new Vector3(p.x, 0, p.y), new[] { new Vector2(.3f, 0f), new Vector2(.04f, .05f), new Vector2(.04f, 1.05f), new Vector2(.36f, 1.07f), new Vector2(.36f, 1.12f), new Vector2(0f, 1.12f) }, 12, false, false);
                 boxes.Add((new Vector3(p.x, .55f, p.y), new Vector3(.5f, 1.1f, .5f), Quaternion.identity));
             }
+            // Festoon lights strung across under the canopy, sagging from side to side (render only, above head height).
+            var bulb = Mat("FestoonBulb", new Color(1f, .9f, .7f), .4f, 0f, null, null, new Color(2.2f, 1.6f, .9f));
+            for (float x = t.minX + 4f; x < t.maxX - 1f; x += 4f)
+            {
+                Vector3 a0 = new Vector3(x, eave - .25f, t.minZ + .3f), a1 = new Vector3(x, eave - .25f, t.maxZ - .3f), prev = a0;
+                const int steps = 36;
+                for (int k = 1; k <= steps; k++)
+                {
+                    float u = k / (float)steps;
+                    var p = Vector3.Lerp(a0, a1, u) + Vector3.down * (Mathf.Sin(Mathf.PI * u) * .7f);
+                    var d = p - prev;
+                    set[blackPaint].Box((p + prev) * .5f, new Vector3(.015f, .015f, d.magnitude), Quaternion.LookRotation(d));
+                    if (k < steps) set[bulb].Blob(p + Vector3.down * .06f, Vector3.one * .045f, 2, 4);
+                    prev = p;
+                }
+            }
             PointLight(root, "Tent party wash pink", new Vector3(4f, 2.8f, -34f), new Color(1f, .3f, .8f), 2.2f, 12f);
             PointLight(root, "Tent party wash blue", new Vector3(12f, 2.8f, -34f), new Color(.3f, .6f, 1f), 2.2f, 12f);
             YardMarker(new Vector3(t.maxX - 2f, 0, t.maxZ - 3f));

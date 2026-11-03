@@ -427,10 +427,22 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             return wrapper;
         }
 
-        /// <summary>An Italian cypress from the estate's model, its crown in clipped-boxwood green; a trunk collider in play.</summary>
+        /// <summary>Italian cypress: a deep blue-green, darker than the clipped hedges (the shared boxwood read lime in the sun),
+        /// from the boxwood's textures with more relief.</summary>
+        static Material CypressLeaves()
+        {
+            var boxwood = Existing("Assets/_Project/MansionExterior20261019/Materials/Clipped boxwood - Flint Foliage001.mat");
+            return Mat("ItalianCypress", new Color(.5f, .66f, .56f), boxwood.GetFloat("_Smoothness"), 0f, HedgeLeaves(), boxwood.GetTexture("_BumpMap"), null, 1.5f);
+        }
+
+        /// <summary>The boxwood leaf photo at half its colour (hedges, cypress and the flowering shrubs' mounds tint it).</summary>
+        static Texture2D HedgeLeaves() =>
+            Desaturated(Existing("Assets/_Project/MansionExterior20261019/Materials/Clipped boxwood - Flint Foliage001.mat").GetTexture("_BaseMap"), "HedgeLeaves_v1", .5f);
+
+        /// <summary>An Italian cypress from the estate's model, its crown in cypress green; a trunk collider in play.</summary>
         static void Cypress(Transform parent, Vector3 at, float height, bool collide = true)
         {
-            cypressLeaves ??= AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/MansionExterior20261019/Materials/Clipped boxwood - Flint Foliage001.mat");
+            cypressLeaves = CypressLeaves();
             var asset = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Models/Mansion/StaticMeshes/Veg/SM_Veg_Tree_Cypress.FBX");
             if (!asset) return;
             var go = PlantModel(parent, asset, "Italian cypress", at, height);
@@ -452,7 +464,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
         {
             float r = height * .085f;
             set[mulch].Cylinder(foot, r * .22f, .5f, 6);
-            set[hedge].Lathe(foot + Vector3.up * .35f, new[] { new Vector2(r * .3f, 0f), new Vector2(r * .82f, height * .05f), new Vector2(r * 1.05f, height * .3f),
+            set[CypressLeaves()].Lathe(foot + Vector3.up * .35f, new[] { new Vector2(r * .3f, 0f), new Vector2(r * .82f, height * .05f), new Vector2(r * 1.05f, height * .3f),
                 new Vector2(r * .95f, height * .55f), new Vector2(r * .68f, height * .78f), new Vector2(r * .3f, height * .92f), new Vector2(0f, height * .97f) }, 10, false, false);
         }
 

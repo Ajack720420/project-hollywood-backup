@@ -26,11 +26,17 @@ namespace ProjectHollywood.Gameplay
         public SeatInteractable seat;
         public Color skin = new Color(.6f, .42f, .3f), top = new Color(.55f, .08f, .06f), trousers = new Color(.1f, .1f, .12f), shoes = new Color(.05f, .04f, .03f);
         public int seed = 1;
+        /// <summary>One of the extras a phone leaves out of the crowd altogether (a map with a big crowd marks the ones it can
+        /// spare): a phone draws only the rest, and only within PhoneDrawDistance.</summary>
+        public bool phoneOptional;
         public float segmentSeconds = 11f;
         [UnityEngine.Serialization.FormerlySerializedAs("fearRadius")] public float hypeRadius = 6f;
         public float hypeCooldown = 25f;
         /// <summary>How far away a hit Diddy lands still gets a reaction (metres).</summary>
         public const float ApplauseRadius = 16f;
+        /// <summary>On a phone, a character further off than this is neither drawn nor animated: one CC4 extra is ~25 draw calls
+        /// and up to 90k triangles, and only a few pixels tall at that distance on a phone screen.</summary>
+        public const float PhoneDrawDistance = 30f;
 
         private readonly List<Object> _owned = new List<Object>();
         private GameObject _visual;
@@ -43,12 +49,16 @@ namespace ProjectHollywood.Gameplay
         // One-shot reaction to Diddy on top of the activity (cheer, applause), with its own clock and weight.
         private string _reactKey; private float _react, _reactTime, _reactSeconds, _nextHype; private bool _diddyNear;
         private Renderer _renderer;
+        private Renderer[] _renderers;
+        private bool _farHidden;
         private int _frame;
 
         public string CurrentKey => _key;
         /// <summary>The clip of the reaction to Diddy being played now (cheer or applause), or null.</summary>
         public string ReactionKey => _reactSeconds > 0 ? _reactKey : null;
         public bool Hyped => _reactSeconds > 0;
+        /// <summary>Put away on a phone: too far off (PhoneDrawDistance), or one of the extras a phone leaves out.</summary>
+        public bool FarHidden => _farHidden;
 
         /// <summary>The view the update rate is measured from when it is not Camera.main (a recording camera).</summary>
         public static Transform ViewOverride;
@@ -69,6 +79,7 @@ namespace ProjectHollywood.Gameplay
             _pose = new Quaternion[_pack.bones.Length]; _previous = new Quaternion[_pack.bones.Length];
             foreach (var t in _visual.GetComponentsInChildren<Transform>(true)) { if (t.name == "hand_r") _handR = t; else if (t.name == "head") _head = t; }
             _renderer = _visual.GetComponentInChildren<SkinnedMeshRenderer>();
+            _renderers = _visual.GetComponentsInChildren<Renderer>(true);
             if (_renderer is SkinnedMeshRenderer skinned) skinned.updateWhenOffscreen = false;
             _clipTime = (seed * 1.37f) % 5f;
         }
@@ -130,6 +141,15 @@ namespace ProjectHollywood.Gameplay
             _frame++;
             var view = ViewOverride ? ViewOverride : Camera.main ? Camera.main.transform : null;
             float distance = view ? Vector3.Distance(view.position, transform.position) : 0;
+            // Phones: past the draw distance (2 m of slack each way so nobody flickers on the line) the character is put away.
+            bool far = !ProjectHollywood.Config.RuntimePlayerSettings.DesktopDisplay && (phoneOptional || distance > PhoneDrawDistance + (_farHidden ? -2f : 2f));
+            if (far != _farHidden)
+            {
+                _farHidden = far;
+                foreach (var r in _renderers) if (r) r.enabled = !far;
+                if (far && _phone) _phone.SetActive(false);
+            }
+            if (far) return;
             int every = _renderer != null && !_renderer.isVisible ? 4 : distance > 45f ? 2 : 1;
             if (_frame % every != 0) return;
             float dt = Mathf.Min(.25f, Time.deltaTime * every);

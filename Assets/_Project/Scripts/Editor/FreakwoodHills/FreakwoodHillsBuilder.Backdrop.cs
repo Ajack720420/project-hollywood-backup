@@ -54,48 +54,32 @@ namespace ProjectHollywood.Editor.FreakwoodHills
         static void Hills()
         {
             var root = Group(backdropRoot, "The hills");
-            // One smooth heightfield (shared vertices, so the slopes shade softly), cut out inside the fence; chaparral in
-            // the gullies and on the steeper faces, dry golden grass elsewhere (two submeshes).
-            const float spacing = 8f, half = 460f; int cells = Mathf.RoundToInt(half * 2 / spacing);
+            // One smooth heightfield (shared vertices, so the slopes shade softly), cut out inside the fence, coloured by the
+            // drawn map (.Landscape): its UVs run 0..1 over the whole square.
+            const float spacing = 8f, half = HillHalf; int cells = Mathf.RoundToInt(half * 2 / spacing);
             var verts = new Vector3[(cells + 1) * (cells + 1)]; var uvs = new Vector2[verts.Length];
             for (int zi = 0; zi <= cells; zi++) for (int xi = 0; xi <= cells; xi++)
                 {
                     float x = xi * spacing - half, z = zi * spacing - half;
-                    verts[zi * (cells + 1) + xi] = new Vector3(x, HillHeight(x, z), z); uvs[zi * (cells + 1) + xi] = new Vector2(x, z) / 16f;
+                    verts[zi * (cells + 1) + xi] = new Vector3(x, HillHeight(x, z), z); uvs[zi * (cells + 1) + xi] = new Vector2(x + half, z + half) / (half * 2f);
                 }
-            var grass = new List<int>(); var scrub = new List<int>();
+            var tris = new List<int>();
             for (int zi = 0; zi < cells; zi++) for (int xi = 0; xi < cells; xi++)
                 {
                     float cx = (xi + .5f) * spacing - half, cz = (zi + .5f) * spacing - half;
                     if (Mathf.Max(Mathf.Abs(cx), Mathf.Abs(cz)) < L.Fence + 2f) continue;
                     int a = zi * (cells + 1) + xi, b = a + 1, d = a + cells + 1, c = d + 1;
-                    float slope = Mathf.Abs(verts[c].y - verts[a].y) + Mathf.Abs(verts[b].y - verts[d].y);
-                    var list = Mathf.PerlinNoise(cx * .03f, cz * .03f) + slope * .08f > .75f ? scrub : grass;
-                    list.AddRange(new[] { a, d, b, b, d, c });
+                    tris.AddRange(new[] { a, d, b, b, d, c });
                 }
             var mesh = new Mesh { indexFormat = IndexFormat.UInt32 };
-            mesh.vertices = verts; mesh.uv = uvs; mesh.subMeshCount = 2; mesh.SetTriangles(grass, 0); mesh.SetTriangles(scrub, 1);
+            mesh.vertices = verts; mesh.uv = uvs; mesh.SetTriangles(tris, 0);
             mesh.RecalculateNormals(); mesh.RecalculateTangents(); mesh.RecalculateBounds();
             var go = new GameObject("Hills"); go.transform.SetParent(root, false);
             go.AddComponent<MeshFilter>().sharedMesh = Queue(mesh, "Hills");
-            var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterials = new[] { hill, chaparral };
+            var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = HillMaterial();
             mr.shadowCastingMode = ShadowCastingMode.Off; go.isStatic = true;
-            // Clumps of scrub and trees on the slopes in view (shapes, no collision).
-            var clumps = new GeoSet(8f);
-            for (int i = 0; i < 1400; i++)
-            {
-                float a = Rand(-Mathf.PI, Mathf.PI), r = Rand(95f, 340f);
-                var p = new Vector3(Mathf.Sin(a) * r, 0, Mathf.Cos(a) * r);
-                if (Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.z)) < L.Fence + 12f) continue;
-                p.y = HillHeight(p.x, p.z);
-                if (p.y < 3f) continue;
-                if (Mathf.Abs(p.x - SignCentre.x) < 58f && p.z > SignCentre.z - 45f && p.z < SignCentre.z + 10f) continue;   // the sign's face
-                // Oaks and scrub gather in clusters (a second noise picks where).
-                if (Mathf.PerlinNoise(p.x * .02f + 70f, p.z * .02f + 11f) < .42f) continue;
-                float s = Rand(3f, 7.5f);
-                clumps[chaparral].Blob(p + Vector3.up * s * .4f, new Vector3(s, s * .7f, s * .9f), 4, 7);
-            }
-            Emit(clumps, root, "Hill scrub", ShadowCastingMode.Off, false);
+            // Oaks and scrub on the slopes in view (shapes, no collision).
+            HillClumps(root);
         }
 
         // ---------------------------------------------------------------- the sign
@@ -217,7 +201,11 @@ namespace ProjectHollywood.Editor.FreakwoodHills
         static void HillsideVillas()
         {
             var set = new GeoSet(4f);
-            var walls = new[] { stucco, stuccoPink, Mat("HillStuccoCream", new Color(.98f, .92f, .8f), .1f) };
+            // Sun-faded stucco in four warm tones (none paper white: those read as blank boxes on the hill in full sun).
+            Material Stucco(string name, Color c) => Mat(name, c, .1f, 0f, Tex(WpTex + "Plaster001", "_Color"), Tex(WpTex + "Plaster001", "_NormalGL"), null, .8f);
+            var walls = new[] { Stucco("HillStuccoWarm", new Color(.92f, .87f, .77f)), Stucco("HillStuccoSand", new Color(.87f, .78f, .64f)),
+                                Stucco("HillStuccoPeach", new Color(.92f, .77f, .66f)), Stucco("HillStuccoWhite", new Color(.9f, .89f, .86f)) };
+            var (shapeTrunk, shapeCrown, shapeCrownB) = PalmShapeMats();
             int placed = 0;
             for (int i = 0; i < 400 && placed < 46; i++)
             {
@@ -239,14 +227,15 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                     var c = W(x, 0, z); float ex = across ? sz : sx, ez = across ? sx : sz;
                     set[clayTile].HipRoof(c.x - ex * .5f, c.z - ez * .5f, c.x + ex * .5f, c.z + ez * .5f, eave, .55f, .45f);
                 }
-                var skin = modern ? walls[0] : walls[placed % walls.Length];
+                var skin = modern ? walls[3] : walls[placed % 3];
                 float w = Rand(10f, 15f), d = Rand(7.5f, 10f), floorY = p.y, storey = 3.3f;
                 int storeys = modern ? 1 : 2;
                 float top = floorY + storey * storeys;
-                Block(skin, 0f, floorY - 3f, top, 0f, w, d);
+                // Foundations run well down so no corner hangs over the slope.
+                Block(skin, 0f, floorY - 9f, top, 0f, w, d);
                 // The terrace out front on its retaining wall, and its parapet.
                 float tz = -d * .5f - 2.4f;
-                Block(skin, 0f, floorY - 6.5f, floorY - .05f, tz, w + 1.2f, 4.8f);
+                Block(skin, 0f, floorY - 11f, floorY - .05f, tz, w + 1.2f, 4.8f);
                 Block(modern ? whitePaint : skin, 0f, floorY - .05f, floorY + .55f, tz - 2.3f, w + 1.2f, .2f);
                 if (modern) Block(water, w * .12f, floorY - .12f, floorY - .02f, tz + .2f, w * .5f, 2.6f);
                 // Windows and the door on the front, a row per storey.
@@ -274,36 +263,64 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                 {
                     // A lower wing to one side under its own roof, the main roof, a chimney.
                     float side = placed % 2 == 0 ? -1f : 1f, ww = w * .42f, wd = d * .8f, wx = side * (w * .5f + ww * .5f);
-                    Block(skin, wx, floorY - 3f, floorY + storey, d * .1f, ww, wd);
+                    Block(skin, wx, floorY - 9f, floorY + storey, d * .1f, ww, wd);
                     Block(darkGlass, wx, floorY + .9f, floorY + 2.4f, d * .1f - wd * .5f - .03f, ww * .5f, .08f);
                     Hip(wx, d * .1f, ww, wd, floorY + storey);
                     Hip(0f, 0f, w, d, top);
                     Block(skin, -side * w * .3f, top - .5f, top + 2.2f, d * .2f, .8f, .8f);
                 }
+                // The garden: a cypress pair at the ends of the terrace, a palm or two, a hedge along the parapet.
+                foreach (int s in new[] { -1, 1 })
+                {
+                    var c = W(s * (w * .5f + 1.6f), 0f, tz - .6f); c.y = Mathf.Min(HillHeight(c.x, c.z), floorY) - .3f;
+                    CypressShape(set, c, Rand(6.5f, 9.5f));
+                }
+                if (placed % 2 == 0)
+                {
+                    var pf = W((placed % 4 == 0 ? -1f : 1f) * (w * .5f + 3.4f), 0f, d * .2f); pf.y = Mathf.Min(HillHeight(pf.x, pf.z), floorY) - .2f;
+                    PalmShape(set, pf, Rand(10f, 14f), shapeTrunk, shapeCrown, shapeCrownB);
+                }
+                set[hedge].Box(W(0f, floorY + .4f, tz - 2f), new Vector3(w + .8f, .8f, .7f), rot);
                 placed++;
             }
             Emit(set, backdropRoot, "Hillside villas", ShadowCastingMode.Off, true);
         }
 
+        /// <summary>The backdrop palms' materials: a grey-brown trunk and two greens of frond (both faces drawn), so a crown
+        /// isn't one flat colour.</summary>
+        static (Material trunk, Material crown, Material crownB) PalmShapeMats()
+        {
+            var trunk = Mat("PalmShapeTrunk", new Color(.4f, .35f, .29f), .2f);
+            Material Crown(string name, Color c)
+            {
+                var m = Mat(name, c, .22f, 0f, Tex(ExtTex + "Foliage001", "_Color"), null);
+                m.SetFloat("_Cull", 0f); m.doubleSidedGI = true;
+                return m;
+            }
+            return (trunk, Crown("PalmShapeCrown", new Color(.26f, .37f, .16f)), Crown("PalmShapeCrownB", new Color(.35f, .43f, .2f)));
+        }
+
         /// <summary>
         /// A palm as a shape only (beyond the hedge): a slender trunk flaring at the foot and swelling under the crown, and
-        /// fourteen feathery fronds, each a rachis that rises, arches and droops with leaflets hanging off both sides in a V so
-        /// the edge is serrated (one face each; the crown material draws both sides).
+        /// sixteen feathery fronds, each a rachis that rises, arches and droops with two leaflets a side per segment hanging in a
+        /// V, so the edge is finely serrated (one face each; the crown materials draw both sides); every third frond the
+        /// lighter green.
         /// </summary>
-        static void PalmShape(GeoSet set, Vector3 foot, float height, Material trunk, Material crown)
+        static void PalmShape(GeoSet set, Vector3 foot, float height, Material trunk, Material crown, Material crownB)
         {
             set[trunk].Lathe(foot, new[] { new Vector2(.42f, 0f), new Vector2(.3f, .6f), new Vector2(.24f, height * .45f), new Vector2(.21f, height - 1.1f), new Vector2(.28f, height - .5f), new Vector2(.2f, height - .05f) }, 7, false, false);
             var top = foot + Vector3.up * height;
             set[crown].Blob(top + Vector3.down * .1f, new Vector3(.42f, .45f, .42f), 3, 6);
-            const int fronds = 14, n = 6;
+            const int fronds = 16, n = 7;
             float spin = Rand(0f, 360f);
             var spine = new Vector3[n + 1];
             for (int i = 0; i < fronds; i++)
             {
                 float a = (spin + i * 360f / fronds + Rand(-8f, 8f)) * Mathf.Deg2Rad;
                 var out_ = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)); var side = Vector3.Cross(Vector3.up, out_);
+                var leaf = set[i % 3 == 0 ? crownB : crown];
                 // Alternate fronds rise before they droop (the crown's upper ring); the rest fall away almost at once.
-                float len = Rand(3f, 4.2f), rise = i % 2 == 0 ? Rand(.6f, 1.1f) : Rand(-.2f, .3f), droop = Rand(1.4f, 2.4f);
+                float len = Rand(3.2f, 4.4f), rise = i % 2 == 0 ? Rand(.6f, 1.1f) : Rand(-.2f, .3f), droop = Rand(1.6f, 2.6f);
                 for (int k = 0; k <= n; k++)
                 {
                     float t = k / (float)n;
@@ -311,13 +328,17 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                 }
                 for (int k = 0; k < n; k++)
                 {
-                    float t = (k + .5f) / n, w = .6f * Mathf.Sin(Mathf.PI * Mathf.Lerp(.15f, 1f, t)) + .05f;
-                    var along = spine[k + 1] - spine[k];
-                    foreach (int s in new[] { -1, 1 })
+                    float t = (k + .5f) / n, w = .5f * Mathf.Sin(Mathf.PI * Mathf.Lerp(.12f, 1f, t)) + .04f;
+                    for (int j = 0; j < 2; j++)
                     {
-                        var tip = (spine[k] + spine[k + 1]) * .5f + along * .35f + side * (s * w) + Vector3.down * (w * .45f);
-                        var nrm = Vector3.Cross(along, tip - spine[k]); if (nrm.y < 0f) nrm = -nrm;
-                        set[crown].Tri(spine[k], spine[k + 1], tip, nrm);
+                        var p0 = Vector3.Lerp(spine[k], spine[k + 1], j * .5f); var p1 = Vector3.Lerp(spine[k], spine[k + 1], j * .5f + .5f);
+                        var along = p1 - p0;
+                        foreach (int s in new[] { -1, 1 })
+                        {
+                            var tip = (p0 + p1) * .5f + along * .6f + side * (s * w) + Vector3.down * (w * .55f);
+                            var nrm = Vector3.Cross(along, tip - p0); if (nrm.y < 0f) nrm = -nrm;
+                            leaf.Tri(p0, p1, tip, nrm);
+                        }
                     }
                 }
             }
@@ -326,9 +347,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
         static void OutsideStreets()
         {
             var set = new GeoSet(4f);
-            var trunk = Mat("PalmShapeTrunk", new Color(.45f, .38f, .3f), .2f);
-            var crown = Mat("PalmShapeCrown", new Color(.34f, .5f, .22f), .2f, 0f, Tex(ExtTex + "Foliage001", "_Color"), null);
-            crown.SetFloat("_Cull", 0f); crown.doubleSidedGI = true;
+            var (trunk, crown, crownB) = PalmShapeMats();
             float F = L.Fence + 3f;
             // The roads out of the gates and the promenade's continuation, a few hundred metres each, with palms.
             Surface(set, asphalt, L.ChateauX - 5f, -F - 160f, L.ChateauX + 5f, -F, .01f);       // Palm Dr south
@@ -339,9 +358,9 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             for (float d = 12f; d < 160f; d += 13f)
                 foreach (int s in new[] { -1, 1 })
                 {
-                    PalmShape(set, new Vector3(L.ChateauX + s * 7f, 0, -F - d), Rand(13f, 18f), trunk, crown);
-                    PalmShape(set, new Vector3(-F - d, 0, s * 7f), Rand(13f, 18f), trunk, crown);
-                    PalmShape(set, new Vector3(F + d, 0, s * 7f), Rand(13f, 18f), trunk, crown);
+                    PalmShape(set, new Vector3(L.ChateauX + s * 7f, 0, -F - d), Rand(13f, 18f), trunk, crown, crownB);
+                    PalmShape(set, new Vector3(-F - d, 0, s * 7f), Rand(13f, 18f), trunk, crown, crownB);
+                    PalmShape(set, new Vector3(F + d, 0, s * 7f), Rand(13f, 18f), trunk, crown, crownB);
                 }
             // A ring of the neighbours' palms and cypress all round, just past the hedge, so the edge is never bare.
             for (int i = 0; i < 160; i++)
@@ -352,7 +371,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                 var outward = Vector3.Cross(b - a, Vector3.up).normalized * -1f;
                 var p = Vector3.Lerp(a, b, t) + outward * Rand(6f, 22f);
                 if (L.Gates.Any(g => Vector3.Distance(new Vector3(g.x, 0, g.z), new Vector3(p.x, 0, p.z)) < 14f)) continue;
-                if (Chance(.55)) PalmShape(set, p, Rand(12f, 19f), trunk, crown); else CypressShape(set, p, Rand(7f, 11f));
+                if (Chance(.55)) PalmShape(set, p, Rand(12f, 19f), trunk, crown, crownB); else CypressShape(set, p, Rand(7f, 11f));
             }
             Emit(set, backdropRoot, "Streets outside", ShadowCastingMode.Off, true);
         }

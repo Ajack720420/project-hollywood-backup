@@ -293,7 +293,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
         // Ground.
         static Material lawn, travertine, paver, gravel, terrazzo, star, asphalt, concrete, curb, roadPaint, hedge, mulch, poolTile, waterline, water, poolFloor;
         // Other buildings and dressing.
-        static Material stucco, stuccoPink, clayTile, awning, canvas, flowerPink, flowerWhite, flowerRed, blackPaint, chrome, hill, chaparral, tennisBlue, tennisGreen, courtLine, windscreen, signBlack, brass;
+        static Material stucco, stuccoPink, clayTile, awning, canvas, flowerPink, flowerWhite, flowerRed, blackPaint, chrome, chaparral, tennisBlue, tennisGreen, courtLine, windscreen, signBlack, brass;
 
         static void Materials()
         {
@@ -312,16 +312,18 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             gold = Mat("GildedBrass", new Color(1f, .77f, .4f), .74f, 1f);
             brass = Mat("Brass", new Color(.86f, .66f, .34f), .6f, .9f);
             lanternGlow = Mat("LanternGlow", new Color(1f, .86f, .62f), .4f, 0f, null, null, new Color(1.6f, 1.15f, .62f));
-            plaster = Mat("InteriorPlaster", new Color(.95f, .93f, .89f), .12f, 0f, Tex(WpTex + "Plaster001", "_Color"), Tex(WpTex + "Plaster001", "_NormalGL"), null, .35f);
+            plaster = Mat("InteriorPlaster", new Color(.98f, .965f, .94f), .12f, 0f, Tex(WpTex + "Plaster001", "_Color"), Tex(WpTex + "Plaster001", "_NormalGL"), null, .35f);
             ceiling = Mat("Ceiling", new Color(.97f, .96f, .94f), .1f);
             marbleFloor = Mat("MarbleFloor", new Color(1f, .99f, .97f), .7f, 0f, Tex(marble, "_Color"), Tex(marble, "_NormalGL"), null, .25f);
             oak = Mat("HerringboneOak", new Color(.95f, .82f, .68f), .5f, 0f, Tex(WpTex + "WoodFloor054", "_Color"), Tex(WpTex + "WoodFloor054", "_NormalGL"), null, .6f);
             carpet = Mat("IvoryCarpet", new Color(.9f, .86f, .8f), .05f, 0f, Tex(WpTex + "Carpet001", "_Color"), Tex(WpTex + "Carpet001", "_NormalGL"));
             doorWood = Mat("WalnutDoor", new Color(.2f, .12f, .075f), .52f);
             whitePaint = Mat("WhitePaint", new Color(.93f, .93f, .91f), .45f);
+            // Weathered teak for the benches and loungers (made here first so every later Mat("Teak") gets this one).
+            Mat("Teak", new Color(.44f, .31f, .21f), .48f);
 
             var lawnSource = Existing("Assets/_Project/EnvironmentTextures20261019/Materials/ImgGenFlint_LivingLawn_Lawn_Maintained_V0_KitUV.mat");
-            lawn = Mat("ManicuredLawn", new Color(.78f, 1f, .7f), .12f, 0f, lawnSource.GetTexture("_BaseMap"), lawnSource.GetTexture("_BumpMap"));
+            lawn = Mat("ManicuredLawn", new Color(.74f, .86f, .62f), .12f, 0f, Desaturated(lawnSource.GetTexture("_BaseMap"), "LawnGrass_v1", .62f), lawnSource.GetTexture("_BumpMap"));
             travertine = Mat("Travertine", new Color(1f, .96f, .88f), .32f, 0f, Tex(ExtTex + "Tiles139", "_Color"), Tex(ExtTex + "Tiles139", "_NormalGL"), null, .7f);
             paver = Mat("EstatePavers", new Color(.98f, .92f, .82f), .2f, 0f, Tex(ExtTex + "PavingStones122", "_Color"), Tex(ExtTex + "PavingStones122", "_NormalGL"));
             gravel = Mat("DecomposedGranite", new Color(.9f, .86f, .78f), .08f, 0f, Tex(ApTex + "Ground068", "_Color"), Tex(ApTex + "Ground068", "_NormalGL"));
@@ -337,14 +339,15 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             // The estate's clipped boxwood look, in a copy of its own with the leaves at a third of the size (hedges here are
             // seen up close, from inside the maze).
             var boxwood = Existing("Assets/_Project/MansionExterior20261019/Materials/Clipped boxwood - Flint Foliage001.mat");
-            hedge = Mat("ClippedHedge", boxwood.GetColor("_BaseColor"), boxwood.GetFloat("_Smoothness"), 0f, boxwood.GetTexture("_BaseMap"), boxwood.GetTexture("_BumpMap"));
+            // The leaves desaturated and tinted a natural box green (the estate's copy read neon in the LA sun), with more relief.
+            hedge = Mat("ClippedHedge", new Color(.5f, .6f, .42f), boxwood.GetFloat("_Smoothness"), 0f, HedgeLeaves(), boxwood.GetTexture("_BumpMap"), null, 1.35f);
             hedge.SetTextureScale("_BaseMap", Vector2.one * 3f); hedge.SetTextureScale("_BumpMap", Vector2.one * 3f);
             mulch = Existing("Assets/_Project/MansionExterior20261019/Materials/Planter bark mulch - Flint Rocks010.mat");
             poolTile = Existing("Assets/_Project/MansionExterior20261019/Materials/Pool mosaic - Flint Tiles002.mat");
             waterline = Existing("Assets/_Project/MansionExterior20261019/Materials/Pool waterline glass mosaic - Flint Tiles002.mat");
-            water = Mat("PoolWater", new Color(.0f, .42f, .55f, .72f), .82f, 0f, null, Tex(ExtTex + "Ice003", "_NormalGL"), new Color(.0f, .09f, .12f), .8f);
+            water = Mat("PoolWater", new Color(.0f, .36f, .5f, .76f), .9f, 0f, null, Tex(ExtTex + "Ice003", "_NormalGL"), new Color(.0f, .09f, .12f), .8f);
             water.SetTextureScale("_BumpMap", Vector2.one * .35f);
-            poolFloor = Mat("PoolFloor", new Color(.1f, .48f, .66f), .5f, 0f, Tex(ExtTex + "Tiles002", "_Color"), Tex(ExtTex + "Tiles002", "_NormalGL"), null, .5f);
+            poolFloor = Mat("PoolFloor", new Color(.07f, .38f, .58f), .5f, 0f, Tex(ExtTex + "Tiles002", "_Color"), Tex(ExtTex + "Tiles002", "_NormalGL"), null, .5f);
 
             stucco = Mat("WhiteStucco", new Color(.98f, .97f, .94f), .1f, 0f, Tex(WpTex + "Plaster001", "_Color"), Tex(WpTex + "Plaster001", "_NormalGL"), null, .8f);
             stuccoPink = Mat("PinkStucco", new Color(1f, .82f, .8f), .1f, 0f, Tex(WpTex + "Plaster001", "_Color"), Tex(WpTex + "Plaster001", "_NormalGL"), null, .8f);
@@ -358,7 +361,6 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             flowerRed = Mat("Geranium", new Color(.85f, .1f, .12f), .25f, 0f, null, leafNormal, null, 1.2f);
             blackPaint = Mat("BlackEnamel", new Color(.025f, .025f, .028f), .55f, .2f);
             chrome = Mat("Chrome", new Color(.78f, .8f, .82f), .85f, 1f);
-            hill = Mat("HillGrass", new Color(.6f, .64f, .4f), .05f, 0f, Tex(ExtTex + "Grass001", "_Color"), null);
             chaparral = Mat("Chaparral", new Color(.22f, .3f, .17f), .05f, 0f, leaves, null);
             tennisBlue = Mat("TennisCourtBlue", new Color(.16f, .36f, .58f), .25f);
             tennisGreen = Mat("TennisSurround", new Color(.18f, .42f, .3f), .25f);
@@ -455,7 +457,8 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             var dir = b - a; dir.y = 0; float len = dir.magnitude; if (len < .05f) return;
             var rot = Quaternion.LookRotation(dir / len);
             var c = (a + b) * .5f; c.y = a.y + height * .5f;
-            g.Bevel(c, new Vector3(thickness, height, len), rot, .18f);
+            // A generous chamfer: clipped hedges are rounded over at the top, not sawn square.
+            g.Bevel(c, new Vector3(thickness, height, len), rot, Mathf.Min(.32f, thickness * .3f));
         }
 
         // The gate: two rusticated limestone piers (the "Locked gate frame" pair the raid finds), each with a cornice cap, a
@@ -546,7 +549,8 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             RenderSettings.ambientIntensity = 1f;
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox; RenderSettings.reflectionIntensity = .38f;
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared; RenderSettings.fogDensity = .0034f;
-            RenderSettings.fogColor = new Color(.74f, .82f, .9f);
+            // A warm LA haze over the distance rather than a blue mist.
+            RenderSettings.fogColor = new Color(.79f, .81f, .82f);
             camera.clearFlags = CameraClearFlags.Skybox; camera.backgroundColor = RenderSettings.fogColor; camera.allowHDR = true;
             if (!camera.TryGetComponent<UniversalAdditionalCameraData>(out var data)) data = camera.gameObject.AddComponent<UniversalAdditionalCameraData>();
             data.renderPostProcessing = true; data.requiresDepthTexture = true;
@@ -560,8 +564,8 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             var sky = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (!sky) { sky = new Material(shader); AssetDatabase.CreateAsset(sky, path); }
             sky.shader = shader;
-            sky.SetColor("_Zenith", new Color(.2f, .45f, .87f)); sky.SetColor("_Horizon", new Color(.62f, .78f, .94f));
-            sky.SetColor("_Haze", new Color(.74f, .82f, .9f)); sky.SetFloat("_HazeHeight", .085f);
+            sky.SetColor("_Zenith", new Color(.24f, .47f, .82f)); sky.SetColor("_Horizon", new Color(.66f, .77f, .88f));
+            sky.SetColor("_Haze", new Color(.82f, .82f, .8f)); sky.SetFloat("_HazeHeight", .11f);
             sky.SetVector("_SunDirection", sunDirection); sky.SetColor("_SunColor", new Color(1f, .95f, .84f));
             sky.SetFloat("_SunSize", 1.5f); sky.SetFloat("_SunBrightness", 16f); sky.SetFloat("_SunGlow", .32f);
             sky.SetFloat("_CloudCover", .4f); sky.SetColor("_CloudColor", new Color(1f, 1f, 1f)); sky.SetColor("_CloudShade", new Color(.68f, .74f, .84f));
@@ -570,8 +574,9 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             return sky;
         }
 
-        // ACES with a little warmth, contrast and saturation (a sunny LA postcard rather than the night grade), soft bloom on
-        // the hot highlights (the sun, chrome, water glints), and a light vignette.
+        // ACES with warmth and contrast but saturation held back (the first grade's +14 turned the greens neon), warm highlights
+        // over slightly cool shadows, soft bloom on the hot highlights (the sun, chrome, water glints), and a light vignette.
+        // All of it folds into the colour-grading LUT, so it costs a phone nothing more.
         static VolumeProfile DayGrade()
         {
             string path = AssetRoot + "/Generated/FH_DayGrade.asset";
@@ -581,10 +586,11 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             profile.components.Clear();
             T Add<T>() where T : VolumeComponent { var c = profile.Add<T>(false); c.name = typeof(T).Name; AssetDatabase.AddObjectToAsset(c, profile); return c; }
             var tone = Add<Tonemapping>(); tone.mode.Override(TonemappingMode.ACES);
-            var bloom = Add<Bloom>(); bloom.threshold.Override(1.15f); bloom.intensity.Override(.28f); bloom.scatter.Override(.62f);
-            var color = Add<ColorAdjustments>(); color.postExposure.Override(.15f); color.contrast.Override(10f); color.saturation.Override(14f);
-            var wb = Add<WhiteBalance>(); wb.temperature.Override(6f); wb.tint.Override(2f);
-            var vignette = Add<Vignette>(); vignette.intensity.Override(.16f); vignette.smoothness.Override(.4f);
+            var bloom = Add<Bloom>(); bloom.threshold.Override(1.1f); bloom.intensity.Override(.22f); bloom.scatter.Override(.62f);
+            var color = Add<ColorAdjustments>(); color.postExposure.Override(.1f); color.contrast.Override(16f); color.saturation.Override(-6f);
+            var wb = Add<WhiteBalance>(); wb.temperature.Override(9f); wb.tint.Override(3f);
+            var lgg = Add<LiftGammaGain>(); lgg.lift.Override(new Vector4(.98f, .99f, 1.03f, 0f)); lgg.gain.Override(new Vector4(1.03f, 1f, .96f, 0f));
+            var vignette = Add<Vignette>(); vignette.intensity.Override(.18f); vignette.smoothness.Override(.4f);
             EditorUtility.SetDirty(profile);
             return profile;
         }

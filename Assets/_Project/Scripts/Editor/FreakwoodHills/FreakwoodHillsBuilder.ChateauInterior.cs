@@ -109,7 +109,20 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                     cursor = o.u1;
                 }
             }
+            // A cove cornice under the ceiling on both faces, each walked so the moulding stands out into its own room.
+            foreach (int s in new[] { -1, 1 })
+            {
+                var face = n * s;
+                var p0 = C(a.x, y1 - .2f, a.y) + face * (t * .5f); var p1 = C(b.x, y1 - .2f, b.y) + face * (t * .5f);
+                if (Vector3.Dot(p1 - p0, new Vector3(-face.z, 0f, face.x)) < 0f) { var swap = p0; p0 = p1; p1 = swap; }
+                set[whitePaint].Extrude(new[] { p0, p1 }, CoveCornice, false, true);
+            }
         }
+
+        static readonly Vector2[] CoveCornice =
+        {
+            new Vector2(0f, 0f), new Vector2(.025f, 0f), new Vector2(.045f, .03f), new Vector2(.1f, .09f), new Vector2(.15f, .15f), new Vector2(.17f, .2f), new Vector2(0f, .2f),
+        };
 
         /// <summary>An opening along a partition from (x or z) c0 to c1, given the partition's start coordinate.</summary>
         static Geo.Opening Through(float start, float c0, float c1, float y0, float head, bool arched = false) =>

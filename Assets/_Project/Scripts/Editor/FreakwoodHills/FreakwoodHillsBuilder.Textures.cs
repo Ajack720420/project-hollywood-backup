@@ -159,7 +159,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
 
         static (Texture2D terrazzo, Texture2D star) TerrazzoTextures()
         {
-            var tz = Generated("Terrazzo", () =>
+            var tz = Generated("TerrazzoV2", () =>
             {
                 var albedo = new Color[TexSize * TexSize];
                 for (int i = 0; i < albedo.Length; i++) albedo[i] = TerrazzoAt(i % TexSize, i / TexSize);
@@ -167,7 +167,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             });
             // The star square: 1 m (the whole texture), a coral-pink terrazzo star edged in brass, a brass medallion in the
             // middle, on black terrazzo with a brass strip round the square.
-            var st = Generated("Star", () =>
+            var st = Generated("StarV2", () =>
             {
                 var albedo = new Color[TexSize * TexSize];
                 var pink = new Color(.93f, .5f, .55f); var brassC = new Color(.86f, .66f, .33f);
@@ -193,22 +193,24 @@ namespace ProjectHollywood.Editor.FreakwoodHills
         static Color TerrazzoAt(int x, int y)
         {
             float u = x / (float)TexSize, v = y / (float)TexSize;
-            float baseTone = .075f + (Fbm(u, v, 8, 3, 51) - .5f) * .03f;
-            var c = new Color(baseTone, baseTone, baseTone * 1.05f);
+            // Polished charcoal with a soft cloud in it, and fine, low-contrast chips (the first draw's big bright chips read as
+            // gravel from standing height).
+            float baseTone = .1f + (Fbm(u, v, 8, 3, 51) - .5f) * .035f;
+            var c = new Color(baseTone, baseTone, baseTone * 1.04f);
             // Chips: a cell grid with one chip of random size and colour in most cells.
-            const int cells = 180;
+            const int cells = 260;
             float cx = u * cells, cy = v * cells; int ix = Mathf.FloorToInt(cx), iy = Mathf.FloorToInt(cy);
             for (int oy = -1; oy <= 1; oy++)
                 for (int ox = -1; ox <= 1; ox++)
                 {
                     int gx = ((ix + ox) % cells + cells) % cells, gy = ((iy + oy) % cells + cells) % cells;
                     float px = ix + ox + Hash(gx, gy, 61), py = iy + oy + Hash(gx, gy, 67);
-                    float size = .12f + Hash(gx, gy, 71) * .38f;
+                    float size = .1f + Hash(gx, gy, 71) * .3f;
                     if (new Vector2(cx - px, cy - py).sqrMagnitude > size * size) continue;
                     float kind = Hash(gx, gy, 73);
-                    if (kind < .45f) c = new Color(.78f, .78f, .76f) * (.85f + Hash(gx, gy, 79) * .2f);
-                    else if (kind < .75f) c = new Color(.3f, .3f, .31f);
-                    else if (kind < .82f) c = new Color(.7f, .55f, .3f);
+                    if (kind < .38f) c = new Color(.5f, .5f, .49f) * (.85f + Hash(gx, gy, 79) * .2f);
+                    else if (kind < .7f) c = new Color(.22f, .22f, .23f);
+                    else if (kind < .75f) c = new Color(.6f, .48f, .28f);
                 }
             return c;
         }
