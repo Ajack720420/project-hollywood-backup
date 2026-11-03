@@ -29,6 +29,33 @@ namespace ProjectHollywood.Editor.Tests
             Assert.AreEqual(0, memory.Count, "expired leads are dropped");
         }
 
+        // A hunch about a guest across the map: not worth the walk while the chase is warm, worth it once he's gone cold, and
+        // still worth it on the way there (it shrinks no faster than the walk does).
+        [Test]
+        public void AFarHunchIsFollowedOnceTheTrailHasGoneCold()
+        {
+            var memory = new HunterSearchMemory();
+            memory.Report(new Vector3(100, 0, 0), HunterLeadSource.Hunch, .9f, 0f);
+            Assert.IsFalse(memory.TryBest(0f, Flat, out _), "warm: a 100 m walk outweighs it");
+            Assert.IsTrue(memory.TryBest(0f, Flat, out _, HunterSearchMemory.ColdPathCostScale), "cold: go");
+            for (float t = 2f; t < 19f; t += 2f)
+            {
+                float left = 100f - 5.25f * t;   // sprinting to it
+                Assert.IsTrue(memory.TryBest(t, _ => left, out _, HunterSearchMemory.ColdPathCostScale), $"still worth it {left:F0} m out at {t} s");
+            }
+            Assert.Greater(HunterSearchMemory.Lifetime(HunterLeadSource.Hunch), HunterSearchMemory.Lifetime(HunterLeadSource.Footstep));
+        }
+
+        [Test]
+        public void ABonusSendsThePatrolWhereTheGuestsHaveToGo()
+        {
+            var memory = new HunterSearchMemory();
+            var points = new[] { new Vector3(10, 0, 0), new Vector3(60, 0, 0) };
+            memory.ResetPatrol(points.Length, 0f);
+            Assert.AreEqual(0, memory.PickPatrol(points, 0f, Flat, _ => 0f), "nearer first, all else equal");
+            Assert.AreEqual(1, memory.PickPatrol(points, 0f, Flat, _ => 0f, bonus: i => i == 1 ? 60f : 0f), "the payphone end");
+        }
+
         [Test]
         public void ASurvivorLeavesOneLeadNotATrail()
         {

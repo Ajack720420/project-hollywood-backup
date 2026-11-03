@@ -15,7 +15,7 @@ namespace ProjectHollywood.UI
     /// abilities; see GameplayHudUI.AbilityCell), and pause, hold-to-talk and the emote wheel in the top-right corner. Hidden while a gamepad
     /// is in use, so a pad on a tablet plays exactly as it does on desktop.
     /// </summary>
-    public sealed class TouchControlsHud : MonoBehaviour
+    public sealed partial class TouchControlsHud : MonoBehaviour
     {
         // Canvas units on the 1280x720 reference every HUD here uses. The ability tray ends 78 units up and the top cards
         // reach about 84 down, so the drag zones stop short of both.
@@ -97,8 +97,9 @@ namespace ProjectHollywood.UI
             _cluster = Group(_safeArea, "Thumb cluster", BottomRight);
             _top = Group(_safeArea, "Top buttons", TopRight);
             _core = Group(_cluster, "Core buttons", BottomRight).gameObject;
-            Button(_core.transform, TouchButton.Attack, "ATTACK", BottomRight, new Vector2(-132f, 210f), 124f);
-            Button(_core.transform, TouchButton.Jump, "JUMP", BottomRight, new Vector2(-262f, 140f), 88f);
+            // Held as well as pressed: an SMG fires for as long as ATTACK is down, and a car's handbrake is JUMP held.
+            Button(_core.transform, TouchButton.Attack, "ATTACK", BottomRight, new Vector2(-132f, 210f), 124f, hold: true);
+            Button(_core.transform, TouchButton.Jump, "JUMP", BottomRight, new Vector2(-262f, 140f), 88f, hold: true);
             Button(_core.transform, TouchButton.Crouch, "CROUCH", BottomRight, new Vector2(-276f, 252f), 76f);
             Button(_core.transform, TouchButton.Interact, "USE", BottomRight, new Vector2(-132f, 338f), 84f);
 
@@ -109,8 +110,12 @@ namespace ProjectHollywood.UI
             _context[TouchButton.Decoy] = Button(_cluster, TouchButton.Decoy, "DECOY", BottomRight, new Vector2(-392f, 150f), 72f);
             _context[TouchButton.Flashlight] = Button(_cluster, TouchButton.Flashlight, "LIGHT", BottomRight, new Vector2(-396f, 252f), 64f);
             _context[TouchButton.Drink] = Button(_cluster, TouchButton.Drink, "SODA", BottomRight, new Vector2(-396f, 252f), 64f);
-            _context[TouchButton.OilBottle] = Button(_cluster, TouchButton.OilBottle, "BOTTLE", BottomRight, new Vector2(-392f, 346f), 64f);
-            // A guest's ping has Diddy's bottle spot (TeamPingRules: tap marks what's in the crosshair, tap twice for danger).
+            // Diddy's oil gun takes the crouch spot by ATTACK (he can't crouch). His slip trap is always shown, so it gets the
+            // lower spot; the bottle (behind MORE on a touch screen) goes above it.
+            _context[TouchButton.OilGun] = Button(_cluster, TouchButton.OilGun, "OIL GUN", BottomRight, new Vector2(-276f, 252f), 84f);
+            _context[TouchButton.Trap] = Button(_cluster, TouchButton.Trap, "TRAP", BottomRight, new Vector2(-392f, 346f), 72f);
+            _context[TouchButton.OilBottle] = Button(_cluster, TouchButton.OilBottle, "BOTTLE", BottomRight, new Vector2(-392f, 440f), 64f);
+            // A guest's ping has Diddy's trap spot (TeamPingRules: tap marks what's in the crosshair, tap twice for danger).
             _context[TouchButton.Ping] = Button(_cluster, TouchButton.Ping, "PING", BottomRight, new Vector2(-392f, 346f), 64f);
             // A big target a thumb finds without looking: it dodges where the move stick points, or across Diddy's swing with
             // the stick at rest (EvadeRules).
@@ -129,13 +134,8 @@ namespace ProjectHollywood.UI
             _phoneMap = UtilityButton(_top, "MAP", TopRight, new Vector2(-182f, -42f), 52f,
                 () => PlayerMenuUI.Instance?.OpenMap(), out _);
             _phoneMore = UtilityButton(_cluster, "MORE", BottomRight, new Vector2(-48f, 140f), 64f,
-                () =>
-                {
-                    PhoneHudLayout.ActionsExpanded = !PhoneHudLayout.ActionsExpanded;
-                    // Even with the HUD hidden in settings, asking for abilities must reveal their buttons.
-                    if (PhoneHudLayout.ActionsExpanded && !GameplayHudUI.IsGameplayHudVisible)
-                        GameplayHudUI.SetGameplayHudVisible(true);
-                }, out _phoneMoreLabel);
+                // The ability tray stays up with the HUD hidden on touch screens (GameplayHudUI.TouchEssentialsOnly).
+                () => PhoneHudLayout.ActionsExpanded = !PhoneHudLayout.ActionsExpanded, out _phoneMoreLabel);
             _phoneMap.SetActive(false); _phoneMore.SetActive(false);
 
             // Controller connected / disconnected, under the top cards. Outside the safe area root, which hides while a
@@ -145,6 +145,7 @@ namespace ProjectHollywood.UI
             _notice = notices.gameObject.AddComponent<CanvasGroup>();
             _notice.blocksRaycasts = false; _notice.interactable = false; _notice.alpha = 0f;
             _noticeText = Hint(notices, "", new Vector2(.28f, .66f), new Vector2(.72f, .80f));
+            BuildHangoutButtons();
         }
 
         // A controller joining or leaving. One dropping out while it was in use mid-match opens the pause menu (which
@@ -153,7 +154,11 @@ namespace ProjectHollywood.UI
         {
             if (!(device is Gamepad) || _player == null) return;
             if (change == InputDeviceChange.Added || change == InputDeviceChange.Reconnected)
-                Notice("CONTROLLER CONNECTED\n<size=14>the touch controls hide while you play with it</size>");
+            {
+                // It takes the game at once: no on-screen buttons and the PC match HUD (PhoneHudLayout.MatchHud).
+                GameControls.TakeController();
+                Notice("CONTROLLER CONNECTED\n<size=14>plays like the PC version · touch the screen for the touch controls</size>");
+            }
             else if (change == InputDeviceChange.Removed || change == InputDeviceChange.Disconnected)
             {
                 bool another = false;
@@ -227,9 +232,15 @@ namespace ProjectHollywood.UI
             _views[TouchButton.Interact].image.gameObject.SetActive(!phone || TouchControlRules.PromptOffersUse(_player.CurrentInteractionPrompt));
             TouchControlRules.ContextButtons(role, alive, MechanicsRules.CanRoleDodge(role, MechanicsTuning.Instance),
                 _player.SodaCount.Value > 0, _player.BabyOilCount.Value > 0, _shown);
+            HangoutTouchRules.FilterContext(_shown, playing && MatchStateNetwork.HangoutLive, _player.IsRidingVehicle,
+                _player.RidingVehicle != null && _player.RidingVehicle.SeatOf(_player) == 0);
+            var lightAt = TouchControlRules.FlashlightButtonAt(role);
+            var lightRect = (RectTransform)_context[TouchButton.Flashlight].transform;
+            if (lightRect.anchoredPosition != lightAt) lightRect.anchoredPosition = lightAt;
             foreach (var entry in _context)
                 entry.Value.SetActive(playing && _shown.Contains(entry.Key) &&
                     (!phone || TouchControlRules.ShowPhoneContext(entry.Key, PhoneHudLayout.ActionsExpanded)));
+            UpdateHangoutTouch(playing);
             // MAP owns the old emote slot on phones; the optional emote button moves beside it when MORE is open.
             _views[TouchButton.Emote].image.rectTransform.anchoredPosition = new Vector2(phone ? -244f : -182f, -42f);
             var voice = VoiceChatDirector.Instance != null ? VoiceChatDirector.Instance.Voice : null;
@@ -241,8 +252,11 @@ namespace ProjectHollywood.UI
         private void ShowButtonStates(MatchStateNetwork match, PlayerRole role)
         {
             var tuning = MechanicsTuning.Instance;
+            bool hangout = MatchStateNetwork.HangoutLive;
+            var ridden = hangout ? _player.RidingVehicle : null;
             var state = new TouchPlayerState
             {
+                hangout = hangout, riding = ridden != null, driver = ridden != null && ridden.SeatOf(_player) == 0, gun = _player.HangoutGunHeld,
                 role = role,
                 hunterEquipment = _player.ActiveHunterEquipment.Value,
                 survivorWeapon = _player.EquippedSurvivorWeapon.Value,
@@ -262,6 +276,7 @@ namespace ProjectHollywood.UI
                 lockedOn = _player.LockOnActive,
                 talkOn = TouchControls.TalkHeld,
                 oilBottles = _player.BabyOilCount.Value,
+                oilTraps = match != null ? match.OilTrapCharges.Value : 0,
                 sodas = _player.SodaCount.Value,
             };
             foreach (var entry in _views)

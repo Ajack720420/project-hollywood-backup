@@ -7,7 +7,7 @@ namespace ProjectHollywood.Gameplay
     // Meter-scale cosmetic geometry. No colliders, physics components, networking or damage state.
     public sealed class WeaponModelRig
     {
-        public Transform root, muzzle, slide, needle, fluid, cryoAssembly, chronoAssembly;
+        public Transform root, muzzle, slide, needle, fluid, reservoirFluid, cryoAssembly, chronoAssembly;
         public readonly List<Renderer> indicators = new List<Renderer>();
         public readonly List<Renderer> accents = new List<Renderer>();
         public Vector3 slideRest;
@@ -18,7 +18,16 @@ namespace ProjectHollywood.Gameplay
             _lastPressure=value;_lastCapacity=capacity;
             float f=Mathf.Clamp01(value/(float)Mathf.Max(1,capacity));
             if(needle)needle.localRotation=Quaternion.Euler(0,0,Mathf.Lerp(120,-120,f));
-            if(fluid){var s=fluid.localScale;s.y=.12f+.88f*f;fluid.localScale=s;}
+            if(fluid)
+            {
+                float fill=.12f+.88f*f;var s=fluid.localScale;s.y=fill;fluid.localScale=s;
+                var p=fluid.localPosition;p.y=.05f-.0525f*(1-fill);fluid.localPosition=p;
+            }
+            if(reservoirFluid)
+            {
+                float fill=.18f+.82f*f;var s=reservoirFluid.localScale;s.y=fill;reservoirFluid.localScale=s;
+                var p=reservoirFluid.localPosition;p.y=-.002f-.04f*(1-fill);reservoirFluid.localPosition=p;
+            }
             for(int i=0;i<indicators.Count;i++)indicators[i].sharedMaterial=WeaponModelFactory.Material(i<Mathf.CeilToInt(f*indicators.Count)?"PressureLight":"Rubber");
         }
         public void Kick(float normalized)
@@ -37,7 +46,8 @@ namespace ProjectHollywood.Gameplay
         public static Material Material(string key)
         {
             if(Mats.TryGetValue(key,out var m)&&m)return m;
-            m=Resources.Load<Material>("WeaponPolish/M_"+key);
+            m=key=="Oil"?Resources.Load<Material>("WeaponPolish/M_ClearOilVolume"):null;
+            if(!m)m=Resources.Load<Material>("WeaponPolish/M_"+key);
             if(!m)
             {
                 Color c=Colour(key);m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")){name="Weapon "+key};
@@ -181,6 +191,7 @@ namespace ProjectHollywood.Gameplay
             rig.muzzle=Root(r,"Muzzle");rig.muzzle.localPosition=new Vector3(0,.06f,.55f);
             var reservoir=Root(r,"Pressure reservoir");
             var tank=Bottle(reservoir);tank.localPosition=new Vector3(0,.23f,.08f);tank.localScale=Vector3.one*1.5f;
+            rig.reservoirFluid=tank.Find("Colourless mineral oil");
             rig.fluid=Box(r,"Live: oil sight glass level",new Vector3(.089f,.05f,.16f),new Vector3(.012f,.105f,.035f),"Oil",.002f);
             Cable(r,"Reinforced oil feed hose",new[]{new Vector3(-.11f,.2f,.08f),new Vector3(-.17f,.17f,.09f),new Vector3(-.195f,.04f,.17f),new Vector3(-.19f,-.035f,.32f),new Vector3(-.115f,.025f,.37f),new Vector3(-.055f,.06f,.35f)},.024f,"Rubber");
             rig.slide=Root(r,"Live: pump carriage");rig.slide.localPosition=new Vector3(0,-.06f,.3f);rig.slideRest=rig.slide.localPosition;

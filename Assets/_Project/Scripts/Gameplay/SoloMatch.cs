@@ -13,6 +13,12 @@ namespace ProjectHollywood.Gameplay
     {
         public float hunterSight, hunterHearing, hunterSenseInterval, hunterIntuitionSeconds;
         public bool hunterUsesOilGun;
+        /// <summary>He uses the rest of his kit the way a player does (BotKitRules): baby-oil bottles lobbed ahead of a runner,
+        /// and his powers (oil rush, wide spray, switch burst). Not on Easy.</summary>
+        public bool hunterUsesKit;
+        /// <summary>Seconds between any two of those (a bottle, a rush, a spray, a switch burst): chained, they turned nearly
+        /// every chase into a hit, so Normal paces them and Nightmare barely does.</summary>
+        public float hunterKitRest;
         /// <summary>He follows a wounded guest's blood trail (BloodTrailRules). Not on Easy.</summary>
         public bool hunterReadsBlood;
         /// <summary>On a winter map he also follows footprints in deep snow (SnowfallPresenter). Hard and Nightmare only:
@@ -48,9 +54,10 @@ namespace ProjectHollywood.Gameplay
         public const string HunterBotName = "P. Diddy (AI)";
         // Bot guests go by the character they play (SurvivorCharacters).
         public static string[] GuestBotNames => SurvivorCharacters.Names;
-        public static readonly string[] Maps = { "DetroitNeighborhood", AfterPartyLayout.Scene, WhitePartyLayout.Scene, "Mansion" };
+        // Freakwood Hills is the Los Angeles map now; the After-Party it replaced is kept (scene AfterParty) but out of rotation.
+        public static readonly string[] Maps = { "DetroitNeighborhood", FreakwoodHillsLayout.Scene, WhitePartyLayout.Scene, "Mansion" };
 
-        public static string MapLabel(string scene) => MapLandmarks.For(scene) is MapLandmarks.Map map ? map.displayName + " (receipts)" : scene;
+        public static string MapLabel(string scene) => MapLandmarks.For(scene) is MapLandmarks.Map map ? map.displayName + " (evidence)" : scene;
         public static string GuestBotName(int index) => GuestBotNames[Math.Abs(index) % GuestBotNames.Length];
 
         public static BotTuning Tuning(SoloDifficulty difficulty) => difficulty switch
@@ -58,11 +65,11 @@ namespace ProjectHollywood.Gameplay
             SoloDifficulty.Easy => new BotTuning { hunterSight = .7f, hunterHearing = .6f, hunterSenseInterval = .45f, hunterIntuitionSeconds = 0,
                 hunterUsesOilGun = false, hunterReadsBlood = false, hunterPatrolSprint = false, guestAwareness = 12f, guestDecisionScale = 1.5f, guestDodgeSkill = .3f, hunterDealGuard = .5f, scoreMultiplier = .75f },
             SoloDifficulty.Hard => new BotTuning { hunterSight = 1.15f, hunterHearing = 1.3f, hunterSenseInterval = .2f, hunterIntuitionSeconds = 45f,
-                hunterUsesOilGun = true, hunterReadsBlood = true, hunterReadsSnow = true, hunterPatrolSprint = true, guestAwareness = 22f, guestDecisionScale = .8f, guestDodgeSkill = .65f, hunterDealGuard = 1.2f, scoreMultiplier = 1.5f },
+                hunterUsesOilGun = true, hunterUsesKit = true, hunterKitRest = 6f, hunterReadsBlood = true, hunterReadsSnow = true, hunterPatrolSprint = true, guestAwareness = 22f, guestDecisionScale = .8f, guestDodgeSkill = .65f, hunterDealGuard = 1.2f, scoreMultiplier = 1.5f },
             SoloDifficulty.Nightmare => new BotTuning { hunterSight = 1.3f, hunterHearing = 1.6f, hunterSenseInterval = .15f, hunterIntuitionSeconds = 20f,
-                hunterUsesOilGun = true, hunterReadsBlood = true, hunterReadsSnow = true, hunterPatrolSprint = true, guestAwareness = 26f, guestDecisionScale = .6f, guestDodgeSkill = .8f, hunterDealGuard = 1.5f, scoreMultiplier = 2f },
+                hunterUsesOilGun = true, hunterUsesKit = true, hunterKitRest = 3f, hunterReadsBlood = true, hunterReadsSnow = true, hunterPatrolSprint = true, guestAwareness = 26f, guestDecisionScale = .6f, guestDodgeSkill = .8f, hunterDealGuard = 1.5f, scoreMultiplier = 2f },
             _ => new BotTuning { hunterSight = 1f, hunterHearing = 1f, hunterSenseInterval = .25f, hunterIntuitionSeconds = 0,
-                hunterUsesOilGun = true, hunterReadsBlood = true, hunterPatrolSprint = true, guestAwareness = 18f, guestDecisionScale = 1f, guestDodgeSkill = .5f, hunterDealGuard = 1f, scoreMultiplier = 1f },
+                hunterUsesOilGun = true, hunterUsesKit = true, hunterKitRest = 12f, hunterReadsBlood = true, hunterPatrolSprint = true, guestAwareness = 18f, guestDecisionScale = 1f, guestDodgeSkill = .5f, hunterDealGuard = 1f, scoreMultiplier = 1f },
         };
 
         public static string DifficultyBlurb(SoloDifficulty difficulty) => difficulty switch
@@ -86,16 +93,17 @@ namespace ProjectHollywood.Gameplay
                 if (match.reason == MatchWinReason.HunterEliminatedAll)
                 {
                     Add(1500, "Clean sweep");
-                    Add(Mathf.Max(0, Mathf.RoundToInt(totalSeconds - matchSeconds)) * 4, "Time left on the clock");
+                    // Per-second rates halved when matches doubled in length, so scores stay comparable with older ones.
+                    Add(Mathf.Max(0, Mathf.RoundToInt(totalSeconds - matchSeconds)) * 2, "Time left on the clock");
                 }
                 if (match.reason == MatchWinReason.PartyNeverEnds) Add(800, "The party kept them");
             }
             else
             {
-                Add(Mathf.Max(0, Mathf.RoundToInt(survivedSeconds)) * 2, $"Survived {FormatTime(survivedSeconds)}");
+                Add(Mathf.Max(0, Mathf.RoundToInt(survivedSeconds)), $"Survived {FormatTime(survivedSeconds)}");
                 if (match.alive) Add(1500, "Still standing");
                 if (match.escaped) Add(2500, "Escaped through the gate");
-                Add(match.leaks * 600, $"{match.leaks} receipt{(match.leaks == 1 ? "" : "s")} leaked");
+                Add(match.leaks * 600, $"{match.leaks} photo{(match.leaks == 1 ? "" : "s")} sent");
                 Add(match.stuns * 300, $"{match.stuns} stun{(match.stuns == 1 ? "" : "s")} on Diddy");
                 if (ProgressionRules.Won(match.role, match.reason)) Add(1000, "Guests won");
             }

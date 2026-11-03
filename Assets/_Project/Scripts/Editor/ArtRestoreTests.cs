@@ -69,12 +69,12 @@ namespace ProjectHollywood.Editor.Tests
         }
 
         [Test]
-        public void Menu_HasOriginalEnvironmentCharacterAndFont()
+        public void Menu_HasOriginalCharacterAndFont()
         {
+            // The recovered environment was replaced by the club stage (MainMenuStageTests); Diddy and the font stay.
             EditorSceneManager.OpenScene("Assets/_Project/Scenes/MainMenu.unity",OpenSceneMode.Single);
-            Assert.GreaterOrEqual(Object.FindObjectsByType<MeshFilter>(FindObjectsSortMode.None).Length,1000);
             Assert.IsNotNull(Object.FindFirstObjectByType<MainMenuUI>());
-            var actor=Object.FindFirstObjectByType<RecoveredCharacterAnimation>();Assert.IsNotNull(actor);
+            var actor=Object.FindFirstObjectByType<RecoveredCharacterAnimation>(FindObjectsInactive.Include);Assert.IsNotNull(actor);
             Assert.IsTrue(actor.menuPose);Assert.IsNotNull(actor.idle);
             Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<Font>("Assets/Resources/OriginalMenuFont.ttf"));
         }

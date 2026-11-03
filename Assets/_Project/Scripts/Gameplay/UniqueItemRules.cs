@@ -35,7 +35,7 @@ namespace ProjectHollywood.Gameplay
         // ---------------------------------------------------------------- carrying too much
         // A guest can still pick up whatever they find, but arms full of kit cost speed: one thing in hand is free; two
         // bring a guest (6 m/s) down to Diddy's sprint (5.25 m/s), so they can no longer outrun him; three or more, slower
-        // still. A receipt has its own slowdown (ReceiptRules.CarrySpeedFactor) and a helmet is worn, so neither counts.
+        // still. Photos on the phone have their own slowdown (ReceiptRules.NervesSpeedFactor) and a helmet is worn, so neither counts.
         public const float TwoItemSpeed = .88f, ThreeItemSpeed = .8f, ManyItemSpeed = .74f;
 
         /// <summary>Hand-held things: a melee weapon (bat or spatula), the cooking-oil jug, a gadget, each ray gun.</summary>

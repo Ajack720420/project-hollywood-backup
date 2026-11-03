@@ -33,9 +33,10 @@ namespace ProjectHollywood.Headless.Tests
             Assert.AreEqual(900f, screenHeight * PlayerSettingsData.PhoneResolutionScale(screenHeight) * medium.renderScale, .5f);
         }
 
+        // Desktop Medium and High resolve with TAA (PlayerSettingsData.TemporalAntiAliasing); Low has none.
         [TestCase(0, .8f, 0, 1, 0)]
-        [TestCase(1, 1f, 1, 0, 1)]
-        [TestCase(2, 1f, 2, 0, 2)]
+        [TestCase(1, 1f, 1, 0, 3)]
+        [TestCase(2, 1f, 2, 0, 3)]
         public void DesktopPresetsAreUnchanged(int preset, float scale, int shadows, int textures, int antiAliasing)
         {
             var implicitDesktop = new PlayerSettingsData(); implicitDesktop.SetPreset(preset);
@@ -61,8 +62,55 @@ namespace ProjectHollywood.Headless.Tests
             Assert.AreEqual(desktop.preset, phone.preset);
             Assert.AreEqual(desktop.renderScale, phone.renderScale);
             Assert.AreEqual(desktop.shadows, phone.shadows);
-            Assert.AreEqual(desktop.antiAliasing, phone.antiAliasing);
+            // Anti-aliasing is the one difference: phones keep MSAA (off, 2x, 4x) where the desktop takes TAA.
+            Assert.AreEqual(preset, phone.antiAliasing);
             Assert.AreEqual(desktop.QualityLevel, phone.QualityLevel);
+        }
+
+        [Test]
+        public void TaaRunsWithoutMsaaAndOnlyOnTheDesktop()
+        {
+            var settings = new PlayerSettingsData { antiAliasing = PlayerSettingsData.TemporalAntiAliasing };
+            Assert.IsTrue(settings.UsesTaa(phone: false));
+            Assert.AreEqual(1, settings.MsaaSamples(phone: false), "URP's TAA needs MSAA off");
+            Assert.IsFalse(settings.UsesTaa(phone: true));
+            Assert.AreEqual(2, settings.MsaaSamples(phone: true), "a phone runs TAA's slot as 2x MSAA");
+            for (int aa = 0; aa < 3; aa++)
+            {
+                settings.antiAliasing = aa;
+                Assert.IsFalse(settings.UsesTaa(false));
+                Assert.AreEqual(new[] { 1, 2, 4 }[aa], settings.MsaaSamples(false));
+            }
+        }
+
+        [Test]
+        public void OldDesktopSavesMoveFromMsaaToTaaOnce()
+        {
+            var desktop = new PlayerSettingsData { antiAliasing = 1 };
+            Assert.IsTrue(desktop.Migrate(phone: false));
+            Assert.AreEqual(PlayerSettingsData.TemporalAntiAliasing, desktop.antiAliasing);
+            desktop.antiAliasing = 2;
+            Assert.IsFalse(desktop.Migrate(phone: false), "once per save: a later choice of MSAA stays");
+            Assert.AreEqual(2, desktop.antiAliasing);
+            var off = new PlayerSettingsData { antiAliasing = 0 }; off.Migrate(false);
+            Assert.AreEqual(0, off.antiAliasing, "a player who turned it off keeps it off");
+            var phone = new PlayerSettingsData { antiAliasing = 1 }; phone.Migrate(true);
+            Assert.AreEqual(1, phone.antiAliasing);
+        }
+
+        [Test]
+        public void BrightnessShowsTheDefaultAsOneHundredPercentAndNeverGoesPitchBlack()
+        {
+            Assert.AreEqual(100, PlayerSettingsData.BrightnessPercent(PlayerSettingsData.DefaultBrightness));
+            Assert.AreEqual(PlayerSettingsData.DefaultBrightness, new PlayerSettingsData().brightness);
+            float gain = PlayerSettingsData.DefaultBrightness;
+            for (int i = 0; i < 20; i++) gain = PlayerSettingsData.StepBrightness(gain, -1);
+            Assert.AreEqual(PlayerSettingsData.MinBrightness, gain);
+            Assert.AreEqual(60, PlayerSettingsData.BrightnessPercent(gain));
+            // The old 100% (the dark art pass, a gain of 1) is below the floor now.
+            var old = new PlayerSettingsData { brightness = 1f }; old.Sanitize();
+            Assert.AreEqual(PlayerSettingsData.MinBrightness, old.brightness);
+            Assert.AreEqual(110, PlayerSettingsData.BrightnessPercent(PlayerSettingsData.StepBrightness(2.6f, 0) + PlayerSettingsData.BrightnessStep));
         }
 
         [Test]

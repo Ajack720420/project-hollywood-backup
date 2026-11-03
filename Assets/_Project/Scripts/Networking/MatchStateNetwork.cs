@@ -484,7 +484,7 @@ namespace ProjectHollywood.Networking
 
             var cfg = GameConfig.Instance;
             CurrentRound.Value = RoundStage.Round1;
-            PhaseTimer.Value = cfg != null ? cfg.round1DurationSeconds : 180f;
+            PhaseTimer.Value = cfg != null ? cfg.round1DurationSeconds : 480f;
             WinReason.Value = MatchWinReason.None;
             Phase.Value = MatchPhase.Playing;
         }
@@ -712,7 +712,7 @@ namespace ProjectHollywood.Networking
             if (CurrentRound.Value == RoundStage.Round1)
             {
                 CurrentRound.Value = RoundStage.Round2;
-                PhaseTimer.Value = cfg != null ? cfg.round2DurationSeconds : 180f;
+                PhaseTimer.Value = cfg != null ? cfg.round2DurationSeconds : 480f;
                 RefreshPickupsBetweenRoundsServer();
                 AnnounceRoundServer(RoundStage.Round2);
                 OnRoundVarietyServer(RoundStage.Round2);
@@ -720,7 +720,7 @@ namespace ProjectHollywood.Networking
             else if (CurrentRound.Value == RoundStage.Round2)
             {
                 CurrentRound.Value = RoundStage.Round3;
-                PhaseTimer.Value = cfg != null ? cfg.round3DurationSeconds : 180f;
+                PhaseTimer.Value = cfg != null ? cfg.round3DurationSeconds : 480f;
                 RefreshPickupsBetweenRoundsServer();
                 AnnounceRoundServer(RoundStage.Round3);
                 OnRoundVarietyServer(RoundStage.Round3);

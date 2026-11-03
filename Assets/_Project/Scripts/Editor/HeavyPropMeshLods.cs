@@ -25,7 +25,7 @@ namespace ProjectHollywood.Editor
     {
         public const string Folder = "Assets/_Project/Generated/MeshLods";
         const string WhitePartyFolder = "Assets/_Project/WhiteParty/PhonePass/MeshLods";
-        public static readonly string[] Maps = { "DetroitNeighborhood", "AfterParty" };
+        public static readonly string[] Maps = { "DetroitNeighborhood", "AfterParty", ProjectHollywood.Gameplay.FreakwoodHillsLayout.Scene };
         public const int HeavyProp = 8000;
 
         static string Sanitize(string s) => new string(s.Select(c => char.IsLetterOrDigit(c) || c == '_' || c == '-' ? c : '_').ToArray());

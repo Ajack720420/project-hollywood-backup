@@ -75,7 +75,7 @@ namespace ProjectHollywood.Networking
             get
             {
                 var cfg = GameConfig.Instance;
-                return cfg != null ? cfg.round1DurationSeconds + cfg.round2DurationSeconds + cfg.round3DurationSeconds : 540f;
+                return cfg != null ? cfg.round1DurationSeconds + cfg.round2DurationSeconds + cfg.round3DurationSeconds : 1440f;
             }
         }
 

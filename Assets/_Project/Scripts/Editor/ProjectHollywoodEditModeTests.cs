@@ -24,9 +24,9 @@ namespace ProjectHollywood.Editor.Tests
             Assert.AreEqual(1, cfg.hunterCount);
             Assert.AreEqual(10f, cfg.countdownSeconds, 0.01f);
             Assert.AreEqual(25f, cfg.aiSpawnWaitSeconds, 0.01f);
-            Assert.AreEqual(240f, cfg.round1DurationSeconds, 0.01f);
-            Assert.AreEqual(240f, cfg.round2DurationSeconds, 0.01f);
-            Assert.AreEqual(240f, cfg.round3DurationSeconds, 0.01f);
+            Assert.AreEqual(480f, cfg.round1DurationSeconds, 0.01f);
+            Assert.AreEqual(480f, cfg.round2DurationSeconds, 0.01f);
+            Assert.AreEqual(480f, cfg.round3DurationSeconds, 0.01f);
 
             Assert.AreEqual(2.16f, cfg.hunterWalkSpeed, 0.01f);
             Assert.AreEqual(5.25f, cfg.hunterSprintSpeed, 0.01f);

@@ -255,7 +255,7 @@ namespace ProjectHollywood.UI
             // One readable action first, progress beneath it. The dark card keeps directions legible over scenery.
             _objectiveStrip.GetComponent<Image>().color = Color.clear;
             Card(_objectiveStrip, "ObjectiveCard").Slant(8, 0, 8, 0).Outline(1f, new Color(SkinGold.r, SkinGold.g, SkinGold.b, .35f));
-            _objKicker = SkinText(_objectiveStrip, "LeakKicker", "RECEIPTS SENT", false, 12, SkinGold, TextAnchor.MiddleLeft, .3f);
+            _objKicker = SkinText(_objectiveStrip, "LeakKicker", "PHOTOS SENT", false, 12, SkinGold, TextAnchor.MiddleLeft, .3f);
             _objKicker.horizontalOverflow = HorizontalWrapMode.Wrap;
             _objKicker.verticalOverflow = VerticalWrapMode.Truncate;
             Band(_objKicker, 12f, 70f, .34f, .52f);
@@ -365,6 +365,29 @@ namespace ProjectHollywood.UI
         }
 
         // ------------------------------------------------------------------ per frame
+        /// <summary>Seconds the role pass stays up at the start of a round (or after it changes) before it fades away.</summary>
+        public const float PassHoldSeconds = 8f, PassFadeSeconds = .9f;
+        private CanvasGroup _passGroup;
+        private float _passShownAt;
+        private int _passRound = -1, _passShownKey;
+
+        // The pass is read once, then gets out of the way: it shows when a round starts and when the pass itself changes
+        // (kit, wristband cut), then fades out for the rest of the round. The objective card keeps the live objective.
+        private void FadePass(MatchStateNetwork match, int passKey)
+        {
+            if (_passGroup == null)
+            {
+                // Not ?? : a missing Unity component is a fake null that ?? lets through.
+                if (!_identityPanel.TryGetComponent(out _passGroup)) _passGroup = _identityPanel.gameObject.AddComponent<CanvasGroup>();
+                _passGroup.blocksRaycasts = false;
+            }
+            int round = match == null ? 0 : (int)match.CurrentRound.Value;
+            float now = Time.unscaledTime;
+            if (round != _passRound || passKey != _passShownKey) { _passRound = round; _passShownKey = passKey; _passShownAt = now; }
+            float alpha = 1f - Mathf.Clamp01((now - _passShownAt - PassHoldSeconds) / PassFadeSeconds);
+            if (!Mathf.Approximately(_passGroup.alpha, alpha)) _passGroup.alpha = alpha;
+        }
+
         private string _passFor = "", _bannerSized;
         private int _passKey, _bulbStep = -1, _pipsRound = -1;
         private string _objectiveSource, _objectiveUpper;
@@ -376,6 +399,7 @@ namespace ProjectHollywood.UI
         /// <summary>Runs after the role HUD has set its texts: the pass kicker, marquee bulbs, vitals art and tickets.</summary>
         private void UpdateHudSkin(NetworkPlayerCharacter local, bool playing)
         {
+            if (!playing && _passGroup != null) { _passGroup.alpha = 1f; _passRound = -1; }
             if (_passKicker == null || local == null || !playing) return;
             var match = MatchStateNetwork.Instance;
             bool hunter = local.Role.Value == PlayerRole.Hunter;
@@ -403,6 +427,7 @@ namespace ProjectHollywood.UI
                 if (!ReferenceEquals(objective, _objectiveSource)) { _objectiveSource = objective; _objectiveUpper = objective.ToUpperInvariant(); }
                 _identityObjective.text = _objectiveUpper;
             }
+            FadePass(match, passKey);
 
             // Marquee: every other bulb dark, chasing along; in the last thirty seconds they turn red and run faster.
             float remaining = match != null && !match.IsHangout ? Mathf.Max(0f, match.PhaseTimer.Value) : 999f;
@@ -531,7 +556,7 @@ namespace ProjectHollywood.UI
         }
 
         private readonly KeyedText<(int current, int target)> _objectiveCountCache = new KeyedText<(int, int)>();
-        /// <summary>Sent receipt slips before the raid; the escape target once a gate is opening.</summary>
+        /// <summary>One slip per photo the team has sent before the raid; the escape target once a gate is opening.</summary>
         private void UpdateSlips(MatchStateNetwork match, NetworkPlayerCharacter local, float stampAge)
         {
             if (_slipRow == null) return;
@@ -539,7 +564,7 @@ namespace ProjectHollywood.UI
             bool raid = match.Raid.Value != RaidStage.None;
             bool goalMet = raid && match.GuestsGotOut;
             bool againstGuests = local.Role.Value == PlayerRole.Hunter || local.IsTraitor.Value;
-            _objKicker.text = goalMet ? (againstGuests ? "GUEST GOAL MET" : "TEAM GOAL MET") : raid ? "ESCAPED / NEEDED" : "RECEIPTS SENT";
+            _objKicker.text = goalMet ? (againstGuests ? "GUEST GOAL MET" : "TEAM GOAL MET") : raid ? "ESCAPED / NEEDED" : "PHOTOS SENT";
             _objKicker.color = goalMet ? SkinReady : SkinGold;
             int current = raid ? match.EscapedCount.Value : leaked;
             int target = raid ? match.EscapesNeededToWin : required;

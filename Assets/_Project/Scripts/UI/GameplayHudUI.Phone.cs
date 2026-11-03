@@ -23,12 +23,15 @@ namespace ProjectHollywood.UI
 
         private void UpdatePhoneHud(MatchStateNetwork match, NetworkPlayerCharacter local)
         {
-            bool phone = PhoneHudLayout.Compact;
+            bool phone = PhoneHudLayout.MatchHud;
             if (phone != _feedWasPhone) { _feedChanged = true; _feedWasPhone = phone; }
             bool expanded = phone && TouchControls.Active && PhoneHudLayout.ActionsExpanded;
             bool playing = match.Phase.Value == MatchPhase.Playing;
             bool visible = playing && local != null && local.IsSpawned && IsGameplayHudVisible && !PlayerMenuUI.IsOpen;
-            _identityPanel.gameObject.SetActive(!phone);
+            // HUD hidden on a touch screen: the vitals (phone summary or status card) and the tray stay; the rest goes.
+            bool essentials = TouchEssentialsOnly(playing && local != null && local.IsSpawned);
+            _identityPanel.gameObject.SetActive(!phone && !essentials);
+            if (essentials) _conditionPanel.gameObject.SetActive(false);
             _statusPanel.gameObject.SetActive(!phone);
             _abilityTray.gameObject.SetActive(!phone || expanded);
             if (phone) _hudTogglePanel.gameObject.SetActive(false);
@@ -49,11 +52,12 @@ namespace ProjectHollywood.UI
             }
             if (_phoneAbilitiesCanvas != null)
             {
-                _phoneAbilitiesCanvas.enabled = phone;
-                _phoneAbilitiesRaycaster.enabled = phone;
+                // Only the sorting lift switches: a disabled nested canvas hides the whole tray, which a touch screen with a
+                // controller in use (PC HUD, PhoneHudLayout.MatchHud) still shows.
+                _phoneAbilitiesCanvas.overrideSorting = phone;
             }
-            if (_phoneSummary != null) _phoneSummary.gameObject.SetActive(phone && visible);
-            if (!phone || !visible) return;
+            if (_phoneSummary != null) _phoneSummary.gameObject.SetActive(phone && (visible || essentials));
+            if (!phone || !(visible || essentials)) return;
 
             UpdatePhoneSummary(match, local, Mathf.Min(310, _compactCanvasSize.x * .29f), Mathf.Clamp(_compactCanvasSize.x * .02f, 18, 30));
             _phoneSummary.gameObject.SetActive(true);
@@ -94,7 +98,7 @@ namespace ProjectHollywood.UI
                 _phoneObjectiveCache.Show(_phoneObjective, (ReceiptPrimaryAction(match, local), raid,
                     raid ? match.EscapedCount.Value : match.ReceiptsLeaked.Value,
                     raid ? match.EscapesNeededToWin : match.ReceiptsRequired.Value),
-                    k => k.action + "\n" + (k.raid ? $"ESCAPED: {k.current}/{k.target} NEEDED" : $"RECEIPTS SENT: {k.current}/{k.target}"));
+                    k => k.action + "\n" + (k.raid ? $"ESCAPED: {k.current}/{k.target} NEEDED" : $"PHOTOS SENT: {k.current}/{k.target}"));
             }
         }
 

@@ -197,7 +197,7 @@ namespace ProjectHollywood.Editor
             Debug.Log(log.ToString());
         }
 
-        private static MotionPack BakeRig(RigSpec rig, Manifest manifest, StringBuilder log)
+        internal static MotionPack BakeRig(RigSpec rig, Manifest manifest, StringBuilder log)
         {
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(rig.modelPath) ?? throw new InvalidOperationException("Missing rig model " + rig.modelPath);
             var tposeGo = AssetDatabase.LoadAssetAtPath<GameObject>(MotionImportSettings.SourceFolder + "tpose.fbx") ?? throw new InvalidOperationException("Missing tpose.fbx");

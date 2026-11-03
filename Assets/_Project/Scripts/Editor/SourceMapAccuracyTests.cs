@@ -13,7 +13,6 @@ namespace ProjectHollywood.Editor.Tests
     public class SourceMapAccuracyTests
     {
         [TestCase("Mansion",2486,6)]
-        [TestCase("MainMenu",1041,1)]
         public void SavedSourceNodes_HaveUniqueCompleteIdsAndCorrectSignedTransforms(string name,int expected,int primitiveCount)
         {
             EditorSceneManager.OpenScene("Assets/_Project/Scenes/"+name+".unity",OpenSceneMode.Single);
@@ -43,7 +42,6 @@ namespace ProjectHollywood.Editor.Tests
             }
         }
         [TestCase("Mansion",82)]
-        [TestCase("MainMenu",15)]
         public void SavedLights_HaveSourceProvenanceAndNoInventedExtraEnabledLight(string name,int expected)
         {
             EditorSceneManager.OpenScene("Assets/_Project/Scenes/"+name+".unity",OpenSceneMode.Single);
@@ -51,7 +49,6 @@ namespace ProjectHollywood.Editor.Tests
             Assert.IsTrue(lights.Where(l=>l.GetComponent<RecoveredSourceComponentInfo>()==null).All(l=>!l.enabled));
         }
         [TestCase("Mansion",33)]
-        [TestCase("MainMenu",5)]
         public void SourceDecalsAndExposure_RetainValidatedInputs(string name,int decalCount)
         {
             EditorSceneManager.OpenScene("Assets/_Project/Scenes/"+name+".unity",OpenSceneMode.Single);

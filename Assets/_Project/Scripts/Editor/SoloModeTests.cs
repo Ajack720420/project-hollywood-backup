@@ -72,12 +72,12 @@ namespace ProjectHollywood.Editor.Tests
         public void HunterScoreRewardsSignedGuestsSpeedAndDifficulty()
         {
             var sweep = new MatchResultSummary { role = PlayerRole.Hunter, reason = MatchWinReason.HunterEliminatedAll, alive = true, guests = 3, guestsSigned = 3 };
-            int normal = SoloRules.Score(sweep, 240, 240, 540, SoloDifficulty.Normal, out string lines);
-            Assert.AreEqual(3000 + 1500 + 300 * 4, normal);
+            int normal = SoloRules.Score(sweep, 480, 480, 1080, SoloDifficulty.Normal, out string lines);
+            Assert.AreEqual(3000 + 1500 + 600 * 2, normal);
             StringAssert.Contains("Clean sweep", lines);
-            Assert.AreEqual(Mathf.RoundToInt(normal * 2f), SoloRules.Score(sweep, 240, 240, 540, SoloDifficulty.Nightmare, out _));
+            Assert.AreEqual(Mathf.RoundToInt(normal * 2f), SoloRules.Score(sweep, 480, 480, 1080, SoloDifficulty.Nightmare, out _));
             var partial = new MatchResultSummary { role = PlayerRole.Hunter, reason = MatchWinReason.SurvivorsOutlastedTimer, alive = true, guests = 3, guestsSigned = 1 };
-            Assert.AreEqual(1000, SoloRules.Score(partial, 540, 540, 540, SoloDifficulty.Normal, out _));
+            Assert.AreEqual(1000, SoloRules.Score(partial, 1080, 1080, 1080, SoloDifficulty.Normal, out _));
             Assert.AreEqual("Hype Man", SoloRules.Rank(PlayerRole.Hunter, normal));
             Assert.AreEqual("Party Pooper", SoloRules.Rank(PlayerRole.Hunter, 0));
         }
@@ -86,9 +86,9 @@ namespace ProjectHollywood.Editor.Tests
         public void GuestScoreRewardsSurvivingLeakingStunningAndEscaping()
         {
             var escaped = new MatchResultSummary { role = PlayerRole.Survivor, reason = MatchWinReason.SurvivorsEscaped, alive = false, escaped = true, leaks = 2, stuns = 1, guests = 4 };
-            Assert.AreEqual(300 * 2 + 2500 + 1200 + 300 + 1000, SoloRules.Score(escaped, 300, 300, 540, SoloDifficulty.Normal, out _));
+            Assert.AreEqual(600 + 2500 + 1200 + 300 + 1000, SoloRules.Score(escaped, 600, 600, 1080, SoloDifficulty.Normal, out _));
             var signed = new MatchResultSummary { role = PlayerRole.Survivor, reason = MatchWinReason.HunterEliminatedAll, alive = false, guests = 4 };
-            Assert.AreEqual(Mathf.RoundToInt(90 * 2 * .75f), SoloRules.Score(signed, 400, 90, 540, SoloDifficulty.Easy, out _));
+            Assert.AreEqual(Mathf.RoundToInt(180 * .75f), SoloRules.Score(signed, 800, 180, 1080, SoloDifficulty.Easy, out _));
             Assert.AreEqual("Signed Away", SoloRules.Rank(PlayerRole.Survivor, 135));
             Assert.AreEqual("Star Witness", SoloRules.Rank(PlayerRole.Survivor, 9000));
         }

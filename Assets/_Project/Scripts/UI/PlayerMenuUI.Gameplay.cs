@@ -95,11 +95,11 @@ namespace ProjectHollywood.UI
             switch (row)
             {
                 case "AutoPickupSetting":
-                    return ("AUTO-PICKUP EQUIPMENT", $"On: collect nearby equipment when you have room. Your selected weapon stays selected.\n\nUse {use} to swap melee weapons, drink energy drinks or pick up items with this option off.\n\nReceipts and shelf searches always use {use}.");
+                    return ("AUTO-PICKUP EQUIPMENT", $"On: collect nearby equipment when you have room. Your selected weapon stays selected.\n\nUse {use} to swap melee weapons, drink energy drinks or pick up items with this option off.\n\nPhotographing evidence and shelf searches always use {use}.");
                 case "ProtectPickupLoadSetting":
                     return ("AVOID EXTRA SLOWDOWN", $"While auto-pickup is on: leave gear that would slow you further. You can still take it with {use}.\n\nRefills, medkits and helmets can be collected when you have room.\n\nOff: auto-pickup can add weight that slows you.");
                 case "AutoDoorsSetting":
-                    return ("AUTO-OPEN ENTRY DOORS", $"On: running toward a house door from outside opens it when close. From inside, opening requires {use}.\n\nOff: press {use} from either side.\n\nBraces, jams and security locks keep their usual rules.");
+                    return ("AUTO-OPEN ENTRY DOORS", $"On: walking or running into a house door from outside opens it when close. From inside, opening requires {use}.\n\nOff: press {use} from either side.\n\nBraces, jams and security locks keep their usual rules.");
                 case "ToggleSprintSetting":
                     return ("TOGGLE SPRINT", $"On: press {SprintBinding()} once to sprint without holding it. Press it again, or stop moving, to walk.\n\nTap it while standing still and the sprint starts when you move off.\n\nOnly Diddy sprints. On a touch screen, pushing the stick to its rim still sprints.");
                 case "WeaponFallbackSetting":

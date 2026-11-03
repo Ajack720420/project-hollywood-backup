@@ -75,9 +75,11 @@ namespace ProjectHollywood.Editor.NeighborhoodArt
                     go.AddComponent<MeshCollider>().sharedMesh=f.sharedMesh;blockers.Add(go);
                 }
                 Physics.SyncTransforms();Physics.queriesHitBackfaces=true;
-                int changed=0,outside=0,inside=0;
+                int changed=0,outside=0,inside=0;var tops=new List<(int owner,Vector3 a,Vector3 b,Vector3 c)>();int piece=0;
                 foreach(var r in MansionPlasterRenderers().ToList())
                 {
+                    piece++;
+                    if(r.sharedMaterials.Contains(exterior)) throw new InvalidOperationException(PathOf(r.transform)+" still carries the exterior render: its original was not restored.");
                     var filter=r.GetComponent<MeshFilter>();var source=filter.sharedMesh;var T=r.transform.localToWorldMatrix;
                     var verts=source.vertices;var normals=source.normals;
                     var outsideTris=new List<int>[source.subMeshCount];
@@ -97,7 +99,12 @@ namespace ProjectHollywood.Editor.NeighborhoodArt
                                 var o=p+n*.03f;var up=(n+Vector3.up).normalized;
                                 if(!Physics.Raycast(o,n,40f,1<<31,QueryTriggerInteraction.Ignore)||(up.sqrMagnitude>.5f&&n.y>-.5f&&!Physics.Raycast(o,up,40f,1<<31,QueryTriggerInteraction.Ignore))) open++;
                             }
-                            if(open>=3){outsideTris[s].AddRange(new[]{t[k],t[k+1],t[k+2]});outside++;} else inside++;
+                            if(open>=3)
+                            {
+                                outsideTris[s].AddRange(new[]{t[k],t[k+1],t[k+2]});outside++;
+                                if(Vector3.Cross(b-a,c-a).normalized.y>.9f) tops.Add((piece,a,b,c));
+                            }
+                            else inside++;
                         }
                     }
                     if(outsideTris.All(l=>l.Count==0)) continue;
@@ -107,6 +114,7 @@ namespace ProjectHollywood.Editor.NeighborhoodArt
                     changed++;
                 }
                 File.WriteAllLines(RenderRecord,record);
+                AddMansionCopings(tops);
                 counts["Mansion shell pieces with an exterior render"]=changed;
                 report.Add($"Mansion render: {outside} plaster triangles face open air ({inside} stay interior) across {changed} shell renderers; textured exterior render on its own submesh.");
             }
@@ -115,6 +123,46 @@ namespace ProjectHollywood.Editor.NeighborhoodArt
                 Physics.queriesHitBackfaces=backfaces;
                 foreach(var b in blockers) Object.DestroyImmediate(b);
             }
+        }
+
+        static Material MansionCoping=>Mat("Mansion coping dark bronze",new Color(.16f,.13f,.10f),.42f,.55f);
+
+        // Metal copings where an exterior top face stops: boundary edges of each piece's welded up-facing exterior
+        // triangles, kept only where nothing rises just outboard (a wall going on up) and the surface drops away beyond
+        // (not a seam with the next piece). Called while the layer-31 blockers exist.
+        static void AddMansionCopings(List<(int owner,Vector3 a,Vector3 b,Vector3 c)> tops)
+        {
+            Vector3Int K(Vector3 p)=>new Vector3Int(Mathf.RoundToInt(p.x*100),Mathf.RoundToInt(p.y*100),Mathf.RoundToInt(p.z*100));
+            int pieces=0;float metres=0;
+            foreach(var group in tops.GroupBy(t=>t.owner))
+            {
+                var edges=new Dictionary<(Vector3Int,Vector3Int),(Vector3 a,Vector3 b,Vector3 centre,int count)>();
+                foreach(var (_,a,b,c) in group)
+                {
+                    var centre=(a+b+c)/3f;
+                    foreach(var (p,q) in new[]{(a,b),(b,c),(c,a)})
+                    {
+                        var ka=K(p);var kb=K(q);bool first=ka.x!=kb.x?ka.x<kb.x:ka.y!=kb.y?ka.y<kb.y:ka.z<kb.z;var key=first?(ka,kb):(kb,ka);
+                        edges[key]=edges.TryGetValue(key,out var e)?(e.a,e.b,e.centre,e.count+1):(p,q,centre,1);
+                    }
+                }
+                foreach(var e in edges.Values.Where(e=>e.count==1))
+                {
+                    var along=e.b-e.a;float len=along.magnitude;if(len<.4f) continue;
+                    var mid=(e.a+e.b)*.5f;var dir=along/len;
+                    var outward=Vector3.Cross(Vector3.up,dir);if(Vector3.Dot(outward,mid-e.centre)<0) outward=-outward;
+                    if(Physics.Raycast(mid+Vector3.up*.25f-outward*.05f,outward,.3f,1<<31,QueryTriggerInteraction.Ignore)) continue;   // a wall rises here
+                    if(Physics.Raycast(mid+outward*.12f+Vector3.up*.05f,Vector3.down,.35f,1<<31,QueryTriggerInteraction.Ignore)) continue;   // flush with the next surface
+                    var q=Quaternion.LookRotation(dir,Vector3.up);
+                    void Put(Vector3 centre,Vector3 size){var cell=CellMesh(mid,MansionCoping);cell.mesh.SoftBox(centre-cell.origin,size,.006f,q);}
+                    // Cap over the edge (0.09 inboard to 0.05 proud), then a fascia turned down the face.
+                    Put(mid+Vector3.up*.025f+outward*-.02f,new Vector3(.14f,.05f,len+.1f));
+                    Put(mid+Vector3.up*-.045f+outward*.043f,new Vector3(.014f,.15f,len+.1f));
+                    pieces++;metres+=len;
+                }
+            }
+            counts["Mansion copings"]=pieces;
+            report.Add($"Mansion copings: {pieces} runs, {metres:F0} m of dark bronze cap and fascia on exposed top edges.");
         }
 
         // The source mesh plus one submesh: the exterior triangles leave their old submesh and are re-emitted with their own
@@ -231,6 +279,7 @@ namespace ProjectHollywood.Editor.NeighborhoodArt
             shots.Add(("09_mansion_aerial_south",bb.center+new Vector3(-28f,32f,-48f),bb.center));
             shots.Add(("10_mansion_aerial_north",bb.center+new Vector3(30f,30f,50f),bb.center));
             RestoreMansionRender();
+            foreach(var r in Object.FindObjectsByType<MeshRenderer>().Where(r=>r.sharedMaterial&&r.sharedMaterial.name=="Mansion coping dark bronze")) r.enabled=false;
             ModelUpgradeReview.Shoot("Detroit","mansion2_before",shots,1f);
             EditorSceneManager.OpenScene(ScenePath,OpenSceneMode.Single);
             ModelUpgradeReview.Shoot("Detroit","mansion2_after",shots,1f);

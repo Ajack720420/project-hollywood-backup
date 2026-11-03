@@ -74,14 +74,66 @@ namespace ProjectHollywood.Gameplay
         public static float FirstDelay(System.Random rng) => FirstAfterSeconds + (float)rng.NextDouble() * FirstJitterSeconds;
         public static float NextDelay(System.Random rng) => GapSeconds + (float)rng.NextDouble() * GapJitterSeconds;
 
+        // ------------------------------------------------------------ pacing
+        // The party reads the room. Nobody in Diddy's sight for a long while is a lull: the next event leans his way (the
+        // security sweep first) and a long lull brings the sweep forward. A guest down, carried or tabled, or a chase on, is
+        // the heat of the match: the next event leans the guests' way (cover for a rescue or a getaway). Same events, same
+        // bag, so every match still sees each one before any repeats; only the order and a lull's timing change.
+
+        /// <summary>Seconds with nobody in Diddy's sight before the party counts it as a lull.</summary>
+        public const float QuietSeconds = 50f;
+        /// <summary>A lull this long brings the next event forward to <see cref="PulledDelay"/>, if a sweep is left in the bag.</summary>
+        public const float LullPullSeconds = 70f, PulledDelay = 6f;
+        /// <summary>Never pull an event closer than this to the end of the last one.</summary>
+        public const float MinGapAfterEvent = 40f;
+
+        public enum Mood : byte { Even, Quiet, Heated }
+
+        /// <summary>The room right now: heated (a guest in trouble or a chase on) beats quiet (no sighting for a while).</summary>
+        public static Mood Read(float quietFor, bool guestInTrouble, bool chaseOn) =>
+            guestInTrouble || chaseOn ? Mood.Heated : quietFor >= QuietSeconds ? Mood.Quiet : Mood.Even;
+
+        /// <summary>The event a mood wants most, then second (None = anything goes).</summary>
+        private static PartyEvent Wanted(Mood mood, int rank) => mood switch
+        {
+            // A lull wants the guests found; the hype man is only worth it once they are.
+            Mood.Quiet => rank == 0 ? PartyEvent.SecuritySweep : PartyEvent.HypeMan,
+            // In the heat of it the dark covers a rescue best, then the bass (no rings, no footsteps), then the flashes.
+            Mood.Heated => rank == 0 ? PartyEvent.Blackout : rank == 1 ? PartyEvent.BassDrop : PartyEvent.Paparazzi,
+            _ => PartyEvent.None
+        };
+
+        /// <summary>Is a sweep still to come before the bag refills (an empty bag refills with one)?</summary>
+        public static bool SweepLeft(List<PartyEvent> bag, PartyEvent last) =>
+            bag.Count == 0 ? last != PartyEvent.SecuritySweep : bag.Contains(PartyEvent.SecuritySweep);
+
+        /// <summary>A schedule at or past this is switched off (the host and tools park it at float.MaxValue); pacing leaves it alone.</summary>
+        public const float ScheduleOff = 1e6f;
+
+        /// <summary>How long until the next event, given the lull: a long one brings it forward when a sweep is still to come.</summary>
+        public static float Pace(float nextIn, float quietFor, float sinceLastEnded, bool sweepLeft) =>
+            quietFor >= LullPullSeconds && sinceLastEnded >= MinGapAfterEvent && sweepLeft && nextIn > PulledDelay && nextIn < ScheduleOff ? PulledDelay : nextIn;
+
         /// <summary>Draw the next event from the bag, refilling it (shuffled) when empty, never the same one twice running.</summary>
-        public static PartyEvent Draw(List<PartyEvent> bag, PartyEvent last, System.Random rng)
+        public static PartyEvent Draw(List<PartyEvent> bag, PartyEvent last, System.Random rng) => Draw(bag, last, rng, Mood.Even);
+
+        /// <summary>The same draw, but the mood's favourite still in the bag comes out first.</summary>
+        public static PartyEvent Draw(List<PartyEvent> bag, PartyEvent last, System.Random rng, Mood mood)
         {
             if (bag.Count == 0)
             {
                 bag.AddRange(All);
                 for (int i = bag.Count - 1; i > 0; i--) { int j = rng.Next(i + 1); (bag[i], bag[j]) = (bag[j], bag[i]); }
                 if (bag.Count > 1 && bag[bag.Count - 1] == last) (bag[0], bag[bag.Count - 1]) = (bag[bag.Count - 1], bag[0]);
+            }
+            for (int rank = 0; rank < 3; rank++)
+            {
+                var wanted = Wanted(mood, rank);
+                if (wanted == PartyEvent.None) break;
+                int at = bag.IndexOf(wanted);
+                if (at < 0 || wanted == last) continue;
+                (bag[at], bag[bag.Count - 1]) = (bag[bag.Count - 1], bag[at]);
+                break;
             }
             var next = bag[bag.Count - 1];
             bag.RemoveAt(bag.Count - 1);

@@ -144,6 +144,8 @@ namespace ProjectHollywood.Networking
         /// <summary>"THE 2ND HOUSE ON THE NORTH SIDE": its side of the street, counted from the west end.</summary>
         public static string HouseLabel(HouseLayout.House house)
         {
+            // Maps whose houses have names of their own (Freakwood Hills: the villas, the guest house, the pool house).
+            if (MapLandmarks.Current.houseLabel != null) return MapLandmarks.Current.houseLabel(house.walls.center);
             if (MapLandmarks.Current == MapLandmarks.AfterParty)
             {
                 // Freak St runs south from the Ave: the side of the street, counted from the Ave.

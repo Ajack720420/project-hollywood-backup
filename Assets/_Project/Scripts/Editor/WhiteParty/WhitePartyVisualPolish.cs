@@ -96,6 +96,7 @@ namespace ProjectHollywood.Editor.WhiteParty
             report.Add($"Visible mesh triangles: {beforeTriangles:N0} before, {afterTriangles:N0} after ({afterTriangles - beforeTriangles:+#,0;-#,0;0}).");
             report.Add($"Added {root.GetComponentsInChildren<MeshRenderer>().Length} batched prop renderers; no runtime scripts, textures or colliders added.");
             Debug.Log("[WhitePartyPolish] " + string.Join(" | ", report));
+            WhitePartyPhonePass.ApplyToOpenScene();   // re-cut into 24 m cells for phones (render only)
         }
 
         static void Ensure(string path)

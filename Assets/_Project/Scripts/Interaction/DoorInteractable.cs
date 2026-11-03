@@ -88,14 +88,65 @@ namespace ProjectHollywood.Interaction
             return normal.normalized * Mathf.Sign(Vector3.Dot(house.walls.center - TraversalCenter, normal));
         }
 
-        /// <summary>Automatic entry belongs only to a runner outside an unobstructed house entrance.</summary>
+        // Which way is in through a door that isn't a family house's (restaurant, store, mansion): +1 along TraversalNormal,
+        // -1 against it, 0 for a door between two rooms or two yards. Measured once: the buildings don't move.
+        private int _entrySide = 2;
+
+        /// <summary>
+        /// Is this an outside door of a building, and which way is in? A house's from its walls; any other building's from
+        /// which side is indoors a couple of metres either side of it (NightLightingDirector.ProbeIndoors: a ceiling over
+        /// and walls around). Doors between rooms have indoors on both sides and are not entries.
+        /// </summary>
+        public bool EntryInward(out Vector3 inward)
+        {
+            var house = OutsideHouse;
+            if (house != null) { inward = HouseInward(house); return true; }
+            Vector3 normal = TraversalNormal; normal.y = 0f;
+            if (_entrySide == 2)
+            {
+                _entrySide = 0;
+                if (normal.sqrMagnitude > .01f && !InsideAnyHouse(TraversalCenter))
+                {
+                    Vector3 n = normal.normalized;
+                    Vector3 frontAt = TraversalCenter + n * AutoDoorRules.EntryProbeDistance, backAt = TraversalCenter - n * AutoDoorRules.EntryProbeDistance;
+                    // In: a ceiling over and walls around. Out: open sky straight up (rooms without ceiling colliders, upstairs
+                    // landings and porches never count as the street).
+                    bool frontIn = NightLightingDirector.ProbeIndoors(frontAt), backIn = NightLightingDirector.ProbeIndoors(backAt);
+                    // A porch roof or portico over the step: the sky a few metres further out still counts.
+                    float d = AutoDoorRules.EntryProbeDistance;
+                    if (frontIn && !backIn && (OpenSky(backAt) || OpenSky(backAt - n * d))) _entrySide = 1;
+                    else if (backIn && !frontIn && (OpenSky(frontAt) || OpenSky(frontAt + n * d))) _entrySide = -1;
+                }
+            }
+            inward = _entrySide != 0 ? normal.normalized * _entrySide : Vector3.zero;
+            return _entrySide != 0;
+        }
+
+        private bool OpenSky(Vector3 at)
+        {
+            foreach (var hit in Physics.RaycastAll(at, Vector3.up, AutoDoorRules.OpenSkyReach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                if (!hit.transform.IsChildOf(transform)) return false;
+            return true;
+        }
+
+        // A family house's own doors are judged by its walls (OutsideHouse); the ones within them are between rooms.
+        private static bool InsideAnyHouse(Vector3 at)
+        {
+            foreach (var house in HouseLayout.All)
+            {
+                var b = house.walls;
+                if (at.x > b.min.x && at.x < b.max.x && at.z > b.min.z && at.z < b.max.z && at.y > b.min.y - 1f && at.y < b.max.y) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Automatic entry belongs only to someone heading in through an unobstructed outside door of a building.</summary>
         public bool CanAutoOpenFromServer(NetworkPlayerCharacter player, Vector3 velocity)
         {
             if (!IsServer || !IsSpawned || IsOpen.Value || player == null || !player.AutoDoorEntryEnabled || !player.CanActServer || !CanInteract(player) ||
                 Braced || LockedDown || Jammed || player.IsVaulting || player.IsOilSliding.Value || player.OilRushRemaining.Value > 0f ||
                 player.MechanicsMovementLocked || player.IsSwimming) return false;
-            var house = OutsideHouse;
-            if (house == null || !AutoDoorRules.Approaching(player.transform.position, TraversalCenter, HouseInward(house), velocity, player.IsCrouching.Value))
+            if (!EntryInward(out var inward) || !AutoDoorRules.Approaching(player.transform.position, TraversalCenter, inward, velocity, player.IsCrouching.Value))
                 return false;
             return GameplayPhysics.HasLineOfSight(player.transform.position + Vector3.up * .9f, TraversalCenter, player.transform, transform);
         }

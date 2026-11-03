@@ -23,6 +23,34 @@ namespace ProjectHollywood.Player
         public static bool IsSystemBack(bool escapePressed, bool phone, bool eastPressedThisFrame, float secondsSinceEast) =>
             escapePressed && !(phone && (eastPressedThisFrame || secondsSinceEast < PadBackWindow));
 
+        /// <summary>
+        /// A controller just became the current one (connected, or already there at start): on a touch screen it takes over
+        /// at once, without waiting for a press. Desktop waits for the pad to be used, so one lying on the desk doesn't take
+        /// the keyboard and mouse's prompts away. Swapping one controller for another changes nothing.
+        /// </summary>
+        public static bool TakeOverOnConnect(bool touchScreen, bool hadPad, bool hasPad) => touchScreen && hasPad && !hadPad;
+
+        /// <summary>Sony's USB vendor id (DualShock 4, DualSense, DualSense Edge).</summary>
+        public const int SonyVendorId = 0x054C;
+
+        /// <summary>
+        /// Does this pad have PlayStation buttons (Cross, Circle, L2, Options...)? Unity names the layout only for some: on
+        /// Android a DualSense becomes "DualShock4GamepadAndroid" only when it reports one exact set of axes, and a plain
+        /// "AndroidGamepad..." otherwise, so the maker and name in the device description count too.
+        /// </summary>
+        public static bool IsPlayStation(string layout, string product, string manufacturer, string capabilities)
+        {
+            if (Has(layout, "DualShock") || Has(layout, "DualSense")) return true;
+            foreach (var name in new[] { product, manufacturer })
+                if (Has(name, "DualSense") || Has(name, "DualShock") || Has(name, "PlayStation") || Has(name, "Sony")) return true;
+            // The capabilities are JSON from the platform (Android's and HID's both carry "vendorId").
+            return !string.IsNullOrEmpty(capabilities) &&
+                System.Text.RegularExpressions.Regex.IsMatch(capabilities, "\"vendorId\"\\s*:\\s*" + SonyVendorId + "(?![0-9])");
+        }
+
+        private static bool Has(string text, string word) =>
+            !string.IsNullOrEmpty(text) && text.IndexOf(word, System.StringComparison.OrdinalIgnoreCase) >= 0;
+
         /// <summary>How far a stick has to move from where it rested to count as the controller being picked up.</summary>
         public const float StickPickUp = .2f;
 

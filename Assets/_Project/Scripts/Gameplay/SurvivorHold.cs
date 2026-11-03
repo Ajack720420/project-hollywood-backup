@@ -87,7 +87,7 @@ namespace ProjectHollywood.Gameplay
             if (!Visible(c) || c.HandsOccupiedByMechanics) return LeftHandUse.Free;
             if (Pouring(c)) return LeftHandUse.Pour;
             if (RayGunDrawn(c)) return LeftHandUse.Gun;
-            if (c.CarriedReceipt.Value >= 0) return LeftHandUse.Phone;
+            if (c.Photos.Value > 0 || c.PhotoProgress.Value > 0f) return LeftHandUse.Phone;
             return c.HeldGadget.Value != Gadget.None ? LeftHandUse.Gadget : LeftHandUse.Free;
         }
     }

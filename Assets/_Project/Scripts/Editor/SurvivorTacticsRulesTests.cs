@@ -58,6 +58,10 @@ namespace ProjectHollywood.Editor.Tests
             Assert.AreEqual(SurvivorThreat.Alert, SurvivorTacticsRules.Classify(99f, 5f, 18f));
             Assert.AreEqual(SurvivorThreat.Calm, SurvivorTacticsRules.Classify(99f, 40f, 10f), "old news");
             Assert.AreEqual(SurvivorThreat.Calm, SurvivorTacticsRules.Classify(99f, 99f, float.PositiveInfinity));
+            // Placed by the heartbeat alone (BotKitRules.LocateByBeat): careful, but never running from it, however close.
+            Assert.AreEqual(SurvivorThreat.Alert, SurvivorTacticsRules.Classify(99f, 99f, 6f, .5f), "felt right by us: creep");
+            Assert.AreEqual(SurvivorThreat.Alert, SurvivorTacticsRules.Classify(99f, 99f, 20f, 10f));
+            Assert.AreEqual(SurvivorThreat.Calm, SurvivorTacticsRules.Classify(99f, 99f, 20f, 40f), "an old fix is old news");
         }
 
         [Test]
@@ -104,6 +108,15 @@ namespace ProjectHollywood.Editor.Tests
             float even = SurvivorTacticsRules.RouteScore(30f, 40f, 0f, false);
             Assert.Greater(SurvivorTacticsRules.DetourScore(30f, 20f, 15f, 0f, 0f, false, true), even);
             Assert.Less(SurvivorTacticsRules.DetourScore(30f, 20f, 15f, 0f, 0f, false, false), even);
+        }
+
+        [Test]
+        public void AReceiptAcrossTheMapStillBeatsWanderingAbout()
+        {
+            // A calm guest's best wander scores at most about 8.5 (4 of chance plus 4.5 for room from him). The last guest in
+            // the club under the mansion, 200 m from every receipt, wandered there for 16 minutes before the cap.
+            Assert.Greater(SurvivorTacticsRules.RouteScore(30f, 220f, 0f, false), 8.5f);
+            Assert.Greater(SurvivorTacticsRules.RouteScore(30f, 40f, 0f, false), SurvivorTacticsRules.RouteScore(30f, 90f, 0f, false), "nearer still wins");
         }
     }
 }

@@ -33,12 +33,13 @@ namespace ProjectHollywood.Editor.Tests
             Assert.AreEqual(ReceiptRules.StartingReceipts + 1, ReceiptRules.ReleasedBy(ReceiptRules.ReleaseIntervalSeconds, 7));
             Assert.AreEqual(7, ReceiptRules.ReleasedBy(999f, 7), "all of them come out eventually");
             Assert.AreEqual(2, ReceiptRules.ReleasedBy(-5f, 2));
-            // The required count is never out before the guests have had a minute: Diddy reaches the street long before.
+            // The required count is never out before the guests have had two minutes: Diddy reaches the street long before.
             int required = ReceiptRules.Required(4), spawned = ReceiptRules.Spawned(required);
             float allNeeded = 0f;
             while (ReceiptRules.ReleasedBy(allNeeded, spawned) < required) allNeeded += 1f;
-            Assert.GreaterOrEqual(allNeeded, 50f);
-            Assert.Less(allNeeded, 120f, "and they are all out well inside the first round");
+            Assert.GreaterOrEqual(allNeeded, 100f);
+            float firstRound = global::ProjectHollywood.Config.GameConfig.Instance.round1DurationSeconds;
+            Assert.Less(allNeeded, firstRound * .5f, "and they are all out well inside the first round");
         }
 
         [Test]

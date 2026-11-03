@@ -4,9 +4,15 @@ namespace ProjectHollywood.Gameplay
 {
     public static class AutoDoorRules
     {
-        public const float Reach = 2.2f, MinRunSpeed = 3f, OutsideMargin = .12f;
+        // MinRunSpeed sits under Diddy's walk (2.16 m/s): at 3 only his sprint opened a door, so walking into one from
+        // outside left him pushing on it. Standing still, a slow shuffle and crouching still leave it shut.
+        public const float Reach = 2.2f, MinRunSpeed = 1.8f, OutsideMargin = .12f;
         public const float MaxEntryMiss = .75f, MaxHeightOffset = 1.1f, MinApproachAlignment = .5f;
         public const float CheckSeconds = .06f;
+        /// <summary>How far either side of a non-house door its indoors / outdoors is judged (past a porch canopy's depth).</summary>
+        public const float EntryProbeDistance = 2.5f;
+        /// <summary>Nothing overhead for this far up counts as the street side of a non-house door.</summary>
+        public const float OpenSkyReach = 40f;
 
         // Inward points from the closed doorway into its house. Test the movement path, not camera facing or proximity
         // alone: walking beside a door, running past it, and moving anywhere on its inside must all leave it alone.

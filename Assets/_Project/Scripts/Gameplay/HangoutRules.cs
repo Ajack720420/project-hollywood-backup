@@ -44,6 +44,17 @@ namespace ProjectHollywood.Gameplay
             return s >= 3600 ? $"{s / 3600}:{s / 60 % 60:00}:{s % 60:00}" : $"{s / 60:00}:{s % 60:00}";
         }
 
+        /// <summary>
+        /// The role card's line at a hangout, in the player's own controls: the keyboard's number keys, the pad's cycle button
+        /// or the on-screen GUN button, and the interact key (a pad's button, USE on a touch screen) for cars.
+        /// </summary>
+        public static string Objective(bool controller, bool touch, string interactKey, string cycleKey)
+        {
+            if (touch) return "No Diddy · GUN switches guns · USE for cars";
+            if (controller) return $"No Diddy · {cycleKey} switches guns · {interactKey} for cars";
+            return $"No Diddy · guns on 1-4 · cars on {interactKey}";
+        }
+
         public static string Arrived(string name) => $"{Clean(name)} PULLED UP";
         public static string Left(string name) => $"{Clean(name)} DIPPED";
 

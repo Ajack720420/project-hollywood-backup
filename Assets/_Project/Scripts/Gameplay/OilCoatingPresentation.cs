@@ -22,6 +22,7 @@ namespace ProjectHollywood.Gameplay
         {
             if(player.GetComponent<OilCoatingPresentation>())return;
             player.gameObject.AddComponent<OilCoatingPresentation>()._player=player;
+            ClearOilDrips.Attach(player);
         }
         void LateUpdate()
         {
@@ -36,8 +37,8 @@ namespace ProjectHollywood.Gameplay
                 foreach(var coat in _coats)for(int i=0;i<coat.wet.Length;i++)
                 {
                     var m=coat.wet[i];if(!m||m==coat.dry[i])continue;
-                    m.SetFloat("_ClearCoatMask",Wetness);m.SetFloat("_ClearCoatSmoothness",.96f);
-                    m.SetFloat("_Smoothness",Mathf.Lerp(coat.smoothness[i],Mathf.Max(.7f,coat.smoothness[i]),Wetness));
+                    m.SetFloat("_ClearCoatMask",Wetness);m.SetFloat("_ClearCoatSmoothness",.99f);
+                    m.SetFloat("_Smoothness",Mathf.Lerp(coat.smoothness[i],Mathf.Max(.88f,coat.smoothness[i]),Wetness));
                 }
             }
             else if(_coats.Count>0)Release();

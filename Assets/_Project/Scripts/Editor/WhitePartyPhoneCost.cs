@@ -52,6 +52,13 @@ namespace ProjectHollywood.Editor.Tests
             foreach (var bot in all.Where(c => c.IsBot.Value && c.Role.Value == PlayerRole.Survivor)) { var t = bot.GetComponent<SurvivorTactics>(); if (t) t.enabled = false; }
             var me = NetworkPlayerCharacter.LocalPlayer;
             Assert.IsNotNull(me, "a local player");
+            // With shots, no party events: a blackout or a sweep's spotlight in one run's frame and not the other's isn't the scene.
+            if (System.Environment.GetEnvironmentVariable("PHONE_COST_SHOTS") is { Length: > 0 })
+            {
+                var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+                typeof(MatchStateNetwork).GetField("_nextEventIn", flags).SetValue(match, float.MaxValue);
+                typeof(MatchStateNetwork).GetMethod("EndPartyEventServer", flags).Invoke(match, null);
+            }
             var snow = Object.FindFirstObjectByType<SnowfallPresenter>();
             Assert.IsNotNull(snow, "it snows");
             var layers = snow.GetComponentsInChildren<ParticleSystem>(true);
@@ -183,9 +190,41 @@ namespace ProjectHollywood.Editor.Tests
                             garbageAll[kv.Key] = (garbageAll.TryGetValue(kv.Key, out var b) ? b : 0) + kv.Value;
                     SnowOn(false);
                     yield return Sample(30, off);
+                    // PHONE_COST_SHOTS=<folder under Recordings>: this view without snow (so runs compare frame to frame), as <label>_<view>.jpg.
+                    if (System.Environment.GetEnvironmentVariable("PHONE_COST_SHOTS") is { Length: > 0 } shots)
+                    {
+                        var was = RenderTexture.active; RenderTexture.active = rt;
+                        var image = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
+                        image.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0); image.Apply(); RenderTexture.active = was;
+                        string folder = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "../Recordings", shots));
+                        System.IO.Directory.CreateDirectory(folder);
+                        System.IO.File.WriteAllBytes(System.IO.Path.Combine(folder, $"{label}_{name.Replace(' ', '_')}.jpg"), image.EncodeToJPG(92));
+                        // The lamps lit within 20 m, so a frame that differs can be told apart from a different lamp being on.
+                        var lit = Object.FindObjectsByType<Light>(FindObjectsSortMode.None)
+                            .Where(x => x.isActiveAndEnabled && x.type != LightType.Directional && x.intensity > 0f && (x.transform.position - cam.transform.position).sqrMagnitude < 400f)
+                            .Select(x => $"{x.name} {x.transform.position:F1} {x.intensity:0.##}").OrderBy(x => x, System.StringComparer.Ordinal);
+                        System.IO.File.WriteAllLines(System.IO.Path.Combine(folder, $"{label}_{name.Replace(' ', '_')}_lights.txt"), lit);
+                        Object.Destroy(image);
+                    }
                     SnowOn(true);
+                    // PHONE_COST_ROOTS=1: what each scene root costs this view (its renderers switched off for a few frames).
+                    var byRoot = new StringBuilder();
+                    if (System.Environment.GetEnvironmentVariable("PHONE_COST_ROOTS") == "1")
+                    {
+                        var without = new double[6 + markers.Count];
+                        foreach (var group in RootGroups())
+                        {
+                            var shown = group.Value.Where(r => r && r.enabled).ToList();
+                            foreach (var r in shown) r.enabled = false;
+                            yield return Sample(6, without);
+                            foreach (var r in shown) r.enabled = true;
+                            double d = on[3] - without[3], t = on[5] - without[5];
+                            if (d >= 5 || t >= 20000) byRoot.Append($"{group.Key} {d:0}/{t / 1000:0}k; ");
+                        }
+                    }
                     sb.AppendLine($"{name}: draws {on[3]:0} (shadows to 32 m {far32[3]:0}; no shadows {unshadowed[3]:0}; " +
                         $"snow off {off[3]:0}), set-pass {on[4]:0}, tris {on[5] / 1000:0}k; casters in {reach:0} m by size <.5/<1/<2/2+ m: {string.Join("/", bySize)}");
+                    if (byRoot.Length > 0) sb.AppendLine("   draws/tris by root (switched off): " + byRoot);
                     sb.AppendLine("   garbage over 12 frames by source: " + string.Join("; ", garbageView.OrderByDescending(kv => kv.Value).Take(5).Select(kv => $"{kv.Value / 1024.0:0.0} KB {kv.Key}")));
                     sb.AppendLine($"   snow: {alive} particles, {fillTotal:0.00} screens of blended fill ({fills}shafts {shaftFill:0.00})");
                     var particleOn = string.Join(" ", markers.Select((m, i) => (i, on[6 + i], off[6 + i])).Where(x => x.Item2 > .005).Select(x => $"p{x.i} {x.Item2:0.00}({x.Item3:0.00})"));
@@ -296,6 +335,28 @@ namespace ProjectHollywood.Editor.Tests
 
         // Full screens of blended pixels a particle system's quads cover: each particle at its current size (stretched ones
         // by their length too), at its depth, clipped to the screen. Faint and fully transparent texels cost the same.
+        // The White Party's mesh renderers by scene root ("15", "16", ...), with the modelled facades ("facades") and the
+        // rear city facades ("rear") counted apart from the roots they sit under.
+        static Dictionary<string, List<MeshRenderer>> RootGroups()
+        {
+            var groups = new Dictionary<string, List<MeshRenderer>>();
+            var scene = SceneManager.GetSceneByName(WhitePartyLayout.Scene);
+            if (!scene.IsValid()) return groups;
+            foreach (var root in scene.GetRootGameObjects())
+                foreach (var r in root.GetComponentsInChildren<MeshRenderer>(false))
+                {
+                    string key = root.name.Length > 2 && char.IsDigit(root.name[0]) ? root.name.Substring(0, 2) : root.name;
+                    for (var p = r.transform; p; p = p.parent)
+                    {
+                        if (p.name.EndsWith("rear facades")) { key = "rear"; break; }
+                        if (p.name == "Modelled facade") { key = "facades"; break; }
+                    }
+                    if (!groups.TryGetValue(key, out var list)) groups[key] = list = new List<MeshRenderer>();
+                    list.Add(r);
+                }
+            return groups;
+        }
+
         static float Fill(ParticleSystem ps, Camera cam, ref ParticleSystem.Particle[] buffer)
         {
             if (!ps || !ps.gameObject.activeInHierarchy || ps.particleCount == 0) return 0f;

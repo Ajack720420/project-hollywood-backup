@@ -40,6 +40,8 @@ namespace ProjectHollywood.Player
         private Vector3 _blockedPosition, _blockedDirection;
         public bool Reached => _corners != null && _corner >= _corners.Length;
         public bool HasRoute => _corners != null;
+        /// <summary>Where the last SetDestination asked to go (sampled onto the navmesh when a path was found).</summary>
+        public Vector3 Destination => _destination;
         public bool Recovering => Time.time < _recoverUntil;
         public bool CrossingDoor => _door != null || _closetDoor != null;
         public int Recoveries { get; private set; }

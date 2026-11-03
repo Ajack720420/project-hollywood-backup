@@ -86,8 +86,8 @@ namespace ProjectHollywood.UI
         {
             if (AudioManager.Instance != null) AudioManager.Instance.Play2D(SoundCue.UiClick);
             _selectedScene = _selectedScene == "Mansion" ? "DetroitNeighborhood"
-                : _selectedScene == "DetroitNeighborhood" ? AfterPartyLayout.Scene
-                : _selectedScene == AfterPartyLayout.Scene ? WhitePartyLayout.Scene
+                : _selectedScene == "DetroitNeighborhood" ? FreakwoodHillsLayout.Scene
+                : _selectedScene == FreakwoodHillsLayout.Scene || _selectedScene == AfterPartyLayout.Scene ? WhitePartyLayout.Scene
                 : _selectedScene == WhitePartyLayout.Scene ? "NetworkTest" : "Mansion";
             if (_sceneSelectLabel != null)
             {

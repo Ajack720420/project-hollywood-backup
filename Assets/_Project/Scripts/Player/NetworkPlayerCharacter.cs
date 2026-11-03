@@ -457,10 +457,10 @@ namespace ProjectHollywood.Player
             // Oil gun and match-unlocked moves; B retains the original oil bottle.
             if (input.oilGun)
             {
-                if (Role.Value == PlayerRole.Hunter) RequestQuickOilGunAtRpc(CrosshairAimPoint());
+                if (Role.Value == PlayerRole.Hunter) RequestQuickOilGunAtRpc(OilAimPoint());
                 else RequestSurvivorRayAtRpc(false, CrosshairAimPoint());
             }
-            if (input.spray) RequestOilGunAtRpc(CrosshairAimPoint(), true);
+            if (input.spray) RequestOilGunAtRpc(OilAimPoint(), true);
             if (input.rush) RequestOilRushRpc();
             if (Role.Value == PlayerRole.Hunter) HandleHunterBottleInput(input);
             if (input.heal) RequestHealServerRpc();
@@ -1036,8 +1036,8 @@ namespace ProjectHollywood.Player
             if (Health.Value <= 0) EliminateServer(attackerId);
             else if (MatchStateNetwork.Instance != null)
             {
-                // A hit knocks the evidence out of their hands, like his shout does.
-                if (CarriedReceipt.Value >= 0) MatchStateNetwork.Instance.DropReceiptServer(this);
+                // A hit spoils a photo being lined up (the photos already on the phone survive until he downs them).
+                MatchStateNetwork.Instance.CancelPhotoServer(this);
                 // Adrenaline: shrug off the shout and break away for a moment.
                 ShookRemaining.Value = 0f;
                 if (SugarRushRemaining.Value < UniqueItemRules.HitRushSeconds) SugarRushRemaining.Value = UniqueItemRules.HitRushSeconds;

@@ -76,14 +76,15 @@ namespace ProjectHollywood.UI
             _objectiveText.rectTransform.anchorMin = new Vector2(0, .22f); _objectiveText.rectTransform.anchorMax = Vector2.one;
             _compactCanvasSize = Vector2.zero; LayoutCompactHud();
         }
+        public const float MarqueeScalePc = .82f, MarqueeScalePhone = .66f;
         private void LayoutCompactHud()
         {
             if (_roleHudRoot == null) return;
             var size = _roleHudRoot.rect.size;
             // Touch screens: the pause / talk / emote row owns the top-right corner (TouchControlsHud); it grows with the
             // Touch buttons setting, so a change there lays the HUD out again too.
-            float topReach = TouchControls.Enabled ? TouchControlsHud.TopRowReach : 0f;
-            bool phone = PhoneHudLayout.Compact;
+            float topReach = TouchControls.Active ? TouchControlsHud.TopRowReach : 0f;
+            bool phone = PhoneHudLayout.MatchHud;
             if (size.x < 1 || (size == _compactCanvasSize && topReach == _compactTopReach && phone == _compactPhone)) return;
             _compactPhone = phone;
             _compactCanvasSize = size; _compactTopReach = topReach;
@@ -92,7 +93,11 @@ namespace ProjectHollywood.UI
             float trayWidth = Mathf.Min(650, size.x - statusWidth - margin * 3);
             // Sizes follow the HUD design (Skin): the pass, the marquee, the vitals card over its strip, the ticket tray.
             Place(_identityPanel, Vector2.up, Vector2.up, new Vector2(margin, -18), new Vector2(312, 78));
-            Place((RectTransform)_roundLabel.transform.parent, new Vector2(.5f, 1), new Vector2(.5f, 1), new Vector2(0, -12), new Vector2(228, 98));
+            // The marquee keeps its designed 228x98 layout and is scaled down as a whole (pivot at its top edge): it read too
+            // big for the middle of the screen, especially on a phone.
+            var marquee = (RectTransform)_roundLabel.transform.parent;
+            Place(marquee, new Vector2(.5f, 1), new Vector2(.5f, 1), new Vector2(0, phone ? -6 : -10), new Vector2(228, 98));
+            marquee.localScale = Vector3.one * (phone ? MarqueeScalePhone : MarqueeScalePc);
             Place(_statusPanel, Vector2.zero, Vector2.zero, new Vector2(margin, 18), new Vector2(statusWidth, 84));
             Place(_abilityTray, Vector2.right, Vector2.right, new Vector2(-margin, 18), new Vector2(trayWidth, 68));
             Place(_hudTogglePanel, Vector2.up, Vector2.up, new Vector2(margin + 2, -100), new Vector2(300, 18));
@@ -192,7 +197,7 @@ namespace ProjectHollywood.UI
                     _ => local.GreaseCharges.Value > 0 ? "FRYER OIL" : "GADGET"
                 };
                 _identityObjective.text = MatchStateNetwork.Instance.ReceiptMode.Value ? ReceiptPrimaryAction(MatchStateNetwork.Instance, local)
-                    : MatchStateNetwork.HangoutLive ? "No Diddy · guns on 1-4 · cars on F" : "Hide · heal · outlast the hunter";
+                    : MatchStateNetwork.HangoutLive ? HangoutRules.Objective(GameControls.UsingController, TouchControls.Active, GameControls.InteractLabel, YNArsenalControls.NorthLabel(GameControls.PlayStation)) : "Hide · heal · outlast the hunter";
             }
             if (cells[0].Status.text.StartsWith("NO ") || cells[0].Status.text.Contains("EMPTY")) cells[0].Status.color = new Color(.95f, .62f, .47f);
             SkinTickets(cells, accent);

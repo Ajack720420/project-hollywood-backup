@@ -9,7 +9,7 @@ namespace ProjectHollywood.Editor
         {
             if (!assetPath.StartsWith("Assets/_Project/Resources/Audio/Ambience/")) return;
             var importer = (AudioImporter)assetImporter;
-            importer.forceToMono = assetPath.EndsWith("WoodlandInsects.wav");
+            importer.forceToMono = assetPath.EndsWith("WoodlandInsects.wav") || assetPath.EndsWith("DaytimeBirds.wav");
             importer.ambisonic = false; importer.loadInBackground = false;
             var settings = importer.defaultSampleSettings;
             settings.preloadAudioData = true;

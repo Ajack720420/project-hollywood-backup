@@ -9,7 +9,10 @@ namespace ProjectHollywood.Gameplay
     public static class FlashlightRules
     {
         public const float MaxRange = 18f, MinRange = 2.5f, WallSpill = 1.5f;
-        public const float SpotAngle = 58f, InnerSpotAngle = 24f, Intensity = 3.2f;
+        // URP spots fall off with the square of the distance: at 3.2 the beam gave a wall 4 m away a sixth of the light
+        // the moon gives open ground (NightLightingRules.MoonGain), so switching it on barely showed. At 20 it matches
+        // the moon at about 4 m and still reads past 8 m.
+        public const float SpotAngle = 58f, InnerSpotAngle = 24f, Intensity = 20f;
         public const float ClickRange = 9f;
         public const float DarkSightRange = 18f, LitSightRange = 38f, BeamNoticeAngle = 27f;
         public const float EyeHeight = 1.35f, CrouchEyeHeight = .95f;

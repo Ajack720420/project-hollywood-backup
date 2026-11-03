@@ -134,10 +134,10 @@ namespace ProjectHollywood.Editor.WhiteParty
                     }
                 }
 
-                // Chimney caps, individual clay flues, zinc flashing and a ridge skylight.
-                foreach (var c in house.GetComponentsInChildren<MeshRenderer>(true).Where(r => r.name == "Chimney"))
+                // Chimney caps, individual clay flues, zinc flashing and a ridge skylight. One cap per stack: the builder
+                // merges a house's stacks into one "Chimney" mesh, and capping its bounds floated a 7.9 m slab between two.
+                foreach (var cb in house.GetComponentsInChildren<MeshRenderer>(true).Where(r => r.name == "Chimney").SelectMany(ChimneyStacks))
                 {
-                    var cb = c.bounds;
                     float y = cb.max.y;
                     var p = new Face(V(cb.center.x, 0, cb.center.z), lot.right);
                     b.Box(lightStone, p, 0, y + .04f, 0, cb.size.x + .18f, .12f, cb.size.z + .18f, .018f);
@@ -152,6 +152,43 @@ namespace ProjectHollywood.Editor.WhiteParty
                 b.Emit();
             }
             report.Add($"Six distinct brownstones: carved stone piers, fanlight surrounds, fluting, address plates, newels, chimney pots, skylights and {windows} visible recessed apartment interiors.");
+        }
+
+        // World bounds of each stack in a merged chimney mesh: its connected pieces (triangles joined by shared or
+        // coincident vertices), with pieces whose boxes touch counted as one stack.
+        static System.Collections.Generic.List<Bounds> ChimneyStacks(MeshRenderer chimney)
+        {
+            var stacks = new System.Collections.Generic.List<Bounds>();
+            var mesh = chimney.GetComponent<MeshFilter>().sharedMesh;
+            if (!mesh) return stacks;
+            var verts = mesh.vertices; var tris = mesh.triangles; var parent = Enumerable.Range(0, verts.Length).ToArray();
+            int Find(int i) { while (parent[i] != i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; }
+            var weld = new System.Collections.Generic.Dictionary<Vector3Int, int>();
+            for (int i = 0; i < verts.Length; i++)
+            {
+                var key = Vector3Int.RoundToInt(verts[i] * 1000f);
+                if (weld.TryGetValue(key, out var other)) parent[Find(i)] = Find(other); else weld[key] = i;
+            }
+            for (int k = 0; k < tris.Length; k += 3) { parent[Find(tris[k + 1])] = Find(tris[k]); parent[Find(tris[k + 2])] = Find(tris[k]); }
+            var toWorld = chimney.transform.localToWorldMatrix;
+            foreach (var piece in Enumerable.Range(0, verts.Length).GroupBy(Find))
+            {
+                var b = new Bounds(toWorld.MultiplyPoint3x4(verts[piece.First()]), Vector3.zero);
+                foreach (int i in piece) b.Encapsulate(toWorld.MultiplyPoint3x4(verts[i]));
+                stacks.Add(b);
+            }
+            for (bool merged = true; merged;)
+            {
+                merged = false;
+                for (int i = 0; i < stacks.Count && !merged; i++)
+                    for (int j = i + 1; j < stacks.Count && !merged; j++)
+                    {
+                        var e = stacks[i]; e.Expand(.02f);
+                        if (!e.Intersects(stacks[j])) continue;
+                        var u = stacks[i]; u.Encapsulate(stacks[j]); stacks[i] = u; stacks.RemoveAt(j); merged = true;
+                    }
+            }
+            return stacks;
         }
 
         static void RoofSkylight(Batch b, Face f, float width, float length)

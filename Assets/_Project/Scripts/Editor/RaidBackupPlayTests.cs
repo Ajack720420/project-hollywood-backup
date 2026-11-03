@@ -45,6 +45,20 @@ namespace ProjectHollywood.Editor.Tests
             Vector3 inward = exitA - gateA; inward.y = 0; inward.Normalize();
             Vector3 Floor(Vector3 p) => UnityEngine.AI.NavMesh.SamplePosition(p, out var hit, 4f, UnityEngine.AI.NavMesh.AllAreas) ? hit.position + Vector3.up * .05f : p;
             Vector3 post = Floor(ReceiptRules.CordonPost(gateA, exitA)), wait = Floor(gateA + inward * 30f);
+            // The raid picks the gate, and straight in front of some (the After-Party's north gate) the party stage's backdrop
+            // hides it: wait somewhere nearby with a clear view of the gate, as a guest would.
+            bool Clear(Vector3 from, Vector3 to) => Physics.RaycastAll(from, (to - from).normalized, (to - from).magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                .All(h => h.collider.GetComponentInParent<NetworkPlayerCharacter>() != null);
+            bool SeesGate(Vector3 at) { Vector3 eye = at + Vector3.up * 1.6f; return Clear(eye, exitA + Vector3.up * 2.5f) || Clear(eye, exitA + Vector3.up * 4f) || Clear(eye, gateA + Vector3.up * 4f); }
+            Vector3 across = new Vector3(inward.z, 0f, -inward.x);
+            if (!SeesGate(wait))
+                foreach (float back in new[] { 30f, 26f, 34f, 22f })
+                foreach (float side in new[] { 6f, -6f, 12f, -12f, 18f, -18f })
+                {
+                    Vector3 spot = Floor(gateA + inward * back + across * side);
+                    if (UnityEngine.AI.NavMesh.SamplePosition(spot, out _, .5f, UnityEngine.AI.NavMesh.AllAreas) && SeesGate(spot)) { wait = spot; goto found; }
+                }
+            found: ;
             float yawIn = Quaternion.LookRotation(inward).eulerAngles.y;
             void Park(NetworkPlayerCharacter c, Vector3 at, float yaw) { c.TeleportServer(at, yaw); c.SetBotInputServer(Vector2.zero, yaw, false); }
             Park(diddy, post, yawIn + 180f);
@@ -66,11 +80,11 @@ namespace ProjectHollywood.Editor.Tests
                         .Select(h => $"{h.collider.transform.parent?.name}/{h.collider.name} at {h.point:F1}").FirstOrDefault() ?? "clear"));
                 Assert.Fail($"the Feds didn't throw: {match.FedsSignalServer(me)} (guest {me.transform.position:F1}, exit {exitA:F1}, Diddy {diddy.transform.position:F1}; in the way: {blockers})");
             }
-            Assert.AreEqual(1, match.FedsSmokes.Count, "the Feds threw a canister");
+            Assert.AreEqual(FedsSmokeRules.VolleyCanisters, match.FedsSmokes.Count, "the Feds threw a volley of canisters");
             Assert.Greater(match.FedsSmokeCooldownLeft, FedsSmokeRules.Cooldown - 1f);
             StringAssert.Contains("RELOADING", match.FedsSignalServer(me), "one canister at a time");
             float t0 = Time.time; bool stunned = false;
-            while (Time.time - t0 < FedsSmokeRules.FlightSeconds + .5f) { yield return null; stunned |= diddy.IsStunned.Value; }
+            while (Time.time - t0 < FedsSmokeRules.FlightSeconds + FedsSmokeRules.VolleyStaggerSeconds * (FedsSmokeRules.VolleyCanisters - 1) + .5f) { yield return null; stunned |= diddy.IsStunned.Value; }
             Assert.IsTrue(stunned, "the flash-bang dropped him");
             Vector3 eye = diddy.transform.position + Vector3.up * 1.35f;
             Assert.IsTrue(match.SmokeBlocks(eye, me.transform.position + Vector3.up), "he can't see the guest through the smoke");

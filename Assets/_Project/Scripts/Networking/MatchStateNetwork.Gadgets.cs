@@ -170,7 +170,7 @@ namespace ProjectHollywood.Networking
             if (stuntman != null) text.Append($"STUNTMAN: {stuntman.name} ({stuntman.stuns} Diddy stun{(stuntman.stuns == 1 ? "" : "s")})   ");
             text.Append(AwardsHighlights());
             text.Append($"DIDDY: {signed} guest{(signed == 1 ? "" : "s")} signed");
-            if (_shredCount > 0) text.Append($", {_shredCount} receipt{(_shredCount == 1 ? "" : "s")} shredded");
+            if (_shredCount > 0) text.Append($", {_shredCount} piece{(_shredCount == 1 ? "" : "s")} of evidence destroyed");
             text.Append(DareHighlights());
             string value = text.ToString();
             if (value.Length > 420) value = value.Substring(0, 420);

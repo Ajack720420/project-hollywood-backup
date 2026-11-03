@@ -102,7 +102,7 @@ namespace ProjectHollywood.Editor.Tests
             // Leak at line 0: the line burns and opens elsewhere.
             int receipt = Enumerable.Range(0, match.Receipts.Count).First(i => match.Receipts[i].state == ReceiptState.Available);
             guest.TeleportServer(match.Receipts[receipt].position, 0); yield return null; yield return null;
-            match.InteractReceiptServer(guest, receipt);
+            match.PhotographNowServer(guest, receipt);
             Assert.GreaterOrEqual(guest.CarriedReceipt.Value, 0);
             Vector3 burned = match.TipLine(0);
             guest.TeleportServer(match.TipLineFront(0), match.TipYaw(0) + 180f); yield return null; yield return null;

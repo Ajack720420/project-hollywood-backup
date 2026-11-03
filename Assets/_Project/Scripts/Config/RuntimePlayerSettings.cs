@@ -52,10 +52,16 @@ namespace ProjectHollywood.Config
             result ??= new PlayerSettingsData();
             result.Sanitize();
             // Settings saved before the current defaults move onto them once (graphics only; controls and FOV stay).
+            bool changed = false;
             if (result.defaultsVersion < PlayerSettingsData.CurrentDefaults)
             {
                 result.SetPreset(PlayerSettingsData.MediumPreset, !DesktopDisplay);
                 result.defaultsVersion = PlayerSettingsData.CurrentDefaults;
+                changed = true;
+            }
+            changed |= result.Migrate(!DesktopDisplay);
+            if (changed)
+            {
                 PlayerPrefs.SetString(PreferenceKey, JsonUtility.ToJson(result));
                 PlayerPrefs.Save();
             }
@@ -75,6 +81,8 @@ namespace ProjectHollywood.Config
             Apply();
             SceneManager.sceneLoaded -= OnSceneLoaded;
             SceneManager.sceneLoaded += OnSceneLoaded;
+            RenderPipelineManager.beginCameraRendering -= FollowAntiAliasing;
+            RenderPipelineManager.beginCameraRendering += FollowAntiAliasing;
             ApplySceneFeatures();
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null || !DesktopDisplay) return;
             EnsureDisplayDefaults();
@@ -156,7 +164,7 @@ namespace ProjectHollywood.Config
                 _pipeline.upscalingFilter = PlayerSettingsData.UpscalesWithFsr(phone, _pipeline.renderScale) ? UpscalingFilterSelection.FSR : _authoredUpscaling;
                 _pipeline.shadowDistance = PlayerSettingsData.ShadowDistance(Data.shadows, phone);
                 _pipeline.mainLightShadowmapResolution = PlayerSettingsData.ShadowResolution(Data.shadows, phone);
-                _pipeline.msaaSampleCount = Data.antiAliasing == 0 ? 1 : Data.antiAliasing == 1 ? 2 : 4;
+                _pipeline.msaaSampleCount = Data.MsaaSamples(phone);
                 // Shadow cascades sharpen the near shadows: one on Low, two on Medium (one bigger map on phones), four on High.
                 _pipeline.shadowCascadeCount = PlayerSettingsData.ShadowCascades(Data.shadows, phone);
                 if (_ambientOcclusion == null && _pipeline.rendererDataList.Length > 0 && _pipeline.rendererDataList[0] != null &&
@@ -174,6 +182,22 @@ namespace ProjectHollywood.Config
         }
 
         private static void OnSceneLoaded(Scene scene, LoadSceneMode mode) => ApplySceneFeatures();
+
+        // TAA is a camera setting, and the game camera comes and goes with scenes and players: the main camera picks up
+        // the player's choice as it starts to render (it takes effect from its next frame). Other cameras (minimap,
+        // review shots, UI) keep their own.
+        private static void FollowAntiAliasing(ScriptableRenderContext context, Camera camera)
+        {
+            if (camera == null || camera.cameraType != CameraType.Game || !camera.CompareTag("MainCamera") ||
+                !camera.TryGetComponent(out UniversalAdditionalCameraData data)) return;
+            var wanted = Data.UsesTaa(!DesktopDisplay) ? AntialiasingMode.TemporalAntiAliasing
+                : data.antialiasing == AntialiasingMode.TemporalAntiAliasing ? AntialiasingMode.None : data.antialiasing;
+            if (data.antialiasing != wanted) data.antialiasing = wanted;
+        }
+
+        /// <summary>The anti-aliasing the main camera resolves with (tests).</summary>
+        public static AntialiasingMode MainCameraAntialiasing =>
+            Camera.main != null && Camera.main.TryGetComponent(out UniversalAdditionalCameraData data) ? data.antialiasing : AntialiasingMode.None;
 
         /// <summary>
         /// The screen-space decal pass only where something uses it. URP schedules it, and the mid-frame depth copy it needs,
@@ -322,6 +346,7 @@ namespace ProjectHollywood.Config
             _decals = null;
             _sceneNeedsDecalPass = true;
             SceneManager.sceneLoaded -= OnSceneLoaded;
+            RenderPipelineManager.beginCameraRendering -= FollowAntiAliasing;
             if (_aoSettings != null)
             {
                 _aoSource.SetValue(_aoSettings, _aoSourceWas); _aoAfterOpaque.SetValue(_aoSettings, _aoAfterOpaqueWas);

@@ -112,11 +112,11 @@ namespace ProjectHollywood.Gameplay
             TeamPingSubject.AirHorn => "AIR HORN",
             TeamPingSubject.FreezeRay => "FREEZE RAY",
             TeamPingSubject.TimeGun => "TIME GUN",
-            TeamPingSubject.Receipt => "RECEIPT",
+            TeamPingSubject.Receipt => "EVIDENCE",
             TeamPingSubject.WayOut => "WAY OUT",
             TeamPingSubject.Window => "WINDOW OUT",
             TeamPingSubject.Door => "DOOR",
-            TeamPingSubject.Payphone => "PAYPHONE",
+            TeamPingSubject.Payphone => "UPLINK",
             _ => "PING",
         };
 

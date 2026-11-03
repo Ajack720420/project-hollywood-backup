@@ -182,7 +182,8 @@ namespace ProjectHollywood.Gameplay
             _shotAge = 0f; _shotEnd = end;
             var muzzle = _rigs[(int)gun]?.muzzle;
             if (muzzle && _shown == gun) origin = muzzle.position;
-            WeaponFx.Shot(origin, end, WeaponShotStyle.Bullet, hit);
+            // Stopped short of its range: it hit something, so it sparks there. One flash and one crack per trigger pull.
+            BulletTracers.Fire(origin, end, hit || Vector3.Distance(origin, end) < HangoutGunRules.Of(gun).range - .5f, sound);
             if (sound) GunSfx.Shot(gun, origin);
             _player?.WeaponFireFeel(false, hit);
         }

@@ -61,8 +61,8 @@ namespace ProjectHollywood.Editor.Tests
             int receipt = Enumerable.Range(0, match.Receipts.Count).First(i => match.Receipts[i].state == ReceiptState.Available);
             int leakedBefore = match.ReceiptsLeaked.Value;
             guest.TeleportServer(match.Receipts[receipt].position, 0); yield return null; yield return null;
-            match.InteractReceiptServer(guest, receipt);
-            Assert.GreaterOrEqual(guest.CarriedReceipt.Value, 0, "picked up a receipt");
+            match.PhotographNowServer(guest, receipt);
+            Assert.GreaterOrEqual(guest.CarriedReceipt.Value, 0, "photographed the evidence");
             Vector3 burned = match.TipLine(0);
             guest.TeleportServer(match.TipLineFront(0), match.TipYaw(0) + 180f); yield return null; yield return null;
             Assert.IsTrue(match.CanUseTipLine(guest, 0), "a caller stands in front of the booth");

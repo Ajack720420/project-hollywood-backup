@@ -1,36 +1,23 @@
 using ProjectHollywood.Player;
-using UnityEngine;
 
 namespace ProjectHollywood.UI
 {
-    /// <summary>Phone-only progressive disclosure. Tablet and desktop layouts keep their existing presentation.</summary>
+    /// <summary>
+    /// The touch HUD's progressive disclosure: a small summary card instead of the pass, status card and minimap, and the
+    /// ability tray and extra buttons behind MORE. Every touch screen gets it, tablets too (the full desktop HUD under a
+    /// dozen touch buttons was far too busy); desktop keeps its own presentation.
+    /// </summary>
     public static class PhoneHudLayout
     {
-        private static int _width, _height;
-        private static bool _phone;
         public static bool ActionsExpanded { get; set; }
 
-        public static bool Compact
-        {
-            get
-            {
-                if (!TouchControls.Enabled) return false;
-                if (_width == Screen.width && _height == Screen.height) return _phone;
-                _width = Screen.width; _height = Screen.height;
-                float shortestDp = 0f;
-#if UNITY_ANDROID && !UNITY_EDITOR
-                try
-                {
-                    using var unity = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
-                    using var activity = unity.GetStatic<AndroidJavaObject>("currentActivity");
-                    using var resources = activity.Call<AndroidJavaObject>("getResources");
-                    using var configuration = resources.Call<AndroidJavaObject>("getConfiguration");
-                    shortestDp = configuration.Get<int>("smallestScreenWidthDp");
-                }
-                catch (AndroidJavaException) { /* Simulator / vendor fallback below. */ }
-#endif
-                return _phone = TouchControlRules.UsePhoneHud(shortestDp, _width, _height, Screen.dpi);
-            }
-        }
+        /// <summary>Menus on a touch screen (sized for the small screen whatever is plugged in).</summary>
+        public static bool Compact => TouchControls.Enabled;
+
+        /// <summary>
+        /// The in-match HUD's touch layout: a touch screen with no controller in use. Pick up a controller and the match
+        /// plays like the PC version (the full HUD, no on-screen buttons); touch the screen and the touch layout is back.
+        /// </summary>
+        public static bool MatchHud => TouchControls.Active;
     }
 }

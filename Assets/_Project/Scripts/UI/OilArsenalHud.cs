@@ -9,7 +9,11 @@ namespace ProjectHollywood.UI
     public sealed class OilArsenalHud:MonoBehaviour
     {
         private NetworkPlayerCharacter _player;
-        private Text _text,_notice,_reticle;
+        private Text _text,_notice,_reticle,_amount,_lock;
+        private RectTransform _supply;
+        private Image _supplyFill;
+        private int _lastPressure=-1,_lastBottles=-1;
+        private float _supplyUsedAt=-10;
         private RectTransform _panel;
         private float _noticeUntil;
         public static void Attach(NetworkPlayerCharacter player)
@@ -26,6 +30,13 @@ namespace ProjectHollywood.UI
             _text=UiFactory.CreateText(_panel,"Oil weapon readout","",15,TextAnchor.UpperLeft,new Color(1,.86f,.4f),Vector2.zero,Vector2.one,new Vector2(12,8),new Vector2(-12,-8));
             _notice=UiFactory.CreateText(transform,"Oil event notice","",20,TextAnchor.MiddleCenter,new Color(1,.85f,.35f),new Vector2(.28f,.62f),new Vector2(.83f,.7f),Vector2.zero,Vector2.zero);
             _reticle=UiFactory.CreateText(transform,"Oil aiming dot","+",22,TextAnchor.MiddleCenter,new Color(1,.9f,.5f),new Vector2(.48f,.48f),new Vector2(.52f,.52f),Vector2.zero,Vector2.zero);
+            // Touch screens: brackets round the guest the oil gun is locked onto (NetworkPlayerCharacter.TouchOilTarget).
+            _lock=UiFactory.CreateText(transform,"Oil gun lock","[        ]",34,TextAnchor.MiddleCenter,new Color(1f,.32f,.22f),new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,Vector2.zero);
+            _lock.rectTransform.sizeDelta=new Vector2(160,60);_lock.enabled=false;
+            _supply=UiFactory.CreatePanel(transform,"Clear oil quantity",new Vector2(.405f,.405f),new Vector2(.595f,.442f),Vector2.zero,Vector2.zero,new Color(.015f,.035f,.055f,.78f));
+            _amount=UiFactory.CreateText(_supply,"Actual oil charges","",13,TextAnchor.MiddleCenter,new Color(.88f,.96f,1),Vector2.zero,Vector2.one,new Vector2(6,3),new Vector2(-6,1));
+            var fill=UiFactory.CreatePanel(_supply,"Oil pressure fill",new Vector2(.025f,0),new Vector2(.975f,.08f),Vector2.zero,Vector2.zero,new Color(.66f,.88f,1,.95f));
+            _supplyFill=fill.GetComponent<Image>();
             foreach(var graphic in GetComponentsInChildren<Graphic>())graphic.raycastTarget=false;
         }
         public static void Notice(NetworkPlayerCharacter player,string message,float seconds)
@@ -38,6 +49,7 @@ namespace ProjectHollywood.UI
         private bool OnTarget()
         {
             var cam=Camera.main;
+            if(_player.ActiveHunterEquipment.Value!=HunterEquipment.Axe&&_player.TouchOilTarget()!=null)return true;
             foreach(var other in NetworkPlayerCharacter.MechanicsActors)
             {
                 if(other==null||other==_player||!other.IsSpawned||!other.IsAlive.Value||other.IsHidden.Value||other.Role.Value!=PlayerRole.Survivor)continue;
@@ -56,12 +68,33 @@ namespace ProjectHollywood.UI
             return false;
         }
 
+        private void ShowTouchLock(bool show)
+        {
+            var target=show?_player.TouchOilTarget():null;var cam=Camera.main;
+            Vector3 screen=target!=null&&cam?cam.WorldToScreenPoint(target.transform.position+Vector3.up*1.1f):Vector3.zero;
+            _lock.enabled=target!=null&&screen.z>0f;
+            if(_lock.enabled)_lock.rectTransform.position=new Vector3(screen.x,screen.y,0f);
+        }
+
         private void Update()
         {
             if(!_player)return;
             bool playing=_player.IsAlive.Value&&MatchStateNetwork.Instance!=null&&MatchStateNetwork.Instance.Phase.Value==MatchPhase.Playing;
             bool hunter=playing&&_player.Role.Value==PlayerRole.Hunter;
             bool sliding=playing&&_player.IsOilSliding.Value;
+            int oil=_player.OilGunPressure.Value,bottles=_player.BabyOilCount.Value;
+            if((_lastPressure>=0&&oil!=_lastPressure)||(_lastBottles>=0&&bottles!=_lastBottles))_supplyUsedAt=Time.unscaledTime;
+            _lastPressure=oil;_lastBottles=bottles;
+            // Touch screens show his oil on the summary card (GameplayHudUI.Phone); the mid-screen bar was clutter there.
+            bool showSupply=hunter&&!PhoneHudLayout.MatchHud&&GameplayHudUI.IsGameplayHudVisible&&!PlayerMenuUI.IsOpen&&
+                (_player.ActiveHunterEquipment.Value!=HunterEquipment.Axe||_player.OilRushRemaining.Value>0||Time.unscaledTime-_supplyUsedAt<1.8f);
+            _supply.gameObject.SetActive(showSupply);
+            if(showSupply)
+            {
+                _amount.text=$"OIL {oil}/{_player.OilGunCapacity}  ·  BOTTLES {bottles}";
+                _supplyFill.rectTransform.anchorMax=new Vector2(Mathf.Lerp(.025f,.975f,Mathf.Clamp01(oil/(float)Mathf.Max(1,_player.OilGunCapacity))),.08f);
+                _supplyFill.color=oil>0?new Color(.66f,.88f,1,.95f):new Color(1,.65f,.3f,.95f);
+            }
             _panel.gameObject.SetActive(false);
             _reticle.enabled=hunter&&GameplayHudUI.IsGameplayHudVisible&&!PlayerMenuUI.IsOpen;
             if(_reticle.enabled)
@@ -70,6 +103,7 @@ namespace ProjectHollywood.UI
                 _reticle.color=onTarget?new Color(1f,.32f,.22f):new Color(1,.9f,.5f);
                 _reticle.fontSize=onTarget?28:22;
             }
+            ShowTouchLock(hunter&&GameplayHudUI.IsGameplayHudVisible&&!PlayerMenuUI.IsOpen);
             if(!playing||!GameplayHudUI.IsGameplayHudVisible||Time.unscaledTime>=_noticeUntil)_notice.text="";
             if(sliding){_text.text=$"OIL SLIDE  {_player.OilSlideRemaining.Value:0.0}s\nSteer sideways into cover.\nStun the hunter with your bat to break free.";return;}
             if(!hunter)return;

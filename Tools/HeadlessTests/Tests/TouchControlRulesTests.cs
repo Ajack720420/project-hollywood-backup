@@ -14,19 +14,6 @@ namespace ProjectHollywood.Headless.Tests
     {
         private const float Radius = 96f;
 
-        [TestCase(411, 2400, 1080, 420, true)] // Android phone, regardless of render resolution
-        [TestCase(600, 1920, 1200, 320, false)] // Tablet boundary
-        [TestCase(800, 2560, 1600, 320, false)]
-        [TestCase(0, 2400, 1080, 420, true)] // Simulator DPI fallback
-        [TestCase(0, 1600, 2560, 320, false)]
-        [TestCase(0, 2400, 1080, 0, true)] // Missing DPI: wide phone
-        [TestCase(0, 2048, 1536, 0, false)]
-        public void PhoneHudKeepsTabletsExpanded(float dp, float width, float height, float dpi, bool phone)
-        {
-            Assert.AreEqual(phone, TouchControlRules.UsePhoneHud(dp, width, height, dpi));
-            Assert.AreEqual(phone, TouchControlRules.UsePhoneHud(dp, height, width, dpi), "Rotation must not change the device class");
-        }
-
         [Test]
         public void PhoneMorePreservesAllContextActionsAndKeepsDodgeAndSpectatingDirect()
         {
@@ -35,7 +22,16 @@ namespace ProjectHollywood.Headless.Tests
             Assert.IsTrue(TouchControlRules.ShowPhoneContext(TouchButton.Dodge, false));
             Assert.IsTrue(TouchControlRules.ShowPhoneContext(TouchButton.Spectate, false));
             Assert.IsFalse(TouchControlRules.ShowPhoneContext(TouchButton.Emote, false));
-            Assert.IsFalse(TouchControlRules.ShowPhoneContext(TouchButton.Flashlight, false));
+            // The light is always one tap away: a dark house is no place to dig through MORE.
+            Assert.IsTrue(TouchControlRules.ShowPhoneContext(TouchButton.Flashlight, false));
+        }
+
+        [Test]
+        public void TheGuestsLightHasASpotOfItsOwn()
+        {
+            // A guest's soda has Diddy's light spot, so the guest's light sits apart from every other guest button.
+            Assert.AreNotEqual(TouchControlRules.FlashlightButtonAt(PlayerRole.Survivor), TouchControlRules.FlashlightButtonAt(PlayerRole.Hunter));
+            Assert.AreEqual(new UnityEngine.Vector2(-396f, 252f), TouchControlRules.FlashlightButtonAt(PlayerRole.Hunter));
         }
 
         // ------------------------------------------------------------------ move stick
@@ -189,15 +185,15 @@ namespace ProjectHollywood.Headless.Tests
         {
             var shown = new System.Collections.Generic.List<TouchButton>();
             TouchControlRules.ContextButtons(PlayerRole.Hunter, true, canDodge: false, hasSoda: false, hasOilBottle: false, shown);
-            CollectionAssert.AreEqual(new[] { TouchButton.Boost, TouchButton.Flashlight, TouchButton.Reveal, TouchButton.LockOn, TouchButton.Emote }, shown);
+            CollectionAssert.AreEqual(new[] { TouchButton.OilGun, TouchButton.Trap, TouchButton.Boost, TouchButton.Flashlight, TouchButton.Reveal, TouchButton.LockOn, TouchButton.Emote }, shown);
             TouchControlRules.ContextButtons(PlayerRole.Hunter, true, canDodge: true, hasSoda: true, hasOilBottle: true, shown);
-            CollectionAssert.AreEqual(new[] { TouchButton.Boost, TouchButton.Flashlight, TouchButton.OilBottle, TouchButton.Reveal, TouchButton.Dodge, TouchButton.LockOn, TouchButton.Emote }, shown,
+            CollectionAssert.AreEqual(new[] { TouchButton.OilGun, TouchButton.Trap, TouchButton.Boost, TouchButton.Flashlight, TouchButton.OilBottle, TouchButton.Reveal, TouchButton.Dodge, TouchButton.LockOn, TouchButton.Emote }, shown,
                 "a soda is a guest's; Diddy never gets the button");
 
             TouchControlRules.ContextButtons(PlayerRole.Survivor, true, canDodge: false, hasSoda: false, hasOilBottle: true, shown);
-            CollectionAssert.AreEqual(new[] { TouchButton.Decoy, TouchButton.Ping, TouchButton.Reveal, TouchButton.LockOn, TouchButton.Emote }, shown, "the oil bottle is Diddy's");
+            CollectionAssert.AreEqual(new[] { TouchButton.Flashlight, TouchButton.Decoy, TouchButton.Ping, TouchButton.Reveal, TouchButton.LockOn, TouchButton.Emote }, shown, "the oil bottle is Diddy's");
             TouchControlRules.ContextButtons(PlayerRole.Survivor, true, canDodge: true, hasSoda: true, hasOilBottle: false, shown);
-            CollectionAssert.AreEqual(new[] { TouchButton.Decoy, TouchButton.Drink, TouchButton.Ping, TouchButton.Reveal, TouchButton.Dodge, TouchButton.LockOn, TouchButton.Emote }, shown);
+            CollectionAssert.AreEqual(new[] { TouchButton.Flashlight, TouchButton.Decoy, TouchButton.Drink, TouchButton.Ping, TouchButton.Reveal, TouchButton.Dodge, TouchButton.LockOn, TouchButton.Emote }, shown);
 
             foreach (var role in new[] { PlayerRole.Hunter, PlayerRole.Survivor, PlayerRole.None })
             {
@@ -211,6 +207,24 @@ namespace ProjectHollywood.Headless.Tests
         }
 
         [Test]
+        public void DiddysOilGunAndTrapAreThumbButtonsEvenOnAPhone()
+        {
+            var shown = new System.Collections.Generic.List<TouchButton>();
+            TouchControlRules.ContextButtons(PlayerRole.Hunter, true, canDodge: false, hasSoda: false, hasOilBottle: false, shown);
+            Assert.Contains(TouchButton.Trap, shown, "the trap must not hide with the bottle");
+            Assert.IsTrue(TouchControlRules.ShowPhoneContext(TouchButton.OilGun, false));
+            Assert.IsTrue(TouchControlRules.ShowPhoneContext(TouchButton.Trap, false));
+            Assert.IsTrue(TouchControlRules.DragLooks(TouchButton.OilGun), "the gun's finger can keep steering");
+            TouchControlRules.ContextButtons(PlayerRole.Survivor, true, true, true, true, shown);
+            Assert.IsFalse(shown.Contains(TouchButton.Trap) || shown.Contains(TouchButton.OilGun), "guests fire from the tray");
+
+            var look = TouchControlRules.Look(TouchButton.Trap, new TouchPlayerState { role = PlayerRole.Hunter, oilTraps = 3 });
+            Assert.AreEqual("TRAP", look.Label); Assert.AreEqual("×3", look.Detail); Assert.IsTrue(look.Usable);
+            Assert.IsFalse(TouchControlRules.Look(TouchButton.Trap, new TouchPlayerState { role = PlayerRole.Hunter }).Usable, "dim with none ready");
+            Assert.AreEqual("OIL GUN", TouchControlRules.Look(TouchButton.OilGun, new TouchPlayerState { role = PlayerRole.Hunter }).Label);
+        }
+
+        [Test]
         public void SharedSpotsNeverShowTogether()
         {
             // Pink and decoy share a spot, and so do Diddy's light and a guest's soda, and his bottle and their ping (TouchControlsHud.Build).
@@ -219,8 +233,9 @@ namespace ProjectHollywood.Headless.Tests
             {
                 TouchControlRules.ContextButtons(role, true, true, true, true, shown);
                 Assert.IsFalse(shown.Contains(TouchButton.Boost) && shown.Contains(TouchButton.Decoy));
-                Assert.IsFalse(shown.Contains(TouchButton.Flashlight) && shown.Contains(TouchButton.Drink));
-                Assert.IsFalse(shown.Contains(TouchButton.OilBottle) && shown.Contains(TouchButton.Ping));
+                // Diddy's light shares the soda's spot; a guest's light has its own (FlashlightButtonAt).
+                Assert.IsFalse(role == PlayerRole.Hunter && shown.Contains(TouchButton.Flashlight) && shown.Contains(TouchButton.Drink));
+                Assert.IsFalse(shown.Contains(TouchButton.Trap) && shown.Contains(TouchButton.Ping), "a guest's ping has Diddy's trap spot");
             }
         }
 

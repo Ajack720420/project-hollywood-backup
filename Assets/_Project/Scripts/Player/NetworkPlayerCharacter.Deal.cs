@@ -129,7 +129,8 @@ namespace ProjectHollywood.Player
             if (match != null)
             {
                 match.CancelUploadServer(this);
-                if (CarriedReceipt.Value >= 0) match.DropReceiptServer(this);
+                // Down: he smashes the phone and every unsent photo is lost (the evidence lights back up where it stands).
+                match.SmashPhoneServer(this);
             }
             double now = PresentationTime;
             Deal.Value = new DealState { stage = DealStage.Downed, strikes = Deal.Value.strikes, other = DealRules.NoOne, since = now,

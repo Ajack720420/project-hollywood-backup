@@ -42,7 +42,9 @@ namespace ProjectHollywood.UI
             else Label("Only the host can turn this into a real match.", .15f, .36f, .85f, .45f, 15);
             _hangoutNote = Label("", .15f, .27f, .85f, .34f, 15);
             Button("HangoutBackButton", "BACK", .15f, .16f, .85f, .25f, ShowPause);
-            Label("[1-4] fists, pistol, SMG, shotgun   ·   [F] get in or out of a car   ·   click honks", .15f, .06f, .95f, .14f, 14);
+            Label(GameControls.UsingController ? $"[{YNArsenalControls.NorthLabel(GameControls.PlayStation)}] change gun   ·   [{GameControls.West}] get in or out of a car   ·   [{GameControls.RB}] honks"
+                : TouchControls.Active ? "GUN changes the gun   ·   USE gets in or out of a car   ·   HORN honks"
+                : "[1-4] fists, pistol, SMG, shotgun   ·   [F] get in or out of a car   ·   click honks", .15f, .06f, .95f, .14f, 14);
             Finish("CopyHangoutCodeButton");
         }
 
@@ -60,6 +62,7 @@ namespace ProjectHollywood.UI
             string code = SessionController.Instance != null ? SessionController.Instance.CopyableJoinCode : "";
             if (string.IsNullOrEmpty(code)) { HangoutNote("No code yet. Give the hangout a second to open."); return; }
             GUIUtility.systemCopyBuffer = code;
+            InviteClipboardBanner.MarkSeen(code);
             HangoutNote((InternetSession ? "Join code " : "Address ") + code + " copied. Send it to your friends.");
         }
 

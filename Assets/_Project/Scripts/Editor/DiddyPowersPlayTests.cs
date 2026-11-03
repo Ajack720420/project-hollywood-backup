@@ -136,7 +136,7 @@ namespace ProjectHollywood.Editor.Tests
             Assert.Greater(Vector3.Distance(hunter.transform.position, guest.transform.position), XRayRules.Range);
             yield return GameFrames(2);
             Assert.AreEqual(0, XRayVision.Showing, "out of range");
-            yield return Until(() => !hunter.XRayOn, "the X-ray ran out", 10);
+            yield return Until(() => !hunter.XRayOn, "the X-ray ran out", XRayRules.Seconds + 4f);
             Assert.IsFalse(hunter.TryXRayServer(), "eighty seconds to the next look");
 
             // ---- A hiding guest shows too, marked HIDING.
@@ -150,7 +150,7 @@ namespace ProjectHollywood.Editor.Tests
             yield return GameSeconds(.3f);
             Assert.IsTrue(XRayVision.Shows(guest), "a guest in a hiding spot shows");
             Assert.IsTrue(PartyEventPresenter.Pings.Any(p => p.forDiddy && p.label == "HIDING"));
-            yield return Until(() => !hunter.XRayOn, "the X-ray ran out", 10);
+            yield return Until(() => !hunter.XRayOn, "the X-ray ran out", XRayRules.Seconds + 4f);
 
             // ---- AI Diddy uses it once he has lost everyone.
             hunter.XRayCooldown.Value = 0f;

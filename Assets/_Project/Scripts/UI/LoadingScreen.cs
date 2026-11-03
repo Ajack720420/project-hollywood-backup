@@ -21,23 +21,23 @@ namespace ProjectHollywood.UI
         public static readonly string[] Tips =
         {
             "GUESTS: crouch against a wall or under a table. In cover, Diddy's eyes slide right off you.",
-            "Your burner rings while you carry a receipt. Hiding in a closet muffles it.",
+            "A phone holding unsent photos buzzes as it hunts for signal. Hiding in a closet muffles it.",
             "DIDDY: a downed guest can be finished with the axe, or carried to a signing table for the 360 Deal.",
             "Only one guest a match can sign the 360 Deal, and nobody is told who it was.",
             "Traitors trip guests, lock closets and jam doors. Think twice before you share a closet.",
-            "Decoy burners ring just like a receipt. Throw one away from where you're really going.",
+            "Decoy burners buzz just like a phone full of photos. Throw one away from where you're really going.",
             "Diddy's pink cocaine opens up at halftime: double speed for ten seconds, once a match.",
             "The Blackout Shades are stashed near a signing table. Diddy who finds them can go invisible.",
             "BLACKOUT: the power cuts out. Flashlights still work, and they give you away.",
-            "BASS DROP: the DJ drowns out every phone and footstep. Run with that receipt.",
+            "BASS DROP: the DJ drowns out every phone and footstep. Run those photos to an uplink.",
             "PAPARAZZI: the press flashes Diddy wherever he goes. Invisible Diddys don't get photographed.",
             "SECURITY SWEEP: Diddy's cameras see every guest in the open. Get in a closet.",
-            "Find receipts and send them at a payphone. Send enough to open an escape gate.",
+            "Photograph evidence and send the photos at an uplink. Send enough to open an escape gate.",
             "When the gate blows, half the party has to make it out, or the party never ends.",
             "Survive an axe hit and you get a sugar rush. Use it to get away.",
             "The club under the mansion has phones and stashes. Don't get cornered on the dance floor.",
             "Bats are rare and break after one swing. Make it count.",
-            "Diddy's shout makes everyone nearby drop what they're holding. Keep walls between you.",
+            "Every unsent photo makes you more nervous and slower. Carry three and he will catch you.",
             "HYPE MAN: Diddy's boy gasses him up and he runs a quarter faster for a while. Stay out of sight.",
         };
 

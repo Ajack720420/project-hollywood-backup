@@ -81,6 +81,85 @@ namespace ProjectHollywood.Editor.Tests
             public VolumeProfile profile;
             public MeshRenderer reflections;
             public MaterialPropertyBlock block;
+            // Ambient occlusion settings a variant changed (ao.<Field>=value), put back after it.
+            public readonly Dictionary<FieldInfo, object> aoWas = new Dictionary<FieldInfo, object>();
+        }
+
+        // Render pipeline keys (all optional): ao = 0|1 (ambient occlusion on the renderer), ao.<Field> = value (URP's internal
+        // ambient occlusion settings by name: BlurQuality, Samples, Downsample, AOMethod, Source, Intensity...), msaa = 1|2|4,
+        // aa = none|fxaa|smaa|taa (the shot camera's post AA; taa needs msaa=1), shadowres, cascades, shadowdist (the moon's
+        // map), hardshadow = 1 (the moon's shadows unfiltered).
+        static void ApplyPipelineVariant(GraphicsVariant v, GraphicsVariantState state)
+        {
+            var urp = (QualitySettings.renderPipeline ?? GraphicsSettings.currentRenderPipeline) as UniversalRenderPipelineAsset;
+            if (urp == null) return;
+            if (v.Has("msaa")) urp.msaaSampleCount = Mathf.RoundToInt(v.F("msaa", 1f));
+            if (v.Has("shadowres")) urp.mainLightShadowmapResolution = Mathf.RoundToInt(v.F("shadowres", 1024f));
+            if (v.Has("cascades")) urp.shadowCascadeCount = Mathf.RoundToInt(v.F("cascades", 2f));
+            if (v.Has("shadowdist")) urp.shadowDistance = v.F("shadowdist", 32f);
+            if (v.Has("hardshadow"))
+                foreach (var (light, _, _) in state.lights)
+                    if (light != null && light.type == LightType.Directional) light.shadows = LightShadows.Hard;
+            if (urp.rendererDataList.Length == 0 || urp.rendererDataList[0] == null ||
+                !urp.rendererDataList[0].TryGetRendererFeature(out ScreenSpaceAmbientOcclusion ao)) return;
+            if (v.Has("ao")) ao.SetActive(v.F("ao", 1f) > 0f);
+            var settings = typeof(ScreenSpaceAmbientOcclusion).GetField("m_Settings", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(ao);
+            if (settings == null) return;
+            foreach (var pair in v.values)
+            {
+                if (!pair.Key.StartsWith("ao.", StringComparison.OrdinalIgnoreCase)) continue;
+                var field = settings.GetType().GetField(pair.Key.Substring(3), BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.IgnoreCase);
+                if (field == null) { Debug.LogWarning("[GraphicsVariants] no ambient occlusion setting " + pair.Key); continue; }
+                if (!state.aoWas.ContainsKey(field)) state.aoWas[field] = field.GetValue(settings);
+                float f = float.Parse(pair.Value, CultureInfo.InvariantCulture);
+                object value = field.FieldType.IsEnum ? Enum.ToObject(field.FieldType, (int)f)
+                    : field.FieldType == typeof(bool) ? f > 0f : field.FieldType == typeof(int) ? (object)(int)f : f;
+                field.SetValue(settings, value);
+            }
+        }
+
+        static void RestorePipelineVariant(GraphicsVariantState state)
+        {
+            var urp = (QualitySettings.renderPipeline ?? GraphicsSettings.currentRenderPipeline) as UniversalRenderPipelineAsset;
+            if (urp != null && urp.rendererDataList.Length > 0 && urp.rendererDataList[0] != null &&
+                urp.rendererDataList[0].TryGetRendererFeature(out ScreenSpaceAmbientOcclusion ao) && state.aoWas.Count > 0)
+            {
+                var settings = typeof(ScreenSpaceAmbientOcclusion).GetField("m_Settings", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(ao);
+                if (settings != null) foreach (var pair in state.aoWas) pair.Key.SetValue(settings, pair.Value);
+            }
+            state.aoWas.Clear();
+            foreach (var (light, _, _) in state.lights)
+                if (light != null && light.type == LightType.Directional && light.shadows == LightShadows.Hard) light.shadows = LightShadows.Soft;
+            RuntimePlayerSettings.Apply();
+        }
+
+        static AntialiasingMode AntialiasingFor(GraphicsVariant v, AntialiasingMode fallback) =>
+            !v.values.TryGetValue("aa", out var aa) ? fallback
+            : aa.StartsWith("t", StringComparison.OrdinalIgnoreCase) ? AntialiasingMode.TemporalAntiAliasing
+            : aa.StartsWith("s", StringComparison.OrdinalIgnoreCase) ? AntialiasingMode.SubpixelMorphologicalAntiAliasing
+            : aa.StartsWith("f", StringComparison.OrdinalIgnoreCase) ? AntialiasingMode.FastApproximateAntialiasing : AntialiasingMode.None;
+
+        // Grain: the mean absolute Laplacian of luma (fine pixel-to-pixel detail, noise included). Shimmer: the mean absolute
+        // luma change when the view turns by a fraction of a pixel (aliased detail flips, smooth detail barely moves).
+        static double Luma(Color32 p) => .2126 * p.r + .7152 * p.g + .0722 * p.b;
+
+        static double GrainOf(Color32[] px, int w, int h)
+        {
+            double sum = 0;
+            for (int y = 1; y < h - 1; y++)
+                for (int x = 1; x < w - 1; x++)
+                {
+                    int i = y * w + x;
+                    sum += Math.Abs(4 * Luma(px[i]) - Luma(px[i - 1]) - Luma(px[i + 1]) - Luma(px[i - w]) - Luma(px[i + w]));
+                }
+            return sum / ((w - 2) * (h - 2));
+        }
+
+        static double ShimmerOf(Color32[] a, Color32[] b)
+        {
+            double sum = 0;
+            for (int i = 0; i < a.Length; i++) sum += Math.Abs(Luma(a[i]) - Luma(b[i]));
+            return sum / a.Length;
         }
 
         // Keys (all optional; a variant with none is the game as it is):
@@ -257,25 +336,55 @@ namespace ProjectHollywood.Editor.Tests
 
             var shooter = Object.FindAnyObjectByType<LightingShooter>() ?? new GameObject("Lighting shooter").AddComponent<LightingShooter>();
             shooter.done = false;
+            // GFX_SIZE = WxH (default the review size); GFX_JITTER = pixels the view turns for the shimmer figure (0 = none).
+            int width = ShotWidth, height = ShotHeight;
+            if (Environment.GetEnvironmentVariable("GFX_SIZE") is { Length: > 0 } size && size.Split('x') is { Length: 2 } wh &&
+                int.TryParse(wh[0], out int sw) && int.TryParse(wh[1], out int sh)) { width = sw; height = sh; }
+            float jitter = float.TryParse(Environment.GetEnvironmentVariable("GFX_JITTER"), NumberStyles.Float, CultureInfo.InvariantCulture, out var j) ? j : 0f;
+            var baseAa = data.antialiasing;
+            var pose = go.transform.rotation;
             shooter.pending = () =>
             {
-                var urp = (QualitySettings.renderPipeline ?? GraphicsSettings.currentRenderPipeline) as UniversalRenderPipelineAsset;
-                var rt = new RenderTexture(ShotWidth, ShotHeight, 24, RenderTextureFormat.ARGB32) { antiAliasing = urp ? Mathf.Max(1, urp.msaaSampleCount) : 1 };
-                var texture = new Texture2D(ShotWidth, ShotHeight, TextureFormat.RGB24, false);
+                var texture = new Texture2D(width, height, TextureFormat.RGB24, false);
                 var previous = RenderTexture.active;
-                cam.targetTexture = rt;
+                RenderTexture rt = null;
                 try
                 {
                     var line = new StringBuilder($"{map} {spot} indoors {(director ? director.IndoorWeight : 0f):F2}:");
                     foreach (var variant in variants)
                     {
                         ApplyGraphicsVariant(variant, state);
-                        cam.Render(); cam.Render();
-                        RenderTexture.active = rt; texture.ReadPixels(new Rect(0, 0, ShotWidth, ShotHeight), 0, 0); texture.Apply();
-                        RenderTexture.active = previous;
+                        ApplyPipelineVariant(variant, state);
+                        data.antialiasing = AntialiasingFor(variant, baseAa);
+                        var urp = (QualitySettings.renderPipeline ?? GraphicsSettings.currentRenderPipeline) as UniversalRenderPipelineAsset;
+                        rt = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32) { antiAliasing = urp ? Mathf.Max(1, urp.msaaSampleCount) : 1 };
+                        cam.targetTexture = rt;
+                        // Temporal AA needs a history to settle on.
+                        int renders = data.antialiasing == AntialiasingMode.TemporalAntiAliasing ? 12 : 2;
+                        Color32[] Shoot(Quaternion rotation)
+                        {
+                            go.transform.rotation = rotation;
+                            for (int r = 0; r < renders; r++) cam.Render();
+                            RenderTexture.active = rt; texture.ReadPixels(new Rect(0, 0, width, height), 0, 0); texture.Apply();
+                            RenderTexture.active = previous;
+                            return texture.GetPixels32();
+                        }
+                        Color32[] shifted = null;
+                        if (jitter > 0f)
+                        {
+                            float degrees = jitter * fov / height;
+                            shifted = Shoot(pose * Quaternion.Euler(0f, degrees, 0f));
+                        }
+                        var px = Shoot(pose);
                         File.WriteAllBytes(Path.Combine(folder, $"{spot}__{variant.name}.png"), texture.EncodeToPNG());
-                        double sum = 0; foreach (var p in texture.GetPixels32()) sum += .2126 * p.r + .7152 * p.g + .0722 * p.b;
-                        line.Append($" {variant.name} {sum / (ShotWidth * ShotHeight):F1}");
+                        double sum = 0; foreach (var p in px) sum += Luma(p);
+                        line.Append($" {variant.name} {sum / (width * height):F1}");
+                        line.Append($" grain {GrainOf(px, width, height):F2}");
+                        if (shifted != null) line.Append($" shimmer {ShimmerOf(px, shifted):F2}");
+                        line.Append(';');
+                        cam.targetTexture = null; rt.Release(); Object.Destroy(rt); rt = null;
+                        data.antialiasing = baseAa;
+                        RestorePipelineVariant(state);
                         RestoreGraphicsVariant(state);
                     }
                     log.AppendLine(line.ToString());
@@ -283,9 +392,12 @@ namespace ProjectHollywood.Editor.Tests
                 }
                 finally
                 {
+                    data.antialiasing = baseAa;
+                    RestorePipelineVariant(state);
                     RestoreGraphicsVariant(state);
                     RenderTexture.active = previous; cam.targetTexture = null;
-                    Object.Destroy(texture); rt.Release(); Object.Destroy(rt);
+                    Object.Destroy(texture);
+                    if (rt != null) { rt.Release(); Object.Destroy(rt); }
                 }
             };
             float until = Time.realtimeSinceStartup + 30f;

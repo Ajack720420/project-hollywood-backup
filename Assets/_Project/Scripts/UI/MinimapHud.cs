@@ -133,7 +133,7 @@ namespace ProjectHollywood.UI
             if (_snapshotTaken && _snapshot != null && !_snapshot.IsCreated()) _snapshotTaken = false;
             // Taken even with the corner map switched off (GAMEPLAY settings): the full map uses the same picture.
             if (show && !_snapshotTaken && Time.unscaledTime >= _retryAt) TakeSnapshot();
-            show &= _snapshot != null && GameplayPreferences.Minimap && !PhoneHudLayout.Compact;
+            show &= _snapshot != null && GameplayPreferences.Minimap && !PhoneHudLayout.MatchHud;
             if (_canvas.enabled != show) _canvas.enabled = show;
             if (!show) return;
             Place(local.Role.Value == PlayerRole.Hunter);

@@ -11,7 +11,8 @@ namespace ProjectHollywood.UI
     public partial class GameplayHudUI
     {
         private RectTransform _lobbyControls, _hostTools, _lobbyToast, _hostSilence;
-        private Text _lobbyInfo, _linkInfo, _lobbyToastText, _hostSilenceText;
+        private Text _lobbyInfo, _lobbyCode, _linkInfo, _lobbyToastText, _hostSilenceText;
+        private string _lobbyCodeShown;
         private int _hostSilenceShown = -1;
         private Button _readyButton, _roleButton, _characterButton, _copyButton, _inviteButton, _advanceButton, _botButton;
         private readonly Button[] _kickButtons = new Button[4];
@@ -26,7 +27,12 @@ namespace ProjectHollywood.UI
             _lobbyControls = UiFactory.CreatePanel(parent, "LobbyControls", new Vector2(.68f,.02f), new Vector2(.99f,.34f),
                 Vector2.zero, Vector2.zero, new Color(.022f,.031f,.041f,.90f));
             _lobbyInfo = UiFactory.CreateText(_lobbyControls,"LobbyInfo","",14,TextAnchor.UpperLeft,Color.white,
-                new Vector2(.04f,.56f),new Vector2(.96f,.97f),Vector2.zero,Vector2.zero);
+                new Vector2(.04f,.72f),new Vector2(.96f,.97f),Vector2.zero,Vector2.zero);
+            // The code friends type in, big enough to read out across a room or off a phone held up to someone.
+            _lobbyCode = UiFactory.CreateText(_lobbyControls,"LobbyJoinCode","",24,TextAnchor.MiddleLeft,HollywoodUiTheme.Gold,
+                new Vector2(.04f,.535f),new Vector2(.96f,.72f),Vector2.zero,Vector2.zero);
+            _lobbyCode.fontStyle=FontStyle.Bold;
+            _lobbyCode.resizeTextForBestFit=true;_lobbyCode.resizeTextMinSize=14;_lobbyCode.resizeTextMaxSize=24;
             _readyButton = OnlineButton("ReadyButton","READY",.04f,.04f,.45f,.18f,()=>
             {
                 var local=NetworkPlayerCharacter.LocalPlayer;var match=MatchStateNetwork.Instance;
@@ -131,9 +137,9 @@ namespace ProjectHollywood.UI
                 _characterButton.interactable=match.Phase.Value!=MatchPhase.Playing;
                 string role=preference==PlayerRole.Hunter?"Diddy":preference==PlayerRole.Survivor?"Guest":"Any";
                 // The build goes with the code: a friend on PC or phone needs the same one to see and join this lobby.
-                string share=SessionController.Instance?.ShareableJoinInfo??"";
                 _lobbyInfo.text=$"LOBBY · {match.ReadyHumans} human players ready\nRole: {role} · Survivor: {LobbyCharacterText(local)}\n"+
-                    (share.Length>0?share+"  ·  ":"")+NetBuildIdentity.DisplayLabel;
+                    "Friends need build "+NetBuildIdentity.DisplayLabel;
+                UpdateLobbyCode();
             }
             var diagnostics=SessionController.Instance?.Diagnostics;
             bool showLink=_developerHud || SessionController.Instance != null && SessionController.Instance.IsReconnecting;
@@ -203,6 +209,18 @@ namespace ProjectHollywood.UI
             string name="that player";
             foreach(var player in match.Players) if(player.clientId==target){name=player.playerName.ToString();break;}
             ShowLobbyToast(session.KickPlayerServer(target)?$"Removed {name} from the lobby.":$"Could not remove {name}.");
+        }
+
+        // Shown only when it changes. Every lobby code this player is in is one the main menu's invite banner never offers back.
+        private void UpdateLobbyCode()
+        {
+            var session=SessionController.Instance;
+            string code=session!=null?session.CopyableJoinCode:"";
+            if(code==_lobbyCodeShown)return;
+            _lobbyCodeShown=code;
+            InviteClipboardBanner.MarkSeen(code);
+            bool internet=session!=null&&session.ActiveService!=null&&session.ActiveService.Mode==SessionMode.MultiplayerRelay;
+            _lobbyCode.text=string.IsNullOrEmpty(code)?"OPENING THE LOBBY…":internet?$"JOIN CODE  {code}":$"SAME WI-FI  {code}";
         }
 
         private void CopyJoinCode()

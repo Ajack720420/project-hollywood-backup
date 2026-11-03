@@ -15,6 +15,7 @@ namespace ProjectHollywood.Audio
         private AudioManager _manager;
         private AudioSource _wind;
         private readonly AudioSource[] _insects = new AudioSource[4];
+        private AudioClip _insectClip, _birdClip;   // the four spatial voices play the birds by day, the crickets at night
         private readonly AudioLowPassFilter[] _filters = new AudioLowPassFilter[5];
         private Transform[] _houses;
         private readonly RaycastHit[] _roofHits = new RaycastHit[24];
@@ -66,7 +67,7 @@ namespace ProjectHollywood.Audio
             if (_wind == null && !LoadBeds()) return;
             if (_sceneHandle != SceneManager.GetActiveScene().handle.GetRawData())
             {
-                _sceneHandle = SceneManager.GetActiveScene().handle.GetRawData(); CacheHouses();
+                _sceneHandle = SceneManager.GetActiveScene().handle.GetRawData(); CacheHouses(); TuneVoices();
                 _nextShelter = 0; _shelter = _targetShelter = 0f;
             }
             if (!_running)
@@ -92,13 +93,14 @@ namespace ProjectHollywood.Audio
             float targetDuck = now < _combatUntil ? .3f : Mathf.Lerp(1f, .45f, threat);
             _duck = Mathf.MoveTowards(_duck, targetDuck, dt * (targetDuck < _duck ? 4f : .5f));
             float level = Mathf.Clamp01(_manager.masterVolume) * ambienceVolume * _fade * _duck;
-            // A winter map: the wind is up and nothing sings in the snow.
-            bool winter = MapLandmarks.Current.winter;
+            // A winter map: the wind is up and nothing sings in the snow. By day the crickets give way to the birds.
+            bool winter = MapLandmarks.Current.winter, day = MapLandmarks.Current.daylight;
+            float bed = winter ? 0f : day ? (_birdClip != null ? .5f : 0f) : .65f;
             _wind.volume = level * (winter ? .55f : .42f) * Mathf.Lerp(1f, .22f, _shelter);
             _filters[0].cutoffFrequency = Mathf.Lerp(10500f, 850f, _shelter);
             for (int i = 0; i < _insects.Length; i++)
             {
-                _insects[i].volume = winter ? 0f : level * .65f * Mathf.Lerp(1f, .045f, _shelter);
+                _insects[i].volume = level * bed * Mathf.Lerp(1f, .045f, _shelter);
                 _filters[i + 1].cutoffFrequency = Mathf.Lerp(9500f, 1100f, _shelter);
             }
         }
@@ -110,10 +112,27 @@ namespace ProjectHollywood.Audio
             var wind = Resources.Load<AudioClip>("Audio/Ambience/NeighborhoodWind");
             var insects = Resources.Load<AudioClip>("Audio/Ambience/WoodlandInsects");
             if (wind == null || insects == null) return false;
+            _insectClip = insects; _birdClip = Resources.Load<AudioClip>("Audio/Ambience/DaytimeBirds");
             _wind = Voice("Night wind bed", wind, false, Vector3.zero, 0);
             for (int i = 0; i < _insects.Length; i++)
                 _insects[i] = Voice("Woodland insects " + (i + 1), insects, true, MapLandmarks.Current.ambience[i % MapLandmarks.Current.ambience.Length], i + 1);
             return true;
+        }
+
+        // The map's own voices: where they stand, and which clip (birds on a daylight map that has the clip).
+        private void TuneVoices()
+        {
+            var map = MapLandmarks.Current;
+            var clip = map.daylight && _birdClip != null ? _birdClip : _insectClip;
+            for (int i = 0; i < _insects.Length; i++)
+            {
+                var source = _insects[i];
+                if (source == null || clip == null) continue;
+                source.transform.position = map.ambience[i % map.ambience.Length];
+                if (source.clip == clip) continue;
+                source.Stop(); source.clip = clip; source.time = ((i + 1) * 3.71f) % clip.length;
+                if (_running) source.Play();
+            }
         }
 
         private void CacheHouses()

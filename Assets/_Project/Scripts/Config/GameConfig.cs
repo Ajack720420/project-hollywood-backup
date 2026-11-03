@@ -17,9 +17,9 @@ namespace ProjectHollywood.Config
         [Header("Round Timers (Bp_GameState K2Node_Literal)")]
         public float countdownSeconds = 10f;
         public float aiSpawnWaitSeconds = 25f;
-        public float round1DurationSeconds = 240f;
-        public float round2DurationSeconds = 240f;
-        public float round3DurationSeconds = 240f;
+        public float round1DurationSeconds = 480f;
+        public float round2DurationSeconds = 480f;
+        public float round3DurationSeconds = 480f;
         public float resultsDisplaySeconds = 12f;
 
         [Header("Hunter Movement (Bp_MasterKiller)")]

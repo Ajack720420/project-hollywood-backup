@@ -31,10 +31,11 @@ namespace ProjectHollywood.Headless.Tests
         }
 
         [Test]
-        public void WalkingStoppingAndCrouchingLeaveTheDoorClosed()
+        public void ShufflingStoppingAndCrouchingLeaveTheDoorClosed()
         {
             var feet = new Vector3(0, 0, -1.5f);
-            Assert.IsFalse(AutoDoorRules.Approaching(feet, Door, Inward, Vector3.forward * 2.16f, false));
+            Assert.IsTrue(AutoDoorRules.Approaching(feet, Door, Inward, Vector3.forward * 2.16f, false), "Diddy walking into it opens it");
+            Assert.IsFalse(AutoDoorRules.Approaching(feet, Door, Inward, Vector3.forward * 1f, false));
             Assert.IsFalse(AutoDoorRules.Approaching(feet, Door, Inward, Vector3.zero, false));
             Assert.IsFalse(AutoDoorRules.Approaching(feet, Door, Inward, Vector3.forward * 6, true));
         }

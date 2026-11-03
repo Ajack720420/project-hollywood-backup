@@ -31,6 +31,8 @@ namespace ProjectHollywood.Player
     {
         None = 0,
         Jump, Crouch, Interact, Attack,
+        // A hangout (HangoutTouchRules): GUN changes the gun; GAS and REVERSE are a driver's pedals (held).
+        Gun, Gas, Reverse,
         // Role abilities: the HUD ability tray's cells, and the context buttons beside the core cluster.
         OilGun, Spray, Rush, Switch, Cloak, Shout, Boost, QuickTime, Heal, Gadget, Decoy, Flashlight,
         Dodge, Drink, OilBottle, Reveal,
@@ -41,6 +43,8 @@ namespace ProjectHollywood.Player
         LockOn,
         // A guest's ping (TeamPingRules): what the crosshair is on; a quick second tap marks danger.
         Ping,
+        // Diddy's slip trap (OilTrapRules): poured just in front of him. The bottle's hold still pours one too.
+        Trap,
     }
 
     /// <summary>What the player has and is doing, as far as the on-screen buttons show it (TouchControlsHud fills it each frame).</summary>
@@ -54,6 +58,11 @@ namespace ProjectHollywood.Player
         public float xrayCooldown;
         public bool crouching;
         public int decoys, oilBottles, sodas;
+        /// <summary>At a hangout: whether the player is in a car (and drives it), and the gun in their hands.</summary>
+        public bool hangout, riding, driver;
+        public HangoutGun gun;
+        /// <summary>Diddy's slip traps ready to pour (MatchStateNetwork.OilTrapCharges).</summary>
+        public int oilTraps;
     }
 
     /// <summary>A button's look this frame: its name, a count or state under it, whether it does anything now, and whether it's on.</summary>
@@ -76,17 +85,22 @@ namespace ProjectHollywood.Player
     /// </summary>
     public static class TouchControlRules
     {
-        // Android's logical shortest side distinguishes a high-resolution phone from a tablet.
-        // DPI is only a fallback for the Device Simulator or a device without Android metrics.
-        public static bool UsePhoneHud(float smallestWidthDp, float width, float height, float dpi)
-        {
-            if (smallestWidthDp > 0f) return smallestWidthDp < 600f;
-            if (dpi >= 120f && dpi <= 1000f) return Mathf.Min(width, height) * 160f / dpi < 600f;
-            return Mathf.Max(width, height) / Mathf.Max(1f, Mathf.Min(width, height)) >= 1.7f;
-        }
-
+        /// <summary>
+        /// A touch screen shows only dodge, the camera cycle, the light and Diddy's oil gun and trap beside the core buttons
+        /// until MORE opens the rest.
+        /// </summary>
         public static bool ShowPhoneContext(TouchButton button, bool expanded) =>
-            expanded || button == TouchButton.Dodge || button == TouchButton.Spectate;
+            expanded || button == TouchButton.Dodge || button == TouchButton.Spectate || button == TouchButton.Flashlight ||
+            button == TouchButton.OilGun || button == TouchButton.Trap ||
+            // A hangout's gun button and a driver's pedals are always in reach (HangoutTouchRules).
+            button == TouchButton.Gun || button == TouchButton.Gas || button == TouchButton.Reverse;
+
+        /// <summary>
+        /// Where LIGHT sits in the thumb cluster (from its bottom-right corner): Diddy's beside PINK, a guest's above REVEAL
+        /// on the right edge, since their soda has Diddy's spot.
+        /// </summary>
+        public static Vector2 FlashlightButtonAt(PlayerRole role) =>
+            role == PlayerRole.Survivor ? new Vector2(-44f, 430f) : new Vector2(-396f, 252f);
 
         /// <summary>Share of the stick radius that still stands still, and the share past which the push sprints.</summary>
         public const float StickDeadzone = .12f, SprintFraction = .92f;
@@ -161,7 +175,7 @@ namespace ProjectHollywood.Player
         /// <summary>The button a HUD ability cell stands for, by the name the cell shows (GameplayHudUI.RoleHud).</summary>
         public static TouchButton ForAbility(string hudName) => hudName switch
         {
-            "ATTACK" or "BAT" => TouchButton.Attack,
+            "ATTACK" or "BAT" or "GUN" or "FISTS" => TouchButton.Attack,
             // A guest's oil-gun input fires the freeze ray.
             "OIL GUN" or "FREEZE" => TouchButton.OilGun,
             "WIDE SPRAY" => TouchButton.Spray,
@@ -178,8 +192,8 @@ namespace ProjectHollywood.Player
         };
 
         /// <summary>
-        /// Buttons beside the core cluster that the ability tray doesn't have, for what the player can do right now: Diddy's
-        /// pink, light and oil bottle (while he has one), a guest's decoy and soda (while holding one), reveal for both, a
+        /// Buttons beside the core cluster, for what the player can do right now: Diddy's oil gun (also in the ability tray,
+        /// but out of thumb reach there), slip trap, pink, light and oil bottle (while he has one), a guest's decoy and soda (while holding one), reveal for both, a
         /// dodge for whoever may dodge, the emote wheel; and only the camera cycle once out (as GatherAndSendLocalInput treats anyone dead or
         /// spectating). Written into <paramref name="into"/> so the HUD can ask every frame without allocating.
         /// </summary>
@@ -189,12 +203,18 @@ namespace ProjectHollywood.Player
             if (!alive || role == PlayerRole.Spectator) { into.Add(TouchButton.Spectate); return; }
             if (role == PlayerRole.Hunter)
             {
+                // His oil gun gets a thumb button by ATTACK (it locks on, NetworkPlayerCharacter.OilAimPoint), and the
+                // slip trap its own button rather than only a hold on the bottle, which hides with no bottles left.
+                into.Add(TouchButton.OilGun);
+                into.Add(TouchButton.Trap);
                 into.Add(TouchButton.Boost);
                 into.Add(TouchButton.Flashlight);
                 if (hasOilBottle) into.Add(TouchButton.OilBottle);
             }
             else if (role == PlayerRole.Survivor)
             {
+                // A guest's light gets its own button too (the tray's LIGHT cell sits behind MORE on a phone).
+                into.Add(TouchButton.Flashlight);
                 into.Add(TouchButton.Decoy);
                 if (hasSoda) into.Add(TouchButton.Drink);
                 into.Add(TouchButton.Ping);
@@ -213,6 +233,9 @@ namespace ProjectHollywood.Player
         /// </summary>
         public static TouchButtonLook Look(TouchButton button, in TouchPlayerState s)
         {
+            // A hangout names the gun, the horn, the handbrake and the way out (HangoutTouchRules).
+            var hangoutLook = HangoutTouchRules.Look(button, s);
+            if (hangoutLook.HasValue) return hangoutLook.Value;
             switch (button)
             {
                 case TouchButton.Attack: return new TouchButtonLook(AttackLabel(s), "", AttackUsable(s), false);
@@ -220,6 +243,7 @@ namespace ProjectHollywood.Player
                 case TouchButton.Crouch: return new TouchButtonLook(s.crouching ? "STAND" : "CROUCH", "", s.role == PlayerRole.Survivor, s.crouching);
                 case TouchButton.Decoy: return Counted("DECOY", s.decoys);
                 case TouchButton.OilBottle: return Counted("BOTTLE", s.oilBottles);
+                case TouchButton.Trap: return Counted("TRAP", s.oilTraps);
                 case TouchButton.Drink: return Counted("SODA", s.sodas);
                 case TouchButton.Boost:
                     return s.pinkActive ? new TouchButtonLook("PINK", "ON", true, true)
@@ -287,6 +311,7 @@ namespace ProjectHollywood.Player
             TouchButton.Talk => "TALK",
             TouchButton.Emote => "EMOTE",
             TouchButton.LockOn => "LOCK",
+            TouchButton.OilGun => "OIL GUN",
             _ => button.ToString().ToUpperInvariant()
         };
 

@@ -27,6 +27,20 @@ namespace ProjectHollywood.Gameplay
             public Transform ring;
             public Light light;
             internal Color nameColour, captionColour;
+            /// <summary>Photographed already: it stays where it stands, without its glow, tagged PHOTOGRAPHED.</summary>
+            public bool spent;
+            internal string itemName;
+
+            public void SetSpent(bool value)
+            {
+                if (spent == value) return;
+                spent = value;
+                if (ring != null) ring.gameObject.SetActive(!value);
+                if (light != null) light.gameObject.SetActive(!value);
+                if (name != null) name.text = value ? "PHOTOGRAPHED" : itemName;
+                nameColour = value ? new Color(.66f, .68f, .7f) : new Color(1f, .82f, .32f);
+                if (caption != null && value) caption.gameObject.SetActive(false);
+            }
 
             public void Animate(float time, Transform view)
             {
@@ -38,7 +52,8 @@ namespace ProjectHollywood.Gameplay
                 float distance = view != null ? Vector3.Distance(view.position, name.transform.position) : 0f;
                 float alpha = 1f - Mathf.InverseLerp(TagNear, TagFar, distance);
                 bool visible = alpha > .01f;
-                if (name.gameObject.activeSelf != visible) { name.gameObject.SetActive(visible); caption.gameObject.SetActive(visible); }
+                if (name.gameObject.activeSelf != visible) name.gameObject.SetActive(visible);
+                if (caption.gameObject.activeSelf != (visible && !spent)) caption.gameObject.SetActive(visible && !spent);
                 if (!visible) return;
                 name.color = new Color(nameColour.r, nameColour.g, nameColour.b, alpha);
                 caption.color = new Color(captionColour.r, captionColour.g, captionColour.b, alpha * .9f);
@@ -85,7 +100,8 @@ namespace ProjectHollywood.Gameplay
             tag.SetParent(root, false); tag.localPosition = Vector3.up * (top + .38f);
             tag.gameObject.AddComponent<FaceCamera>();
             staged.nameColour = new Color(1f, .82f, .32f); staged.captionColour = new Color(1f, 1f, 1f);
-            staged.name = ReceiptWorldPresenter.Sign(tag, ReceiptRules.ItemName(item), Vector3.up * .06f, .012f, staged.nameColour);
+            staged.itemName = ReceiptRules.ItemName(item);
+            staged.name = ReceiptWorldPresenter.Sign(tag, staged.itemName, Vector3.up * .06f, .012f, staged.nameColour);
             staged.caption = ReceiptWorldPresenter.Sign(tag, ReceiptRules.ItemCaption(item), Vector3.down * .03f, .0058f, staged.captionColour);
             return staged;
         }

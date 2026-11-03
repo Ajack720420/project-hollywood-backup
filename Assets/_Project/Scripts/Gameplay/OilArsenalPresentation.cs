@@ -46,8 +46,9 @@ namespace ProjectHollywood.Gameplay
             if(player.equippedOilVisual)player.equippedOilVisual.SetActive(false);
             var trailObject=new GameObject("Oil rush and slide wet wake");trailObject.transform.SetParent(player.transform,false);trailObject.transform.localPosition=new Vector3(0,.08f,0);
             _rushTrail=trailObject.AddComponent<TrailRenderer>();_rushTrail.sharedMaterial=WeaponFx.FxMaterial("OilStream");
-            _rushTrail.time=.16f;_rushTrail.startWidth=.12f;_rushTrail.endWidth=.005f;
-            _rushTrail.startColor=new Color(.8f,.9f,1,.09f);_rushTrail.endColor=new Color(.8f,.9f,1,0);
+            _rushTrail.time=.32f;_rushTrail.startWidth=.38f;_rushTrail.endWidth=.035f;
+            _rushTrail.startColor=new Color(.9f,.97f,1,.8f);_rushTrail.endColor=new Color(.9f,.97f,1,0);
+            _rushTrail.generateLightingData=true;_rushTrail.numCornerVertices=3;
             _rushTrail.minVertexDistance=.12f;_rushTrail.emitting=false;
         }
         void LateUpdate()
@@ -83,6 +84,12 @@ namespace ProjectHollywood.Gameplay
             WeaponSfx.Play(WeaponShotStyle.Oil,start);
             _player?.WeaponFireFeel(true,hit);
         }
-        public void Rush(){if(_rushTrail)_rushTrail.Clear();}
+        public void Rush()
+        {
+            if(_rushTrail)_rushTrail.Clear();
+            var splash=new GameObject("Oil rush launch splash"){layer=2};
+            WeaponFx.Burst(splash.transform,"Rush kick-up droplets",_player.transform.position+Vector3.up*.12f,Vector3.up,new Color(.92f,.98f,1,.9f),20,2.4f,.14f,.65f,false,true);
+            Destroy(splash,.85f);
+        }
     }
 }

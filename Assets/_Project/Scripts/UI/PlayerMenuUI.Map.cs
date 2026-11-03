@@ -127,7 +127,7 @@ namespace ProjectHollywood.UI
             else
             {
                 lines.Add((MapMarkers.PhoneColor, MapMarkers.Describe(MapMarkerKind.Phone), false));
-                lines.Add((MapMarkers.ExitColor, MapMarkers.Describe(MapMarkerKind.Exit) + " (after enough receipts are sent)", false));
+                lines.Add((MapMarkers.ExitColor, MapMarkers.Describe(MapMarkerKind.Exit) + " (after enough photos are sent)", false));
                 lines.Add((MapMarkers.ReceiptColor, MapMarkers.Describe(MapMarkerKind.Receipt), false));
                 lines.Add((MapMarkers.MateColor, MapMarkers.Describe(MapMarkerKind.Teammate), false));
                 lines.Add((MapMarkers.DownColor, MapMarkers.Describe(MapMarkerKind.Downed), false));
@@ -146,7 +146,7 @@ namespace ProjectHollywood.UI
                 dot.sprite = lines[i].arrow ? MinimapHud.Triangle : MinimapHud.Circle; dot.color = lines[i].color; dot.raycastTarget = false;
                 Label(lines[i].text, .685f, y - .03f, .955f, y + .03f, 14);
             }
-            Label(diddy ? "Hidden guests never show here. Listen for their burner phones ringing."
+            Label(diddy ? "Hidden guests never show here. Listen for their phones buzzing."
                     : "Hidden teammates don't show. Diddy never does: keep your eyes open.",
                 .65f, .235f, .955f, .315f, 13).alignment = TextAnchor.UpperLeft;
         }
@@ -200,7 +200,7 @@ namespace ProjectHollywood.UI
             if (!match.ReceiptMode.Value) return where;
             string progress = match.Raid.Value != RaidStage.None
                 ? $"Guests escaped: {match.EscapedCount.Value}/{match.EscapesNeededToWin} needed to win"
-                : $"Receipts sent: {match.ReceiptsLeaked.Value}/{match.ReceiptsRequired.Value}";
+                : $"Photos sent: {match.ReceiptsLeaked.Value}/{match.ReceiptsRequired.Value}";
             string next = local != null && local.IsSpawned ? "   ·   " + GameplayHudUI.ReceiptNextAction(match, local) : "";
             return where + "   ·   " + progress + next;
         }

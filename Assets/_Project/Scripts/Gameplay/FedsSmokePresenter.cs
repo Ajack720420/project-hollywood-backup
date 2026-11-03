@@ -98,16 +98,20 @@ namespace ProjectHollywood.Gameplay
                 if (sinceLanding > .35f) { Destroy(shown.flash.gameObject); shown.flash = null; }
             }
             // Stop feeding the cloud about as long before it clears as a puff lives, so it thins out on time.
-            if (!shown.stopped && shown.cloud != null && sinceLanding > FedsSmokeRules.CloudSeconds - 3f)
+            if (!shown.stopped && shown.cloud != null && sinceLanding > FedsSmokeRules.CloudSeconds - PuffLifetimeMax)
             {
                 shown.stopped = true;
                 shown.cloud.Stop(true, ParticleSystemStopBehavior.StopEmitting);
             }
         }
 
+        private const float PuffLifetimeMin = 4.5f, PuffLifetimeMax = 6.5f;
+
         private static ParticleSystem Cloud(Transform parent, Vector3 at)
         {
             if (_puff == null) _puff = Resources.Load<Material>("Vfx/Vfx_Puff");
+            // Phones: fewer, bigger puffs (the overdraw is what costs there), and no turbulence.
+            bool phone = Application.isMobilePlatform;
             var go = new GameObject("Smoke cloud");
             go.transform.SetParent(parent, false);
             go.transform.SetPositionAndRotation(at + Vector3.up * .3f, Quaternion.Euler(-90f, 0f, 0f));
@@ -117,35 +121,74 @@ namespace ProjectHollywood.Gameplay
             main.playOnAwake = false; main.loop = true; main.duration = 1f;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             // Puffs of mixed size and shade billowing up into a column about FedsSmokeRules.CloudHeight tall, slowly turning.
-            main.startLifetime = new ParticleSystem.MinMaxCurve(3f, 4.2f);
+            main.startLifetime = new ParticleSystem.MinMaxCurve(PuffLifetimeMin, PuffLifetimeMax);
             // Some puffs hang low, so the base stays as thick as the top (nobody shows through it at head height).
-            main.startSpeed = new ParticleSystem.MinMaxCurve(.15f, 1.9f);
-            main.startSize = new ParticleSystem.MinMaxCurve(1.8f, 4.2f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0f, 2.2f);
+            float big = phone ? 1.2f : 1f;
+            main.startSize = new ParticleSystem.MinMaxCurve(3.5f * big, 7.5f * big);
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-            main.startColor = new ParticleSystem.MinMaxGradient(new Color(.34f, .35f, .38f, .92f), new Color(.56f, .57f, .6f, .85f));
-            main.gravityModifier = -.05f; main.maxParticles = 300;
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(.34f, .35f, .38f, .95f), new Color(.56f, .57f, .6f, .9f));
+            main.gravityModifier = -.05f; main.maxParticles = phone ? 170 : 420;
             var emission = system.emission;
-            emission.rateOverTime = 65f;
-            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)50) });
+            emission.rateOverTime = phone ? 30f : 70f;
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)(phone ? 35 : 70)) });
             var shape = system.shape;
-            shape.enabled = true; shape.shapeType = ParticleSystemShapeType.Cone; shape.angle = 35f;
-            shape.radius = FedsSmokeRules.CloudRadius * .5f;
-            var drag = system.limitVelocityOverLifetime; drag.enabled = true; drag.limit = 1.1f; drag.dampen = .25f;
+            shape.enabled = true; shape.shapeType = ParticleSystemShapeType.Cone; shape.angle = 30f;
+            shape.radius = FedsSmokeRules.CloudRadius * .7f;
+            var drag = system.limitVelocityOverLifetime; drag.enabled = true; drag.limit = 1.3f; drag.dampen = .25f;
+            if (!phone)
+            {
+                var swirl = system.noise; swirl.enabled = true; swirl.strength = .35f; swirl.frequency = .12f; swirl.scrollSpeed = .1f;
+            }
             var spin = system.rotationOverLifetime; spin.enabled = true; spin.z = new ParticleSystem.MinMaxCurve(-.4f, .4f);
             var grow = system.sizeOverLifetime; grow.enabled = true;
             grow.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, .5f), new Keyframe(.35f, 1f), new Keyframe(1f, 1.3f)));
             var fade = system.colorOverLifetime; fade.enabled = true;
             var gradient = new Gradient();
             gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, .12f), new GradientAlphaKey(.9f, .7f), new GradientAlphaKey(0f, 1f) });
+                new[] { new GradientAlphaKey(.35f, 0f), new GradientAlphaKey(1f, .06f), new GradientAlphaKey(.9f, .7f), new GradientAlphaKey(0f, 1f) });
             fade.color = gradient;
             var renderer = go.GetComponent<ParticleSystemRenderer>();
             renderer.sharedMaterial = _puff;
             renderer.shadowCastingMode = ShadowCastingMode.Off; renderer.receiveShadows = false;
             // Big puffs right in front of the camera still cover the screen: standing in it, you see nothing.
             renderer.maxParticleSize = 4f;
-            system.Play();
+            GroundLayer(go.transform, at, phone, gradient);
+            system.Play(true);
             return system;
+        }
+
+        // The column rises, so on its own its first couple of metres thin out and legs show under it: a carpet of slow,
+        // wide puffs hugging the ground across the whole cloud keeps the base as thick as the top. A child of the column,
+        // so stopping the column stops it too.
+        private static void GroundLayer(Transform column, Vector3 at, bool phone, Gradient fadeCurve)
+        {
+            var go = new GameObject("Smoke ground layer");
+            go.transform.SetParent(column, false);
+            go.transform.SetPositionAndRotation(at + Vector3.up * 1.3f, Quaternion.Euler(-90f, 0f, 0f));
+            var system = go.AddComponent<ParticleSystem>();
+            system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = system.main;
+            main.playOnAwake = false; main.loop = true; main.duration = 1f;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(PuffLifetimeMin, PuffLifetimeMax);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0f, .25f);
+            main.startSize = new ParticleSystem.MinMaxCurve(4.5f, 8f);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(.36f, .37f, .4f, .95f), new Color(.52f, .53f, .56f, .92f));
+            main.maxParticles = phone ? 70 : 150;
+            var emission = system.emission;
+            emission.rateOverTime = phone ? 10f : 22f;
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)(phone ? 14 : 28)) });
+            var shape = system.shape;
+            shape.enabled = true; shape.shapeType = ParticleSystemShapeType.Circle;
+            shape.radius = FedsSmokeRules.CloudRadius * .85f; shape.radiusThickness = 1f;
+            var spin = system.rotationOverLifetime; spin.enabled = true; spin.z = new ParticleSystem.MinMaxCurve(-.3f, .3f);
+            var fade = system.colorOverLifetime; fade.enabled = true; fade.color = fadeCurve;
+            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial = _puff;
+            renderer.shadowCastingMode = ShadowCastingMode.Off; renderer.receiveShadows = false;
+            renderer.maxParticleSize = 4f;
         }
 
         private static void FlashSprite(Transform parent, Vector3 at)

@@ -28,7 +28,7 @@ namespace ProjectHollywood.Networking
             get
             {
                 if (!IsSpawned || Phase.Value != MatchPhase.Playing) return false;
-                float length = GameConfig.Instance != null ? GameConfig.Instance.round2DurationSeconds : 240f;
+                float length = GameConfig.Instance != null ? GameConfig.Instance.round2DurationSeconds : 480f;
                 return DiddyPowerRules.PastHalfway((int)CurrentRound.Value, PhaseTimer.Value, length, ReceiptMode.Value && Raid.Value != RaidStage.None);
             }
         }

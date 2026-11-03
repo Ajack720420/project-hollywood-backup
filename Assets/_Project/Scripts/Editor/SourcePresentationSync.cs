@@ -43,7 +43,8 @@ namespace ProjectHollywood.Editor
         static float Error(Matrix4x4 a,Matrix4x4 b) { float e=0;for(int i=0;i<16;i++)e=Mathf.Max(e,Mathf.Abs(a[i]-b[i]));return e; }
         public static void Apply()
         {
-            foreach(string name in new[]{"Mansion","MainMenu"})
+            // MainMenu is the club stage now (MainMenuStageBuilder), with no source lighting left to sync.
+            foreach(string name in new[]{"Mansion"})
             {
                 var data=JsonUtility.FromJson<Data>(File.ReadAllText(Path.Combine(Reports,name+"_presentation.staged.json")));
                 var scene=EditorSceneManager.OpenScene("Assets/_Project/Scenes/"+name+".unity",OpenSceneMode.Single);

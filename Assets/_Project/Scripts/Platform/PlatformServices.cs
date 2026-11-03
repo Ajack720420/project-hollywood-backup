@@ -84,6 +84,38 @@ namespace ProjectHollywood.Platform
             return true;
         }
 
+        /// <summary>
+        /// A friend's invite sitting on the clipboard, for the main menu's one-tap JOIN banner: a shared invite message
+        /// ("... Join code: ABC123 ...", "LAN address: 192.168.1.20:7777"), or a code or address copied on its own out of a
+        /// chat (6-8 upper-case letters and digits with at least one letter, or a dotted IPv4 address with its port). Anything
+        /// else (a sentence, a link, a one-time password of digits, a clock time) is not an invite.
+        /// </summary>
+        public static bool TryInviteFromClipboard(string text, out PlatformInvite invite)
+        {
+            invite = default;
+            if (string.IsNullOrWhiteSpace(text) || text.Length > 400) return false;
+            string trimmed = text.Trim();
+            bool labelledLan = Regex.IsMatch(text, @"address\s*:", RegexOptions.IgnoreCase);
+            bool bareIp = Regex.IsMatch(trimmed, @"^\d{1,3}(\.\d{1,3}){3}:\d{1,5}$");
+            if ((labelledLan || bareIp) && TryLanEndpointFrom(text, out string host, out ushort port))
+            {
+                invite = new PlatformInvite($"{host}:{port}", false);
+                return true;
+            }
+            var labelled = Regex.Match(text, @"join\s*code\s*:\s*([A-Za-z0-9]{4,12})\b", RegexOptions.IgnoreCase);
+            if (labelled.Success)
+            {
+                invite = new PlatformInvite(labelled.Groups[1].Value.ToUpperInvariant(), true);
+                return true;
+            }
+            if (Regex.IsMatch(trimmed, "^[A-Z0-9]{6,8}$") && Regex.IsMatch(trimmed, "[A-Z]"))
+            {
+                invite = new PlatformInvite(trimmed, true);
+                return true;
+            }
+            return false;
+        }
+
         public static string CleanPresence(string status)
         {
             if (string.IsNullOrWhiteSpace(status)) return string.Empty;

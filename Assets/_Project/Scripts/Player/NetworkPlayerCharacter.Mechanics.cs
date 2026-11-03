@@ -354,6 +354,10 @@ namespace ProjectHollywood.Player
             if (IsOilSlowed.Value) TryKnockdownServer(MechanicsRules.StumbleKnockdown);
         }
 
+        /// <summary>Host: would a knockdown take right now (TryKnockdownServer's own checks)? AI Diddy doesn't waste a rush otherwise.</summary>
+        public bool CanBeFlooredServer => IsServer && PresentationTime >= _knockdownImmuneUntil && !IsKnockedDown && !IsDodging && _vaultTimer <= 0 &&
+            !IsOilSliding.Value && IsAlive.Value && !IsHidden.Value && !IsDealt && Role.Value == PlayerRole.Survivor && Hold.Value.kind != HoldKind.Seat;
+
         public bool TryKnockdownServer(byte variant, string notice = null)
         {
             double now = PresentationTime;
@@ -412,6 +416,8 @@ namespace ProjectHollywood.Player
         private float _bottleDownAt = -1f; private bool _bottlePoured;
         private void HandleHunterBottleInput(GameplayInput input)
         {
+            // The touch TRAP button pours one just in front of his feet (the server clamps it to reach and the floor).
+            if (input.oilTrap) RequestPourOilTrapRpc(transform.position + transform.forward * 1.5f);
             if (input.oilBottle) { _bottleDownAt = Time.unscaledTime; _bottlePoured = false; }
             if (_bottleDownAt < 0f) return;
             if (input.oilBottleHeld && !_bottlePoured && Time.unscaledTime - _bottleDownAt >= OilTrapRules.HoldToPour)

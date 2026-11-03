@@ -79,8 +79,8 @@ namespace ProjectHollywood.Editor.Expansion
             var sun = new GameObject("Sun").AddComponent<Light>(); sun.type = LightType.Directional; sun.transform.rotation = Quaternion.Euler(40, 30, 0);
             var ground = GameObject.CreatePrimitive(PrimitiveType.Plane); ground.transform.localScale = Vector3.one * 2;
             var phone = new GameObject("Payphone");
-            typeof(ProjectHollywood.Gameplay.ReceiptWorldPresenter).GetMethod("BuildPayphone", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)
-                .Invoke(null, new object[] { phone.transform });
+            typeof(ProjectHollywood.Gameplay.ReceiptWorldPresenter).GetMethod("BuildUplink", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)
+                .Invoke(null, new object[] { phone.transform, 5.5f });
             foreach (var (name, from) in new[] { ("payphone_front", new Vector3(1.1f, 2.0f, 3.4f)), ("payphone_back", new Vector3(-.9f, 1.8f, -2.4f)), ("payphone_side", new Vector3(2.4f, 1.6f, .4f)), ("payphone_sign", new Vector3(0f, 2.36f, 1.6f)) })
             {
                 var go = new GameObject("Camera"); var cam = go.AddComponent<Camera>(); cam.fieldOfView = 40; cam.backgroundColor = new Color(.1f, .12f, .16f); cam.clearFlags = CameraClearFlags.SolidColor;

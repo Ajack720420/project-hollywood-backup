@@ -8,7 +8,7 @@ using ProjectHollywood.UI;
 
 namespace ProjectHollywood.Gameplay
 {
-    /// <summary>A receipt lying in the world. Guests grab it; Diddy shreds it.</summary>
+    /// <summary>A piece of evidence in the world. Guests photograph it; Diddy destroys it.</summary>
     public sealed class ReceiptProp : MonoBehaviour, IInteractable
     {
         public int index;
@@ -18,7 +18,9 @@ namespace ProjectHollywood.Gameplay
             var match = MatchStateNetwork.Instance;
             if (match == null || player == null || index >= match.Receipts.Count) return string.Empty;
             string item = ReceiptRules.ItemName(match.Receipts[index].item);
-            return player.Role.Value == PlayerRole.Hunter ? $"[F] Destroy receipt: {item}" : $"[F] Take receipt: {item}";
+            if (player.Role.Value == PlayerRole.Hunter) return $"[F] Destroy evidence: {item}";
+            if (player.PhotoProgress.Value > 0f) return $"TAKING PHOTO... {player.PhotoProgress.Value * 100f:0}% (hold steady)";
+            return $"[F] Photograph: {item}";
         }
 
         public bool CanInteract(NetworkPlayerCharacter player) =>
@@ -28,7 +30,7 @@ namespace ProjectHollywood.Gameplay
             MatchStateNetwork.Instance?.InteractReceiptServer(player, index);
     }
 
-    /// <summary>FBI tip-line payphone where carried receipts get leaked.</summary>
+    /// <summary>The Feds' uplink (a tip line in code): the one signal Diddy can't jam. Photos of the evidence are sent here.</summary>
     public sealed class TipLineProp : MonoBehaviour, IInteractable
     {
         public int tip;
@@ -37,8 +39,9 @@ namespace ProjectHollywood.Gameplay
         {
             var match = MatchStateNetwork.Instance;
             if (match == null || player == null) return string.Empty;
-            if (player.UploadProgress.Value > 0f) return $"SENDING RECEIPT... {player.UploadProgress.Value * 100f:0}% (stay nearby)";
-            return "[F] Send receipt";
+            if (player.UploadProgress.Value > 0f) return $"SENDING PHOTOS... {player.UploadProgress.Value * 100f:0}% (stay nearby)";
+            int photos = player.Photos.Value;
+            return photos > 1 ? $"[F] Send {photos} photos" : "[F] Send photo";
         }
 
         public bool CanInteract(NetworkPlayerCharacter player) =>
@@ -98,14 +101,33 @@ namespace ProjectHollywood.Gameplay
                 var arms = SurvivorArms.Of(character);
                 // In the left hand, screen glowing; on the belt while both hands are on the ray gun.
                 if (SurvivorHold.Left(character) == LeftHandUse.Phone && arms != null && arms.LeftPalm(character.transform, out var palm, out var grip))
-                    prop.transform.SetPositionAndRotation(palm + grip * new Vector3(0f, .02f, .02f), grip * Quaternion.Euler(-20f, 180f, 0f));
+                    {
+                    // Nerves: the hand shakes harder with every unsent photo.
+                    float nerves = ReceiptRules.Nerves(character.Photos.Value), t = Time.time * 9f + character.NetworkObjectId;
+                    var shake = Quaternion.Euler((Mathf.PerlinNoise(t, 1.3f) - .5f) * 14f * nerves, (Mathf.PerlinNoise(2.7f, t) - .5f) * 14f * nerves, 0f);
+                    prop.transform.SetPositionAndRotation(palm + grip * new Vector3(0f, .02f, .02f), grip * Quaternion.Euler(-20f, 180f, 0f) * shake);
+                }
                 else
                     prop.transform.SetPositionAndRotation(arms != null ? arms.Belt(character.transform, -1f) : character.transform.TransformPoint(new Vector3(-.2f, .9f, .06f)),
                         character.transform.rotation * Quaternion.Euler(0f, 90f, 0f));
             }
         }
 
+        private void OnEnable() => MatchStateNetwork.PhotoFlashed += OnPhotoFlashed;
+
+        private void OnDisable() => MatchStateNetwork.PhotoFlashed -= OnPhotoFlashed;
+
         private void OnDestroy() => RestoreGate();
+
+        // A camera flash: a short, hard burst of white light where the photo was taken, seen across a dark room.
+        private void OnPhotoFlashed(Vector3 at)
+        {
+            var flash = new GameObject("CameraFlash").AddComponent<Light>();
+            flash.transform.SetParent(transform, false); flash.transform.position = at;
+            flash.type = LightType.Point; flash.range = 13f; flash.intensity = 26f; flash.color = new Color(1f, .98f, .94f);
+            flash.shadows = LightShadows.None;
+            flash.gameObject.AddComponent<CameraFlashBurst>();
+        }
 
         // ---------- Receipts ----------
 
@@ -127,7 +149,10 @@ namespace ProjectHollywood.Gameplay
             for (int i = 0; i < _receiptProps.Count; i++)
             {
                 var prop = _receiptProps[i];
-                bool show = i < count && match.Receipts[i].state == ReceiptState.Available;
+                // Photographed evidence stays where it stands, spent (no glow, tagged PHOTOGRAPHED); only Diddy destroying it
+                // takes it away.
+                var state = i < count ? match.Receipts[i].state : ReceiptState.Hidden;
+                bool show = state == ReceiptState.Available || state == ReceiptState.Carried || state == ReceiptState.Leaked;
                 if (prop.activeSelf != show) prop.SetActive(show);
                 if (!show) continue;
                 var slot = match.Receipts[i];
@@ -138,6 +163,7 @@ namespace ProjectHollywood.Gameplay
                     _staged[i] = EvidenceStaging.Stage(prop.transform, slot.item, slot.position, i);
                     _receiptItems[i] = slot.item; _receiptAt[i] = slot.position;
                 }
+                _staged[i]?.SetSpent(state != ReceiptState.Available);
                 _staged[i]?.Animate(Time.time + i, view);
             }
         }
@@ -152,8 +178,7 @@ namespace ProjectHollywood.Gameplay
             return root;
         }
 
-        // What each carrier holds: the hand-sized piece of the evidence they grabbed (EvidenceModels.BuildCarry).
-        private readonly Dictionary<NetworkPlayerCharacter, int> _carryItems = new Dictionary<NetworkPlayerCharacter, int>();
+        // What each guest with photos holds: their phone, screen lit (EvidenceModels.BuildPhone).
 
         private void SyncCarriers(bool active)
         {
@@ -164,21 +189,19 @@ namespace ProjectHollywood.Gameplay
             {
                 foreach (var character in NetworkPlayerCharacter.MechanicsActors)
                 {
-                    if (character == null || !character.IsSpawned || character.CarriedReceipt.Value < 0 || !character.IsAlive.Value || character.IsHidden.Value) continue;
-                    int carried = character.CarriedReceipt.Value;
-                    int item = match != null && carried < match.Receipts.Count ? match.Receipts[carried].item : 0;
+                    if (character == null || !character.IsSpawned || !character.IsAlive.Value || character.IsHidden.Value ||
+                        (character.Photos.Value <= 0 && character.PhotoProgress.Value <= 0f)) continue;
                     seen.Add(character);
-                    if (_carryProps.TryGetValue(character, out var prop) && prop != null && _carryItems.TryGetValue(character, out int shown) && shown == item) continue;
-                    if (prop != null) Destroy(prop);
-                    prop = new GameObject("CarriedEvidence");
-                    EvidenceModels.BuildCarry(item, prop.transform);
-                    _carryProps[character] = prop; _carryItems[character] = item;
+                    if (_carryProps.TryGetValue(character, out var prop) && prop != null) continue;
+                    prop = new GameObject("EvidencePhone");
+                    EvidenceModels.BuildPhone(prop.transform);
+                    _carryProps[character] = prop;
                 }
             }
             var stale = _staleCarriers;
             stale.Clear();
             foreach (var pair in _carryProps) if (!seen.Contains(pair.Key)) stale.Add(pair.Key);
-            foreach (var key in stale) { if (_carryProps[key] != null) Destroy(_carryProps[key]); _carryProps.Remove(key); _carryItems.Remove(key); }
+            foreach (var key in stale) { if (_carryProps[key] != null) Destroy(_carryProps[key]); _carryProps.Remove(key); }
         }
 
         // ---------- Tip lines ----------
@@ -200,9 +223,9 @@ namespace ProjectHollywood.Gameplay
             root.transform.SetParent(transform, false);
             // Open side toward MatchStateNetwork.TipLineFront, where callers stand.
             root.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
-            // The solid booth is on the Default layer so it blocks sight lines and the axe like any wall: line-of-sight
+            // The solid rack is on the Default layer so it blocks sight lines and the axe like any wall: line-of-sight
             // queries skip Ignore Raycast (cosmetic ragdoll limbs live there), where the root and its reach trigger stay.
-            var body = new GameObject("Booth body").AddComponent<BoxCollider>();
+            var body = new GameObject("Uplink body").AddComponent<BoxCollider>();
             body.transform.SetParent(root.transform, false);
             body.center = new Vector3(0f, 1.2f, 0f); body.size = new Vector3(1f, 2.4f, .66f);
             // The booth goes up after the bots' collision navigation is built: carve it so routes go round it, not into it.
@@ -213,92 +236,101 @@ namespace ProjectHollywood.Gameplay
             trigger.isTrigger = true; trigger.radius = 1.4f; trigger.center = Vector3.up;
             root.AddComponent<TipLineProp>().tip = tip;
 
-            BuildPayphone(root.transform);
+            BuildUplink(root.transform, MastTop(position));
             var light = new GameObject("TipLineLamp").AddComponent<Light>();
             light.transform.SetParent(root.transform, false); light.transform.localPosition = new Vector3(0f, 2.2f, .5f);
-            light.type = LightType.Point; light.range = 5f; light.intensity = 2.2f; light.color = new Color(.4f, .6f, 1f);
+            light.type = LightType.Point; light.range = 5f; light.intensity = 2.2f; light.color = new Color(.55f, .75f, 1f);
             light.shadows = LightShadows.None;
             return root;
         }
 
-        // A sheltered federal payphone: steel pedestal, three-sided booth hood (blue frame, glass sides, canopy with a white
-        // band), stainless phone body with a dark keypad bezel and chrome keys, card reader, coin slot and return flap, an
-        // instruction placard, a handset with real cups in a chrome cradle on a coiled armoured cord, a phone-book shelf,
-        // and a lit sign with block lettering on both faces. Visual only; collider, trigger and lamp come from BuildTipLine.
-        private static void BuildPayphone(Transform root)
+        // The uplink's mast runs up to 5.5 m outdoors (a beacon you can find across the block), stopping short of a ceiling.
+        private static float MastTop(Vector3 position)
         {
-            var blue = Mat("FedBlue", new Color(.06f, .16f, .42f));
-            var white = Mat("FedWhite", new Color(.92f, .93f, .95f));
-            var glow = Mat("TipGlow", new Color(1f, .86f, .25f));
-            glow.EnableKeyword("_EMISSION"); glow.SetColor("_EmissionColor", new Color(1f, .78f, .2f) * 1.8f);
-            var panel = Mat("TipPanel", new Color(.03f, .07f, .2f));
-            var bezel = Mat("PhoneBezel", new Color(.05f, .055f, .06f));
+            const float from = 1.2f, highest = 5.5f, lowest = 2.5f;
+            float top = highest;
+            foreach (var hit in Physics.RaycastAll(position + Vector3.up * from, Vector3.up, highest, ~0, QueryTriggerInteraction.Ignore))
+                top = Mathf.Min(top, from + hit.distance - .3f);
+            return Mathf.Clamp(top, lowest, highest);
+        }
+
+        // The Feds' portable uplink: a rugged rack case with a status screen, blinking LEDs and FBI stencils, a flat
+        // satellite dish tilted at the sky, a telescopic mast with a blinking beacon, coiled cable, and a lit UPLINK sign on
+        // both faces. Front (+z) is where senders stand. Visual only; collider, trigger and lamp come from BuildTipLine.
+        private static void BuildUplink(Transform root, float mastTop)
+        {
+            var olive = Mat("UplinkCase", new Color(.13f, .15f, .11f));
+            var black = Mat("UplinkBlack", new Color(.035f, .037f, .04f));
+            var white = Mat("UplinkDish", new Color(.9f, .91f, .93f));
+            var stencil = Mat("UplinkStencil", new Color(.95f, .86f, .3f));
+            var screen = Mat("UplinkScreen", new Color(.1f, .6f, .35f));
+            screen.EnableKeyword("_EMISSION"); screen.SetColor("_EmissionColor", new Color(.15f, 1f, .5f) * 1.4f);
+            var led = Mat("UplinkLed", new Color(1f, .25f, .2f));
+            led.EnableKeyword("_EMISSION"); led.SetColor("_EmissionColor", new Color(1f, .2f, .15f) * 2.2f);
+            var glow = Mat("UplinkGlow", new Color(.75f, .9f, 1f));
+            glow.EnableKeyword("_EMISSION"); glow.SetColor("_EmissionColor", new Color(.55f, .8f, 1f) * 2f);
+            var panel = Mat("UplinkPanel", new Color(.02f, .05f, .12f));
             Transform Paint(Transform part, Material m) { part.GetComponent<MeshRenderer>().sharedMaterial = m; return part; }
             Transform Box(Transform parent, string name, Vector3 p, Vector3 size, string key, float bevel = .01f, Vector3 euler = default) => WeaponModelFactory.Box(parent, name, p, size, key, bevel, euler);
 
-            // Floor-standing booth shelter on a concrete plinth (open to the street, +z).
-            Paint(Box(root, "Plinth", new Vector3(0f, .03f, .02f), new Vector3(1.04f, .06f, .7f), "Steel", .015f), Mat("PlinthConcrete", new Color(.55f, .54f, .5f)));
-            Paint(Box(root, "Booth back", new Vector3(0f, 1.165f, -.26f), new Vector3(.9f, 2.21f, .04f), "Steel", .015f), blue);
-            foreach (float side in new[] { -1f, 1f })
-            {
-                Paint(Box(root, "Booth side frame", new Vector3(side * .45f, 1.165f, 0f), new Vector3(.05f, 2.21f, .56f), "Steel", .015f), blue);
-                Box(root, "Booth side glass", new Vector3(side * .45f, 1.6f, .02f), new Vector3(.02f, 1.05f, .44f), "Glass", .004f);
-                Paint(Box(root, "Booth side trim", new Vector3(side * .45f, 1.0f, 0f), new Vector3(.06f, .06f, .58f), "Steel", .01f), blue);
-            }
-            Paint(Box(root, "Canopy", new Vector3(0f, 2.3f, .02f), new Vector3(1.0f, .09f, .66f), "Steel", .03f), blue);
-            Paint(Box(root, "Canopy band", new Vector3(0f, 2.25f, .35f), new Vector3(.98f, .05f, .02f), "Steel", .006f), white);
-            Paint(Box(root, "Back emblem plate", new Vector3(0f, 1.75f, -.285f), new Vector3(.42f, .42f, .012f), "Steel", .02f), white);
-            Paint(Box(root, "Back emblem ring", new Vector3(0f, 1.75f, -.293f), new Vector3(.3f, .3f, .01f), "Steel", .05f), blue);
+            // Rack case on casters, two stacked units.
+            Paint(Box(root, "Rack case", new Vector3(0f, .6f, 0f), new Vector3(.92f, 1.04f, .6f), "Steel", .04f), olive);
+            Paint(Box(root, "Rack lid seam", new Vector3(0f, .8f, .302f), new Vector3(.9f, .025f, .01f), "Steel", .004f), black);
+            foreach (float x in new[] { -.42f, .42f })
+                foreach (float z in new[] { -.25f, .25f })
+                    WeaponModelFactory.Cylinder(root, "Caster", new Vector3(x, .045f, z), .045f, .04f, "Rubber", new Vector3(0f, 0f, 90f));
+            foreach (float x in new[] { -.47f, .47f })
+                Paint(Box(root, "Case handle", new Vector3(x, .9f, 0f), new Vector3(.03f, .05f, .26f), "Steel", .01f), black);
+            for (int c = 0; c < 4; c++)
+                Paint(Box(root, "Corner guard", new Vector3((c % 2 == 0 ? -1f : 1f) * .44f, c < 2 ? .1f : 1.1f, .28f), new Vector3(.07f, .07f, .07f), "Steel", .01f), black);
+            // Front: status screen with a signal bar, a row of LEDs, an FBI stencil on the lower unit.
+            Paint(Box(root, "Status screen", new Vector3(-.12f, .98f, .302f), new Vector3(.42f, .2f, .012f), "Glass", .006f), screen);
+            for (int b = 0; b < 5; b++)
+                Paint(Box(root, "Signal bar", new Vector3(.2f + b * .045f, .92f + b * .02f, .305f), new Vector3(.025f, .04f + b * .04f, .01f), "Steel", .003f), b < 4 ? screen : black);
+            for (int l = 0; l < 6; l++)
+                Paint(Box(root, "Status LED", new Vector3(-.3f + l * .07f, .84f, .305f), new Vector3(.025f, .025f, .01f), "Steel", .004f), l % 2 == 0 ? led : screen);
+            var fbi = WeaponModelFactory.Root(root, "FBI stencil"); fbi.localPosition = new Vector3(0f, .42f, .303f);
+            BlockText(fbi, "FBI", .2f, .004f, false, stencil);
 
-            // Stainless phone body on the back panel.
-            var body = WeaponModelFactory.Root(root, "Phone"); body.localPosition = new Vector3(0f, 1.58f, -.16f);
-            Box(body, "Housing", Vector3.zero, new Vector3(.34f, .62f, .15f), "Steel", .035f);
-            Box(body, "Housing face", new Vector3(0f, 0f, .076f), new Vector3(.3f, .58f, .01f), "Steel", .02f);
-            Paint(Box(body, "Placard", new Vector3(0f, .23f, .083f), new Vector3(.22f, .09f, .004f), "Steel", .004f), white);
-            Paint(Box(body, "Placard stripe", new Vector3(0f, .255f, .086f), new Vector3(.2f, .016f, .003f), "Steel", .002f), blue);
-            Box(body, "Card reader", new Vector3(.08f, .13f, .088f), new Vector3(.1f, .04f, .02f), "Rubber", .006f);
-            Box(body, "Coin slot plate", new Vector3(-.06f, .13f, .086f), new Vector3(.07f, .05f, .012f), "Steel", .008f);
-            Box(body, "Coin slot", new Vector3(-.06f, .13f, .093f), new Vector3(.04f, .006f, .004f), "Rubber", .001f);
-            Paint(Box(body, "Keypad bezel", new Vector3(.03f, -.04f, .085f), new Vector3(.16f, .2f, .01f), "Steel", .012f), bezel);
-            for (int row = 0; row < 4; row++)
-                for (int col = 0; col < 3; col++)
-                    Box(body, "Key", new Vector3(.03f + (col - 1) * .047f, .03f - row * .044f, .093f), new Vector3(.034f, .03f, .012f), "Steel", .007f);
-            Box(body, "Coin return", new Vector3(.03f, -.22f, .09f), new Vector3(.1f, .07f, .03f), "Steel", .012f);
-            Paint(Box(body, "Coin return flap", new Vector3(.03f, -.225f, .106f), new Vector3(.08f, .05f, .004f), "Steel", .004f), bezel);
-            Box(body, "Cradle", new Vector3(-.135f, .02f, .095f), new Vector3(.05f, .3f, .05f), "Steel", .012f);
-            Box(body, "Cradle hook", new Vector3(-.135f, .16f, .12f), new Vector3(.06f, .03f, .05f), "Steel", .01f);
+            // Flat satellite dish on a short arm off the lid, tilted up at the sky.
+            WeaponModelFactory.Cylinder(root, "Dish stalk", new Vector3(.18f, 1.24f, .02f), .025f, .2f, "Steel");
+            var dish = WeaponModelFactory.Root(root, "Dish"); dish.localPosition = new Vector3(.18f, 1.42f, .06f); dish.localRotation = Quaternion.Euler(-38f, 0f, 0f);
+            Paint(Box(dish, "Dish face", Vector3.zero, new Vector3(.56f, .45f, .035f), "Steel", .02f), white);
+            Paint(Box(dish, "Dish back", new Vector3(0f, 0f, -.03f), new Vector3(.3f, .24f, .03f), "Steel", .01f), black);
 
-            // Handset: grip with ear and mouth cups, resting in the cradle.
-            var handset = WeaponModelFactory.Root(body, "Handset"); handset.localPosition = new Vector3(-.135f, .02f, .135f);
-            Box(handset, "Grip", Vector3.zero, new Vector3(.042f, .2f, .038f), "Rubber", .014f);
-            foreach (float end in new[] { 1f, -1f })
+            // Telescopic mast behind the case, three sections narrowing, up to the beacon.
+            float mastBase = 1.12f, height = Mathf.Max(.6f, mastTop - mastBase);
+            for (int section = 0; section < 3; section++)
             {
-                Box(handset, "Cup neck", new Vector3(0f, end * .11f, .012f), new Vector3(.046f, .04f, .05f), "Rubber", .012f);
-                WeaponModelFactory.Cylinder(handset, end > 0 ? "Earpiece" : "Mouthpiece", new Vector3(0f, end * .125f, .045f), .036f, .03f, "Rubber", new Vector3(90f, 0f, 0f));
+                float from = mastBase + height * section / 3f, to = mastBase + height * (section + 1) / 3f;
+                WeaponModelFactory.Cylinder(root, "Mast section", new Vector3(-.3f, (from + to) * .5f, -.18f), .03f - section * .006f, (to - from) + .04f, "Steel");
             }
-            // Coiled armoured cord from the handset to the housing.
-            var cord = new Vector3[60];
-            for (int i = 0; i < cord.Length; i++)
-            {
-                float t = i / (cord.Length - 1f), a = t * Mathf.PI * 2f * 9f;
-                var spine = new Vector3(-.135f + t * .03f, -.09f - Mathf.Sin(t * Mathf.PI) * .12f, .14f - t * .05f);
-                cord[i] = spine + new Vector3(Mathf.Cos(a) * .012f, 0f, Mathf.Sin(a) * .012f);
-            }
-            WeaponModelFactory.Cable(body, "Armoured cord", cord, .007f, "Steel");
-            // Phone-book shelf.
-            Box(root, "Shelf", new Vector3(0f, 1.18f, -.08f), new Vector3(.62f, .035f, .3f), "Steel", .01f);
-            foreach (float side in new[] { -1f, 1f })
-                Box(root, "Shelf bracket", new Vector3(side * .28f, 1.12f, -.17f), new Vector3(.03f, .1f, .14f), "Steel", .006f);
+            foreach (float y in new[] { .55f, .85f })
+                WeaponModelFactory.Cylinder(root, "Antenna ring", new Vector3(-.3f, mastBase + height * y, -.18f), .07f, .015f, "Steel");
+            var beacon = WeaponModelFactory.Cylinder(root, "Beacon", new Vector3(-.3f, mastTop + .04f, -.18f), .05f, .08f, "Steel");
+            Paint(beacon, glow);
+            var beaconLight = new GameObject("Beacon light").AddComponent<Light>();
+            beaconLight.transform.SetParent(root, false); beaconLight.transform.localPosition = new Vector3(-.3f, mastTop + .15f, -.18f);
+            beaconLight.type = LightType.Point; beaconLight.range = 7f; beaconLight.intensity = 3f; beaconLight.color = new Color(.5f, .75f, 1f);
+            beaconLight.shadows = LightShadows.None;
+            beaconLight.gameObject.AddComponent<UplinkBeacon>();
 
-            // Lit sign on the canopy, lettering on both faces.
-            var sign = WeaponModelFactory.Root(root, "Sign"); sign.localPosition = new Vector3(0f, 2.62f, .02f);
-            foreach (float side in new[] { -1f, 1f })
-                WeaponModelFactory.Cylinder(root, "Sign mast", new Vector3(side * .5f, 2.45f, .02f), .022f, .22f, "Steel");
-            Paint(Box(sign, "Sign box", Vector3.zero, new Vector3(1.42f, .36f, .1f), "Steel", .02f), blue);
+            // Coiled cable from the case up the mast.
+            var cable = new Vector3[40];
+            for (int i = 0; i < cable.Length; i++)
+            {
+                float t = i / (cable.Length - 1f), a = t * Mathf.PI * 2f * 6f;
+                cable[i] = new Vector3(-.3f + Mathf.Cos(a) * .045f, .95f + t * Mathf.Min(1.1f, height * .5f), -.18f + Mathf.Sin(a) * .045f);
+            }
+            WeaponModelFactory.Cable(root, "Mast cable", cable, .008f, "Rubber");
+
+            // Lit sign on the mast, lettering on both faces.
+            var sign = WeaponModelFactory.Root(root, "Sign"); sign.localPosition = new Vector3(0f, Mathf.Min(2.25f, mastTop - .2f), -.12f);
+            Paint(Box(sign, "Sign box", Vector3.zero, new Vector3(1.12f, .3f, .08f), "Steel", .02f), black);
             foreach (float face in new[] { 1f, -1f })
             {
-                Paint(Box(sign, "Sign panel", new Vector3(0f, 0f, face * .05f), new Vector3(1.32f, .28f, .006f), "Steel", .002f), panel);
-                BlockText(sign, "PAYPHONE", .12f, face * .056f, face > 0, glow);
+                Paint(Box(sign, "Sign panel", new Vector3(0f, 0f, face * .04f), new Vector3(1.04f, .23f, .006f), "Steel", .002f), panel);
+                BlockText(sign, "UPLINK", .11f, face * .046f, face > 0, glow);
             }
         }
 
@@ -337,6 +369,8 @@ namespace ProjectHollywood.Gameplay
                 case 'L': return new[] { (0f, 0f, w, h, 0f), (0f, 0f, 1f, w, 0f) };
                 case 'N': return new[] { (0f, 0f, w, h, 0f), (1f - w, 0f, 1f, h, 0f), (.5f - w * .5f, -.04f, .5f + w * .5f, h + .04f, 19f) };
                 case 'E': return new[] { (0f, 0f, w, h, 0f), (0f, h - w, 1f, h, 0f), (0f, mid, .85f, mid + w, 0f), (0f, 0f, 1f, w, 0f) };
+                case 'U': return new[] { (0f, w * .5f, w, h, 0f), (1f - w, w * .5f, 1f, h, 0f), (0f, 0f, 1f, w, 0f) };
+                case 'K': return new[] { (0f, 0f, w, h, 0f), (.61f - w * .5f, .44f, .61f + w * .5f, 1.56f, -44f), (.61f - w * .5f, -.19f, .61f + w * .5f, .79f, 52f) };
                 default: return new (float, float, float, float, float)[0];
             }
         }
@@ -593,6 +627,34 @@ namespace ProjectHollywood.Gameplay
             // A dynamic font can rebuild its atlas as new characters are asked for: follow it.
             Font.textureRebuilt += rebuilt => { if (rebuilt == _signFont && _signText != null) _signText.mainTexture = rebuilt.material.mainTexture; };
             return _signText;
+        }
+    }
+
+    /// <summary>A camera flash: full brightness for a blink, gone in a fifth of a second.</summary>
+    public sealed class CameraFlashBurst : MonoBehaviour
+    {
+        private float _age, _peak;
+        private Light _light;
+        private void Start() { _light = GetComponent<Light>(); _peak = _light != null ? _light.intensity : 0f; }
+        private void Update()
+        {
+            _age += Time.deltaTime;
+            if (_age >= .22f) { Destroy(gameObject); return; }
+            if (_light != null) _light.intensity = _peak * (_age < .05f ? 1f : 1f - (_age - .05f) / .17f);
+        }
+    }
+
+    /// <summary>The uplink's beacon: a slow double blink, so the mast is easy to pick out across the block.</summary>
+    public sealed class UplinkBeacon : MonoBehaviour
+    {
+        private Light _light;
+        private float _peak;
+        private void Start() { _light = GetComponent<Light>(); _peak = _light != null ? _light.intensity : 0f; }
+        private void Update()
+        {
+            if (_light == null) return;
+            float t = Mathf.Repeat(Time.time, 1.6f);
+            _light.intensity = t < .12f || (t > .3f && t < .42f) ? _peak : _peak * .15f;
         }
     }
 

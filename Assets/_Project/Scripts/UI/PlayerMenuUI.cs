@@ -318,13 +318,16 @@ namespace ProjectHollywood.UI
             }
             Row("RenderScaleSetting", "Render scale", 0, left++, () => $"{Settings.renderScale * 100:0}%", d => { Settings.renderScale = Mathf.Clamp(Settings.renderScale + d * .05f, .7f, 1); Changed(); });
             Row("ShadowsSetting", "Shadows", 0, left++, () => new[] { "Low", "Medium", "High" }[Settings.shadows], d => { Settings.shadows = Cycle(Settings.shadows, d, 3); Changed(); });
-            Row("BrightnessSetting", "Brightness", 0, left++, () => $"{Settings.brightness * 100:0}%", d => { Settings.brightness = Mathf.Clamp(Mathf.Round((Settings.brightness + d * .1f) * 10) / 10, .6f, 3.5f); Changed(false); });
+            // 100% is the game's own look (PlayerSettingsData.DefaultBrightness); the darkest step still reads.
+            Row("BrightnessSetting", "Brightness", 0, left++, () => $"{PlayerSettingsData.BrightnessPercent(Settings.brightness)}%", d => { Settings.brightness = PlayerSettingsData.StepBrightness(Settings.brightness, d); Changed(false); });
             // Phones take the freed row for the on-screen buttons' size (TouchControlsHud), and drop V-Sync, which Android ignores.
             if (!desktop) Row("TouchButtonsSetting", "Touch buttons", 0, left++, () => TouchControlRules.ButtonSizeNames[TouchControls.ButtonSize], d => TouchControls.ButtonSize = Cycle(TouchControls.ButtonSize, d, 3));
             // Text and cards drawn for a monitor read small on a phone: Large scales every HUD and menu up (UiScale).
             if (!desktop) Row("InterfaceSizeSetting", "Interface size", 0, left++, () => UiScale.Names[UiScale.Setting], d => UiScale.Setting = Cycle(UiScale.Setting, d, UiScale.Names.Length));
             int right = 0;
-            Row("AntiAliasingSetting", "Anti-aliasing", 1, right++, () => new[] { "Off", "2× MSAA", "4× MSAA" }[Settings.antiAliasing], d => { Settings.antiAliasing = Cycle(Settings.antiAliasing, d, 3); Changed(); });
+            // TAA (desktop): smooths the shimmer of fine texture and lighting detail as the camera moves; phones keep MSAA.
+            int aaChoices = desktop ? PlayerSettingsData.AntiAliasingNames.Length : 3;
+            Row("AntiAliasingSetting", "Anti-aliasing", 1, right++, () => PlayerSettingsData.AntiAliasingNames[Mathf.Min(Settings.antiAliasing, aaChoices - 1)], d => { Settings.antiAliasing = Cycle(Mathf.Min(Settings.antiAliasing, aaChoices - 1), d, aaChoices); Changed(); });
             Row("TextureSetting", "Textures", 1, right++, () => new[] { "Full", "Half", "Quarter" }[Settings.textureLimit], d => { Settings.textureLimit = Cycle(Settings.textureLimit, d, 3); Changed(); });
             if (desktop) Row("VSyncSetting", "V-Sync", 1, right++, () => Settings.vSync ? "On" : "Off", d => { Settings.vSync = !Settings.vSync; Changed(false); });
             // Phones take V-Sync's place for Auto resolution (AutoResolution), showing how far down it is right now.
@@ -471,7 +474,7 @@ namespace ProjectHollywood.UI
             Build("STATS & ACHIEVEMENTS", Page.Stats);
             var s = PlayerProgress.Stats;
             var totals = Label($"MATCHES   {s.matchesPlayed}\nAs a guest   {s.guestMatches}   (won {s.guestWins})\nAs the hunter   {s.hunterMatches}   (won {s.hunterWins})\n\n" +
-                  $"Escapes   {s.escapes}\nStill standing at the end   {s.stillStanding}\nReceipts sent   {s.receiptsLeaked}\nHunter stuns   {s.hunterStuns}\nGuests signed   {s.guestsSigned}" +
+                  $"Escapes   {s.escapes}\nStill standing at the end   {s.stillStanding}\nPhotos sent   {s.receiptsLeaked}\nHunter stuns   {s.hunterStuns}\nGuests signed   {s.guestsSigned}" +
                   $"\nDiddy's Dares pulled off   {s.daresCompleted}" +
                   SoloBestsText(),
                 .045f, .22f, .40f, .86f, 17);

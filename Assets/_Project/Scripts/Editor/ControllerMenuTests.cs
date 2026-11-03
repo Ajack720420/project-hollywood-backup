@@ -48,7 +48,7 @@ namespace ProjectHollywood.Editor.Tests
                 frameLimit=999, fieldOfView=float.PositiveInfinity, lookSensitivity=-10, stickDeadzone=1 };
             settings.Sanitize();
             Assert.AreEqual(3, settings.preset); Assert.AreEqual(1, settings.renderScale);
-            Assert.AreEqual(0, settings.shadows); Assert.AreEqual(2, settings.antiAliasing); Assert.AreEqual(0, settings.textureLimit);
+            Assert.AreEqual(0, settings.shadows); Assert.AreEqual(PlayerSettingsData.TemporalAntiAliasing, settings.antiAliasing); Assert.AreEqual(0, settings.textureLimit);
             Assert.AreEqual(60, settings.frameLimit); Assert.AreEqual(60, settings.fieldOfView);
             Assert.AreEqual(60, settings.lookSensitivity); Assert.AreEqual(.35f, settings.stickDeadzone);
         }

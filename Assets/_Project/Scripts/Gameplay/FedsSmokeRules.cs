@@ -16,7 +16,28 @@ namespace ProjectHollywood.Gameplay
         /// <summary>Seconds between canisters (the Feds' stock, shared by every guest).</summary>
         public const float Cooldown = 20f;
         /// <summary>The cloud: a column this wide and tall standing where the canister landed, lasting this long.</summary>
-        public const float CloudRadius = 5.5f, CloudHeight = 4f, CloudSeconds = 12f;
+        // 2026-11-02: was 5.5 m wide, 4 m tall, 12 s, one canister; the user found it too small to confuse anyone.
+        public const float CloudRadius = 10f, CloudHeight = 7f, CloudSeconds = 22f;
+        /// <summary>The volley: this many canisters, the first at Diddy's feet and the others either side of him, a little
+        /// toward the way out, landing one after another. Their clouds overlap into a wall of smoke across the gate.</summary>
+        public const int VolleyCanisters = 3;
+        public const float VolleySideways = 9f, VolleyTowardExit = 4f, VolleyStaggerSeconds = .3f;
+
+        /// <summary>Where the volley lands: Diddy's feet first, then left and right of him across the line to the way out.</summary>
+        public static Vector3[] VolleyLandings(Vector3 diddy, Vector3 exit)
+        {
+            Vector3 toExit = exit - diddy; toExit.y = 0f;
+            Vector3 forward = toExit.sqrMagnitude > .01f ? toExit.normalized : Vector3.forward;
+            Vector3 side = new Vector3(forward.z, 0f, -forward.x);
+            var landings = new Vector3[VolleyCanisters];
+            landings[0] = diddy;
+            for (int i = 1; i < VolleyCanisters; i++)
+            {
+                float sign = i % 2 == 1 ? 1f : -1f, step = (i + 1) / 2;
+                landings[i] = diddy + side * (sign * VolleySideways * step) + forward * VolleyTowardExit;
+            }
+            return landings;
+        }
         /// <summary>The bang: Diddy this close to the canister is knocked down this long.</summary>
         public const float FlashRadius = 4f, FlashStunSeconds = 1.5f;
         /// <summary>The canister's flight from the gate.</summary>

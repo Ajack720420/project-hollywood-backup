@@ -16,6 +16,7 @@ namespace ProjectHollywood.UI
         private Text _hint, _reticle, _speed;
         private string _hintShown = "", _speedShown = "";
         private bool _reticleOn;
+        private bool? _touchLayout;
 
         public static void Attach(NetworkPlayerCharacter player)
         {
@@ -44,6 +45,14 @@ namespace ProjectHollywood.UI
             _reticle.enabled = false;
         }
 
+        // The speedometer sits bottom right on a desktop; a touch screen's thumb cluster is there, so it goes under the round timer.
+        private void LayoutFor(bool touch)
+        {
+            var rect = _speed.rectTransform;
+            if (touch) { rect.anchorMin = new Vector2(.38f, .76f); rect.anchorMax = new Vector2(.62f, .84f); _speed.alignment = TextAnchor.MiddleCenter; _speed.fontSize = 28; }
+            else { rect.anchorMin = new Vector2(.74f, .07f); rect.anchorMax = new Vector2(.975f, .17f); _speed.alignment = TextAnchor.MiddleRight; _speed.fontSize = 34; }
+        }
+
         private void Update()
         {
             if (!_player) return;
@@ -55,14 +64,17 @@ namespace ProjectHollywood.UI
             bool reticle = gun != HangoutGun.Fists;
             if (reticle != _reticleOn) { _reticleOn = reticle; _reticle.enabled = reticle; }
 
+            // On a touch screen the buttons say it all (GUN, GAS, REVERSE, DRIFT, HORN, GET OUT): no hint line to clutter it.
+            bool touch = TouchControls.Active;
+            if (_touchLayout != touch) { _touchLayout = touch; LayoutFor(touch); }
             string hint = "";
             if (car != null)
                 hint = car.SeatOf(_player) == 0
-                    ? GameControls.UsingController ? $"[{GameControls.South}] handbrake  ·  [{GameControls.RT}] horn  ·  [{GameControls.West}] get out"
-                        : TouchControls.Active ? "USE gets out  ·  JUMP handbrake  ·  ATTACK horn" : "[W A S D] drive  ·  [Space] handbrake  ·  [Click] horn  ·  [F] get out"
+                    ? GameControls.UsingController ? $"[{GameControls.RT}] gas  ·  [{GameControls.LT}] reverse  ·  [{GameControls.South}] handbrake  ·  [{GameControls.RB}] horn  ·  [{GameControls.West}] get out"
+                        : touch ? "" : "[W A S D] drive  ·  [Space] handbrake  ·  [Click] horn  ·  [F] get out"
                     : $"Riding with {car.DriverName}  ·  [{GameControls.InteractLabel}] get out";
-            else if (live && !_player.IsHidden.Value)
-                hint = HangoutGunRules.Hint(gun, GameControls.UsingController, TouchControls.Active);
+            else if (live && !_player.IsHidden.Value && !touch)
+                hint = HangoutGunRules.Hint(gun, GameControls.UsingController, false);
             if (hint != _hintShown) { _hintShown = hint; _hint.text = hint; }
 
             string speed = car != null && car.SeatOf(_player) == 0 ? Mathf.RoundToInt(Mathf.Abs(car.SpeedMetresPerSecond) * 3.6f) + " km/h" : "";

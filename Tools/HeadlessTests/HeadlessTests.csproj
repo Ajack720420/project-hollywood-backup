@@ -48,12 +48,16 @@
     <Compile Include="$(ScriptsRoot)Gameplay/InteractionPresentation.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/InteractionSelectionRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/JumpRules.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/AirMotionRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/MapLandmarks.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/AfterPartyLayout.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/WhitePartyLayout.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/FreakwoodHillsLayout.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/SubwayRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/OilTrapRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/OilArsenalRules.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/BotKitRules.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/HangoutGunRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/DiddyPowerSetRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/DiddyRotationRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/XRayRules.cs" />
@@ -65,6 +69,7 @@
     <Compile Include="$(ScriptsRoot)Gameplay/MeleeAssistRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/RemoteMotionRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/SnowRules.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/PartyEvents.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/ReceiptRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/StartPlanner.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/FedsSmokeRules.cs" />
@@ -88,7 +93,9 @@
     <Compile Include="$(ScriptsRoot)Networking/RecoveryLedger.cs" />
     <Compile Include="$(ScriptsRoot)Player/BloodTrailRules.cs" />
     <Compile Include="$(ScriptsRoot)Player/ControllerRules.cs" />
+    <Compile Include="$(ScriptsRoot)Player/GenericPadRules.cs" />
     <Compile Include="$(ScriptsRoot)Player/TouchControlRules.cs" />
+    <Compile Include="$(ScriptsRoot)Player/HangoutTouchRules.cs" />
     <Compile Include="$(ScriptsRoot)Player/TouchControls.cs" />
     <Compile Include="$(ScriptsRoot)Player/GameplayInput.cs" />
     <Compile Include="$(ScriptsRoot)UI/MenuTouchRules.cs" />

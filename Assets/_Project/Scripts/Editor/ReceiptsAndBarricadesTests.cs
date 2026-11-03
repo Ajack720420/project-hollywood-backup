@@ -309,19 +309,22 @@ namespace ProjectHollywood.Editor.Tests
             }
             Assert.Greater(shown, 0);
 
-            // ---- Grabbing it puts that item in the guest's hand.
+            // ---- Photographing it puts the guest's phone in their hand.
             int grab = Enumerable.Range(0, match.Receipts.Count).First(i => match.Receipts[i].state == ReceiptState.Available);
             int grabbed = match.Receipts[grab].item;
             yield return Until(() => !hunter.IsStunned.Value, "Diddy recovers", 4);
             yield return Place(hunter, OnFloor(match.Receipts[grab].position + Vector3.forward * 30f), 0f);
             yield return Place(survivor, OnFloor(match.Receipts[grab].position), 0f);
-            match.InteractReceiptServer(survivor, grab);
+            match.PhotographNowServer(survivor, grab);
             Assert.AreEqual(grab, survivor.CarriedReceipt.Value);
+            Assert.AreEqual(1, survivor.Photos.Value, "one photo on the phone");
+            Assert.AreEqual(ReceiptState.Carried, match.Receipts[grab].state, "photographed: nobody else can photograph it");
             yield return Frames(3);
-            var carried = GameObject.Find("CarriedEvidence");
-            Assert.IsNotNull(carried, "the carrier holds it");
-            Assert.IsNotNull(carried.transform.Find("Carried_" + ReceiptRules.ItemName(grabbed)), "the piece of what they grabbed, not a generic phone");
-            log.Add($"grabbed {ReceiptRules.ItemName(grabbed)}");
+            var carried = GameObject.Find("EvidencePhone");
+            Assert.IsNotNull(carried, "the guest holds their phone");
+            Assert.IsNotNull(carried.transform.Find("Evidence phone"), "the phone with the photo on it");
+            Assert.IsNotNull(GameObject.Find("Receipt_" + grab), "the evidence stays where it stands once photographed");
+            log.Add($"photographed {ReceiptRules.ItemName(grabbed)}");
 
             log.Add("done");
         }
@@ -406,7 +409,7 @@ namespace ProjectHollywood.Editor.Tests
             yield return Until(() => Enumerable.Range(0, match.Receipts.Count).Any(i => match.Receipts[i].state == ReceiptState.Available), "a receipt is out", 30);
             int grab = Enumerable.Range(0, match.Receipts.Count).First(i => match.Receipts[i].state == ReceiptState.Available);
             yield return Place(survivor, OnFloor(match.Receipts[grab].position), 0f);
-            match.InteractReceiptServer(survivor, grab);
+            match.PhotographNowServer(survivor, grab);
             yield return Frames(30);
             yield return ReviewShot("carried_" + ReceiptRules.ItemName(match.Receipts[grab].item).Replace(' ', '_'),
                 survivor.transform.position + Vector3.up * 1.1f, survivor.transform.position + survivor.transform.rotation * new Vector3(-.9f, 1.4f, 1.6f), 45);

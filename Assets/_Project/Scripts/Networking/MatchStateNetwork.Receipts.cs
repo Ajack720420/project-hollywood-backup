@@ -31,9 +31,9 @@ namespace ProjectHollywood.Networking
     }
 
     /// <summary>
-    /// "Leak the Receipts" objective layer. Only active on maps with a locked perimeter gate and
-    /// house markers (DetroitNeighborhood); other maps keep the classic survive-the-timer rules.
-    /// All decisions are host-authoritative; peers render from the replicated state.
+    /// The evidence objective (ReceiptRules): guests photograph evidence of Diddy's crimes, send the photos at the Feds'
+    /// uplinks (the tip lines), and the Feds raid a gate. Only active on maps with a locked perimeter gate and house
+    /// markers; other maps keep the classic survive-the-timer rules. Host-authoritative; peers render the replicated state.
     /// </summary>
     public partial class MatchStateNetwork
     {
@@ -43,6 +43,10 @@ namespace ProjectHollywood.Networking
         /// <summary>Server: a receipt was just leaked at this payphone (the whole block hears the call go through).</summary>
         public static event Action<Vector3> LeakHeard;
         public static event Action<Vector3, string> ShoutHeard;
+        /// <summary>Every peer: a guest's camera flash went off here (a photo of the evidence).</summary>
+        public static event Action<Vector3> PhotoFlashed;
+        /// <summary>Host only (the AI Diddy): the same flash.</summary>
+        public static event Action<Vector3> PhotoFlashServer;
 
         public NetworkVariable<bool> ReceiptMode = new NetworkVariable<bool>(false,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
@@ -80,8 +84,12 @@ namespace ProjectHollywood.Networking
 
         public NetworkList<ReceiptSlot> Receipts;
 
-        private readonly Dictionary<NetworkPlayerCharacter, (int tip, float started, int health)> _uploads =
+        private readonly Dictionary<NetworkPlayerCharacter, (int tip, float started, int health, float seconds)> _uploads =
+            new Dictionary<NetworkPlayerCharacter, (int, float, int, float)>();
+        // Photos being lined up (ReceiptRules.PhotoSeconds): which evidence, since when, and the health it started at.
+        private readonly Dictionary<NetworkPlayerCharacter, (int index, float started, int health)> _photoTaking =
             new Dictionary<NetworkPlayerCharacter, (int, float, int)>();
+        private readonly List<NetworkPlayerCharacter> _photosDone = new List<NetworkPlayerCharacter>(4), _photosSpoiled = new List<NetworkPlayerCharacter>(4);
         private readonly Dictionary<int, float> _shredRespawnAt = new Dictionary<int, float>();
         private readonly Dictionary<NetworkPlayerCharacter, float> _nextRingAt = new Dictionary<NetworkPlayerCharacter, float>();
         private List<Vector3> _receiptSpots;
@@ -285,8 +293,10 @@ namespace ProjectHollywood.Networking
                 bool crowded = false;
                 foreach (var pickup in pickups)
                     if (pickup != null && Vector3.Distance(pickup.transform.position, hit.position) < 1.4f) crowded = true;
+                // Photographed evidence stays where it stands (only Diddy's shredder takes it away): keep new pieces off it.
                 for (int i = 0; i < Receipts.Count && !crowded; i++)
-                    if (Receipts[i].state == ReceiptState.Available && Vector3.Distance(Receipts[i].position, hit.position) < 6f) crowded = true;
+                    if ((Receipts[i].state == ReceiptState.Available || Receipts[i].state == ReceiptState.Carried || Receipts[i].state == ReceiptState.Leaked) &&
+                        Vector3.Distance(Receipts[i].position, hit.position) < 6f) crowded = true;
                 for (int i = 0; i < Gadgets.Count && !crowded; i++)
                     if (Gadgets[i].available && Vector3.Distance(Gadgets[i].position, hit.position) < 3f) crowded = true;
                 if (!crowded && NearBarricade(hit.position, 1.2f)) crowded = true;
@@ -402,7 +412,7 @@ namespace ProjectHollywood.Networking
 
         private void ClearReceiptsServer()
         {
-            _uploads.Clear(); _escaping.Clear(); _gateCampTime = 0f; _shredRespawnAt.Clear(); _nextRingAt.Clear();
+            _uploads.Clear(); _photoTaking.Clear(); _escaping.Clear(); _gateCampTime = 0f; _shredRespawnAt.Clear(); _nextRingAt.Clear();
             ClearGadgetsServer();
             ClearBarricadesServer();
             ResetOilTrapsServer();
@@ -425,7 +435,9 @@ namespace ProjectHollywood.Networking
             TickGadgetsServer();
             if (!ReceiptMode.Value) return;
 
-            // Uploads: stay near the phone, keep the receipt, don't get hit.
+            TickPhotosServer();
+
+            // Uploads: stay at the uplink, keep the photos, don't get hit.
             var finished = _uploadsFinished; var cancelled = _uploadsCancelled;
             finished.Clear(); cancelled.Clear();
             foreach (var pair in _uploads)
@@ -435,7 +447,7 @@ namespace ProjectHollywood.Networking
                     who.Health.Value < pair.Value.health || who.ShookRemaining.Value > 0f ||
                     HorizontalDistance(who.transform.position, TipLine(pair.Value.tip)) > ReceiptRules.UploadRange + .4f)
                 { cancelled.Add(who); continue; }
-                float progress = (Time.time - pair.Value.started) / ReceiptRules.UploadSeconds;
+                float progress = (Time.time - pair.Value.started) / Mathf.Max(.1f, pair.Value.seconds);
                 who.UploadProgress.Value = Mathf.Clamp01(progress);
                 if (progress >= 1f) finished.Add(who);
             }
@@ -462,7 +474,7 @@ namespace ProjectHollywood.Networking
                 }
             }
 
-            // Burner phones ring: the carrier is loud and Diddy can hear it.
+            // A phone holding unsent photos keeps buzzing as it hunts for a signal, and Diddy can hear it.
             foreach (var character in NetworkPlayerCharacter.MechanicsActors)
             {
                 if (!character.IsSpawned || !character.IsAlive.Value || character.CarriedReceipt.Value < 0) continue;
@@ -522,6 +534,7 @@ namespace ProjectHollywood.Networking
 
         // ---------- Player actions ----------
 
+        /// <summary>Can this player act on that evidence now: a guest photograph it (room on the phone), Diddy destroy it?</summary>
         public bool CanGrabReceipt(NetworkPlayerCharacter player, int index)
         {
             if (!ReceiptMode.Value || player == null || index < 0 || index >= Receipts.Count) return false;
@@ -529,8 +542,12 @@ namespace ProjectHollywood.Networking
             if (slot.state != ReceiptState.Available || !player.IsAlive.Value || player.IsHidden.Value || player.IsDealt) return false;
             if (Phase.Value != MatchPhase.Playing || HorizontalDistance(player.transform.position, slot.position) > ReceiptRules.PickupRange) return false;
             if (player.Role.Value == PlayerRole.Hunter) return Raid.Value == RaidStage.None;
-            return player.Role.Value == PlayerRole.Survivor && player.CarriedReceipt.Value < 0;
+            return player.Role.Value == PlayerRole.Survivor && !player.IsTraitor.Value && Raid.Value == RaidStage.None &&
+                   player.Photos.Value < ReceiptRules.MaxPhotos && !_photoTaking.ContainsKey(player) && !_uploads.ContainsKey(player);
         }
+
+        /// <summary>Is a guest photographing a piece of evidence right now?</summary>
+        public bool IsPhotographing(NetworkPlayerCharacter player) => player != null && _photoTaking.ContainsKey(player);
 
         public void InteractReceiptServer(NetworkPlayerCharacter player, int index)
         {
@@ -545,21 +562,77 @@ namespace ProjectHollywood.Networking
                 NoteDareShredServer(player);
                 PlaySoundRpc(SoundCue.Shred, slot.position);
                 player.PresentInteractionServer(InteractionKind.Shred);
-                Announce(AnnouncementKind.Shred, $"DIDDY DESTROYED A RECEIPT: {ReceiptRules.ItemName(slot.item)}.");
+                Announce(AnnouncementKind.Shred, $"DIDDY DESTROYED THE EVIDENCE: {ReceiptRules.ItemName(slot.item)}.");
                 return;
             }
+            // A guest lines up a photo: it takes ReceiptRules.PhotoSeconds close to the evidence (TickPhotosServer).
+            _photoTaking[player] = (index, Time.time, player.Health.Value);
+            player.PhotoProgress.Value = .01f;
+        }
+
+        /// <summary>Server: take the photo at once (tests and tools; players and bots go through InteractReceiptServer).</summary>
+        public void PhotographNowServer(NetworkPlayerCharacter player, int index)
+        {
+            if (!IsServer || player == null || player.Role.Value != PlayerRole.Survivor || !CanGrabReceipt(player, index)) return;
+            CompletePhotoServer(player, index);
+        }
+
+        public void CancelPhotoServer(NetworkPlayerCharacter player)
+        {
+            if (player == null) return;
+            if (_photoTaking.Remove(player) || player.PhotoProgress.Value != 0f) player.PhotoProgress.Value = 0f;
+        }
+
+        // Lining up a photo: stay close, keep your feet, don't get hit or shouted at, and nobody else snaps it first.
+        private void TickPhotosServer()
+        {
+            if (_photoTaking.Count == 0) return;
+            var done = _photosDone; var spoiled = _photosSpoiled;
+            done.Clear(); spoiled.Clear();
+            foreach (var pair in _photoTaking)
+            {
+                var who = pair.Key; var (index, started, health) = pair.Value;
+                if (who == null || !who.CanActServer || who.IsHidden.Value || who.IsDealt || who.Health.Value < health || who.ShookRemaining.Value > 0f ||
+                    index >= Receipts.Count || Receipts[index].state != ReceiptState.Available || Raid.Value != RaidStage.None ||
+                    who.Photos.Value >= ReceiptRules.MaxPhotos ||
+                    HorizontalDistance(who.transform.position, Receipts[index].position) > ReceiptRules.PickupRange + .4f)
+                { spoiled.Add(who); continue; }
+                float progress = (Time.time - started) / ReceiptRules.PhotoSeconds;
+                who.PhotoProgress.Value = Mathf.Clamp(progress, .01f, 1f);
+                if (progress >= 1f) done.Add(who);
+            }
+            foreach (var who in spoiled) CancelPhotoServer(who);
+            foreach (var who in done)
+                if (_photoTaking.TryGetValue(who, out var taking)) { CancelPhotoServer(who); CompletePhotoServer(who, taking.index); }
+        }
+
+        // Snap: the photo is on the phone, the evidence stays where it is (spent), and the flash goes off for all to see.
+        private void CompletePhotoServer(NetworkPlayerCharacter player, int index)
+        {
+            var slot = Receipts[index];
             slot.state = ReceiptState.Carried; slot.carrier = player.NetworkObjectId;
             Receipts[index] = slot;
+            bool first = player.Photos.Value <= 0;
+            player.Photos.Value = Mathf.Min(ReceiptRules.MaxPhotos, player.Photos.Value + 1);
             player.CarriedReceipt.Value = index;
-            _nextRingAt[player] = Time.time + 2f;
-            PlaySoundRpc(SoundCue.ItemPickup, player.transform.position);
-            player.PresentInteractionServer(InteractionKind.Pickup);
+            if (first) _nextRingAt[player] = Time.time + 2f;
+            Vector3 flash = player.transform.position + Vector3.up * 1.4f + player.transform.forward * .35f;
+            PhotoFlashRpc(flash);
+            PhotoFlashServer?.Invoke(flash);
+            SessionController.Instance?.WriteTelemetry($"PHOTO_TAKEN by={player.PlayerNameNet.Value} item={ReceiptRules.ItemName(slot.item)} photos={player.Photos.Value}");
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void PhotoFlashRpc(Vector3 at)
+        {
+            AudioManager.Instance?.Play3D(SoundCue.CameraFlash, at, 30f, .8f);
+            PhotoFlashed?.Invoke(at);
         }
 
         public bool CanUseTipLine(NetworkPlayerCharacter player, int tip)
         {
             return ReceiptMode.Value && player != null && player.Role.Value == PlayerRole.Survivor && player.IsAlive.Value &&
-                   !player.IsHidden.Value && !player.IsDealt && player.CarriedReceipt.Value >= 0 && Raid.Value == RaidStage.None &&
+                   !player.IsHidden.Value && !player.IsDealt && player.Photos.Value > 0 && Raid.Value == RaidStage.None && !_photoTaking.ContainsKey(player) &&
                    Phase.Value == MatchPhase.Playing &&
                    HorizontalDistance(player.transform.position, TipLine(tip)) <= ReceiptRules.UploadRange;
         }
@@ -569,7 +642,8 @@ namespace ProjectHollywood.Networking
         public void BeginUploadServer(NetworkPlayerCharacter player, int tip)
         {
             if (!IsServer || !player.CanActServer || !CanUseTipLine(player, tip) || _uploads.ContainsKey(player)) return;
-            _uploads[player] = (tip, Time.time, player.Health.Value);
+            // Every photo on the phone goes in one send, and more of them take longer (ReceiptRules.UploadSecondsFor).
+            _uploads[player] = (tip, Time.time, player.Health.Value, ReceiptRules.UploadSecondsFor(player.Photos.Value));
             player.UploadProgress.Value = 0.01f;
             PlaySoundRpc(SoundCue.Dial, TipLine(tip));
         }
@@ -586,63 +660,81 @@ namespace ProjectHollywood.Networking
             Vector3 phone = usedTip >= 0 ? TipLine(usedTip) : player.transform.position;
             _uploads.Remove(player);
             player.UploadProgress.Value = 0f;
-            int index = player.CarriedReceipt.Value;
             player.CarriedReceipt.Value = -1;
-            if (index < 0 || index >= Receipts.Count) return;
-            var slot = Receipts[index];
-            slot.state = ReceiptState.Leaked; slot.carrier = ulong.MaxValue;
-            Receipts[index] = slot;
-            ReceiptsLeaked.Value++;
-            LeakHeard?.Invoke(phone);
-            string next = ReceiptsLeaked.Value == ReceiptsRequired.Value - 1 ? " ONE MORE TO OPEN A GATE!" : "";
-            Announce(AnnouncementKind.Leak, $"{player.PlayerNameNet.Value} SENT A RECEIPT! {ReceiptsLeaked.Value}/{ReceiptsRequired.Value}.{next}");
-            PlaySoundRpc(SoundCue.Leak, player.transform.position);
-            CountLeakServer(player);
-            // Diddy gets a "SNITCH!" marker on the phone that was just used.
-            SnitchSpottedRpc(phone);
-            if (ReceiptsLeaked.Value == ReceiptsRequired.Value - 1)
-            {
-                foreach (var c in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
-                    if (c.Role.Value == PlayerRole.Hunter) c.ShoutCooldown.Value = 0f;
-            }
-            SessionController.Instance?.WriteTelemetry($"RECEIPT_LEAKED by={player.PlayerNameNet.Value} total={ReceiptsLeaked.Value}/{ReceiptsRequired.Value}");
-            if (ReceiptsLeaked.Value >= ReceiptsRequired.Value && Raid.Value == RaidStage.None) StartRaidServer();
-            else if (usedTip >= 0) MoveTipLineServer(usedTip, player.transform.position);
-        }
-
-        public void DropReceiptServer(NetworkPlayerCharacter player)
-        {
-            if (!IsServer || player == null) return;
-            CancelUploadServer(player);
-            int index = player.CarriedReceipt.Value;
-            if (index < 0) return;
-            player.CarriedReceipt.Value = -1;
-            if (index >= Receipts.Count) return;
-            var slot = Receipts[index];
-            Vector3 drop = player.transform.position;
-            if (NavMesh.SamplePosition(drop, out var hit, 1.5f, NavMesh.AllAreas)) drop = hit.position;
-            slot.state = ReceiptState.Available; slot.carrier = ulong.MaxValue; slot.position = drop;
-            Receipts[index] = slot;
-        }
-
-        // A carrier whose avatar despawns (disconnect, kick) must not take the receipt along: the slot would stay
-        // Carried by an object that no longer exists, so nobody could pick it up or shred it for the rest of the match,
-        // and the reconnect proxy restores the guest empty-handed. Leaves the departing avatar's variables alone.
-        public void ReleaseDepartingCarrierServer(NetworkPlayerCharacter player)
-        {
-            if (!IsServer || !IsSpawned || player == null || NetworkManager == null || NetworkManager.ShutdownInProgress) return;
-            _uploads.Remove(player); _nextRingAt.Remove(player);
-            if (Receipts == null || Phase.Value != MatchPhase.Playing || Raid.Value != RaidStage.None) return;
+            player.Photos.Value = 0;
+            // Every photo on this guest's phone goes through.
+            int sent = 0; string firstItem = null;
             for (int i = 0; i < Receipts.Count; i++)
             {
                 var slot = Receipts[i];
                 if (slot.state != ReceiptState.Carried || slot.carrier != player.NetworkObjectId) continue;
-                Vector3 drop = player.transform.position;
-                if (NavMesh.SamplePosition(drop, out var hit, 1.5f, NavMesh.AllAreas)) drop = hit.position;
-                slot.state = ReceiptState.Available; slot.carrier = ulong.MaxValue; slot.position = drop;
+                slot.state = ReceiptState.Leaked; slot.carrier = ulong.MaxValue;
                 Receipts[i] = slot;
-                Announce(AnnouncementKind.Info, $"The {ReceiptRules.ItemName(slot.item)} hit the floor. Somebody grab it!");
+                firstItem ??= ReceiptRules.ItemName(slot.item);
+                sent++;
             }
+            if (sent == 0) return;
+            int before = ReceiptsLeaked.Value;
+            ReceiptsLeaked.Value = before + sent;
+            int required = ReceiptsRequired.Value;
+            LeakHeard?.Invoke(phone);
+            Announce(AnnouncementKind.Leak, ReceiptRules.SentLine(player.PlayerNameNet.Value.ToString(), sent, firstItem, ReceiptsLeaked.Value, required));
+            PlaySoundRpc(SoundCue.Leak, player.transform.position);
+            for (int i = 0; i < sent; i++) CountLeakServer(player);
+            // Diddy gets a "SNITCH!" marker on the uplink that was just used.
+            SnitchSpottedRpc(phone);
+            if (before < required - 1 && ReceiptsLeaked.Value == required - 1)
+            {
+                foreach (var c in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
+                    if (c.Role.Value == PlayerRole.Hunter) c.ShoutCooldown.Value = 0f;
+            }
+            SessionController.Instance?.WriteTelemetry($"RECEIPT_LEAKED by={player.PlayerNameNet.Value} photos={sent} total={ReceiptsLeaked.Value}/{required}");
+            if (ReceiptsLeaked.Value >= required && Raid.Value == RaidStage.None) StartRaidServer();
+            else if (usedTip >= 0) MoveTipLineServer(usedTip, player.transform.position);
+        }
+
+        /// <summary>
+        /// Server: this guest's unsent photos are gone (Diddy downed them and smashed the phone, or they left). The evidence
+        /// never moved, so it lights back up where it stands for anyone to photograph again.
+        /// </summary>
+        public void SmashPhoneServer(NetworkPlayerCharacter player, bool smashed = true)
+        {
+            if (!IsServer || player == null) return;
+            CancelUploadServer(player); CancelPhotoServer(player);
+            int lost = player.Photos.Value;
+            player.CarriedReceipt.Value = -1;
+            player.Photos.Value = 0;
+            _nextRingAt.Remove(player);
+            if (Receipts == null) return;
+            for (int i = 0; i < Receipts.Count; i++)
+            {
+                var slot = Receipts[i];
+                if (slot.state != ReceiptState.Carried || slot.carrier != player.NetworkObjectId) continue;
+                slot.state = ReceiptState.Available; slot.carrier = ulong.MaxValue;
+                Receipts[i] = slot;
+            }
+            if (lost <= 0 || !smashed || Raid.Value != RaidStage.None || Phase.Value != MatchPhase.Playing) return;
+            PlaySoundRpc(SoundCue.Shred, player.transform.position);
+            Announce(AnnouncementKind.Shred, $"DIDDY SMASHED {player.PlayerNameNet.Value}'S PHONE! {lost} PHOTO{(lost == 1 ? "" : "S")} LOST.");
+        }
+
+        // A guest whose avatar despawns (disconnect, kick) must not take photos along: the evidence would stay spent by an
+        // object that no longer exists. Leaves the departing avatar's variables alone.
+        public void ReleaseDepartingCarrierServer(NetworkPlayerCharacter player)
+        {
+            if (!IsServer || !IsSpawned || player == null || NetworkManager == null || NetworkManager.ShutdownInProgress) return;
+            _uploads.Remove(player); _photoTaking.Remove(player); _nextRingAt.Remove(player);
+            if (Receipts == null || Phase.Value != MatchPhase.Playing || Raid.Value != RaidStage.None) return;
+            int lost = 0;
+            for (int i = 0; i < Receipts.Count; i++)
+            {
+                var slot = Receipts[i];
+                if (slot.state != ReceiptState.Carried || slot.carrier != player.NetworkObjectId) continue;
+                slot.state = ReceiptState.Available; slot.carrier = ulong.MaxValue;
+                Receipts[i] = slot;
+                lost++;
+            }
+            if (lost > 0) Announce(AnnouncementKind.Info, $"{player.PlayerNameNet.Value}'S PHOTOS WERE LOST. THE EVIDENCE IS STILL OUT THERE.");
         }
 
         // ---------- Raid + escape ----------
@@ -662,11 +754,11 @@ namespace ProjectHollywood.Networking
             _tipOffAnnounced = false;
             RaidFuse.Value = ReceiptRules.RaidFuseSeconds;
             Raid.Value = RaidStage.Incoming;
-            // Evidence is in; burners stop ringing so everyone can just run.
+            // The evidence is in; phones stop buzzing so everyone can just run.
             foreach (var c in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
-            { CancelUploadServer(c); c.CarriedReceipt.Value = -1; }
+            { CancelUploadServer(c); CancelPhotoServer(c); c.CarriedReceipt.Value = -1; c.Photos.Value = 0; }
             string side = ReceiptRules.GateSide(gate);
-            AnnounceSideRpc(false, AnnouncementKind.Raid, new FixedString512Bytes($"ALL RECEIPTS SENT! {side} GATE OPENS IN {ReceiptRules.RaidFuseSeconds:0}s."));
+            AnnounceSideRpc(false, AnnouncementKind.Raid, new FixedString512Bytes($"THE EVIDENCE IS IN! {side} GATE OPENS IN {ReceiptRules.RaidFuseSeconds:0}s."));
             AnnounceSideRpc(true, AnnouncementKind.Raid, new FixedString512Bytes($"A GATE IS OPENING! LOCATION REVEALED IN {ReceiptRules.DiddyTipOffSeconds:0}s."));
             SessionController.Instance?.WriteTelemetry($"RAID_INCOMING gate={gate}");
         }
@@ -712,7 +804,7 @@ namespace ProjectHollywood.Networking
 
         private void AnnounceEliminationServer(NetworkPlayerCharacter victim)
         {
-            DropReceiptServer(victim);
+            SmashPhoneServer(victim);
             string line = _signingLine ?? string.Format(ReceiptRules.Pick(ReceiptRules.EliminationLines, _announceSeed++), victim.PlayerNameNet.Value.ToString());
             _signingLine = null;
             Announce(AnnouncementKind.Elimination, line);
@@ -738,18 +830,21 @@ namespace ProjectHollywood.Networking
                 goal = BreachOpen(exit) ? BreachExit(exit) : BreachGate(exit) + (BreachExit(exit) - BreachGate(exit)) * 3f;
                 return true;
             }
-            if (bot.CarriedReceipt.Value >= 0)
-            {
-                tipIndex = HorizontalDistance(bot.transform.position, TipLineA.Value) <= HorizontalDistance(bot.transform.position, TipLineB.Value) ? 0 : 1;
-                // Stand at the booth's open side, not inside its collider.
-                goal = TipLineFront(tipIndex); return true;
-            }
             float best = float.PositiveInfinity;
             for (int i = 0; i < Receipts.Count; i++)
             {
                 if (Receipts[i].state != ReceiptState.Available) continue;
                 float d = HorizontalDistance(bot.transform.position, Receipts[i].position);
                 if (d < best) { best = d; receiptIndex = i; goal = Receipts[i].position; }
+            }
+            if (bot.Photos.Value > 0)
+            {
+                tipIndex = HorizontalDistance(bot.transform.position, TipLineA.Value) <= HorizontalDistance(bot.transform.position, TipLineB.Value) ? 0 : 1;
+                // A second photo close by and well short of the uplink is worth the nerves; otherwise go and send.
+                if (receiptIndex >= 0 && ReceiptRules.AnotherPhotoFirst(bot.Photos.Value, best, HorizontalDistance(bot.transform.position, TipLine(tipIndex))))
+                { tipIndex = -1; return true; }
+                // Stand at the uplink's open side, not inside its collider.
+                receiptIndex = -1; goal = TipLineFront(tipIndex); return true;
             }
             return receiptIndex >= 0;
         }

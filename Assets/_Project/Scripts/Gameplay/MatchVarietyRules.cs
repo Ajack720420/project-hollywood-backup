@@ -26,9 +26,10 @@ namespace ProjectHollywood.Gameplay
         public const int MedkitsPerMatch = 4;
 
         // Round two: one house locked down, spills on the street.
-        public const float LockdownSeconds = 60f;
+        // (Doubled with the 8-minute rounds, so they last the same share of the round.)
+        public const float LockdownSeconds = 120f;
         public const int SpillsEach = 3;                    // amber (trips Diddy) and pale (trips guests)
-        public const float SpillSeconds = 75f;
+        public const float SpillSeconds = 150f;
 
         // Round three: a security sweep on a clock, with a warning first.
         public const float SweepEverySeconds = 30f, FirstSweepSeconds = 20f, SweepWarningSeconds = 5f;
@@ -58,7 +59,7 @@ namespace ProjectHollywood.Gameplay
             DiddyKit.BlackoutShades => "HE CAN GO INVISIBLE FROM THE START",
             DiddyKit.PressureWasher => $"HIS OIL GUN HOLDS {PressureWasherBonus} MORE AND REFILLS FASTER",
             DiddyKit.Entourage => "SWITCH, WIDE SPRAY AND OIL RUSH: HE HAS THE WHOLE ARSENAL",
-            DiddyKit.BigEars => "HE HEARS RINGING BURNERS FROM FURTHER AWAY",
+            DiddyKit.BigEars => "HE HEARS BUZZING PHONES FROM FURTHER AWAY",
             DiddyKit.OpenBar => $"HE STARTS WITH {OpenBarBottles} EXTRA BOTTLES OF BABY OIL",
             DiddyKit.EarlyPink => "HIS PINK COCAINE IS READY FROM THE FIRST ROUND",
             _ => ""

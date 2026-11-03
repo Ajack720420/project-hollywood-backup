@@ -76,6 +76,7 @@ namespace ProjectHollywood.Editor.WhiteParty
             finally { AssetDatabase.StopAssetEditing(); pending.Clear(); }
             report.Add($"Generated {generatedMeshes} material batches / {generatedTriangles:N0} triangles. No added colliders, gameplay components or lights.");
             Debug.Log("[WhitePartyBuildings] " + string.Join(" | ", report));
+            WhitePartyPhonePass.ApplyToOpenScene();   // re-cut into 24 m cells for phones (render only)
         }
 
         static void EnsureFolder(string path)

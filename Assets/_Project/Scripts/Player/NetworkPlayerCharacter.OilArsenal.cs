@@ -57,6 +57,40 @@ namespace ProjectHollywood.Player
 
         private bool _axeAfterShot;
 
+        /// <summary>
+        /// Owner, firing: where the oil gun goes. On a touch screen it locks onto the best guest in front of him in sight and
+        /// range (CombatAimRules.TouchLock), so aiming is only pointing roughly their way, and the camera then follows them
+        /// (the LOCK button's hold, LockOnRules) so the next shot is lined up too; otherwise the crosshair.
+        /// </summary>
+        public Vector3 OilAimPoint()
+        {
+            var target=TouchOilTarget();
+            if(target==null)return CrosshairAimPoint();
+            LockCameraOn(target);
+            return target.transform.position+Vector3.up;
+        }
+
+        /// <summary>Owner, touch screens only: the guest the oil gun is locked onto (the LOCK button's first), or null.</summary>
+        public NetworkPlayerCharacter TouchOilTarget()
+        {
+            if(!TouchControls.Active||Role.Value!=PlayerRole.Hunter)return null;
+            Vector3 eye=transform.position+Vector3.up*1.35f;
+            // The camera is already held on someone: shoot them while the muzzle can reach.
+            var held=LockOnTarget;
+            if(held!=null&&CombatAimRules.TouchLock(transform.eulerAngles.y,eye,held.transform.position+Vector3.up,OilArsenalRules.Range,out _)&&
+               GameplayPhysics.HasLineOfSight(eye,held.transform.position+Vector3.up,transform,held.transform))return held;
+            NetworkPlayerCharacter best=null;float bestScore=float.MaxValue;
+            foreach(var other in MechanicsActors)
+            {
+                if(other==null||other==this||!other.IsSpawned||!other.IsAlive.Value||other.IsHidden.Value||other.IsDealt||other.Role.Value!=PlayerRole.Survivor)continue;
+                Vector3 chest=other.transform.position+Vector3.up;
+                if(!CombatAimRules.TouchLock(transform.eulerAngles.y,eye,chest,OilArsenalRules.Range,out float score)||score>=bestScore)continue;
+                if(!GameplayPhysics.HasLineOfSight(eye,chest,transform,other.transform))continue;
+                best=other;bestScore=score;
+            }
+            return best;
+        }
+
         public void PerformOilGunAtServer(Vector3 aim,bool wide)
         {
             if(!GameplayPhysics.IsFinite(aim)||IsCarryingGuest)return;

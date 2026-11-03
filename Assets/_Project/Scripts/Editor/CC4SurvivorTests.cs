@@ -185,6 +185,8 @@ namespace ProjectHollywood.Editor.Tests
                 // Diddy goes round the lobby (DiddyRotationRules): the only person here is up next, and the banner says so.
                 Assert.AreEqual(me.SessionClientId, match.NextDiddy.Value, "the only person online is up next as Diddy");
                 Assert.AreEqual(DiddyRotationRules.NextIsYou, GameObject.Find("RoleBannerText").GetComponent<UnityEngine.UI.Text>().text);
+                // The join code is shown big in the lobby, for reading out to friends (not buried in the info lines).
+                StringAssert.StartsWith("SAME WI-FI  ", GameObject.Find("LobbyJoinCode").GetComponent<UnityEngine.UI.Text>().text);
                 CaptureMenu("lobby_character", "GameplayHudCanvas");
 
                 // The only person online hunts; the three bot guests then take the first three characters.

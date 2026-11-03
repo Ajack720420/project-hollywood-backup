@@ -71,6 +71,7 @@ namespace ProjectHollywood.Editor.Tests
             var escapeAfterOpen = new List<string>();
             // The answers to camping: a second team's gate and the Feds' smoke.
             var secondStage = RaidStage.None; float secondAt = -1f; int smokes = 0, loggedSmokes = 0, viaSecond = 0;
+            var partyNow = PartyEvent.None; var partyEvents = new List<string>();
             System.Action<Vector3> countSmoke = _ => smokes++;
             MatchStateNetwork.FedsSmokeThrown += countSmoke;
             System.Action<AnnouncementKind, string> countShoves = (_, text) => { if (text.Contains("SHOVED DIDDY")) cordonShoves++; };
@@ -132,7 +133,7 @@ namespace ProjectHollywood.Editor.Tests
             var near = guests.ToDictionary(g => g, g => 0f);
             var lastHidden = guests.ToDictionary(g => g, g => -100f);
             int hits = 0, hitsHidden = 0, hitsFighting = 0, hitsShook = 0, hitsOpen = 0, shouts = 0, hides = 0, pulledOut = 0, chases = 0, escapes = 0;
-            float aliveSeconds = 0, seenSeconds = 0;
+            float aliveSeconds = 0, seenSeconds = 0, oilSlowed = 0;
             var wasHidden = guests.ToDictionary(g => g, g => false);
             bool lastChasing = false; float chaseStart = -1; float lastShout = hunter.ShoutCooldown.Value;
             // Game-flow measures: where the guests spend their time, where receipts turn up, found ray guns, moved phones.
@@ -142,6 +143,7 @@ namespace ProjectHollywood.Editor.Tests
             int rayFinds = 0, freezes = 0, slows = 0, phoneMoves = 0; bool lastCall = false;
             var charges = guests.ToDictionary(g => g, g => g.FreezeCharges.Value + g.TimeCharges.Value);
             bool wasFrozen = false, wasSlowed = false, wasSwinging = false; int swings = 0;
+            int bottlesLogged = 0, rushesLogged = 0, spraysLogged = 0, switchesLogged = 0;
             Vector3 phoneA = match.TipLine(0), phoneB = match.TipLine(1);
             string Place(Vector3 p) => p.y < -3f ? "CLUB" : ShowcasePlaces.Name(p);
             NetworkPlayerCharacter chaseTarget = null;
@@ -150,7 +152,7 @@ namespace ProjectHollywood.Editor.Tests
             int downs = 0, pickups = 0, tablings = 0, freed = 0, helpedOrCameTo = 0, carryEscapes = 0, finished = 0, turned = 0, knockdowns = 0, locks = 0;
             var knocked = new HashSet<NetworkPlayerCharacter>(); var lockedIn = new HashSet<NetworkPlayerCharacter>();
             float step = .1f, next = Time.time;
-            while (match.Phase.Value == MatchPhase.Playing && Time.time - began < 900f)
+            while (match.Phase.Value == MatchPhase.Playing && Time.time - began < 1800f)
             {
                 yield return null;
                 pilot?.Step();
@@ -163,7 +165,9 @@ namespace ProjectHollywood.Editor.Tests
                 {
                     traceAt = Time.time + 4f;
                     string F(object o, string n) => o.GetType().GetField(n, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.GetValue(o)?.ToString();
-                    log.Add($"{T()} DIDDY {brain.State} at {hunter.transform.position:F0} sprinting {hunter.IsSprinting.Value} watch {F(brain, "_watchTip")} post {F(brain, "_watchPost")} next {F(brain, "_nextWatchAt")} patrol {F(brain, "_patrolIndex")} lead {F(brain, "_followingLead")} | guests " +
+                    var receiptStates = new System.Text.StringBuilder();
+                    for (int r = 0; r < match.Receipts.Count; r++) receiptStates.Append(match.Receipts[r].state.ToString()[0]);
+                    log.Add($"{T()} DIDDY {brain.State} at {hunter.transform.position:F0} sprinting {hunter.IsSprinting.Value} watch {F(brain, "_watchTip")} post {F(brain, "_watchPost")} next {F(brain, "_nextWatchAt")} patrol {F(brain, "_patrolIndex")} lead {F(brain, "_followingLead")} receipts {receiptStates} | guests " +
                         string.Join(" ", guests.Where(g => g.IsAlive.Value).Select(g => { var t = g.GetComponent<SurvivorTactics>(); return $"{g.transform.position:F0}{(g.IsHidden.Value ? "H" : "")} {t.Threat}/{t.Plan} up {match.IsUploading(g)}"; })));
                 }
                 if (match.ReceiptsLeaked.Value != leaked) { leaked = match.ReceiptsLeaked.Value; log.Add($"{T()} LEAKED total {leaked}"); }
@@ -183,6 +187,12 @@ namespace ProjectHollywood.Editor.Tests
                     log.Add($"{T()} SECOND TEAM {secondStage} gate {match.RaidGateB.Value:F0} diddy {FlatTo(hunter.transform.position, match.RaidGateB.Value):F0} m");
                 }
                 if (smokes != loggedSmokes) { loggedSmokes = smokes; log.Add($"{T()} FEDS SMOKE #{smokes} on Diddy at {hunter.transform.position:F0}"); }
+                // Party events and the room they were drawn in (PartyEventRules pacing).
+                if (match.PartyEventNow.Value != partyNow)
+                {
+                    partyNow = match.PartyEventNow.Value;
+                    if (partyNow != PartyEvent.None) { partyEvents.Add($"{T().Trim()}:{partyNow}"); log.Add($"{T()} PARTY EVENT {partyNow} (quiet for {match.QuietForServer:F0} s)"); }
+                }
                 if (tipAt < 0f && match.Raid.Value != RaidStage.None && match.DiddyKnowsGate)
                 {
                     tipAt = Time.time - began; diddyAtTip = FlatTo(hunter.transform.position, match.RaidGate.Value);
@@ -210,6 +220,14 @@ namespace ProjectHollywood.Editor.Tests
                     }
                 }
                 wasSwinging = swinging;
+                // The rest of his kit (BotKitRules): each bottle, rush, spray and switch burst, with whoever is nearest.
+                if (brain != null && (brain.BottlesThrown != bottlesLogged || brain.Rushes != rushesLogged || brain.Sprays != spraysLogged || brain.SwitchBursts != switchesLogged))
+                {
+                    string what = brain.BottlesThrown != bottlesLogged ? "BOTTLE" : brain.Rushes != rushesLogged ? "RUSH" : brain.Sprays != spraysLogged ? "SPRAY" : "SWITCH";
+                    bottlesLogged = brain.BottlesThrown; rushesLogged = brain.Rushes; spraysLogged = brain.Sprays; switchesLogged = brain.SwitchBursts;
+                    var nearestGuest = guests.Where(g => g.IsAlive.Value && !g.IsHidden.Value).OrderBy(g => Vector3.Distance(g.transform.position, hunter.transform.position)).FirstOrDefault();
+                    log.Add($"{T()} {what} at {(nearestGuest ? nearestGuest.PlayerNameNet.Value.ToString() : "nobody")} {(nearestGuest ? FlatTo(nearestGuest.transform.position, hunter.transform.position) : 0f):F1} m");
+                }
                 bool frozen = hunter.FrozenRemaining.Value > 0f, slowed = hunter.TimeSlowRemaining.Value > 0f;
                 if (frozen && !wasFrozen) { freezes++; log.Add($"{T()} DIDDY FROZEN"); }
                 if (slowed && !wasSlowed) { slows++; log.Add($"{T()} DIDDY TIME-SLOWED"); }
@@ -250,6 +268,7 @@ namespace ProjectHollywood.Editor.Tests
                         stage[g] = stageNow;
                     }
                     aliveSeconds += dt;
+                    if (g.IsOilSlowed.Value) oilSlowed += dt;
                     string place = Place(g.transform.position);
                     placeSeconds[place] = (placeSeconds.TryGetValue(place, out float sofar) ? sofar : 0f) + dt;
                     int now = g.FreezeCharges.Value + g.TimeCharges.Value;
@@ -301,6 +320,9 @@ namespace ProjectHollywood.Editor.Tests
                 $"slipTraps: set={match.OilTraps.Count} chargesLeft={match.OilTrapCharges.Value} sprung={trapsSprung}",
                 $"raid: startedAt={raidAt:F0} gateOpenAt={openAt:F0} diddyTippedAt={tipAt:F0} diddyFromGateAtTip={diddyAtTip:F0}m guestsStandingAtOpen={guestsAtOpen} cordonShoves={cordonShoves} escapedSecondsAfterOpen=[{string.Join(",", escapeAfterOpen)}]",
                 $"campAnswers: secondTeamAt={secondAt:F0} escapedViaSecondGate={viaSecond} fedsSmokes={smokes}",
+                $"kit: bottlesThrown={(brain != null ? brain.BottlesThrown : 0)} bottlesPickedUp={(brain != null ? brain.BottlesPickedUp : 0)} rushes={(brain != null ? brain.Rushes : 0)} sprays={(brain != null ? brain.Sprays : 0)} switchBursts={(brain != null ? brain.SwitchBursts : 0)} powers={hunter.DiddyPowers.Value} " +
+                    $"beatFixes={Object.FindObjectsByType<SurvivorTactics>(FindObjectsSortMode.None).Sum(t => t.BeatFixes)} teamSaves={Object.FindObjectsByType<SurvivorTactics>(FindObjectsSortMode.None).Sum(t => t.TeamSaves)} oilSlowedSeconds={oilSlowed:F0}",
+                $"unstuck: diddy={(brain != null ? brain.Unstucks : 0)} rescued={(brain != null ? brain.Rescues : 0)} hunches={(brain != null ? brain.Hunches : 0)} guests={Object.FindObjectsByType<SurvivorTactics>(FindObjectsSortMode.None).Sum(t => t.Unstucks)} guestsRescued={Object.FindObjectsByType<SurvivorTactics>(FindObjectsSortMode.None).Sum(t => t.Rescues)} partyEvents=[{string.Join(",", partyEvents)}]",
                 "guestSecondsByPlace " + string.Join(" ", placeSeconds.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key.Replace(' ', '_')}={kv.Value:F0}")),
                 "receiptsByPlace " + string.Join(" ", receiptPlaces.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key.Replace(' ', '_')}={kv.Value}")),
             };

@@ -8,7 +8,7 @@ namespace ProjectHollywood.UI
 {
     /// <summary>
     /// Owner-only: the moment you grab a receipt, a card punches in under the crosshair saying exactly what you picked up
-        /// ("RECEIPT FOUND · CRATE OF BABY OIL" and where to take it), then fades. Reads the replicated carried
+        /// ("PHOTO TAKEN · CRATE OF BABY OIL" and where to send it), then fades. Reads the replicated carried
     /// receipt only; never writes gameplay state.
     /// </summary>
     public sealed class EvidencePickupCard : MonoBehaviour
@@ -46,7 +46,7 @@ namespace ProjectHollywood.UI
             _group.blocksRaycasts = false; _group.alpha = 0f;
             var stripe = UiFactory.CreatePanel(_card, "GoldStripe", new Vector2(0f, 0f), new Vector2(0f, 1f), Vector2.zero, new Vector2(6f, 0f), new Color(1f, .78f, .3f, 1f));
             stripe.GetComponent<Image>().raycastTarget = false;
-            Label("Kicker", "RECEIPT FOUND", 12, new Color(1f, .78f, .3f), new Vector2(0f, .68f), new Vector2(1f, .95f));
+            Label("Kicker", "PHOTO TAKEN", 12, new Color(1f, .78f, .3f), new Vector2(0f, .68f), new Vector2(1f, .95f));
             _name = Label("ItemName", "", 24, Color.white, new Vector2(0f, .36f), new Vector2(1f, .74f));
             _name.fontStyle = FontStyle.Bold;
             _caption = Label("Caption", "", 13, new Color(.85f, .85f, .82f), new Vector2(0f, .06f), new Vector2(1f, .38f));
@@ -79,7 +79,10 @@ namespace ProjectHollywood.UI
             if (carried != _carried)
             {
                 _name.text = ReceiptRules.ItemName(match.Receipts[carried].item);
-                _caption.text = "Take this receipt to a PAYPHONE and send it.";
+                int photos = _player.Photos.Value;
+                _caption.text = photos >= ReceiptRules.MaxPhotos ? "Phone full. Send your photos at an UPLINK."
+                    : photos > 1 ? $"{photos} photos on your phone. Nerves are slowing you down: send them at an UPLINK."
+                    : "Send it at an UPLINK. Every photo you carry makes you more nervous.";
                 _age = 0f;
                 _carried = carried;
             }

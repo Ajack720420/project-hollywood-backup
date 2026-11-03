@@ -55,6 +55,10 @@ namespace ProjectHollywood.Editor
         [MenuItem("ProjectHollywood/Performance/Bake occlusion culling (After-Party)")]
         public static void BakeAfterParty() => Run(bake: true, ProjectHollywood.Editor.AfterParty.AfterPartyBuilder.ScenePath);
 
+        /// <summary>Bakes only Freakwood Hills (FreakwoodHillsBuilder rebuilds that scene, so it needs its own bake afterwards).</summary>
+        [MenuItem("ProjectHollywood/Performance/Bake occlusion culling (Freakwood Hills)")]
+        public static void BakeFreakwoodHills() => Run(bake: true, ProjectHollywood.Editor.FreakwoodHills.FreakwoodHillsBuilder.ScenePath);
+
         /// <summary>Bakes only the White Party (WhitePartyBuilder rebuilds that scene, so it needs its own bake afterwards).</summary>
         [MenuItem("ProjectHollywood/Performance/Bake occlusion culling (White Party)")]
         public static void BakeWhiteParty() => Run(bake: true, ProjectHollywood.Editor.WhiteParty.WhitePartyBuilder.ScenePath);

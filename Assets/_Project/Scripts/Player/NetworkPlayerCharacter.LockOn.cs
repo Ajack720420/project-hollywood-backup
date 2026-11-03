@@ -55,6 +55,18 @@ namespace ProjectHollywood.Player
             _lockOnSeenAt = Time.time;
         }
 
+        /// <summary>The guest (or Diddy) the camera is held on, or null.</summary>
+        public NetworkPlayerCharacter LockOnTarget => LockOnActive ? _lockOnTarget : null;
+
+        /// <summary>Hold the camera on this target from now (a touch oil-gun shot at them does this), refreshing the timer.</summary>
+        public void LockCameraOn(NetworkPlayerCharacter target)
+        {
+            if (!Targetable(target)) return;
+            _lockOnTarget = target;
+            _lockOnUntil = Time.time + LockOnRules.Seconds;
+            _lockOnSeenAt = Time.time;
+        }
+
         private void EndLockOn(float cooldown)
         {
             _lockOnTarget = null;

@@ -15,7 +15,8 @@ namespace ProjectHollywood.Config
         public int preset = MediumPreset;
         public float renderScale = 1f;
         public int shadows = 1;
-        public int antiAliasing = 1;
+        // 0 off, 1 2x MSAA, 2 4x MSAA, 3 TAA (desktop only; a phone runs it as 2x MSAA). See AntiAliasingNames.
+        public int antiAliasing = TemporalAntiAliasing;
         public int textureLimit;
         public bool vSync;
         public int frameLimit = 60;
@@ -36,6 +37,44 @@ namespace ProjectHollywood.Config
         // Phones only: the world's resolution follows how the phone keeps up (AutoResolution). Older saves start with it on.
         public bool autoResolution = true;
         public int defaultsVersion;
+        // Zero identifies a save from before TAA (and the Brightness scale where 100% is the default look): see Migrate.
+        public int settingsRevision;
+
+        /// <summary>The anti-aliasing setting for TAA; MSAA leaves texture and lighting detail crawling as the view moves.</summary>
+        public const int TemporalAntiAliasing = 3;
+        public static readonly string[] AntiAliasingNames = { "Off", "2× MSAA", "4× MSAA", "TAA" };
+
+        /// <summary>
+        /// The 2 Nov 2026 settings revision, once per save. Desktop saves on 2x or 4x MSAA move to TAA: with the stronger
+        /// moonlight the night's texture detail shimmered as the camera moved (on Detroit's street, same-frame half-pixel
+        /// turns changed 2.4 grey levels per pixel on average with 2x MSAA, 0.55 with TAA). Brightness keeps its look: the
+        /// value is the same gain, only shown as a share of the default.
+        /// </summary>
+        public const int CurrentRevision = 1;
+        public bool Migrate(bool phone)
+        {
+            if (settingsRevision >= CurrentRevision) return false;
+            if (!phone && (antiAliasing == 1 || antiAliasing == 2)) antiAliasing = TemporalAntiAliasing;
+            settingsRevision = CurrentRevision;
+            return true;
+        }
+
+        /// <summary>The MSAA sample count the pipeline uses (TAA needs MSAA off; a phone runs TAA's slot as 2x MSAA).</summary>
+        public int MsaaSamples(bool phone) => antiAliasing switch
+        {
+            0 => 1, 1 => 2, 2 => 4,
+            _ => phone ? 2 : 1,
+        };
+
+        /// <summary>True while the game camera should resolve with TAA.</summary>
+        public bool UsesTaa(bool phone) => !phone && antiAliasing == TemporalAntiAliasing;
+
+        // Brightness: the stored value multiplies the level's night ambient (1 = the dark art pass as authored). The menu
+        // shows it as a share of the default lift, so 100% is the game's own look and the darkest step still reads.
+        public const float DefaultBrightness = 2.5f, MinBrightness = 1.5f, MaxBrightness = 4f, BrightnessStep = .25f;
+        public static int BrightnessPercent(float gain) => Mathf.RoundToInt(gain / DefaultBrightness * 100f);
+        public static float StepBrightness(float gain, int direction) =>
+            Mathf.Clamp(Mathf.Round(gain / BrightnessStep) * BrightnessStep + direction * BrightnessStep, MinBrightness, MaxBrightness);
 
         /// <summary>The Unity quality level (LOD distance, skinning, reflection probes, anisotropy) that goes with this setup.</summary>
         public int QualityLevel => (preset == 3 ? shadows : preset) switch { 0 => 1, 2 => 3, _ => 2 };   // Low, High, else Medium
@@ -45,11 +84,11 @@ namespace ProjectHollywood.Config
             preset = Mathf.Clamp(preset, 0, 3);
             renderScale = FiniteClamp(renderScale, .7f, 1f, 1f);
             shadows = Mathf.Clamp(shadows, 0, 2);
-            antiAliasing = Mathf.Clamp(antiAliasing, 0, 2);
+            antiAliasing = Mathf.Clamp(antiAliasing, 0, TemporalAntiAliasing);
             textureLimit = Mathf.Clamp(textureLimit, 0, 2);
             if (frameLimit != 30 && frameLimit != 60 && frameLimit != 90 && frameLimit != 120 && frameLimit != 144 && frameLimit != 0) frameLimit = 60;
             fieldOfView = FiniteClamp(fieldOfView, 50, 90, 60);
-            brightness = FiniteClamp(brightness, .6f, 3.5f, 2.5f);
+            brightness = FiniteClamp(brightness, MinBrightness, MaxBrightness, DefaultBrightness);
             lookSensitivity = FiniteClamp(lookSensitivity, 60, 300, 180);
             if (touchSensitivity <= 0f) { touchSensitivity = lookSensitivity; invertTouchY = invertLookY; }
             touchSensitivity = FiniteClamp(touchSensitivity, 60, 300, 180);
@@ -149,7 +188,8 @@ namespace ProjectHollywood.Config
             renderScale = preset == 0 ? .8f : 1f;
             shadows = preset;
             textureLimit = preset == 0 || phone && preset == 1 ? 1 : 0;
-            antiAliasing = preset;   // off, 2x, 4x MSAA
+            // Off on Low; TAA on desktop Medium and High; phones 2x / 4x MSAA (TAA's history and motion pass cost a phone too much).
+            antiAliasing = preset == 0 ? 0 : phone ? preset : TemporalAntiAliasing;
         }
     }
 }

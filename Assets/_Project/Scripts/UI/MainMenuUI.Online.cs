@@ -15,6 +15,7 @@ namespace ProjectHollywood.UI
         private void Update()
         {
             UpdatePhoneFrontLayout();
+            PulseLiveChip();
             if(PlayerMenuUI.BlocksGameplay)return;
             if(_page!=null && _page.gameObject.activeSelf && ProjectHollywood.Player.GameControls.BackPressed)
             { ClosePage(); return; }

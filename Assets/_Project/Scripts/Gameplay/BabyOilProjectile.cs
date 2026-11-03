@@ -151,10 +151,15 @@ namespace ProjectHollywood.Gameplay
 
     public class BabyOilSlickZone : MonoBehaviour
     {
+        /// <summary>Every slick on the ground right now (guest bots route round the ones they can see).</summary>
+        public static readonly List<BabyOilSlickZone> Active = new List<BabyOilSlickZone>();
+
         private float _radius;
         private bool _isServer;
         private float _slowDuration;
         private float _timer;
+
+        public float Radius => _radius;
 
         public void Init(float radius, bool isServer, float slowDuration)
         {
@@ -162,6 +167,9 @@ namespace ProjectHollywood.Gameplay
             _isServer = isServer;
             _slowDuration = slowDuration;
         }
+
+        private void OnEnable() => Active.Add(this);
+        private void OnDisable() => Active.Remove(this);
 
         private void Update()
         {

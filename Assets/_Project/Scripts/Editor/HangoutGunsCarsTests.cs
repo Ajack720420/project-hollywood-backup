@@ -254,6 +254,8 @@ namespace ProjectHollywood.Editor.Tests
 
             double before = friend.HitReactionAt.Value;
             Assert.IsTrue(local.PerformHangoutShotServer(chest()), "a pistol shot at a friend in the open");
+            yield return null;
+            if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null) Assert.GreaterOrEqual(BulletTracers.Live, 1, "the shot drew a tracer");
             Assert.AreEqual(fullHealth, friend.Health.Value, "a bullet never hurts");
             Assert.IsTrue(friend.IsAlive.Value);
             Assert.Greater(friend.HitReactionAt.Value, before, "they flinch");

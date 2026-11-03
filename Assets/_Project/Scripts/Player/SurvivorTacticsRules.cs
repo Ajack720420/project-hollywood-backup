@@ -61,11 +61,15 @@ namespace ProjectHollywood.Player
             return range * (lineOfSight ? 1f : HunterSearchMemory.OccludedHearing) * Mathf.Max(0f, hearing);
         }
 
-        public static SurvivorThreat Classify(float sinceSeen, float sinceHeard, float distance)
+        /// <summary>
+        /// How scared to be. Placing him by the heartbeat (<paramref name="sinceFelt"/>, BotKitRules.LocateByBeat) is a reason
+        /// for care, never to run: he hasn't seen or heard us, and running is loud.
+        /// </summary>
+        public static SurvivorThreat Classify(float sinceSeen, float sinceHeard, float distance, float sinceFelt = float.PositiveInfinity)
         {
             if (sinceSeen < ChasedMemory && distance < ChasedRange) return SurvivorThreat.Chased;
             if (sinceHeard < 2f && distance < CloseHeardRange) return SurvivorThreat.Chased;
-            if (Mathf.Min(sinceSeen, sinceHeard) < AlertMemory && distance < AlertRange) return SurvivorThreat.Alert;
+            if (Mathf.Min(Mathf.Min(sinceSeen, sinceHeard), sinceFelt) < AlertMemory && distance < AlertRange) return SurvivorThreat.Alert;
             return SurvivorThreat.Calm;
         }
 
@@ -120,8 +124,14 @@ namespace ProjectHollywood.Player
         public static bool OnHisLevel(float y, float hunterY) => Mathf.Abs(y - hunterY) < DangerHeight;
 
         /// <summary>How a route to the objective scores: shorter is better, and passing near him costs (less so in a raid).</summary>
+        /// <summary>
+        /// Walking past this many metres costs an objective nothing more: without the cap a receipt across the map scored
+        /// below an aimless wander, and a lone guest at the far end (the club under the mansion) never went for one again.
+        /// </summary>
+        public const float FarObjective = 100f;
+
         public static float RouteScore(float baseScore, float length, float danger, bool raid) =>
-            baseScore - length * .2f - danger * (raid ? 1.5f : 4f);
+            baseScore - Mathf.Min(length, FarObjective) * .2f - danger * (raid ? 1.5f : 4f);
 
         /// <summary>Detours are only looked for when the straight way passes this close to him (danger in metres).</summary>
         public const float DetourWorthLooking = 3f;

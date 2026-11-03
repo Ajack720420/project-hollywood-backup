@@ -18,7 +18,7 @@ namespace ProjectHollywood.Headless.Tests
             Assert.AreSame(MapLandmarks.WhiteParty, MapLandmarks.Current);
             Assert.IsTrue(MapLandmarks.WhiteParty.winter, "it snows here");
             Assert.IsFalse(MapLandmarks.Detroit.winter); Assert.IsFalse(MapLandmarks.AfterParty.winter);
-            Assert.AreEqual(3, MapLandmarks.Maps.Length);
+            Assert.AreEqual(4, MapLandmarks.Maps.Length, "Detroit, the After-Party (kept out of rotation), the White Party, Freakwood Hills");
         }
 
         [Test]

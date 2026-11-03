@@ -32,7 +32,7 @@ namespace ProjectHollywood.Gameplay
     public static class DiddyDareRules
     {
         public const int SoloBonus = 1000;
-        public const float SpeedrunSeconds = 300f;
+        public const float SpeedrunSeconds = 600f;   // doubled with the 8-minute rounds
         public const int LeaksNeeded = 2, StunsNeeded = 2, ShopKindsNeeded = 3, ShredsNeeded = 3, DragOutsNeeded = 2;
 
         private static readonly DiddyDare[] GuestDares =
@@ -83,7 +83,7 @@ namespace ProjectHollywood.Gameplay
         {
             DiddyDare.Ghost => "never use a hiding spot and still be standing at the end",
             DiddyDare.LightsOff => "never turn on your flashlight and make it to the end",
-            DiddyDare.DoubleLeak => $"leak {LeaksNeeded} receipts at the payphones yourself",
+            DiddyDare.DoubleLeak => $"send {LeaksNeeded} photos of the evidence yourself",
             DiddyDare.BatterUp => $"stun Diddy {StunsNeeded} times",
             DiddyDare.Untouched => "make it to the end without taking a single hit",
             DiddyDare.ShoppingSpree => $"grab {ShopKindsNeeded} different things from Combover and Wal-Debt (spatula, cooking oil, energy drink, hockey helmet)",
@@ -92,7 +92,7 @@ namespace ProjectHollywood.Gameplay
             DiddyDare.Speedrun => $"sign every guest within {SoloRules.FormatTime(SpeedrunSeconds)}",
             DiddyDare.Unshakeable => "win without ever getting stunned",
             DiddyDare.InTheDark => "win without turning on your flashlight",
-            DiddyDare.PaperShredder => $"shred {ShredsNeeded} receipts",
+            DiddyDare.PaperShredder => $"destroy {ShredsNeeded} pieces of evidence",
             DiddyDare.ClosetRaid => $"drag {DragOutsNeeded} guests out of their hiding spots",
             DiddyDare.BigBrother => "use the Wal-Debt CCTV and the Combover deep fryer, then win",
             _ => "",

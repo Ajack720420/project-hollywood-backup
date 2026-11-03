@@ -18,6 +18,16 @@ namespace ProjectHollywood.Player
         private const float PatrolSweepRadius = 5f;
         // Receipts mode: every leak happens at one of two payphones, so he stands watch over one now and then.
         private const float WatchSeconds = 9f, WatchRadius = 7f, PatrolSprintDistance = 12f;
+        // He watches a phone he's near, not one across the map: walking back to the same two phones every 20 s kept him off
+        // the far half of the block for a whole match. ColdTrailSeconds without a sighting spaces the watches out further.
+        private const float WatchReach = 55f, ColdTrailSeconds = 60f;
+        // Gone cold (nobody seen for FarLeadAfterSeconds): a lead across the map is worth the walk (HunterSearchMemory
+        // .ColdPathCostScale), so is a payphone up to ColdWatchReach away, and patrols favour the places guests have to come
+        // to (a receipt lying about, a payphone). Before, a match could pass with him sweeping the empty half of the map while
+        // the guests leaked every receipt 80 m away: every lead out there (a sweep, a leak, his own hunch) cost more than it
+        // was worth.
+        private const float FarLeadAfterSeconds = 55f, ColdWatchReach = 150f, HotSpotRadius = 28f, HotSpotBonus = 40f;
+        private bool Cold => Time.time - _seenAt > FarLeadAfterSeconds;
 
         private struct Track { public Vector3 position, velocity; public float at; }
 
@@ -64,6 +74,7 @@ namespace ProjectHollywood.Player
             MatchStateNetwork.LeakHeard += OnLeakHeard;
             MatchStateNetwork.TraitorTip += OnTraitorTip;
             MatchStateNetwork.SweepSeenServer += OnSweep;
+            MatchStateNetwork.PhotoFlashServer += OnPhotoFlash;
             HidingSpotInteractable.SoundServer += OnHidingSpotSound;
         }
         private void OnDisable()
@@ -72,7 +83,16 @@ namespace ProjectHollywood.Player
             MatchStateNetwork.LeakHeard -= OnLeakHeard;
             MatchStateNetwork.TraitorTip -= OnTraitorTip;
             MatchStateNetwork.SweepSeenServer -= OnSweep;
+            MatchStateNetwork.PhotoFlashServer -= OnPhotoFlash;
             HidingSpotInteractable.SoundServer -= OnHidingSpotSound;
+        }
+
+        // A guest's camera flash (a photo of the evidence) lights up the room: with a clear line to it, he knows where.
+        private void OnPhotoFlash(Vector3 at)
+        {
+            if (!Hunting || Sees(_target) || Vector3.Distance(at, transform.position) > ReceiptRules.FlashSeenRange * SoloMatch.Tuning.hunterSight) return;
+            if (!GameplayPhysics.HasLineOfSight(transform.position + Vector3.up * 1.35f, at, transform, null)) return;
+            _memory.Report(at - Vector3.up * 1.4f, HunterLeadSource.Sight, .85f, Time.time);
         }
 
         // A security sweep showed him the guests in the open: go for the nearest one.
@@ -105,6 +125,8 @@ namespace ProjectHollywood.Player
         private void OnLeakHeard(Vector3 phone)
         {
             if (!Hunting || Sees(_target)) return;
+            // Kept a short-lived ring on purpose: as a hunch-length lead (crossing the map to every leak) he won 6 bot matches
+            // out of 6.
             _memory.Report(phone, HunterLeadSource.Ring, .8f, Time.time);
         }
 
@@ -143,6 +165,9 @@ namespace ProjectHollywood.Player
         private float PathLength(Vector3 destination) =>
             BotNavigationWorld.Path(transform.position, destination, _scratch, out _) ? BotNavigationWorld.Length(_scratch) : -1f;
 
+        // The same, but somewhere he recently got stuck trying to reach counts as no way there (patrols, posts, leads).
+        private float ReachableLength(Vector3 destination) => Avoided(destination) ? -1f : PathLength(destination);
+
         private float SprintSpeed => GameConfig.Instance != null ? GameConfig.Instance.hunterSprintSpeed : 5.25f;
 
         private void Update()
@@ -150,19 +175,189 @@ namespace ProjectHollywood.Player
             if (!_actor.IsSpawned || !_actor.IsServer || _actor.Role.Value != PlayerRole.Hunter ||
                 (!_actor.IsBot.Value && !(_actor.IsOwner && BotMatchRequested))) return;
             if (SoloMatch.Paused) return;
+            _drove = false;
+            Think();
+            WatchProgress();
+        }
+
+        // ---------------------------------------------------------------- getting unstuck
+        // The navmesh can promise a way the body can't take (a guest or a parked car in a doorway, a ledge, a gap the
+        // controller won't fit), and the follower's local back-outs then replan the same route forever: a Diddy standing
+        // still for minutes is a dead match. So: meaning to move for StuckSeconds without getting StuckRadius anywhere,
+        // he gives up on that goal, steps off the spot, and keeps clear of it for a while.
+        private const float StuckSeconds = 6f, StuckRadius = 1.5f, StepOffSeconds = 3f, AvoidSeconds = 60f, AvoidRadius = 4f;
+        private bool _drove;
+        // Stuck on the way to the raided gate: hold a post this far to the side of and back from the usual one.
+        private Vector2 _exitShift;
+        private Vector3 _stuckAnchor, _stepOff;
+        private float _stuckSince = -1f, _meantToMoveFor, _stepOffUntil = -1f;
+        private readonly List<(Vector3 at, float until)> _avoid = new List<(Vector3, float)>();
+        /// <summary>Times he gave up on a goal he couldn't get to (tests and the benchmark).</summary>
+        public int Unstucks { get; private set; }
+
+        // Every route-following step goes through here, so the watchdog knows he meant to move this frame.
+        private void Drive(bool sprint)
+        {
+            _route.Tick(sprint);
+            if (!_route.Reached && _actor.FrozenRemaining.Value <= 0f && !_actor.ActionBusy && !_actor.IsVaulting && !_actor.IsHidden.Value) _drove = true;
+        }
+
+        private void WatchProgress()
+        {
+            bool pacing = _drove && Pacing();
+            Vector3 moved = transform.position - _stuckAnchor; moved.y = 0f;
+            if (!pacing)
+            {
+                if (_stuckSince < 0f || moved.sqrMagnitude > StuckRadius * StuckRadius) { ResetStuckClock(); return; }
+                if (_drove) _meantToMoveFor += Time.deltaTime;
+                if (_meantToMoveFor < StuckSeconds) return;
+            }
+            Unstuck();
+            ResetStuckClock();
+        }
+
+        private void ResetStuckClock()
+        {
+            _stuckAnchor = transform.position; _stuckSince = Time.time; _meantToMoveFor = 0f;
+            _progressGoal = Vector3.positiveInfinity; _noProgressFor = 0f;
+        }
+
+        // Moving, but getting no nearer the same goal for NoProgressSeconds of trying (backing out at a door and planning the
+        // same way back in, round and round a few metres apart): the radius check above never fires on that.
+        private const float NoProgressSeconds = 18f, ProgressNeeded = 3f;
+        private Vector3 _progressGoal = Vector3.positiveInfinity;
+        private float _bestToGoal, _noProgressFor;
+
+        private bool Pacing()
+        {
+            Vector3 goal = _route.Destination;
+            float toGoal = SurvivorTacticsRules.Flat(transform.position, goal);
+            if (!(SurvivorTacticsRules.Flat(goal, _progressGoal) <= 4f) || toGoal < _bestToGoal - ProgressNeeded)
+            { _progressGoal = goal; _bestToGoal = toGoal; _noProgressFor = 0f; return false; }
+            _noProgressFor += Time.deltaTime;
+            return _noProgressFor > NoProgressSeconds;
+        }
+
+        private void Unstuck()
+        {
+            Unstucks++;
+            Vector3 goal = _route.Destination;
+            SessionController.Instance?.WriteTelemetry($"HUNTER_UNSTUCK state={State} position={transform.position} goal={goal} pacing={_noProgressFor > NoProgressSeconds}");
+            Avoid(goal); Avoid(transform.position);
+            // Drop whatever he was walking to (but not when he last saw someone: that drives his X-ray and his hunches).
+            _target = null;
+            _investigating = false;
+            if (_followingLead) { _memory.Resolve(_leadPoint, HunterSearchMemory.MergeRadius); _followingLead = false; }
+            if (_searchQueue.Count > 0) NextSpot();
+            if (_watchTip >= 0) EndWatch();
+            _plantSpot = null; _nextPlantLook = Time.time + 8f;
+            _guardUntil = -1f; _dealTable = -1;
+            if (_patrolIndex >= 0) _memory.MarkVisited(_patrolIndex, Time.time);
+            _patrolling = false; _patrolAt = 0f;
+            _exitShift = new Vector2(Random.Range(-3f, 3f), Random.Range(0f, 2f));
+            _route.Clear();
+            // Wedged where no walk gets him out (a lunge carried him up onto a porch rail, off the walkable ground: he stood
+            // there for the rest of a match): after a few goes on the same spot, put him back on the nearest walkable ground.
+            _unstuckRepeats = SurvivorTacticsRules.Flat(transform.position, _lastUnstuck) < 2f ? _unstuckRepeats + 1 : 0;
+            _lastUnstuck = transform.position;
+            if (_unstuckRepeats >= RescueAfterRepeats && RescueWarp()) { _unstuckRepeats = 0; _stepOffUntil = -1f; return; }
+            // A few seconds' walk off this spot, away from the way he was trying to go, before picking something new.
+            _stepOffUntil = PickStepOff(goal) ? Time.time + StepOffSeconds : -1f;
+        }
+
+        private const int RescueAfterRepeats = 2;
+        private int _unstuckRepeats;
+        private Vector3 _lastUnstuck = Vector3.positiveInfinity;
+        /// <summary>Times he had to be put back on walkable ground (tests and the benchmark).</summary>
+        public int Rescues { get; private set; }
+
+        private bool RescueWarp()
+        {
+            Vector3 here = transform.position;
+            // Off the navmesh: the nearest point on it. On it but boxed in: a nearby point with a way on from it.
+            if (UnityEngine.AI.NavMesh.SamplePosition(here, out var hit, 5f, UnityEngine.AI.NavMesh.AllAreas) && SurvivorTacticsRules.Flat(hit.position, here) + Mathf.Abs(hit.position.y - here.y) > .6f)
+                return Warp(hit.position);
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 wish = here + Quaternion.Euler(0f, i * 45f, 0f) * Vector3.forward * 3f;
+                if (!UnityEngine.AI.NavMesh.SamplePosition(wish, out var near, 1.5f, UnityEngine.AI.NavMesh.AllAreas) || Mathf.Abs(near.position.y - here.y) > 2f) continue;
+                if (!GameplayPhysics.CanOccupy(near.position, 1.8f, .34f, transform)) continue;
+                return Warp(near.position);
+            }
+            return false;
+        }
+
+        private bool Warp(Vector3 to)
+        {
+            SessionController.Instance?.WriteTelemetry($"HUNTER_RESCUED from={transform.position} to={to}");
+            _actor.TeleportServer(to + Vector3.up * .05f, transform.eulerAngles.y);
+            Rescues++;
+            return true;
+        }
+
+        private void Avoid(Vector3 at)
+        {
+            _avoid.RemoveAll(a => Time.time >= a.until);
+            _avoid.Add((at, Time.time + AvoidSeconds));
+        }
+
+        /// <summary>Is this point near somewhere he recently couldn't get to?</summary>
+        private bool Avoided(Vector3 point)
+        {
+            for (int i = 0; i < _avoid.Count; i++)
+                if (Time.time < _avoid[i].until && SurvivorTacticsRules.Flat(point, _avoid[i].at) < AvoidRadius) return true;
+            return false;
+        }
+
+        private bool PickStepOff(Vector3 blockedGoal)
+        {
+            Vector3 away = transform.position - blockedGoal; away.y = 0f;
+            Vector3 baseDir = away.sqrMagnitude > .01f ? away.normalized : -transform.forward;
+            float[] turns = { 0f, 50f, -50f, 100f, -100f, 150f, -150f };
+            float start = Random.value < .5f ? 1f : -1f;
+            foreach (float turn in turns)
+            {
+                Vector3 dir = Quaternion.Euler(0f, turn * start, 0f) * baseDir;
+                Vector3 wish = transform.position + dir * Random.Range(4f, 7f);
+                if (!UnityEngine.AI.NavMesh.SamplePosition(wish, out var hit, 2f, UnityEngine.AI.NavMesh.AllAreas)) continue;
+                if (Mathf.Abs(hit.position.y - transform.position.y) > 1.2f) continue;
+                float length = PathLength(hit.position);
+                if (length < 2f || length > 14f) continue;
+                _stepOff = hit.position;
+                return true;
+            }
+            return false;
+        }
+
+        // Walking off a spot he got stuck on. Anyone in sight ends it early.
+        private bool StepOffTick()
+        {
+            if (_stepOffUntil < 0f) return false;
+            if (Time.time >= _stepOffUntil || Sees(_target) || SurvivorTacticsRules.Flat(transform.position, _stepOff) < 1f || !_route.SetDestination(_stepOff))
+            { _stepOffUntil = -1f; _route.Clear(); return false; }
+            State = HunterBrainState.Recover;
+            Drive(false);
+            return true;
+        }
+
+        private void Think()
+        {
             if (!_actor.CanActServer) { _route.Stop(); return; }
             if (Time.time >= _senseAt) Sense();
             if (_actor.ActionBusy) { State = HunterBrainState.Attack; _route.Stop(); return; }
+            if (SwitchTick()) return;
+            if (StepOffTick()) return;
             if (DealTick(MatchStateNetwork.Instance)) return;
             // The Blackout Shades nearby and nobody in sight: go and pick them up.
             var shadesMatch = MatchStateNetwork.Instance;
-            if (shadesMatch != null && shadesMatch.ShadesOut.Value && !_actor.HasShades.Value && !Sees(_target) &&
+            if (shadesMatch != null && shadesMatch.ShadesOut.Value && !_actor.HasShades.Value && !Sees(_target) && !Avoided(shadesMatch.ShadesAt.Value) &&
                 Vector3.Distance(shadesMatch.ShadesAt.Value, transform.position) < 30f && _route.SetDestination(shadesMatch.ShadesAt.Value))
-            { _route.Tick(true); return; }
+            { Drive(true); return; }
             // His power case (DiddyPowerSetRules) within reach and nobody in sight: go and open it.
-            if (shadesMatch != null && shadesMatch.PowerCase.Value != DiddyPower.None && !Sees(_target) &&
+            if (shadesMatch != null && shadesMatch.PowerCase.Value != DiddyPower.None && !Sees(_target) && !Avoided(shadesMatch.PowerCaseAt.Value) &&
                 Vector3.Distance(shadesMatch.PowerCaseAt.Value, transform.position) < PowerCaseDetour && _route.SetDestination(shadesMatch.PowerCaseAt.Value))
-            { _route.Tick(true); return; }
+            { Drive(true); return; }
+            if (BottlePickupTick()) return;
             if (_swungAt != null)
             {
                 bool landed = !_swungAt.IsAlive.Value || _swungAt.Health.Value < _swungHealth || _swungAt.HelmetCharges.Value < _swungHelmet;
@@ -180,7 +375,7 @@ namespace ProjectHollywood.Player
             if (raid && !visible)
             {
                 GuardExit(match, out bool guardSprint, out bool holding);
-                if (!holding) _route.Tick(guardSprint);
+                if (!holding) Drive(guardSprint);
                 return;
             }
             if (visible)
@@ -220,12 +415,25 @@ namespace ProjectHollywood.Player
                     }
                     return;
                 }
+                // Straight ahead and not getting away fast enough: the oil rush floors them for the swing.
+                if (RushTick(distance, delta, facing, swingFrom)) return;
                 // A guest out of reach but in range of the oil gun: square up and pull them in, as a player would. Only a
                 // small turn is worth it; a big one gives away more ground than the shot wins back.
-                if (SoloMatch.Tuning.hunterUsesOilGun && distance > 4 && distance < OilArsenalRules.Range - 2f && facing > .7f && !_target.IsOilSliding.Value &&
-                    _actor.OilFireCooldown.Value <= 0 && _actor.OilGunPressure.Value > 0 && _actor.HasClearOilShotTo(_target, out float pitch))
+                float pitch = 0f;
+                bool gunLine = SoloMatch.Tuning.hunterUsesOilGun && distance > 4 && distance < OilArsenalRules.Range - 2f && !_target.IsOilSliding.Value &&
+                    _actor.OilFireCooldown.Value <= 1f && _actor.OilGunPressure.Value > 0 && _actor.HasClearOilShotTo(_target, out pitch);
+                if (gunLine && facing > .7f && _actor.OilFireCooldown.Value <= 0)
                 {
-                    if (facing > .985f) { _actor.PerformOilGunServer(pitch); if (_actor.ActionBusy) { _route.Stop(); return; } }
+                    if (facing > .985f)
+                    {
+                        // With the switch, queue a burst instead (SwitchTick aims and fires it); with the spray, fan it at a
+                        // guest a single stream would likely miss.
+                        if (StartSwitch(distance, swingFrom)) return;
+                        float cross = Vector3.Dot(CurrentVelocity(_target), Vector3.Cross(Vector3.up, delta / distance));
+                        bool wide = KitReady && BotKitRules.PreferSpray(_actor.SprayUnlocked, _actor.OilSprayCooldown.Value, _actor.OilGunPressure.Value, distance, cross);
+                        _actor.PerformOilGunServer(pitch, wide);
+                        if (_actor.ActionBusy) { if (wide) { Sprays++; _kitAt = Time.time; } _route.Stop(); return; }
+                    }
                     else
                     {
                         State = HunterBrainState.Chase;
@@ -234,6 +442,8 @@ namespace ProjectHollywood.Player
                         return;
                     }
                 }
+                // Getting away, and the oil gun no use: a baby-oil bottle lobbed where they're about to be.
+                if (BottleTick(distance, delta, gunLine)) return;
                 State = HunterBrainState.Chase;
                 // Cut the corner they are running for (Sense only predicts a walkable point, else their position); up close,
                 // go straight for them.
@@ -290,7 +500,7 @@ namespace ProjectHollywood.Player
                         Vector3.Distance(transform.position, _patrolPoints[_patrolIndex]) > PatrolSprintDistance;
                 }
             }
-            _route.Tick(sprint);
+            Drive(sprint);
             if (_route.Recovering) State = HunterBrainState.Recover;
             else if (_route.CrossingDoor) State = HunterBrainState.ApproachDoor;
         }
@@ -318,7 +528,7 @@ namespace ProjectHollywood.Player
                 if (_dealTable < 0 || !match.TableFree(_dealTable)) _dealTable = ClosestTable(match);
                 if (_dealTable < 0) { _actor.DropCarriedGuestServer(false); return false; }
                 if (!_route.SetDestination(match.DealTables[_dealTable].position)) { _dealTable = -1; return true; }
-                _route.Tick(true);
+                Drive(true);
                 return true;
             }
             _dealTable = -1;
@@ -347,7 +557,7 @@ namespace ProjectHollywood.Player
                         if (Mathf.Abs(Mathf.DeltaAngle(transform.eulerAngles.y, yaw)) < 20f) { State = HunterBrainState.Attack; _actor.PerformPrimaryAttackServer(); }
                         return true;
                     }
-                    if (_route.SetDestination(downed.transform.position)) { _route.Tick(best > 4f); return true; }
+                    if (_route.SetDestination(downed.transform.position)) { Drive(best > 4f); return true; }
                 }
             }
             // Just sat someone down: stay near the table a while. Anyone who comes into sight is chased as usual.
@@ -406,6 +616,10 @@ namespace ProjectHollywood.Player
             TrackSurvivors(everyone);
             if (tuning.hunterReadsBlood && BloodTrailsAllowed) RecordTrails(everyone);
             if (tuning.hunterIntuitionSeconds > 0 && Time.time >= _hunchAt) Hunch(everyone, tuning.hunterIntuitionSeconds);
+            // Normal has no intuition, but a dry spell this long still ends in a hunch (the same warning to the guest), so a
+            // match never goes cold for minutes. Easy stays without one.
+            else if (tuning.hunterIntuitionSeconds <= 0 && LullHunches && Time.time >= _hunchAt && (_hunchAt <= 0 || Time.time - _seenAt >= LullHunchSeconds))
+                Hunch(everyone, LullHunchSeconds);
             XRayTick(everyone);
             if (_target && (!_target.IsAlive.Value || _target.Role.Value != PlayerRole.Survivor)) _target = null;
             if (!_target || (!Sees(_target) && Time.time - _seenAt > 4))
@@ -419,8 +633,17 @@ namespace ProjectHollywood.Player
                 }
                 _target = best;
             }
+            // His own ground speed, to tell whether the gap to a guest is closing (BottleTick).
+            Vector3 here = transform.position;
+            if (Time.time - _selfAt > .05f && Time.time - _selfAt < 1f)
+            {
+                Vector3 moved = (here - _selfLast) / (Time.time - _selfAt); moved.y = 0f;
+                _selfVelocity = moved.magnitude > 15f ? Vector3.zero : Vector3.Lerp(_selfVelocity, moved, .6f);
+            }
+            _selfLast = here; _selfAt = Time.time;
             if (Sees(_target))
             {
+                if (Time.time - _seenAt > 1f) _seenSince = Time.time;
                 _lastSeen = _target.transform.position; _seenAt = Time.time;
                 _memory.Report(_lastSeen, HunterLeadSource.Sight, 1f, Time.time, (long)_target.NetworkObjectId);
                 _chasePoint = _lastSeen;
@@ -498,6 +721,11 @@ namespace ProjectHollywood.Player
         // Hard and Nightmare solo: now and then Diddy gets a hunch about the nearest guest, hidden or not, and goes to
         // search roughly where they are. The first hunch comes one full interval into his hunt.
         private const float PowerCaseDetour = 45f, XRayAfterLostSeconds = 10f;
+        /// <summary>Seconds without seeing anyone before Normal's AI Diddy gets a hunch (after the party's lull sweep at ~76 s).</summary>
+        public const float LullHunchSeconds = 100f;
+        /// <summary>Hunches he has had this match (tests and the benchmark).</summary>
+        public int Hunches { get; private set; }
+        private static bool LullHunches => !(SoloMatch.Active && SoloMatch.Difficulty == SoloDifficulty.Easy);
 
         // His X-ray (XRayRules), once he has lost everyone for a while. While it's on, every guest it shows is a lead as good
         // as a sighting; a hiding guest's is their hiding spot's way in, which SearchTick then opens.
@@ -523,15 +751,20 @@ namespace ProjectHollywood.Player
             NetworkPlayerCharacter nearest = null; float best = float.PositiveInfinity;
             foreach (var survivor in everyone)
             {
-                if (!survivor || !survivor.IsSpawned || !survivor.IsAlive.Value || survivor.Role.Value != PlayerRole.Survivor) continue;
+                // Never his own traitor, someone already down in the deal, or a guest already out.
+                if (!survivor || !survivor.IsSpawned || !survivor.IsAlive.Value || survivor.Role.Value != PlayerRole.Survivor ||
+                    !survivor.IsLoyalGuest || survivor.IsDealt || survivor.HasEscaped.Value) continue;
                 float distance = (survivor.transform.position - transform.position).sqrMagnitude;
                 if (distance < best) { best = distance; nearest = survivor; }
             }
             if (!nearest) return;
+            Hunches++;
             Vector2 offset = Random.insideUnitCircle * 4f;
             Vector3 guess = nearest.transform.position + new Vector3(offset.x, 0, offset.y);
             guess = UnityEngine.AI.NavMesh.SamplePosition(guess, out var hit, 3f, UnityEngine.AI.NavMesh.AllAreas) ? hit.position : nearest.transform.position;
-            _memory.Report(guess, HunterLeadSource.Footstep, .9f, Time.time);
+            // A hunch has to last the walk: as a footstep (gone in 9 s, worth nothing past 25 m) it was never followed when the
+            // nearest guest was across the map, which is exactly when it is meant to help.
+            _memory.Report(guess, HunterLeadSource.Hunch, .9f, Time.time);
             MatchStateNetwork.Instance?.WarnOfHunchServer(nearest);
         }
 
@@ -545,7 +778,8 @@ namespace ProjectHollywood.Player
             if (!_followingLead || !_route.HasRoute || Time.time >= _leadAt)
             {
                 _leadAt = Time.time + (_followingLead ? 2f : .5f);
-                if (!_memory.TryBest(Time.time, PathLength, out var lead) || !_route.SetDestination(lead.position, true))
+                float scale = Cold ? HunterSearchMemory.ColdPathCostScale : HunterSearchMemory.PathCostScale;
+                if (!_memory.TryBest(Time.time, ReachableLength, out var lead, scale) || !_route.SetDestination(lead.position, true))
                 { _followingLead = false; return false; }
                 _followingLead = true; _leadPoint = lead.position; _leadSource = lead.source; _leadSubject = lead.subject;
             }
@@ -684,6 +918,14 @@ namespace ProjectHollywood.Player
             int breach = Mathf.Max(0, match.DiddysBreach);
             Vector3 gate = match.BreachGate(breach);
             Vector3 exit = ReceiptRules.CordonPost(gate, match.BreachExit(breach));
+            if (_exitShift.sqrMagnitude > .01f)
+            {
+                Vector3 outward = exit - gate; outward.y = 0f;
+                outward = outward.sqrMagnitude > .01f ? outward.normalized : Vector3.forward;
+                Vector3 side = Vector3.Cross(Vector3.up, outward);
+                if (UnityEngine.AI.NavMesh.SamplePosition(exit + side * _exitShift.x + outward * _exitShift.y, out var shifted, 1.5f, UnityEngine.AI.NavMesh.AllAreas))
+                    exit = shifted.position;
+            }
             float remaining = SurvivorTacticsRules.Flat(transform.position, exit);
             holding = remaining <= 1.5f; sprint = remaining > 3f;
             if (!holding) { _route.SetDestination(exit); return; }
@@ -747,8 +989,8 @@ namespace ProjectHollywood.Player
                     Vector3 candidate = phone + new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * WatchRadius;
                     if (!UnityEngine.AI.NavMesh.SamplePosition(candidate, out var hit, 1.5f, UnityEngine.AI.NavMesh.AllAreas) ||
                         !GameplayPhysics.HasLineOfSight(hit.position + Vector3.up * 1.35f, Facing(phone, hit.position), transform, null)) continue;
-                    float length = PathLength(hit.position);
-                    if (length < 0) continue;
+                    float length = ReachableLength(hit.position);
+                    if (length < 0 || length > (Cold ? ColdWatchReach : WatchReach)) continue;
                     float score = Mathf.Min(Time.time - _tipWatchedAt[tip], 120f) - length * .3f;
                     if (score <= best) continue;
                     best = score; _watchPost = hit.position; _watchTip = tip; _watchedPhone = phone;
@@ -770,7 +1012,9 @@ namespace ProjectHollywood.Player
         {
             if (_watchTip >= 0) _tipWatchedAt[_watchTip] = Time.time;
             _watchTip = -1; _watchUntil = -1;
-            _nextWatchAt = Time.time + Random.Range(14f, 24f);
+            // Nobody seen for a good while: the guests aren't coming past these phones, so range further before the next watch.
+            bool cold = Time.time - _seenAt > ColdTrailSeconds;
+            _nextWatchAt = Time.time + (cold ? Random.Range(40f, 60f) : Random.Range(14f, 24f));
         }
 
         private void EnsurePatrol()
@@ -786,6 +1030,25 @@ namespace ProjectHollywood.Player
             _memory.ResetPatrol(_patrolPoints.Length, Time.time);
         }
 
+        // Where the guests have to come to: receipts lying about and the payphones.
+        private readonly List<Vector3> _hotSpots = new List<Vector3>();
+
+        private bool CollectHotSpots(MatchStateNetwork match)
+        {
+            _hotSpots.Clear();
+            if (match == null || !match.ReceiptMode.Value) return false;
+            for (int i = 0; i < match.Receipts.Count; i++) if (match.Receipts[i].state == ReceiptState.Available) _hotSpots.Add(match.Receipts[i].position);
+            for (int i = 0; i < 2; i++) if (match.TipLine(i) != Vector3.zero) _hotSpots.Add(match.TipLine(i));
+            return _hotSpots.Count > 0;
+        }
+
+        private float HotSpot(int patrolPoint)
+        {
+            foreach (var spot in _hotSpots)
+                if (SurvivorTacticsRules.Flat(spot, _patrolPoints[patrolPoint]) < HotSpotRadius) return HotSpotBonus;
+            return 0f;
+        }
+
         // Anywhere the hunter walks counts as swept, so patrols drift toward the parts of the map left alone longest.
         private void SweepPatrolPoints()
         {
@@ -793,6 +1056,158 @@ namespace ProjectHollywood.Player
             for (int i = 0; i < _patrolPoints.Length; i++)
                 if ((_patrolPoints[i] - transform.position).sqrMagnitude < PatrolSweepRadius * PatrolSweepRadius)
                     _memory.MarkVisited(i, Time.time);
+        }
+
+        // ---------------------------------------------------------------- the rest of his kit
+        // A player's Diddy doesn't only run and swing (BotKitRules): a guest straight ahead and not pulling away fast gets the
+        // oil rush in the back, a stream that would likely miss becomes the wide spray or a switch burst, and a guest getting
+        // away with the oil gun no use gets a baby-oil bottle lobbed where they're about to be. Not on Easy.
+        private const float BottleDetour = 25f;
+        private float _bottleAt = -100f, _seenSince = -100f, _switchSince = -1f, _switchStartedAt = -100f, _selfAt, _bottleLookAt;
+        private Vector3 _selfLast, _selfVelocity;
+        private WorldItemPickup _bottlePickup;
+        // The last kit move of any kind, for the difficulty's pause between them (BotTuning.hunterKitRest).
+        private float _kitAt = -100f;
+        private bool KitReady => SoloMatch.Tuning.hunterUsesKit && Time.time - _kitAt >= SoloMatch.Tuning.hunterKitRest;
+        /// <summary>What he has used this match (tests and the benchmark).</summary>
+        public int BottlesThrown { get; private set; }
+        public int BottlesPickedUp { get; private set; }
+        public int Rushes { get; private set; }
+        public int Sprays { get; private set; }
+        public int SwitchBursts { get; private set; }
+
+        private bool RushTick(float distance, Vector3 delta, float facing, float swingFrom)
+        {
+            if (!KitReady || !_actor.RushUnlocked || _actor.OilRushCooldown.Value > 0f || _actor.OilRushRemaining.Value > 0f ||
+                _actor.OilGunPressure.Value < 2 || distance < .1f) return false;
+            Vector3 dir = delta / distance, velocity = CurrentVelocity(_target);
+            float away = Vector3.Dot(velocity, dir), cross = Vector3.Dot(velocity, Vector3.Cross(Vector3.up, dir));
+            // Nothing in the way at knee height, on the same level.
+            bool clear = Mathf.Abs(_target.transform.position.y - transform.position.y) < .8f &&
+                GameplayPhysics.HasLineOfSight(transform.position + Vector3.up * .5f, _target.transform.position + Vector3.up * .5f, transform, _target.transform);
+            if (!BotKitRules.ShouldRush(distance, facing, away, cross, swingFrom, clear, _target.CanBeFlooredServer)) return false;
+            _actor.PerformOilRushServer();
+            if (_actor.OilRushRemaining.Value <= 0f) return false;
+            Rushes++; _kitAt = Time.time; State = HunterBrainState.Attack;
+            return true;
+        }
+
+        private bool StartSwitch(float distance, float swingFrom)
+        {
+            if (!KitReady || _actor.SwitchActive.Value || _actor.SwitchBursting || _actor.TimeSlowRemaining.Value > 0f ||
+                Time.time - _switchStartedAt < BotKitRules.SwitchRest ||
+                !BotKitRules.ShouldSwitch(_actor.SwitchUnlocked, _actor.SwitchCharge.Value, _actor.SwitchRecoveryRemaining.Value, _actor.OilGunPressure.Value, distance, swingFrom))
+                return false;
+            _actor.ToggleSwitchServer();
+            if (!_actor.SwitchActive.Value) return false;
+            _switchSince = _switchStartedAt = _kitAt = Time.time; SwitchBursts++; State = HunterBrainState.Attack;
+            return true;
+        }
+
+        // Holding the switch: stay turned on the guest and queue shots (each PerformOilGunServer call queues one, paced by the
+        // switch itself; the third lets the burst go). He lets it go early once he loses them or has held it long enough.
+        private bool SwitchTick()
+        {
+            if (!_actor.SwitchActive.Value) { _switchSince = -1f; return false; }
+            if (_switchSince < 0f) return false;   // a player's switch, not ours (a bot match hand-over): leave it
+            if (!Sees(_target) || Time.time - _switchSince > BotKitRules.SwitchHold) { _actor.ToggleSwitchServer(); _switchSince = -1f; return false; }
+            State = HunterBrainState.Attack;
+            _route.Stop();
+            Vector3 delta = _target.transform.position - transform.position; delta.y = 0f;
+            float yaw = Quaternion.LookRotation(delta.sqrMagnitude > .01f ? delta : transform.forward).eulerAngles.y;
+            _actor.SetBotInputServer(Vector2.zero, Mathf.MoveTowardsAngle(transform.eulerAngles.y, yaw, 540 * Time.deltaTime), false);
+            if (Mathf.Abs(Mathf.DeltaAngle(transform.eulerAngles.y, yaw)) < 4f && _actor.HasClearOilShotTo(_target, out float pitch)) _actor.PerformOilGunServer(pitch);
+            return true;
+        }
+
+        private bool BottleTick(float distance, Vector3 delta, bool gunCanDoIt)
+        {
+            if (!KitReady || _actor.BabyOilCount.Value <= 0 || _actor.ActionBusy || _actor.IsCarryingGuest || distance < .1f) return false;
+            var match = MatchStateNetwork.Instance;
+            bool pinned = match != null && (match.IsUploading(_target) || match.IsPhotographing(_target));
+            Vector3 velocity = CurrentVelocity(_target);
+            float closing = Vector3.Dot(_selfVelocity - velocity, delta / distance);
+            if (!BotKitRules.ShouldThrowBottle(distance, closing, gunCanDoIt, _target.IsOilSlowed.Value, pinned, Time.time - _bottleAt, Time.time - _seenSince))
+                return false;
+            float speed = GameConfig.Instance != null ? GameConfig.Instance.babyOilThrowSpeed : 18f;
+            Vector3 launch = CombatAimRules.BottleLaunchPoint(transform.position, transform.forward);
+            Vector3 aim = BotKitRules.BottleLead(launch, _target.transform.position, velocity, speed, CombatTimeline.ThrowContact);
+            // Down on the ground they'll be running on, not into a wall or off a ledge.
+            if (!UnityEngine.AI.NavMesh.SamplePosition(aim, out var ground, 2f, UnityEngine.AI.NavMesh.AllAreas) ||
+                Mathf.Abs(ground.position.y - _target.transform.position.y) > 1.5f) return false;
+            aim = ground.position;
+            Vector3 toAim = aim - transform.position; toAim.y = 0f;
+            if (toAim.sqrMagnitude < .01f) return false;
+            float yaw = Quaternion.LookRotation(toAim).eulerAngles.y, off = Mathf.Abs(Mathf.DeltaAngle(transform.eulerAngles.y, yaw));
+            // A big turn gives away more ground than the bottle wins back; a lob into the scenery wastes it (look again shortly).
+            if (off > 45f) return false;
+            if (!BottleArcClear(launch, aim, speed)) { _bottleAt = Time.time - BotKitRules.BottleRest + .75f; return false; }
+            State = HunterBrainState.Attack;
+            if (off > 20f)
+            {
+                _actor.SetBotInputServer(Vector2.zero, Mathf.MoveTowardsAngle(transform.eulerAngles.y, yaw, 720 * Time.deltaTime), false);
+                return true;
+            }
+            _actor.PerformThrowBabyOilAtServer(aim);
+            if (!_actor.ActionBusy) return false;
+            BottlesThrown++; _bottleAt = _kitAt = Time.time;
+            _route.Stop();
+            return true;
+        }
+
+        // The bottle's flight, a few straight steps at a time: true when nothing but the ground (or a guest) stops it short of
+        // the splash reaching the target.
+        private bool BottleArcClear(Vector3 launch, Vector3 aim, float speed)
+        {
+            CombatAimRules.BottleLaunch(launch, aim, speed, CombatAimRules.BottleGravity, out var velocity);
+            float flight = BotKitRules.BottleFlightTime(launch, aim, speed);
+            float splash = GameConfig.Instance != null ? GameConfig.Instance.babyOilSplashRadius : 2.5f;
+            const int Steps = 8;
+            Vector3 previous = launch;
+            for (int i = 1; i <= Steps + 1; i++)
+            {
+                Vector3 next = CombatAimRules.BottleAt(launch, velocity, CombatAimRules.BottleGravity, flight * i / Steps);
+                if (Physics.Linecast(previous, next, out var hit, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && !hit.transform.IsChildOf(transform))
+                    return hit.collider.GetComponentInParent<NetworkPlayerCharacter>() != null || SurvivorTacticsRules.Flat(hit.point, aim) < splash - .5f;
+                previous = next;
+            }
+            return true;
+        }
+
+        // Nobody in sight and a baby-oil bottle lying close by, with room in his pockets: go and pick it up (it tops up the oil
+        // gun's tank too).
+        private bool BottlePickupTick()
+        {
+            int max = GameConfig.Instance != null ? GameConfig.Instance.maxBabyOilCarry : 3;
+            if (!SoloMatch.Tuning.hunterUsesKit || Sees(_target) || _actor.BabyOilCount.Value >= max || _actor.IsCarryingGuest) { _bottlePickup = null; return false; }
+            if (_bottlePickup == null && Time.time >= _bottleLookAt)
+            {
+                _bottleLookAt = Time.time + 3f;
+                float best = BottleDetour;
+                foreach (var pickup in FindObjectsByType<WorldItemPickup>(FindObjectsSortMode.None))
+                {
+                    if (pickup.itemType != PickupItemType.BabyOil || !pickup.IsSpawned || !pickup.IsAvailable.Value || Avoided(pickup.transform.position) ||
+                        Vector3.Distance(pickup.transform.position, transform.position) > best) continue;
+                    float length = PathLength(pickup.transform.position);
+                    if (length >= 0f && length < best) { best = length; _bottlePickup = pickup; }
+                }
+            }
+            if (_bottlePickup == null) return false;
+            if (!_bottlePickup.IsAvailable.Value) { _bottlePickup = null; return false; }
+            if (_bottlePickup.CanInteract(_actor))
+            {
+                _bottlePickup.InteractServer(_actor);
+                if (!_bottlePickup.IsAvailable.Value) BottlesPickedUp++;
+                else Avoid(_bottlePickup.transform.position);   // in reach but not to be had (behind glass): leave it
+                _bottlePickup = null; _bottleLookAt = Time.time + 2f;
+                return false;
+            }
+            // As close as the way goes and still out of reach (up on a shelf): leave it.
+            if (!_route.SetDestination(_bottlePickup.transform.position) || _route.Reached)
+            { Avoid(_bottlePickup.transform.position); _bottlePickup = null; return false; }
+            State = HunterBrainState.Patrol;
+            Drive(true);
+            return true;
         }
 
         // ---------------------------------------------------------------- slip traps
@@ -820,7 +1235,7 @@ namespace ProjectHollywood.Player
                 float best = PlantDetour;
                 foreach (var spot in wanted)
                 {
-                    if (OilTrapRules.TooClose(spot, covered)) continue;
+                    if (OilTrapRules.TooClose(spot, covered) || Avoided(spot)) continue;
                     float d = Vector3.Distance(transform.position, spot);
                     if (d < best) { best = d; _plantSpot = spot; }
                 }
@@ -855,10 +1270,19 @@ namespace ProjectHollywood.Player
                 if (spot && spot.CanInteract(_actor)) spot.InteractServer(_actor);
                 _memory.MarkVisited(_patrolIndex, Time.time);
             }
+            // Back from a watch, a trap or a lead with the patrol point still ahead and time left to reach it: carry on there.
+            // Picking afresh every time sent him somewhere new after each interruption, so a far corner was never reached.
+            if (resumed && _patrolIndex >= 0 && Time.time < _patrolAt && remaining > 3f && !Avoided(_patrolPoints[_patrolIndex]) &&
+                _route.SetDestination(_patrolPoints[_patrolIndex], true)) return;
             if (resumed || _patrolIndex < 0 || arrived || !_route.HasRoute || _route.Reached || Time.time >= _patrolAt)
             {
-                int next = _memory.PickPatrol(_patrolPoints, Time.time, PathLength, _ => Random.value, _patrolIndex);
-                if (next >= 0 && _route.SetDestination(_patrolPoints[next], true)) { _patrolIndex = next; _patrolAt = Time.time + 35; }
+                bool cold = Cold && CollectHotSpots(MatchStateNetwork.Instance);
+                int next = _memory.PickPatrol(_patrolPoints, Time.time, ReachableLength, _ => Random.value, _patrolIndex, cold ? HotSpot : (System.Func<int, float>)null);
+                if (next >= 0 && _route.SetDestination(_patrolPoints[next], true))
+                {
+                    // Long enough to get there at a jog, however far across the map it is.
+                    _patrolIndex = next; _patrolAt = Time.time + Mathf.Max(35f, PathLength(_patrolPoints[next]) / 3.5f + 10f);
+                }
                 else _patrolAt = Time.time + 1;
             }
         }

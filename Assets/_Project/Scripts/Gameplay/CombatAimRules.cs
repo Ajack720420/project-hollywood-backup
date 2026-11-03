@@ -51,6 +51,27 @@ namespace ProjectHollywood.Gameplay
         public static bool WithinOilAssist(Vector3 origin, Vector3 direction, Vector3 point, float maxAlong, out float lateral) =>
             AlongShot(origin, direction, point, maxAlong, out float along, out lateral) && lateral <= OilAssistRadius(along);
 
+        // Touch screens: the oil gun locks onto a guest anywhere the muzzle can turn to (a little inside MaxAimYawOffset,
+        // since the body may still be turning when the shot leaves), so a tablet player only points roughly at them.
+        public const float TouchLockYaw = 22f;
+
+        /// <summary>
+        /// Whether a touch player's oil gun locks onto <paramref name="chest"/>, and how good a pick it is (lower is better:
+        /// nearest the centre of the aim first, then nearest).
+        /// </summary>
+        public static bool TouchLock(float bodyYaw, Vector3 eye, Vector3 chest, float range, out float score)
+        {
+            score = float.MaxValue;
+            Vector3 delta = chest - eye;
+            float flat = new Vector2(delta.x, delta.z).magnitude;
+            if (flat < .3f || delta.magnitude > range) return false;
+            float yaw = Mathf.Abs(Mathf.DeltaAngle(bodyYaw, Mathf.Atan2(delta.x, delta.z) * Mathf.Rad2Deg));
+            float pitch = -Mathf.Atan2(delta.y, flat) * Mathf.Rad2Deg;
+            if (yaw > TouchLockYaw || pitch < MinPitch || pitch > MaxPitch) return false;
+            score = yaw / TouchLockYaw + .5f * delta.magnitude / range;
+            return true;
+        }
+
         /// <summary>
         /// The yaw (relative to the body) and pitch that point the muzzle at <paramref name="aim"/>, clamped to what the body
         /// can cover. Pitch is positive looking down, like the camera's.

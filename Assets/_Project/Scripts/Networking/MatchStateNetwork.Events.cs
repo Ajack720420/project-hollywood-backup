@@ -29,6 +29,11 @@ namespace ProjectHollywood.Networking
         private PartyEvent _lastEvent;
         private System.Random _eventRng;
         private float _nextEventIn = float.MaxValue;
+        // Pacing (PartyEventRules.Read/Pace): how long nobody has been in Diddy's sight, and since the last event ended.
+        private float _quietFor, _sinceEventEnded;
+
+        /// <summary>Host: seconds since any loyal guest was last in Diddy's sight (tests and the benchmark).</summary>
+        public float QuietForServer => _quietFor;
 
         public bool PartyEventOn(PartyEvent e) => IsSpawned && Phase.Value == MatchPhase.Playing && PartyEventNow.Value == e;
 
@@ -46,12 +51,31 @@ namespace ProjectHollywood.Networking
             _eventBag.Clear();
             _lastEvent = PartyEvent.None;
             _nextEventIn = PartyEventRules.FirstDelay(_eventRng);
+            _quietFor = 0f; _sinceEventEnded = 0f;
             EndPartyEventServer();
+        }
+
+        // The room as the party reads it: is a loyal guest down, carried or on a table, is one in Diddy's sight (any chase
+        // heat), and is a chase properly on?
+        private PartyEventRules.Mood ReadRoomServer(float dt)
+        {
+            bool trouble = false, seen = false, chase = false;
+            foreach (var c in NetworkPlayerCharacter.MechanicsActors)
+            {
+                if (c == null || !c.IsSpawned || c.Role.Value != PlayerRole.Survivor || !c.IsAlive.Value || c.HasEscaped.Value || !c.IsLoyalGuest) continue;
+                if (c.IsDealt) { trouble = true; continue; }
+                float heat = c.ChaseHeatServer;
+                if (heat > 0f) seen = true;
+                if (heat >= ChaseRules.StartHeat) chase = true;
+            }
+            _quietFor = seen || trouble ? 0f : _quietFor + dt;
+            return PartyEventRules.Read(_quietFor, trouble, chase);
         }
 
         private void TickPartyEventsServer(float dt)
         {
             if (!ReceiptMode.Value) return;
+            var mood = ReadRoomServer(dt);
             var now = PartyEventNow.Value;
             if (now != PartyEvent.None)
             {
@@ -64,8 +88,9 @@ namespace ProjectHollywood.Networking
                 return;
             }
             if (Raid.Value != RaidStage.None) return;
-            _nextEventIn -= dt;
-            if (_nextEventIn <= 0f) StartPartyEventServer(PartyEventRules.Draw(_eventBag, _lastEvent, _eventRng ??= new System.Random()));
+            _sinceEventEnded += dt;
+            _nextEventIn = PartyEventRules.Pace(_nextEventIn - dt, _quietFor, _sinceEventEnded, PartyEventRules.SweepLeft(_eventBag, _lastEvent));
+            if (_nextEventIn <= 0f) StartPartyEventServer(PartyEventRules.Draw(_eventBag, _lastEvent, _eventRng ??= new System.Random(), mood));
         }
 
         /// <summary>Server: start a party event now (the schedule calls this; tests and tools may too).</summary>
@@ -77,6 +102,7 @@ namespace ProjectHollywood.Networking
             PartyEventNow.Value = e;
             PartyEventLeft.Value = PartyEventRules.Duration(e);
             _nextEventIn = PartyEventRules.NextDelay(_eventRng);
+            _sinceEventEnded = 0f;
             Announce(AnnouncementKind.Event, PartyEventRules.Announcement(e));
             SessionController.Instance?.WriteTelemetry($"PARTY_EVENT {e}");
         }

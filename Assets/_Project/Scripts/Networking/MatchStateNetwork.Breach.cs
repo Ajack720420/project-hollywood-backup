@@ -216,13 +216,23 @@ namespace ProjectHollywood.Networking
             // From just outside the gate, over the fence, to his feet.
             Vector3 inward = exit - gate; inward.y = 0;
             Vector3 from = gate - (inward.sqrMagnitude > .01f ? inward.normalized : Vector3.zero) * 3f + Vector3.up * 2.5f;
+            // A volley: one at his feet, the rest either side of him toward the way out (a wall of smoke, not one puff),
+            // landing a beat apart. Side canisters settle on the walkable ground nearest where they were aimed.
             Vector3 landing = diddy.transform.position;
-            FedsSmokes.Add(new FedsSmokeSlot { position = landing, from = from, thrownAt = MatchNow });
-            FedsSmokeReadyAt.Value = MatchNow + FedsSmokeRules.Cooldown;
+            var landings = FedsSmokeRules.VolleyLandings(landing, exit);
+            double now = MatchNow;
+            for (int i = 0; i < landings.Length; i++)
+            {
+                Vector3 at = landings[i];
+                if (i > 0) at = UnityEngine.AI.NavMesh.SamplePosition(at, out var ground, 4f, UnityEngine.AI.NavMesh.AllAreas) ? ground.position : new Vector3(at.x, landing.y, at.z);
+                float delay = i * FedsSmokeRules.VolleyStaggerSeconds;
+                FedsSmokes.Add(new FedsSmokeSlot { position = at, from = from, thrownAt = now + delay });
+                StartCoroutine(FlashBangServer(at, delay));
+            }
+            FedsSmokeReadyAt.Value = now + FedsSmokeRules.Cooldown;
             FedsSmokeThrownRpc(from, landing);
-            StartCoroutine(FlashBangServer(landing));
-            Announce(AnnouncementKind.Stun, "SMOKE AT THE GATE HIDES GUESTS FROM DIDDY. RUN!");
-            SessionController.Instance?.WriteTelemetry($"FEDS_SMOKE by={guest.PlayerNameNet.Value} at={landing}");
+            Announce(AnnouncementKind.Stun, "THE FEDS SMOKED THE GATE! DIDDY CAN'T SEE THROUGH IT. RUN!");
+            SessionController.Instance?.WriteTelemetry($"FEDS_SMOKE by={guest.PlayerNameNet.Value} at={landing} canisters={landings.Length}");
             return null;
         }
 
@@ -245,9 +255,9 @@ namespace ProjectHollywood.Networking
                 HorizontalDistance(diddy, BreachExit(breach)) <= FedsSmokeRules.ThrowRange;
         }
 
-        private System.Collections.IEnumerator FlashBangServer(Vector3 landing)
+        private System.Collections.IEnumerator FlashBangServer(Vector3 landing, float delay = 0f)
         {
-            float landAt = Time.time + FedsSmokeRules.FlightSeconds;
+            float landAt = Time.time + delay + FedsSmokeRules.FlightSeconds;
             while (Time.time < landAt) yield return null;
             PlaySoundRpc(SoundCue.Explosion, landing);
             foreach (var c in NetworkPlayerCharacter.MechanicsActors)

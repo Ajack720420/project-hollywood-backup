@@ -11,7 +11,9 @@ namespace ProjectHollywood.UI
         private RectTransform _page;
         private RectTransform _frontNavigation;
         private Text _frontTitle, _frontTagline, _frontFooter;
-        private RectTransform _frontRule;
+        private RectTransform _frontRule, _frontFade, _liveChip;
+        private Text _liveLabel;
+        private int _liveLine = -1;
         private readonly System.Collections.Generic.List<RectTransform> _frontButtons = new System.Collections.Generic.List<RectTransform>();
         private readonly Color _paper = HollywoodUiTheme.Paper;
         private readonly Color _accent = HollywoodUiTheme.Coral;
@@ -22,16 +24,16 @@ namespace ProjectHollywood.UI
             _frontButtons.Clear();
             var canvas = UiFactory.EnsureCanvasAndEventSystem("MainMenuCanvas");
             for (int i = canvas.transform.childCount - 1; i >= 0; i--) Destroy(canvas.transform.GetChild(i).gameObject);
-            var backdrop = UiFactory.CreatePanel(canvas.transform, "MansionBackdrop", Vector2.zero, Vector2.one,
+            // No backdrop image or full-screen tint: the 3D club stage (MainMenuStage) is the background. PC keeps the old dark
+            // side panel behind the options list (Diddy dances in the clear to its right); a phone gets a soft fade instead.
+            _frontFade = UiFactory.CreatePanel(canvas.transform, "LeftFade", Vector2.zero, new Vector2(.56f, 1),
                 Vector2.zero, Vector2.zero, Color.white);
-            HollywoodUiTheme.ApplyMansionBackdrop(backdrop.GetComponent<Image>(), .88f);
-            var sceneShade = UiFactory.CreatePanel(canvas.transform, "CinematicShade", Vector2.zero, Vector2.one,
-                Vector2.zero, Vector2.zero, new Color(.008f, .014f, .023f, .20f));
-            sceneShade.GetComponent<Image>().raycastTarget = false;
+            var fade = _frontFade.GetComponent<Image>(); fade.sprite = FadeSprite(); fade.type = Image.Type.Simple; fade.raycastTarget = false;
             Transform content = SafeAreaFitter.ContentRoot(canvas.transform);
             var shade = UiFactory.CreatePanel(content, "LeftShade", Vector2.zero, new Vector2(.36f, 1),
-                Vector2.zero, Vector2.zero, new Color(.014f, .021f, .030f, .79f));
+                Vector2.zero, Vector2.zero, PcSideShade);
             shade.GetComponent<Image>().raycastTarget = false;
+            _liveChip = LiveChip(content);
             _frontNavigation = shade;
             _frontRule = UiFactory.CreatePanel(shade, "AccentRule", new Vector2(.12f, .83f), new Vector2(.25f, .836f), Vector2.zero, Vector2.zero, _accent);
             Text title = UiFactory.CreateText(shade, "Title", "FREAK OFF:\nTHE GAME", 38, TextAnchor.UpperLeft, _paper, new Vector2(.12f,.67f),new Vector2(.95f,.81f),Vector2.zero,Vector2.zero);
@@ -47,7 +49,7 @@ namespace ProjectHollywood.UI
             Nav(shade, "STATS", .25f, () => PlayerMenuUI.Instance?.OpenStats());
             Nav(shade, "CREDITS", .197f, () => ShowPage("credits"));
             Nav(shade, "EXIT", .144f, ExitMenu);
-            _frontFooter = Label(shade,"REDUMBRELLA GAMES · FREAK OFF: THE GAME",.12f,.04f,.96f,.09f,10,new Color(.45f,.48f,.49f));
+            _frontFooter = Label(shade,"",.12f,.04f,.96f,.09f,10,new Color(.45f,.48f,.49f));
             _page = UiFactory.CreatePanel(content,"MenuPage",new Vector2(.385f,.13f),new Vector2(.91f,.86f),Vector2.zero,Vector2.zero,_panel);
             _page.gameObject.SetActive(false);
             _statusLabel = Label(content,"Ready.",.40f,.03f,.97f,.095f,14,_paper);
@@ -62,6 +64,88 @@ namespace ProjectHollywood.UI
             RememberFrontLayout();
             UpdatePhoneFrontLayout();
             UiNavigation.Wire(shade, "Nav_PLAY SOLO");
+        }
+
+        /// <summary>The dark panel behind the options list on PC and tablet (a phone clears it so Diddy stays in view).</summary>
+        public static readonly Color PcSideShade = new Color(.014f, .021f, .030f, .79f);
+        private static Sprite _fadeSprite;
+
+        // Ink on the left easing to nothing by the right edge (alpha .86 -> 0, smooth), as a 64x1 strip.
+        private static Sprite FadeSprite()
+        {
+            if (_fadeSprite) return _fadeSprite;
+            var texture = new Texture2D(64, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "Menu left fade" };
+            for (int x = 0; x < 64; x++)
+            {
+                float t = x / 63f;
+                float a = .86f * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.35f, 1f, t)));
+                texture.SetPixel(x, 0, new Color(.012f, .008f, .02f, a));
+            }
+            texture.Apply(false, true);
+            return _fadeSprite = Sprite.Create(texture, new Rect(0, 0, 64, 1), new Vector2(.5f, .5f));
+        }
+
+        // "● LIVE  DIDDY'S AFTER-HOURS" tag in the top-right corner, like a stream overlay of the party.
+        private RectTransform LiveChip(Transform parent)
+        {
+            var chip = UiFactory.CreatePanel(parent, "LiveChip", new Vector2(.70f, .91f), new Vector2(.965f, .965f), Vector2.zero, Vector2.zero, new Color(.02f, .012f, .03f, .72f));
+            chip.GetComponent<Image>().raycastTarget = false;
+            var dot = UiFactory.CreatePanel(chip, "LiveDot", new Vector2(.04f, .3f), new Vector2(.075f, .7f), Vector2.zero, Vector2.zero, new Color(1f, .16f, .3f));
+            dot.GetComponent<Image>().raycastTarget = false;
+            var label = UiFactory.CreateText(chip, "LiveLabel", "LIVE  ·  DIDDY'S AFTER-HOURS", 14, TextAnchor.MiddleLeft, _paper,
+                new Vector2(.11f, 0), new Vector2(.98f, 1), Vector2.zero, Vector2.zero);
+            HollywoodUiTheme.ApplyDisplayFont(label, true);
+            label.raycastTarget = false;
+            label.resizeTextForBestFit = true; label.resizeTextMinSize = 9; label.resizeTextMaxSize = 14;
+            label.horizontalOverflow = HorizontalWrapMode.Wrap; label.verticalOverflow = VerticalWrapMode.Truncate;
+            _liveLabel = label;
+            return chip;
+        }
+
+        private void PulseLiveChip()
+        {
+            // The LIVE dot blinks on the music's beat (or once a second without it).
+            if (_liveChip == null) return;
+            var dot = _liveChip.Find("LiveDot");
+            if (dot == null) return;
+            float phase;
+            var music = PartyMusicDirector.Instance;
+            if (music == null || !music.TryBeat(out _, out phase)) phase = Mathf.Repeat(Time.unscaledTime, 1f);
+            dot.GetComponent<Image>().color = new Color(1f, .16f, .3f, phase < .5f ? 1f : .35f);
+            RunChyron();
+        }
+
+        // The news chyron: deadpan one-liners in the LIVE chip, one every few seconds, fading in and out.
+        private static readonly string[] Chyron =
+        {
+            "LIVE  ·  DIDDY'S AFTER-HOURS",
+            "BREAKING: PARTY STILL GOING. NOBODY KNOWS WHY.",
+            "SECURITY GUY DEREK HAS SEEN NOTHING. AGAIN.",
+            "COAT CHECK: 4 PHONES, 0 DIGNITY",
+            "WEATHER: 100% CHANCE OF OIL",
+            "THE FEDS HAVE BEEN ASKED TO PLEASE NOT",
+            "FOUNTAIN IS NOT FOR DRINKING (SECOND WARNING)",
+            "MANAGEMENT NOT LIABLE FOR SLIPS, FALLS OR VIBES",
+            "EXITS: THEORETICALLY",
+            null,   // how long you have been staring at this menu
+        };
+        private const float ChyronSeconds = 5.2f;
+
+        private void RunChyron()
+        {
+            if (_liveLabel == null) return;
+            float t = Time.unscaledTime;
+            int line = Mathf.FloorToInt(t / ChyronSeconds) % Chyron.Length;
+            float local = t % ChyronSeconds;
+            if (Chyron[line] == null)
+            {
+                int seconds = Mathf.FloorToInt(Time.timeSinceLevelLoad);
+                _liveLabel.text = $"YOU'VE BEEN ON THIS MENU {seconds / 60}:{seconds % 60:00}. WE'RE FLATTERED.";
+            }
+            else if (line != _liveLine) _liveLabel.text = Chyron[line];
+            _liveLine = line;
+            float alpha = Mathf.Clamp01(local / .35f) * Mathf.Clamp01((ChyronSeconds - local) / .45f);
+            _liveLabel.color = new Color(_paper.r, _paper.g, _paper.b, alpha);
         }
 
         private static void ExitMenu()
@@ -160,7 +244,7 @@ namespace ProjectHollywood.UI
             }
             else if(page=="solo") BuildSoloPage();
             else if(page=="hangout") BuildHangoutPage();
-            else Label(_page,"FREAK OFF: THE GAME\n\nOriginal Unreal project: RedUmbrella Games\n\nCharacter meshes, environments, textures and fonts\nrecovered from the supplied project.\nUnity gameplay and presentation adapted for this port.",.07f,.12f,.92f,.78f,18);
+            else Label(_page,"FREAK OFF: THE GAME\n\nCharacter meshes, environments, textures and fonts\nrecovered from the supplied project.\nUnity gameplay and presentation adapted for this port.",.07f,.12f,.92f,.78f,18);
             UiNavigation.Wire(_page, page=="host"?"HostLocalBtn":page=="join"?"JoinLocalBtn":page=="solo"?"StartSoloBtn":page=="hangout"?"HostHangoutBtn":"ClosePage");
         }
 

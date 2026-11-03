@@ -7,7 +7,8 @@ using UnityEngine.UI;
 
 namespace ProjectHollywood.UI
 {
-    // HUD layer for "Leak the Receipts": objective strip, announcements, feed, shouts and world markers.
+    // HUD layer for the evidence objective: objective strip, announcements, feed, shouts, the photo and send bar, the
+    // NERVES meter and world markers.
     public partial class GameplayHudUI
     {
         private const int MarkerPool = 20;
@@ -24,6 +25,10 @@ namespace ProjectHollywood.UI
         private RectTransform _uploadPanel;
         private Image _uploadFill;
         private Text _uploadLabel;
+        // NERVES: one pip per unsent photo, shaking harder as they fill (ReceiptRules.Nerves).
+        private RectTransform _nervesPanel;
+        private Text _nervesLabel;
+        private readonly List<Image> _nervesPips = new List<Image>();
         private readonly List<Text> _markers = new List<Text>();
         private readonly List<Image> _markerPins = new List<Image>(), _markerArrows = new List<Image>();
         private readonly GameplayAnnouncementQueue _bannerQueue = new GameplayAnnouncementQueue();
@@ -104,8 +109,19 @@ namespace ProjectHollywood.UI
             _uploadPanel = Panel(_receiptRoot, "UploadPanel", new Vector2(.36f, .2f), new Vector2(.64f, .25f), new Color(.035f, .045f, .055f, .88f));
             var uploadBar = Panel(_uploadPanel, "UploadBar", new Vector2(.03f, .12f), new Vector2(.97f, .38f), new Color(.14f, .17f, .18f, 1f));
             _uploadFill = Panel(uploadBar, "UploadFill", Vector2.zero, new Vector2(0f, 1f), new Color(.4f, 1f, .5f, 1f)).GetComponent<Image>();
-            _uploadLabel = Label(_uploadPanel, "UploadLabel", "SENDING RECEIPT...", 12, FontStyle.Bold, Color.white, new Vector2(.03f, .42f), new Vector2(.97f, .98f));
+            _uploadLabel = Label(_uploadPanel, "UploadLabel", "SENDING PHOTOS...", 12, FontStyle.Bold, Color.white, new Vector2(.03f, .42f), new Vector2(.97f, .98f));
             _uploadLabel.alignment = TextAnchor.MiddleCenter;
+
+            _nervesPanel = Panel(_receiptRoot, "NervesMeter", new Vector2(.42f, .258f), new Vector2(.58f, .292f), new Color(.035f, .045f, .055f, .88f));
+            _nervesLabel = Label(_nervesPanel, "NervesLabel", "NERVES", 12, FontStyle.Bold, new Color(1f, .55f, .4f), new Vector2(.05f, 0f), new Vector2(.5f, 1f));
+            _nervesLabel.alignment = TextAnchor.MiddleLeft;
+            for (int i = 0; i < ReceiptRules.MaxPhotos; i++)
+            {
+                var pip = Panel(_nervesPanel, "NervesPip", new Vector2(.54f + i * .14f, .25f), new Vector2(.64f + i * .14f, .75f), new Color(.2f, .22f, .24f, 1f)).GetComponent<Image>();
+                pip.raycastTarget = false;
+                _nervesPips.Add(pip);
+            }
+            _nervesPanel.gameObject.SetActive(false);
 
             // The left side, between the role card and the vitals: the middle of the screen belongs to the crosshair and your
             // character, and the chase and announcement banners used to land on this card when a match opened with Diddy
@@ -126,6 +142,7 @@ namespace ProjectHollywood.UI
             MatchStateNetwork.Announced += OnReceiptAnnouncement;
             MatchStateNetwork.RingHeard += OnRingHeard;
             MatchStateNetwork.ShoutHeard += OnShoutHeard;
+            MatchStateNetwork.PhotoFlashed += OnPhotoFlashHud;
         }
 
         private void OnDestroy()
@@ -135,6 +152,15 @@ namespace ProjectHollywood.UI
             MatchStateNetwork.Announced -= OnReceiptAnnouncement;
             MatchStateNetwork.RingHeard -= OnRingHeard;
             MatchStateNetwork.ShoutHeard -= OnShoutHeard;
+            MatchStateNetwork.PhotoFlashed -= OnPhotoFlashHud;
+        }
+
+        // Your own photo: a quick white blink on screen, the same flash everyone nearby sees in the world.
+        private void OnPhotoFlashHud(Vector3 at)
+        {
+            var local = NetworkPlayerCharacter.LocalPlayer;
+            if (local == null || Vector3.Distance(local.transform.position + Vector3.up * 1.4f, at) > 1.5f) return;
+            _flashUntil = Mathf.Max(_flashUntil, Time.time + .32f);
         }
 
         private void OnReceiptAnnouncement(AnnouncementKind kind, string text)
@@ -210,7 +236,7 @@ namespace ProjectHollywood.UI
                     _introUntil = Mathf.Min(_introUntil, Time.time + IntroLeaveSeconds);
             }
             // A phone starts with the short objective in its essentials card; the full guide lives in Pause.
-            bool show = !PhoneHudLayout.Compact && IsGameplayHudVisible && Time.time < _introUntil && local != null && local.IsSpawned &&
+            bool show = !PhoneHudLayout.MatchHud && IsGameplayHudVisible && Time.time < _introUntil && local != null && local.IsSpawned &&
                 local.IsAlive.Value && !local.HasEscaped.Value && !PlayerMenuUI.IsOpen && !match.IsHangout;   // a hangout has no Diddy to brief
             _introCard.gameObject.SetActive(show);
             if (!show) return;
@@ -232,15 +258,15 @@ namespace ProjectHollywood.UI
             {
                 SetIntroHeadline(hunter ? "YOU'RE DIDDY. NOBODY LEAVES." : guestHeadline);
                 _introBody.text = IntroBodyText(hunter
-                    ? string.Join("\n", "1. Catch guests before they send enough receipts.",
-                        "2. Listen for ringing phones. Destroy receipts you find.",
+                    ? string.Join("\n", "1. Catch guests before they send enough photos.",
+                        "2. Listen for buzzing phones. Destroy evidence you find.",
                         "3. If a gate opens, stop the guests escaping.",
                         "You win if time runs out before enough guests escape.",
                         "Pause for abilities and controls.")
                     : local.IsTraitor.Value ? string.Join("\n", "You secretly work for Diddy.",
                         "Help him stop the guests. You win when he wins.", "Pause for your tricks and controls.")
-                    : string.Join("\n", "1. Find a receipt. Carrying it makes your phone ring.",
-                        "2. Take it to a PAYPHONE. Stay nearby while it sends.",
+                    : string.Join("\n", "1. Find evidence and PHOTOGRAPH it. Each photo makes you nervous (slower).",
+                        "2. Send your photos at an UPLINK. Stay close while they send.",
                         "3. When a gate opens, escape through it.",
                         $"Your team needs {match.EscapesNeededToWin} guests to escape to win.",
                         "Pause for abilities and controls."));
@@ -249,7 +275,7 @@ namespace ProjectHollywood.UI
             {
                 SetIntroHeadline(hunter ? "YOU'RE DIDDY." : guestHeadline);
                 _introBody.text = IntroBodyText(hunter
-                    ? string.Join("\n", "Track down every guest.", "TAKE THAT! makes nearby guests drop their items.")
+                    ? string.Join("\n", "Track down every guest.", "TAKE THAT! shakes nearby guests and slows them down.")
                     : string.Join("\n", "Hide, heal and outlast all three rounds.",
                         $"Grab a camera, subpoena or air horn and stun him with [{gadgetKey}]."));
             }
@@ -324,7 +350,7 @@ namespace ProjectHollywood.UI
             {
                 _feedChanged = false;
                 var feed = new System.Text.StringBuilder();
-                int start = PhoneHudLayout.Compact ? Mathf.Max(0, _feed.Count - 1) : 0;
+                int start = PhoneHudLayout.MatchHud ? Mathf.Max(0, _feed.Count - 1) : 0;
                 for (int i = start; i < _feed.Count; i++) feed.AppendLine(_feed[i].text);
                 _feedText.text = feed.ToString();
             }
@@ -346,20 +372,44 @@ namespace ProjectHollywood.UI
             _shookText.gameObject.SetActive(visible && local.ShookRemaining.Value > 0f);
             if (_shookText.gameObject.activeSelf)
                 _shookText.rectTransform.anchoredPosition = new Vector2(Mathf.Sin(Time.time * 40f) * 8f, 0f);
-            bool uploading = visible && local.IsAlive.Value && !local.HasEscaped.Value && !local.IsDealt &&
-                (!local.IsTraitor.Value || match.Raid.Value == RaidStage.None) && local.UploadProgress.Value > 0f;
-            _uploadPanel.gameObject.SetActive(uploading);
+            bool standing = visible && local.IsAlive.Value && !local.HasEscaped.Value && !local.IsDealt;
+            bool uploading = standing && (!local.IsTraitor.Value || match.Raid.Value == RaidStage.None) && local.UploadProgress.Value > 0f;
+            bool snapping = standing && !uploading && local.PhotoProgress.Value > 0f;
+            _uploadPanel.gameObject.SetActive(uploading || snapping);
             if (uploading)
             {
                 _uploadFill.rectTransform.anchorMax = new Vector2(local.UploadProgress.Value, 1f);
                 _uploadLabel.text = match != null && match.RaidGateOpen
                     ? $"ESCAPING... {local.UploadProgress.Value * 100f:0}%"
-                    : $"SENDING RECEIPT... {local.UploadProgress.Value * 100f:0}% · STAY NEARBY";
+                    : $"SENDING PHOTOS... {local.UploadProgress.Value * 100f:0}% · STAY NEARBY";
             }
+            else if (snapping)
+            {
+                _uploadFill.rectTransform.anchorMax = new Vector2(local.PhotoProgress.Value, 1f);
+                _uploadLabel.text = $"TAKING PHOTO... {local.PhotoProgress.Value * 100f:0}% · HOLD STEADY";
+            }
+            UpdateNervesMeter(standing && local.Role.Value == PlayerRole.Survivor && !local.IsTraitor.Value && match.Raid.Value == RaidStage.None ? local.Photos.Value : 0);
 
             if (local == null || !local.IsSpawned) { HideMarkers(0); return; }
             if (active) UpdateObjectiveStrip(match, local);
             UpdateWorldMarkers(match, local, IsGameplayHudVisible && !PlayerMenuUI.IsOpen);
+        }
+
+        // NERVES: shown while there are unsent photos on the phone, one lit pip each, the whole meter trembling harder as it
+        // fills (the speed cost is ReceiptRules.NervesSpeedFactor).
+        private void UpdateNervesMeter(int photos)
+        {
+            if (_nervesPanel == null) return;
+            bool show = photos > 0;
+            if (_nervesPanel.gameObject.activeSelf != show) _nervesPanel.gameObject.SetActive(show);
+            if (!show) return;
+            float nerves = ReceiptRules.Nerves(photos), t = Time.unscaledTime;
+            float amp = 1.5f + 4.5f * nerves;
+            _nervesPanel.anchoredPosition = new Vector2((Mathf.PerlinNoise(t * 14f, .3f) - .5f) * 2f * amp, (Mathf.PerlinNoise(.7f, t * 13f) - .5f) * 2f * amp);
+            Color hot = Color.Lerp(new Color(1f, .78f, .3f), new Color(1f, .28f, .22f), nerves);
+            for (int i = 0; i < _nervesPips.Count; i++) _nervesPips[i].color = i < photos ? hot : new Color(.2f, .22f, .24f, 1f);
+            _nervesLabel.color = hot;
+            _nervesLabel.text = photos >= ReceiptRules.MaxPhotos ? "NERVES · FULL" : "NERVES";
         }
 
         // The raided gates this player knows of, by side ("WEST", "WEST + NORTH"); the second team's shows once it blows.
@@ -390,7 +440,7 @@ namespace ProjectHollywood.UI
                 fill = 1f; fillColor = Mathf.Repeat(Time.time, .5f) < .25f ? new Color(1f, .25f, .25f) : new Color(.3f, .45f, 1f);
             }
             _objectiveText.text = ReceiptNextAction(match, local);
-            if (_slipRow == null) _objectiveText.text += $"\nRECEIPTS SENT: {leaked}/{required}";
+            if (_slipRow == null) _objectiveText.text += $"\nPHOTOS SENT: {leaked}/{required}";
 
             // An upload lands as a gold flash and a small punch on the card while the bar eases up to the new count, so the
             // team's progress registers mid-chase. A drop (a new match) snaps; the HUD's first second never flashes.
@@ -424,7 +474,7 @@ namespace ProjectHollywood.UI
 
         private static MatchStateNetwork _objectiveMatch;
         private static NetworkPlayerCharacter _objectiveLocal;
-        private static (PlayerRole role, bool alive, bool escaped, bool traitor, DealStage deal, bool carrying, bool sending,
+        private static (PlayerRole role, bool alive, bool escaped, bool traitor, DealStage deal, int photos, bool sending,
             RaidStage raid, RaidStage second, Vector3 gate, Vector3 gateB, bool knows, int reveal, int fuse, int fuseB) _objectiveKey;
         private static string _objectiveAction, _objectivePrimary;
 
@@ -434,7 +484,7 @@ namespace ProjectHollywood.UI
         {
             if (match == null || local == null) return "WAITING FOR THE MATCH";
             var key = (local.Role.Value, local.IsAlive.Value, local.HasEscaped.Value, local.IsTraitor.Value, local.Deal.Value.stage,
-                local.CarriedReceipt.Value >= 0, local.UploadProgress.Value > 0f, match.Raid.Value, match.RaidB.Value,
+                local.Photos.Value + (local.PhotoProgress.Value > 0f ? 100 : 0), local.UploadProgress.Value > 0f, match.Raid.Value, match.RaidB.Value,
                 match.RaidGate.Value, match.RaidGateB.Value, match.DiddyKnowsGate, Mathf.CeilToInt(match.DiddyTipOffIn),
                 Mathf.CeilToInt(match.RaidFuse.Value), Mathf.CeilToInt(match.RaidFuseB.Value));
             if (_objectiveMatch == match && _objectiveLocal == local && _objectiveAction != null && _objectiveKey.Equals(key))
@@ -457,9 +507,12 @@ namespace ProjectHollywood.UI
             bool hunter = local.Role.Value == PlayerRole.Hunter;
             if (local.IsTraitor.Value) return "HELP DIDDY STOP THE GUESTS";
             if (match.Raid.Value == RaidStage.None)
-                return hunter ? "STOP THE GUESTS · DESTROY RECEIPTS"
-                    : local.UploadProgress.Value > 0f ? "SENDING RECEIPT · STAY NEAR THE PHONE"
-                    : local.CarriedReceipt.Value >= 0 ? "TAKE THE RECEIPT TO A PAYPHONE" : "FIND A RECEIPT";
+                return hunter ? "STOP THE GUESTS · DESTROY THE EVIDENCE"
+                    : local.UploadProgress.Value > 0f ? "SENDING PHOTOS · STAY AT THE UPLINK"
+                    : local.PhotoProgress.Value > 0f ? "TAKING A PHOTO · HOLD STEADY"
+                    : local.Photos.Value >= ReceiptRules.MaxPhotos ? "PHONE FULL · SEND YOUR PHOTOS AT AN UPLINK"
+                    : local.Photos.Value > 1 ? $"SEND YOUR {local.Photos.Value} PHOTOS AT AN UPLINK"
+                    : local.Photos.Value == 1 ? "SEND YOUR PHOTO AT AN UPLINK" : "FIND EVIDENCE · PHOTOGRAPH IT";
 
             string gates = KnownGates(match, hunter);
             if (hunter && gates == null)
@@ -501,7 +554,7 @@ namespace ProjectHollywood.UI
                 }
             if (hunter)
                 foreach (var snitch in _snitches)
-                    used = Marker(used, cam, snitch.position + Vector3.up * 3.2f, "PHONE JUST USED", new Color(1f, .25f, .25f));
+                    used = Marker(used, cam, snitch.position + Vector3.up * 3.2f, "UPLINK JUST USED", new Color(1f, .25f, .25f));
             // Party events: the paparazzi's flashes on Diddy (guests), the security sweep's sightings (Diddy).
             foreach (var ping in PartyEventPresenter.Pings)
                 if (ping.forDiddy == hunter && ping.until > Time.time)
@@ -523,27 +576,27 @@ namespace ProjectHollywood.UI
                 {
                     Vector3 tip = match.TipLine(i);
                     if (tip == Vector3.zero) continue;
-                    bool urgent = !hunter && local.CarriedReceipt.Value >= 0;
-                    used = Marker(used, cam, tip + Vector3.up * 2.7f, DistanceLabel(used, match.TipLineLabel(i), " ", Vector3.Distance(me, tip), "PAYPHONE · "),
+                    bool urgent = !hunter && local.Photos.Value > 0;
+                    used = Marker(used, cam, tip + Vector3.up * 2.7f, DistanceLabel(used, match.TipLineLabel(i), " ", Vector3.Distance(me, tip), "UPLINK · "),
                         urgent ? new Color(1f, .9f, .25f) : new Color(.6f, .75f, 1f, .75f));
                 }
 
             if (match.DealActive) used = DealMarkers(used, cam, match, local, hunter, me);
 
-            if (!hunter && match.Raid.Value == RaidStage.None && local.CarriedReceipt.Value < 0)
+            if (!hunter && match.Raid.Value == RaidStage.None && local.Photos.Value < ReceiptRules.MaxPhotos)
                 for (int i = 0; i < match.Receipts.Count; i++)
                 {
                     var slot = match.Receipts[i];
                     // Close-range sparkle only: guests still have to search the houses.
                     if (slot.state != ReceiptState.Available || Vector3.Distance(me, slot.position) > 13f) continue;
-                    used = Marker(used, cam, slot.position + Vector3.up * 1.2f, "RECEIPT", new Color(1f, .82f, .35f));
+                    used = Marker(used, cam, slot.position + Vector3.up * 1.2f, "EVIDENCE", new Color(1f, .82f, .35f));
                 }
 
             if (hunter)
                 foreach (var ring in _rings)
                 {
                     if (Vector3.Distance(me, ring.position) > ring.range) continue;
-                    used = Marker(used, cam, ring.position + Vector3.up * 2f, "RING RING", new Color(1f, .3f, .3f));
+                    used = Marker(used, cam, ring.position + Vector3.up * 2f, "PHONE BUZZING", new Color(1f, .3f, .3f));
                 }
             HideMarkers(used);
         }
@@ -768,7 +821,7 @@ namespace ProjectHollywood.UI
         private static string ReceiptResultsSummary(MatchStateNetwork match)
         {
             if (!match.ReceiptMode.Value) return string.Empty;
-            return $"\n\nReceipts sent: {match.ReceiptsLeaked.Value}/{match.ReceiptsRequired.Value}  ·  Guests escaped: {match.EscapedCount.Value}/{match.EscapesNeededToWin} needed to win";
+            return $"\n\nPhotos sent: {match.ReceiptsLeaked.Value}/{match.ReceiptsRequired.Value}  ·  Guests escaped: {match.EscapedCount.Value}/{match.EscapesNeededToWin} needed to win";
         }
     }
 }

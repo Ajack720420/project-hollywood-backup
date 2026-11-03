@@ -5,13 +5,44 @@ namespace ProjectHollywood.Gameplay
 {
     public enum ReceiptState : byte { Hidden = 0, Available = 1, Carried = 2, Leaked = 3, Shredded = 4 }
 
-    // "Leak the Receipts": the neighborhood is locked down for Diddy's never-ending party.
-    // Guests find evidence, leak it at the tip-line payphones, and the Feds blow the gate open.
-    // Match-local tuning only; nothing here is saved progression.
+    // The evidence objective: the guests are undercover at Diddy's party and he has jammed every signal on the block. They
+    // photograph evidence of his crimes on their phones, send the photos at the Feds' uplinks (the "tip lines" in code),
+    // and once enough are in the Feds raid a gate. The code still says "receipt" for a piece of evidence; players never see
+    // the word (new players went looking for paper receipts). Match-local tuning only; nothing here is saved progression.
     public static class ReceiptRules
     {
         public const int MaxReceipts = 8;
-        public const float PickupRange = 2.2f, UploadRange = 2.6f, UploadSeconds = 4.5f;
+        public const float PickupRange = 2.2f, UploadRange = 2.6f;
+
+        // ------------------------------------------------------------ photo evidence (2026-11-02)
+        /// <summary>Photos a phone holds before they must be sent.</summary>
+        public const int MaxPhotos = 3;
+        /// <summary>Lining up a photo takes a moment within PickupRange of the evidence; a hit, a shout or walking off spoils it.</summary>
+        public const float PhotoSeconds = 1.5f;
+        /// <summary>The camera flash: the AI Diddy notices one this far off with a clear line to it (a player sees the light).</summary>
+        public const float FlashSeenRange = 24f;
+
+        /// <summary>
+        /// Nerves: every unsent photo makes a guest more nervous, and nerves slow them down. One photo (5.5 m/s) still just
+        /// outruns Diddy's 5.25 m/s sprint; two (5.1) don't; a full phone (4.7) is a real gamble.
+        /// </summary>
+        public static float NervesSpeedFactor(int photos) => photos <= 0 ? 1f : photos == 1 ? .92f : photos == 2 ? .85f : .78f;
+
+        /// <summary>0 (calm) to 1 (a full phone): drives the NERVES meter and its shake.</summary>
+        public static float Nerves(int photos) => Mathf.Clamp01(photos / (float)MaxPhotos);
+
+        /// <summary>A heartbeat of their own (felt even with Diddy nowhere near): faint with one photo, pounding with three.</summary>
+        public static float NervesHeartbeat(int photos) => photos <= 0 ? 0f : .1f + .1f * Mathf.Min(photos, MaxPhotos);
+
+        /// <summary>Sending takes 3 s, and 1.5 s more for each extra photo: stacking saves trips but means standing there longer.</summary>
+        public static float UploadSecondsFor(int photos) => 3f + 1.5f * (Mathf.Clamp(photos, 1, MaxPhotos) - 1);
+
+        /// <summary>
+        /// Bots with a photo on the phone: snap a second one first only when it's close and well short of the uplink
+        /// (they never stack a third: a full phone is a human's gamble).
+        /// </summary>
+        public static bool AnotherPhotoFirst(int photos, float toEvidence, float toUplink) =>
+            photos == 1 && toEvidence <= 25f && toEvidence < toUplink * .5f;
         public const float RingInterval = 7f, RingHearingRange = 26f, RingPingSeconds = 2.4f;
         // Shut in a closet, a burner's ring only carries this far: hiding with a receipt is a gamble, not a giveaway.
         public const float MuffledRingRange = 9f;
@@ -96,9 +127,6 @@ namespace ProjectHollywood.Gameplay
         public const float ExitSwitchMargin = 10f;
         public const float FrenzySpeedFactor = 1.12f;
         public const float ShoutRange = 9f, ShoutCooldown = 22f, ShookSeconds = 2.6f, ShookSpeedFactor = .6f;
-        // Evidence is heavy: a carrier (5.1 m/s) is just slower than Diddy's sprint, so a leak is a run he can stop.
-        // Just above his sprint: a carrier can outrun a straight chase, not his frenzy (or a shout).
-        public const float CarrySpeedFactor = .9f;
 
         // Two receipts more than the starting guest count: a team effort that keeps the party busy long enough for Diddy.
         public static int Required(int survivorsAtStart) => Mathf.Clamp(survivorsAtStart + 1, 3, 5);
@@ -114,7 +142,8 @@ namespace ProjectHollywood.Gameplay
         // a trip across the block, and Diddy is on the street long before the guests could have them all.
         public const float MinSpawnGap = 20f, MinTipLineGap = 22f;
         public const int StartingReceipts = 2;
-        public const float ReleaseIntervalSeconds = 24f;
+        // 48 s (was 24) since the 8-minute rounds: the leak race sets how long most matches last, so it doubled with them.
+        public const float ReleaseIntervalSeconds = 48f;
 
         public static int ReleasedBy(float elapsed, int spawned) =>
             Mathf.Clamp(StartingReceipts + Mathf.FloorToInt(Mathf.Max(0f, elapsed) / ReleaseIntervalSeconds), 0, spawned);
@@ -139,7 +168,7 @@ namespace ProjectHollywood.Gameplay
         // The evidence: parody props, each its own 3D model (EvidenceModels) staged on a table, counter or the floor.
         public static readonly string[] ItemNames =
         {
-            "CRATE OF BABY OIL", "THE RECEIPTS", "HALLWAY CAM TAPE", "MOUNTAIN OF NDAs",
+            "CRATE OF BABY OIL", "PHARMACY BILL", "HALLWAY CAM TAPE", "MOUNTAIN OF NDAs",
             "BOX OF BURNERS", "WHITE PARTY GUEST LIST", "360 DEAL MASTERS", "TAX STUFF HARD DRIVE"
         };
 
@@ -189,6 +218,14 @@ namespace ProjectHollywood.Gameplay
             "{0} just uploaded the {1}. It's trending.",
             "{0} snitched with the {1}!"
         };
+
+        /// <summary>The feed line when a guest's photos go through: "NIA SENT 2 PHOTOS! 4/5."</summary>
+        public static string SentLine(string who, int photos, string firstItem, int sent, int required)
+        {
+            string what = photos == 1 ? $"SENT A PHOTO OF THE {firstItem}!" : $"SENT {photos} PHOTOS!";
+            string next = sent == required - 1 ? " ONE MORE OPENS A GATE!" : "";
+            return $"{who} {what} {sent}/{required}.{next}";
+        }
 
         public static readonly string[] ShoutLines = { "TAKE THAT!", "TAKE THAT, TAKE THAT!", "CAN'T STOP!", "BAD BOY!", "LET'S GO!" };
 

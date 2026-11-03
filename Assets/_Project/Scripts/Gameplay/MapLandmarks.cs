@@ -152,6 +152,10 @@ namespace ProjectHollywood.Gameplay
             public bool winter;
             /// <summary>How the map page says where a point is ("in <b>THE BODEGA</b>"); null uses the shared phrases.</summary>
             public System.Func<Vector3, string> areaPhrase;
+            /// <summary>What announcements call a house, from its centre ("THE GUEST HOUSE"); null counts them along the street.</summary>
+            public System.Func<Vector3, string> houseLabel;
+            /// <summary>A daytime map: the sun is up, so nothing chirps like a summer night (NightAmbienceDirector).</summary>
+            public bool daylight;
             /// <summary>
             /// Places worth going out of the way through when Diddy holds the direct route to a goal (the White Party's
             /// subway back entrances): bot guests weigh "via here" against the straight way (SurvivorTactics).
@@ -188,8 +192,9 @@ namespace ProjectHollywood.Gameplay
 
         public static readonly Map AfterParty = AfterPartyLayout.Landmarks();
         public static readonly Map WhiteParty = WhitePartyLayout.Landmarks();
+        public static readonly Map FreakwoodHills = FreakwoodHillsLayout.Landmarks();
 
-        public static readonly Map[] Maps = { Detroit, AfterParty, WhiteParty };
+        public static readonly Map[] Maps = { Detroit, AfterParty, WhiteParty, FreakwoodHills };
 
         /// <summary>The receipts map a scene is, or null for maps without landmarks (the Mansion, the test arena).</summary>
         public static Map For(string scene)

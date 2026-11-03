@@ -21,7 +21,13 @@ namespace ProjectHollywood.Player
         public static event System.Action Cancelled;
 
         /// <summary>Phones and tablets, and the editor's Device Simulator.</summary>
-        public static bool Enabled => Application.isMobilePlatform;
+        public static bool Enabled => Application.isMobilePlatform || EditorForce;
+        /// <summary>Editor only: review captures switch the touch controls on (TouchOilCaptures). Always false in a build.</summary>
+#if UNITY_EDITOR
+        public static bool EditorForce;
+#else
+        public const bool EditorForce = false;
+#endif
         /// <summary>Shown and read: a touch platform where the player isn't on a gamepad right now.</summary>
         public static bool Active => Enabled && !GameControls.UsingController;
         private const string ButtonSizeKey = "ProjectHollywood.Touch.ButtonSize";
@@ -190,6 +196,7 @@ namespace ProjectHollywood.Player
             input.drink |= Consume(TouchButton.Drink);
             input.oilBottle |= Consume(TouchButton.OilBottle);
             input.oilBottleHeld |= IsHeld(TouchButton.OilBottle);
+            input.oilTrap |= Consume(TouchButton.Trap);
             input.reveal |= Consume(TouchButton.Reveal);
             input.lockOn |= Consume(TouchButton.LockOn);
             input.emote |= IsHeld(TouchButton.Emote);

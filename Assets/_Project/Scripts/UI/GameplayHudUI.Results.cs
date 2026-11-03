@@ -175,14 +175,14 @@ namespace ProjectHollywood.UI
                 _ => "MATCH COMPLETE"
             };
             _resultsEyebrowText.text = SoloMatch.Active
-                ? $"THE DAILY RECEIPT  ·  LATE EDITION   /   {MapLabel}   ·   SOLO {SoloMatch.Difficulty.ToString().ToUpperInvariant()}"
-                : $"THE DAILY RECEIPT  ·  LATE EDITION   /   {MapLabel}   ·   ONLINE";
+                ? $"THE DAILY LEAK  ·  LATE EDITION   /   {MapLabel}   ·   SOLO {SoloMatch.Difficulty.ToString().ToUpperInvariant()}"
+                : $"THE DAILY LEAK  ·  LATE EDITION   /   {MapLabel}   ·   ONLINE";
             _resultsSummaryText.text = reason switch
             {
                 MatchWinReason.HunterEliminatedAll when match.ReceiptMode.Value => "Every guest was caught before the raid could reach the mansion.",
                 MatchWinReason.HunterEliminatedAll => "Every survivor was caught before the final round was over.",
                 MatchWinReason.SurvivorsOutlastedTimer => "The guests held on through all three rounds and made it out together.",
-                MatchWinReason.SurvivorsEscaped => "The receipts got out. The raid began. Enough of the party made it through the gate.",
+                MatchWinReason.SurvivorsEscaped => "The evidence got out. The raid began. Enough of the party made it through the gate.",
                 MatchWinReason.PartyNeverEnds when match.EscapedCount.Value > 0 =>
                     $"Only {match.EscapedCount.Value} guest{(match.EscapedCount.Value == 1 ? "" : "s")} made it through the gate. Not enough: the rest are still at the party.",
                 MatchWinReason.PartyNeverEnds => "The timer ran out with the gates locked. Nobody made it out this time.",
@@ -216,10 +216,10 @@ namespace ProjectHollywood.UI
             {
                 if (match.ReceiptMode.Value)
                 {
-                    _resultsMetricLabelText.text = "RECEIPTS SENT";
+                    _resultsMetricLabelText.text = "PHOTOS SENT";
                     _resultsMetricValueText.text = $"{match.ReceiptsLeaked.Value}/{match.ReceiptsRequired.Value}";
                     _resultsBadgeText.text = $"GUESTS OUT\n{match.EscapedCount.Value}";
-                    details.Append($"Receipts sent  {match.ReceiptsLeaked.Value}/{match.ReceiptsRequired.Value}   ·   Guests escaped  {match.EscapedCount.Value}/{match.EscapesNeededToWin} needed to win");
+                    details.Append($"Photos sent  {match.ReceiptsLeaked.Value}/{match.ReceiptsRequired.Value}   ·   Guests escaped  {match.EscapedCount.Value}/{match.EscapesNeededToWin} needed to win");
                 }
                 else
                 {

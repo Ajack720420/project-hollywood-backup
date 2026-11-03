@@ -78,5 +78,31 @@ namespace ProjectHollywood.Headless.Tests
             Assert.IsFalse(PlatformServices.TryLanEndpointFrom("::1", out _, out _));
             Assert.IsFalse(PlatformServices.TryLanEndpointFrom(null, out _, out _));
         }
+
+        [Test]
+        public void ACopiedInviteIsRecognisedForTheOneTapJoinBanner()
+        {
+            // The whole shared message, as a friend copies it out of a chat.
+            Assert.IsTrue(PlatformServices.TryInviteFromClipboard(PlatformServices.InviteMessage("ab12cd", true), out var invite));
+            Assert.AreEqual("AB12CD", invite.JoinCode);
+            Assert.IsTrue(invite.InternetSession);
+            Assert.IsTrue(PlatformServices.TryInviteFromClipboard(PlatformServices.InviteMessage("192.168.1.20:7777", false), out invite));
+            Assert.AreEqual("192.168.1.20:7777", invite.JoinCode);
+            Assert.IsFalse(invite.InternetSession);
+            // The code or address alone (the lobby's COPY CODE, or a friend typing it into a chat).
+            Assert.IsTrue(PlatformServices.TryInviteFromClipboard("  QX7P2M \n", out invite));
+            Assert.AreEqual("QX7P2M", invite.JoinCode);
+            Assert.IsTrue(PlatformServices.TryInviteFromClipboard("ABCDEF", out invite), "a code can be all letters");
+            Assert.IsTrue(PlatformServices.TryInviteFromClipboard("10.0.0.5:9000", out invite));
+            Assert.IsFalse(invite.InternetSession);
+            Assert.IsTrue(PlatformServices.TryInviteFromClipboard("yo hop on\njoin code: k9k9k9", out invite));
+            Assert.AreEqual("K9K9K9", invite.JoinCode);
+
+            // Not invites: ordinary things people copy.
+            foreach (string text in new[] { null, "", "   ", "hello", "Hello1", "482913", "12:30", "see you at 9:45", "https://example.com/a",
+                         "THIS IS A SENTENCE", "ABC", "ABCDEFGHIJ", "my-pc.local:7777", "192.168.1.20" })
+                Assert.IsFalse(PlatformServices.TryInviteFromClipboard(text, out _), text ?? "<null>");
+            Assert.IsFalse(PlatformServices.TryInviteFromClipboard(new string('A', 401), out _), "a whole pasted document");
+        }
     }
 }

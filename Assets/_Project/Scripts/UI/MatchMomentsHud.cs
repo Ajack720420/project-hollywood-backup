@@ -184,7 +184,7 @@ namespace ProjectHollywood.UI
             _verdict.color = won.Value ? Gold : Danger;
             _verdictSub.text = won.Value
                 ? hunter ? "NOBODY LEFT THE PARTY" : traitor ? "YOUR SECRET DEAL PAID OFF" : local.HasEscaped.Value ? "YOU GOT OUT" : "THE PARTY GOT OUT"
-                : hunter ? "THE RECEIPTS GOT OUT" : traitor ? "THE GUESTS GOT AWAY FROM HIM" : "THE PARTY NEVER ENDS";
+                : hunter ? "THE EVIDENCE GOT OUT" : traitor ? "THE GUESTS GOT AWAY FROM HIM" : "THE PARTY NEVER ENDS";
             _verdictSub.color = HollywoodUiTheme.Paper;
             _verdict.gameObject.SetActive(true); _verdictSub.gameObject.SetActive(true);
             FitStamp();

@@ -13,6 +13,22 @@ namespace ProjectHollywood.Gameplay
     {
         /// <summary>The scene root that marks a night level the director dresses.</summary>
         public const string SceneMarker = "09 Night atmosphere and practical lights";
+        /// <summary>
+        /// The scene root that marks a daytime level (Freakwood Hills): the director leaves the sun and the sky ambient as
+        /// authored and builds no lamp glow; it only blends the ambient toward a daylit room's palette indoors.
+        /// </summary>
+        public const string DayMarker = "09 Daylight atmosphere and practical lights";
+
+        /// <summary>Indoors on a sunny day: the bounce off sunlit floors and walls, warmer and dimmer than the open sky, with
+        /// almost no haze (authored values, before Brightness).</summary>
+        public static readonly IndoorAmbient DayIndoor = new IndoorAmbient
+        {
+            sky = new Color(.2f, .19f, .172f),
+            equator = new Color(.18f, .168f, .15f),
+            ground = new Color(.125f, .114f, .1f),
+            fogColor = new Color(.62f, .6f, .56f),
+            fogDensity = .0012f,
+        };
 
         // Authored values (the Brightness setting multiplies the ambient, as it does outdoors).
         public static readonly IndoorAmbient Indoor = new IndoorAmbient

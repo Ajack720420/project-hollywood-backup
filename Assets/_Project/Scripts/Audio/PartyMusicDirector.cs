@@ -66,6 +66,13 @@ namespace ProjectHollywood.Audio
                 beat = Mathf.FloorToInt(beats); phase = beats - beat;
                 return true;
             }
+            // The menu stage pulses to the front-door loop the same way.
+            if (_menu != null && _menu.isPlaying && _menu.clip != null)
+            {
+                float beats = _menu.timeSamples / (float)_menu.clip.frequency * Bpm / 60f;
+                beat = Mathf.FloorToInt(beats); phase = beats - beat;
+                return true;
+            }
             beat = 0; phase = 0f;
             return false;
         }
@@ -109,8 +116,9 @@ namespace ProjectHollywood.Audio
             if (!LoopReady()) return;
             if (_menu == null)
             {
-                _menu = Voice("Party next door", false, out _menuFilter);
-                _menuFilter.cutoffFrequency = 760f;
+                _menu = Voice("Menu club", false, out _menuFilter);
+                // The menu is on the club stage now, in the room with the music: only the harshest top is rolled off.
+                _menuFilter.cutoffFrequency = 4200f;
                 _menu.Play();
                 _menuFade = 0f;
             }

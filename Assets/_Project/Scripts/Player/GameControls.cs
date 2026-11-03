@@ -10,8 +10,26 @@ namespace ProjectHollywood.Player
     public static class GameControls
     {
         public static bool UsingController { get; private set; }
-        public static bool PlayStation => Gamepad.current != null &&
-            (Gamepad.current.layout.Contains("DualShock") || Gamepad.current.layout.Contains("DualSense"));
+        /// <summary>The current pad has PlayStation buttons (ControllerRules.IsPlayStation), worked out once per pad.</summary>
+        public static bool PlayStation
+        {
+            get
+            {
+                var pad = CurrentPad;
+                if (pad == null) return false;
+                if (pad != _labelPad)
+                {
+                    var d = pad.description;
+                    _labelPad = pad;
+                    // A generic pad's stand-in (GenericPadBridge) has no description, only its source's name.
+                    _labelPadIsPlayStation = ControllerRules.IsPlayStation(pad.layout, string.IsNullOrEmpty(d.product) ? pad.name : d.product,
+                        d.manufacturer, d.capabilities);
+                }
+                return _labelPadIsPlayStation;
+            }
+        }
+        private static Gamepad _labelPad;
+        private static bool _labelPadIsPlayStation;
         public static string South => PlayStation ? "Cross" : "A";
         public static string East => PlayStation ? "Circle" : "B";
         public static string West => PlayStation ? "Square" : "X";
@@ -34,6 +52,12 @@ namespace ProjectHollywood.Player
         public static bool Held(ButtonControl button) => button != null && button.isPressed;
 
         public static void ResetDevice() { UsingController = false; }
+        /// <summary>A controller was plugged in or paired on a touch screen: it takes the game at once (TouchControlsHud).</summary>
+        public static void TakeController() { if (TouchControls.Enabled) UsingController = true; }
+
+        // The pad prompts and pickup follow: the current one, or until a new controller sends anything (Unity only makes a
+        // pad current once it does) the first one connected, so a pad that was just plugged in counts straight away.
+        private static Gamepad CurrentPad => Gamepad.current ?? (Gamepad.all.Count > 0 ? Gamepad.all[0] : null);
 
         private static SprintLatch _sprintLatch;
         private static int _sprintFrame = -1;
@@ -44,13 +68,19 @@ namespace ProjectHollywood.Player
 
         public static void UpdateDevice()
         {
-            var pad = Gamepad.current;
+            var pad = CurrentPad;
             var kb = Keyboard.current;
             var mouse = Mouse.current;
             if (Pressed(pad?.buttonEast)) _padEastAt = Time.unscaledTime;
             Vector2 left = pad != null ? pad.leftStick.ReadValue() : Vector2.zero, right = pad != null ? pad.rightStick.ReadValue() : Vector2.zero;
             // A new controller's sticks rest where they are (ControllerRules.StickMovedFrom).
-            if (pad != _restPad) { _restPad = pad; _leftRest = left; _rightRest = right; }
+            if (pad != _restPad)
+            {
+                // On a phone or tablet, plugging in or pairing a controller hands it the game straight away: the on-screen
+                // buttons go and the match HUD becomes the PC one (PhoneHudLayout.MatchHud). A touch takes it back.
+                if (ControllerRules.TakeOverOnConnect(TouchControls.Enabled, _restPad != null, pad != null)) UsingController = true;
+                _restPad = pad; _leftRest = left; _rightRest = right;
+            }
             bool padUsed = pad != null && (ControllerRules.StickMovedFrom(left, _leftRest) || ControllerRules.StickMovedFrom(right, _rightRest)
                 || pad.dpad.ReadValue() != Vector2.zero || Pressed(pad.buttonSouth) || Pressed(pad.buttonEast)
                 || Pressed(pad.buttonWest) || Pressed(pad.buttonNorth) || Pressed(pad.startButton) || Pressed(pad.selectButton)

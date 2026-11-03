@@ -6,11 +6,17 @@ using ProjectHollywood.Networking;
 
 namespace ProjectHollywood.Player
 {
-    // Per-player state for "Leak the Receipts": carried evidence, uploads, escapes,
-    // and Diddy's "TAKE THAT!" ad-lib shout.
+    // Per-player state for the evidence objective: photos on the phone, uploads, escapes, and Diddy's "TAKE THAT!" shout.
     public partial class NetworkPlayerCharacter
     {
+        /// <summary>The evidence slot of the latest unsent photo on this guest's phone, or -1 with none ("has photos").</summary>
         public NetworkVariable<int> CarriedReceipt = new NetworkVariable<int>(-1,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        /// <summary>Unsent photos of evidence on this guest's phone (0..ReceiptRules.MaxPhotos): each one adds to their nerves.</summary>
+        public NetworkVariable<int> Photos = new NetworkVariable<int>(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        /// <summary>0..1 while lining up a photo of a piece of evidence (ReceiptRules.PhotoSeconds), else 0.</summary>
+        public NetworkVariable<float> PhotoProgress = new NetworkVariable<float>(0f,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         public NetworkVariable<float> UploadProgress = new NetworkVariable<float>(0f,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
@@ -28,7 +34,8 @@ namespace ProjectHollywood.Player
             if (Role.Value == PlayerRole.Hunter && match != null && match.IsSpawned && match.RaidGateOpen)
                 factor *= ReceiptRules.FrenzySpeedFactor;
             if (ShookRemaining.Value > 0f) factor *= ReceiptRules.ShookSpeedFactor;
-            if (CarriedReceipt.Value >= 0) factor *= ReceiptRules.CarrySpeedFactor;
+            // Nerves: every unsent photo on the phone slows a guest down a little more.
+            if (Role.Value == PlayerRole.Survivor) factor *= ReceiptRules.NervesSpeedFactor(Photos.Value);
             return factor;
         }
 
@@ -41,7 +48,10 @@ namespace ProjectHollywood.Player
         private void ResetReceiptStateServer()
         {
             MatchStateNetwork.Instance?.CancelUploadServer(this);
+            MatchStateNetwork.Instance?.CancelPhotoServer(this);
             CarriedReceipt.Value = -1;
+            Photos.Value = 0;
+            PhotoProgress.Value = 0f;
             UploadProgress.Value = 0f;
             HasEscaped.Value = false;
             ShookRemaining.Value = 0f;
@@ -53,7 +63,9 @@ namespace ProjectHollywood.Player
         {
             if (!IsServer || !IsAlive.Value) return;
             MatchStateNetwork.Instance?.CancelUploadServer(this);
+            MatchStateNetwork.Instance?.CancelPhotoServer(this);
             CarriedReceipt.Value = -1;
+            Photos.Value = 0;
             if (_currentHidingSpot != null) { _currentHidingSpot.ForceReleaseServer(); _currentHidingSpot = null; }
             HasEscaped.Value = true;
             IsAlive.Value = false;
@@ -92,8 +104,9 @@ namespace ProjectHollywood.Player
                     continue;
                 }
                 if (!GameplayPhysics.HasLineOfSight(mouth, other.transform.position + Vector3.up * 1.2f, transform, other.transform)) continue;
+                // Shook: slowed, and any photo being lined up or sent is spoiled (the photos already taken stay on the phone).
                 other.ShookRemaining.Value = ReceiptRules.ShookSeconds;
-                match.DropReceiptServer(other);
+                match.CancelPhotoServer(other);
             }
             match.ShoutRpc(transform.position, Random.Range(0, 1000));
         }

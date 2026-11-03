@@ -14,6 +14,40 @@ namespace ProjectHollywood.Headless.Tests
         // The Input System's Android constants (AndroidGameControllerState.MaxButtons, AndroidAxis, AndroidKeyCode).
         private const int MaxButtons = 220, Ltrigger = 17, Rtrigger = 18, Gas = 22, Brake = 23, ButtonL2 = 104, ButtonR2 = 105;
 
+        // ------------------------------------------------------------------ plugging a controller in
+
+        [Test]
+        public void AControllerTakesOverATouchScreenAsSoonAsItConnects()
+        {
+            Assert.IsTrue(ControllerRules.TakeOverOnConnect(touchScreen: true, hadPad: false, hasPad: true));
+            Assert.IsFalse(ControllerRules.TakeOverOnConnect(touchScreen: false, hadPad: false, hasPad: true), "desktop waits for a press");
+            Assert.IsFalse(ControllerRules.TakeOverOnConnect(true, hadPad: true, hasPad: false), "unplugging is not a takeover");
+            Assert.IsFalse(ControllerRules.TakeOverOnConnect(true, hadPad: true, hasPad: true), "swapping pads leaves the choice alone");
+        }
+
+        // ------------------------------------------------------------------ PlayStation button names
+
+        [TestCase("DualShock4GamepadAndroid", "", "", "")]
+        [TestCase("DualSenseGamepadHID", "", "", "")]
+        // A DualSense Unity's Android check missed: a generic layout, but Sony's name or vendor id.
+        [TestCase("AndroidGamepadWithDpadAxes", "DualSense Wireless Controller", "", "")]
+        [TestCase("AndroidGamepadWithDpadAxes", "Wireless Controller", "Sony Interactive Entertainment", "")]
+        [TestCase("AndroidGamepadWithDpadButtons", "Wireless Controller", "", "{\"deviceDescriptor\":\"x\",\"productId\":3302,\"vendorId\":1356,\"isVirtual\":false}")]
+        [TestCase("AndroidGamepad", "", "", "{\"vendorId\" : 1356}")]
+        public void SonyPadsGetPlayStationNames(string layout, string product, string maker, string caps)
+        {
+            Assert.IsTrue(ControllerRules.IsPlayStation(layout, product, maker, caps));
+        }
+
+        [TestCase("XboxOneGamepadAndroid", "Xbox Wireless Controller", "Microsoft", "{\"vendorId\":1118}")]
+        [TestCase("AndroidGamepadWithDpadAxes", "Wireless Controller", "", "{\"vendorId\":11720}")]   // 8BitDo's generic name
+        [TestCase("AndroidGamepad", "", "", "{\"vendorId\":13560}")]
+        [TestCase("XInputControllerWindows", null, null, null)]
+        public void OtherPadsKeepXboxNames(string layout, string product, string maker, string caps)
+        {
+            Assert.IsFalse(ControllerRules.IsPlayStation(layout, product, maker, caps));
+        }
+
         // ------------------------------------------------------------------ B echoed as Back
 
         [Test]

@@ -51,23 +51,26 @@ namespace ProjectHollywood.UI
                        "• You win when Diddy wins. Stay close to the guests and don't get caught.";
             if (diddy)
                 return "<b>AS DIDDY</b>\n" +
-                       "1. Catch the guests before they send enough receipts. Listen for ringing phones.\n" +
-                       "2. Destroy receipts you find. Watch the payphones where guests send them.\n" +
+                       "1. Catch the guests before they send enough photos. Listen for buzzing phones.\n" +
+                       "2. Destroy evidence you find. Watch the uplinks where guests send their photos.\n" +
                        "3. If a gate opens, stop guests escaping. You win if time runs out before enough escape.\n\n" +
                        $"• Two axe hits put a guest down. Finish them, or [{GameControls.InteractLabel}] carry them to a signing table.\n" +
                        "• One guest a match can sign the 360 Deal and secretly turn traitor for you.\n" +
                        $"• X-RAY [{GameControls.Hint(GameControls.LB, "X-RAY", "Enter")}]: {XRayRules.Seconds:0}s of seeing every guest within {XRayRules.Range:0} m through walls, hiders too. Recharges {XRayRules.Cooldown:0}s; the guests it finds are warned.\n" +
                        "• You start with two of SWITCH, WIDE SPRAY and OIL RUSH. The third is in a gold power case by a signing table, marked on your map.\n" +
-                       "• TAKE THAT! makes guests nearby drop what they're holding.\n" +
+                       "• TAKE THAT! shakes guests nearby: they slow down, and a photo or send in progress is spoiled.\n" +
+                       "• Watch for camera flashes: a guest just photographed evidence there.\n" +
                        "• Pink cocaine opens up at halftime: double speed for ten seconds, once.\n" +
                        "• The Blackout Shades are hidden by a signing table. Find them to toggle invisibility.";
             return "<b>AS A GUEST</b>\n" +
-                   "1. Search the houses for receipts. Your burner rings while you carry one, and he can hear it.\n" +
-                   "2. Take it to a PAYPHONE and interact to send it. Stay nearby and avoid hits until it finishes. Used phones can move: check your map.\n" +
-                   "3. Send enough to open a gate. Escape through it: at least half the starting guests must escape for your team to win. The HUD shows how many.\n\n" +
+                   "1. Diddy jammed every signal. Find evidence of his crimes and PHOTOGRAPH it: hold still a moment, and the flash can give you away.\n" +
+                   "2. Each unsent photo makes you more NERVOUS: slower, with your heart pounding, and your phone buzzes as it hunts for signal. You can hold three.\n" +
+                   "3. Send them at an UPLINK (the Feds' dish). More photos take longer to send. Used uplinks move: check your map.\n" +
+                   "4. If Diddy downs you he smashes your phone and every unsent photo is lost.\n" +
+                   "5. Send enough to open a gate. Escape through it: at least half the starting guests must escape for your team to win. The HUD shows how many.\n\n" +
                    "• Crouch against a wall or under a table: in cover he can barely see you.\n" +
                    "• Closets hide you and muffle your phone, but a traitor can lock you in.\n" +
-                   "• Decoy burners ring just like a receipt. Throw them away from where you're going.\n" +
+                   "• Decoy burners buzz just like a phone full of photos. Throw them away from where you're going.\n" +
                    "• Stun him with a camera, subpoena or air horn. Bats are rare and break in one hit.\n" +
                    "• Hurt, you drip blood and he can follow the trail. A medkit stops the bleeding.\n" +
                    "• Chased? Run into a house and shut the door: it's braced, he has to kick it in. Then dive out a back window. He can't fit, so he goes round.\n" +
@@ -80,7 +83,7 @@ namespace ProjectHollywood.UI
             var text = new System.Text.StringBuilder("<b>PARTY EVENTS</b>   every couple of minutes\n");
             foreach (var e in PartyEventRules.All)
                 text.Append($"<color=#{ColorUtility.ToHtmlStringRGB(PartyEventPresenter.ColorOf(e))}>{PartyEventRules.Title(e)}</color>  {EventLine(e)}\n");
-            text.Append("\n<b>THE CLOCK</b>\nThree rounds of four minutes. Halftime unlocks Diddy's pink.\n" +
+            text.Append("\n<b>THE CLOCK</b>\nThree rounds of eight minutes. Halftime unlocks Diddy's pink.\n" +
                         "The final round gets a one-minute warning, then the last ten seconds count down.\n" +
                         "An open gate gives you two minutes to escape. Once enough guests escape to win, anyone still inside has up to twenty seconds left.");
             return text.ToString();
@@ -89,7 +92,7 @@ namespace ProjectHollywood.UI
         private static string EventLine(PartyEvent e) => e switch
         {
             PartyEvent.Blackout => "The lights die. Flashlights still work, and give you away.",
-            PartyEvent.BassDrop => "The music drowns out burner phones and footsteps.",
+            PartyEvent.BassDrop => "The music drowns out buzzing phones and footsteps.",
             PartyEvent.Paparazzi => "Camera flashes show everyone where Diddy is (not while he's invisible).",
             PartyEvent.SecuritySweep => "Diddy sees every guest out in the open. Get in a closet.",
             PartyEvent.HypeMan => "Diddy runs a quarter faster for a while.",

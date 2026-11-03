@@ -117,6 +117,9 @@ namespace ProjectHollywood.Gameplay
                         _visual = Instantiate(template, transform);
                         _visual.name = "Model — " + models[index].name;
                         _visual.transform.localPosition = Vector3.zero; _visual.transform.localRotation = Quaternion.identity;
+                        // A phone's shadow budget is spent on the world: a car casts none there.
+                        if (Application.isMobilePlatform)
+                            foreach (var renderer in _visual.GetComponentsInChildren<Renderer>(true)) renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                     }
                     else Debug.LogWarning("[Hangout] Car model missing: " + models[index].resource);
                 }

@@ -14,7 +14,7 @@ namespace ProjectHollywood.UI
         {
             _frontAnchors.Clear(); _phoneFront = null;
             void Remember(RectTransform rect) => _frontAnchors.Add(rect, (rect.anchorMin, rect.anchorMax));
-            Remember(_frontNavigation); Remember(_frontTitle.rectTransform); Remember(_page);
+            Remember(_frontNavigation); Remember(_frontTitle.rectTransform); Remember(_page); Remember(_frontFade);
             Remember(_statusLabel.rectTransform); Remember((RectTransform)_reconnectMenuButton.transform);
             Remember((RectTransform)_cancelReconnectMenuButton.transform);
             foreach (var button in _frontButtons) Remember(button);
@@ -26,8 +26,11 @@ namespace ProjectHollywood.UI
             bool phone = PhoneHudLayout.Compact;
             bool showFront = !phone || !_page.gameObject.activeSelf;
             if (_frontNavigation.gameObject.activeSelf != showFront) _frontNavigation.gameObject.SetActive(showFront);
+            if (_liveChip != null && _liveChip.gameObject.activeSelf != showFront) _liveChip.gameObject.SetActive(showFront);
             if (_phoneFront == phone) return;
             _phoneFront = phone;
+            _frontNavigation.GetComponent<Image>().color = phone ? Color.clear : PcSideShade;
+            if (_frontFade != null) _frontFade.gameObject.SetActive(phone);
             foreach (var entry in _frontAnchors) SetBounds(entry.Key, entry.Value.min, entry.Value.max);
             _frontTagline.gameObject.SetActive(!phone); _frontFooter.gameObject.SetActive(!phone); _frontRule.gameObject.SetActive(!phone);
             _frontTitle.text = phone ? "FREAK OFF: THE GAME" : "FREAK OFF:\nTHE GAME";
@@ -35,6 +38,7 @@ namespace ProjectHollywood.UI
             if (phone)
             {
                 SetBounds(_frontNavigation, Vector2.zero, Vector2.one);
+                SetBounds(_frontFade, Vector2.zero, new Vector2(.64f, 1));   // the button grid holds the left half; Diddy the right
                 SetBounds(_frontTitle.rectTransform, new Vector2(.05f, .82f), new Vector2(.95f, .95f));
                 SetBounds(_page, new Vector2(.035f, .20f), new Vector2(.965f, .98f));
                 SetBounds(_statusLabel.rectTransform, new Vector2(.05f, .015f), new Vector2(.95f, .085f));
@@ -49,7 +53,7 @@ namespace ProjectHollywood.UI
                     MenuTouchRules.FrontButtonBounds(i, out var min, out var max);
                     SetBounds(button, min, max);
                 }
-                button.GetComponent<Image>().color = phone ? HollywoodUiTheme.ButtonInk : new Color(1, 1, 1, .015f);
+                button.GetComponent<Image>().color = phone ? new Color(.11f, .07f, .15f, .9f) : new Color(1, 1, 1, .015f);
                 button.GetComponentInChildren<Text>().alignment = phone ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft;
             }
         }

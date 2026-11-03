@@ -65,6 +65,13 @@ namespace ProjectHollywood.UI
 
         public static void ToggleGameplayHud() => SetGameplayHudVisible(!IsGameplayHudVisible);
 
+        /// <summary>
+        /// True while the HUD is hidden on a touch screen during play: only the vitals and the ability tray stay up (with no
+        /// keys, the tray's cells are the way to use abilities, the flashlight among them).
+        /// </summary>
+        private static bool TouchEssentialsOnly(bool inPlay) =>
+            inPlay && !IsGameplayHudVisible && TouchControls.Active && !PlayerMenuUI.IsOpen;
+
         private void BuildRoleHud(Transform parent)
         {
             var rootObject = new GameObject("RoleGameplayHud", typeof(RectTransform));
@@ -190,7 +197,12 @@ namespace ProjectHollywood.UI
             if (_vitalsPanel != null) _vitalsPanel.gameObject.SetActive(!playing || !hasPlayer);
             if (_promptPanel != null) _promptPanel.gameObject.SetActive(!playing || !hasPlayer || visible);
             if (_rosterPanel != null && !IsGameplayHudVisible) _rosterPanel.gameObject.SetActive(false);
-            _roleHudRoot.gameObject.SetActive(visible);
+            // Touch screens have no keys: the ability tray is how abilities are used, so hiding the HUD there keeps the
+            // vitals and the tray and only clears the rest (TouchEssentialsOnly).
+            _roleHudRoot.gameObject.SetActive(visible || TouchEssentialsOnly(playing && hasPlayer));
+            bool trimmed = !visible;
+            _identityPanel.gameObject.SetActive(!trimmed);
+            _roundLabel.transform.parent.gameObject.SetActive(!trimmed);
             _hudTogglePanel.gameObject.SetActive(playing && hasPlayer && !PlayerMenuUI.IsOpen);
 
             if (!playing || !hasPlayer) { UpdateCompactRolePresentation(local, false); return; }
@@ -299,7 +311,7 @@ namespace ProjectHollywood.UI
         {
             bool hangout = match.IsHangout;
             _identityTitle.text = hangout ? "HANGING OUT" : "THE SURVIVOR";
-            _identityObjective.text = hangout ? "NO DIDDY · NO CLOCK · GUNS [1-4] · CARS [F]" : !match.ReceiptMode.Value ? "OUTLAST THE HUNTER" : ReceiptPrimaryAction(match, player);
+            _identityObjective.text = hangout ? HangoutRules.Objective(GameControls.UsingController, TouchControls.Active, GameControls.InteractLabel, YNArsenalControls.NorthLabel(GameControls.PlayStation)) : !match.ReceiptMode.Value ? "OUTLAST THE HUNTER" : ReceiptPrimaryAction(match, player);
             int maxHealth = GameConfig.Instance != null ? GameConfig.Instance.survivorMaxHealth : 100;
             int health = Mathf.Clamp(player.Health.Value, 0, maxHealth);
             // Arms full: say so, in the colour of a warning, so the slowdown never feels like lag.

@@ -13,6 +13,8 @@ namespace ProjectHollywood.Player
         public bool lockOn;
         /// <summary>The bottle button is down (Diddy holds it to pour a slip trap, OilTrapRules.HoldToPour).</summary>
         public bool oilBottleHeld;
+        /// <summary>The touch TRAP button: Diddy pours a slip trap just in front of him (OilTrapRules).</summary>
+        public bool oilTrap;
         // Diddy's one-shot boost (H / Y) and a guest's decoy burner (X / D-pad up, which only Diddy uses otherwise).
         public bool boost, decoy;
         /// <summary>The sprint button went down this frame (toggle sprint), and a guest's ping (T / D-pad right, Diddy's rush buttons).</summary>

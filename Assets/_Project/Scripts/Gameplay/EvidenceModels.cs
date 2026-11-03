@@ -52,6 +52,25 @@ namespace ProjectHollywood.Gameplay
             return root;
         }
 
+        /// <summary>
+        /// A guest's phone with the evidence on it: black slab, rounded camera bump and lens, and a lit screen showing the
+        /// latest photo (a warm snapshot with a white border). Held like the old burner: centred, long side up, thin along z.
+        /// </summary>
+        public static Transform BuildPhone(Transform parent)
+        {
+            var root = WeaponModelFactory.Root(parent, "Evidence phone");
+            var body = M("PhoneBody", new Color(.05f, .05f, .06f), .7f, .4f);
+            B(root, "Phone body", Vector3.zero, new Vector3(.072f, .148f, .009f), body, default, .006f);
+            B(root, "Screen border", new Vector3(0f, 0f, .0047f), new Vector3(.066f, .14f, .001f), M("PhoneGlass", new Color(.01f, .01f, .015f), .95f), default, .004f);
+            B(root, "Screen", new Vector3(0f, 0f, .0052f), new Vector3(.062f, .134f, .0008f), M("PhoneScreen", new Color(.55f, .62f, .75f), .9f, 0f, 1.1f), default, .003f);
+            B(root, "Photo border", new Vector3(0f, .012f, .0058f), new Vector3(.052f, .06f, .0006f), M("PhotoBorder", new Color(.95f, .95f, .92f), .5f, 0f, .8f), default, .001f);
+            B(root, "Photo", new Vector3(0f, .014f, .0062f), new Vector3(.044f, .046f, .0006f), M("PhotoShot", new Color(.85f, .55f, .3f), .5f, 0f, 1f), default, .001f);
+            B(root, "Shutter button", new Vector3(0f, -.05f, .0062f), new Vector3(.014f, .014f, .0006f), M("PhoneShutter", new Color(.95f, .3f, .25f), .5f, 0f, 1.2f), default, .006f);
+            B(root, "Camera bump", new Vector3(-.018f, .052f, -.0055f), new Vector3(.03f, .03f, .003f), body, default, .008f);
+            C(root, "Lens", new Vector3(-.018f, .052f, -.0075f), .008f, .002f, M("PhoneLens", new Color(.02f, .03f, .06f), .95f, .6f), new Vector3(90f, 0f, 0f));
+            return root;
+        }
+
         public static Transform BuildCarry(int item, Transform parent)
         {
             var root = WeaponModelFactory.Root(parent, "Carried_" + ReceiptRules.ItemName(item));

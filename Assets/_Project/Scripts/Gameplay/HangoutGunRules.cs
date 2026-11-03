@@ -87,7 +87,7 @@ namespace ProjectHollywood.Gameplay
 
         public static string Hint(HangoutGun gun, bool controller, bool touch)
         {
-            string keys = controller ? "Y cycle" : touch ? "TIME cycles" : "1 FISTS  2 PISTOL  3 SMG  4 SHOTGUN";
+            string keys = controller ? "Y cycle" : touch ? "GUN button changes it" : "1 FISTS  2 PISTOL  3 SMG  4 SHOTGUN";
             return Name(gun) + "  ·  " + keys;
         }
     }

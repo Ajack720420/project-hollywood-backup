@@ -6,13 +6,18 @@ namespace ProjectHollywood.UI
     {
         public static int StepDirection(float x, float min, float max) => x < (min + max) * .5f ? -1 : 1;
 
-        /// <summary>Six large tiles, then Credits and Exit side by side, leaving room for the header and reconnect actions.</summary>
+        /// <summary>
+        /// The left half of a landscape phone: PLAY SOLO and HANGOUT across the top, then the other six in two columns, so Diddy on
+        /// the club stage stays in view on the right. The header and the status/reconnect strip keep their room.
+        /// </summary>
         public static void FrontButtonBounds(int index, out Vector2 min, out Vector2 max)
         {
-            if (index >= 6) { float left = index == 6 ? .205f : .515f; min = new Vector2(left, .20f); max = new Vector2(left + .28f, .33f); return; }
-            float x = .05f + (index % 3) * .31f;
-            float y = index < 3 ? .59f : .39f;
-            min = new Vector2(x, y); max = new Vector2(x + .28f, y + .16f);
+            const float left = .04f, right = .50f, gap = .012f, height = .125f;
+            float width = (right - left - gap) * .5f;
+            // PLAY SOLO and HANGOUT share the top row; the rest go two to a row beneath.
+            int row = index <= 1 ? -1 : (index - 2) / 2, column = index <= 1 ? System.Math.Max(0, index) : (index - 2) % 2;
+            float x = left + column * (width + gap), y = .485f - row * .14f;
+            min = new Vector2(x, y); max = new Vector2(x + width, y + height);
         }
     }
 }

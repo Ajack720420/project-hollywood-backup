@@ -53,8 +53,8 @@ namespace ProjectHollywood.Networking
             Phase.Value = MatchPhase.Playing;
             int cars = SpawnHangoutVehiclesServer();
             Announce(AnnouncementKind.Info, cars > 0
-                ? "HANGOUT IS LIVE · GUNS ON 1-4 · CARS ON F · INVITE YOUR PEOPLE FROM THE PAUSE MENU"
-                : "HANGOUT IS LIVE · GUNS ON 1-4 · INVITE YOUR PEOPLE FROM THE PAUSE MENU");
+                ? "HANGOUT IS LIVE · GUNS AND CARS · INVITE YOUR PEOPLE FROM THE PAUSE MENU"
+                : "HANGOUT IS LIVE · GUNS ON · INVITE YOUR PEOPLE FROM THE PAUSE MENU");
             SessionController.Instance?.WriteTelemetry($"HANGOUT_BEGIN players={Players.Count}");
         }
 
@@ -124,7 +124,7 @@ namespace ProjectHollywood.Networking
             var anchors = new List<Vector3>();
             if (survivorSpawnPoints != null) foreach (var point in survivorSpawnPoints) if (point != null) anchors.Add(point.position);
             if (anchors.Count == 0) anchors.Add(Vector3.zero);
-            int spawned = HangoutVehicles.SpawnSetServer(anchors, VehicleRules.CarsFor(Players.Count));
+            int spawned = HangoutVehicles.SpawnSetServer(anchors, VehicleRules.CarsFor(Players.Count, Application.isMobilePlatform));
             SessionController.Instance?.WriteTelemetry($"HANGOUT_CARS spawned={spawned}");
             return spawned;
         }

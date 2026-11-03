@@ -135,7 +135,7 @@ namespace ProjectHollywood.Editor.Tests
                 carrier = ulong.MaxValue, position = carrier.transform.position });
             int slot = match.Receipts.Count - 1;
             Assert.IsTrue(match.CanGrabReceipt(carrier, slot));
-            match.InteractReceiptServer(carrier, slot);
+            match.PhotographNowServer(carrier, slot);
             Assert.AreEqual(slot, carrier.CarriedReceipt.Value);
             Assert.AreEqual(ReceiptState.Carried, match.Receipts[slot].state);
             carrier.NetworkObject.Despawn(true);
@@ -145,7 +145,7 @@ namespace ProjectHollywood.Editor.Tests
             Assert.AreEqual(ulong.MaxValue, match.Receipts[slot].carrier);
             receiver.TeleportServer(match.Receipts[slot].position + Vector3.right, 0);
             Assert.IsTrue(match.CanGrabReceipt(receiver, slot));
-            match.InteractReceiptServer(receiver, slot);
+            match.PhotographNowServer(receiver, slot);
             Assert.AreEqual(slot, receiver.CarriedReceipt.Value);
             Assert.AreEqual(receiver.NetworkObjectId, match.Receipts[slot].carrier);
         }

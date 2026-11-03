@@ -6,7 +6,8 @@ using UnityEngine;
 
 namespace ProjectHollywood.Player
 {
-    public enum HunterLeadSource { Sight, Footstep, HidingNoise, Ring, Blood }
+    // Hunch: a hunter's gut feeling about the nearest guest (HunterBotController.Hunch) - rough, but it lasts the walk there.
+    public enum HunterLeadSource { Sight, Footstep, HidingNoise, Ring, Blood, Hunch }
 
     public struct HunterLead
     {
@@ -26,8 +27,9 @@ namespace ProjectHollywood.Player
         public const int Capacity = 8;
         public const long NoSubject = -1;
         public const float MergeRadius = 3f;
-        // Metres of walking that cost as much as a full-confidence lead is worth.
-        public const float PathCostScale = 40f;
+        // Metres of walking that cost as much as a full-confidence lead is worth. Gone cold (nobody seen for a while), a lead
+        // across the map is worth the trip: the alternative is wandering about where nobody is.
+        public const float PathCostScale = 40f, ColdPathCostScale = 160f;
         // Walls muffle a footstep to roughly half its open-air range.
         public const float OccludedHearing = .55f;
         public const float MovingSpeed = .6f;
@@ -46,6 +48,7 @@ namespace ProjectHollywood.Player
             HunterLeadSource.Footstep => 9f,
             HunterLeadSource.HidingNoise => 30f,
             HunterLeadSource.Blood => 15f,
+            HunterLeadSource.Hunch => 35f,
             _ => 25f
         };
 
@@ -56,6 +59,7 @@ namespace ProjectHollywood.Player
             HunterLeadSource.Footstep => .7f,
             HunterLeadSource.HidingNoise => .9f,
             HunterLeadSource.Blood => .85f,
+            HunterLeadSource.Hunch => .9f,
             _ => .95f
         };
 
@@ -103,8 +107,11 @@ namespace ProjectHollywood.Player
             }
         }
 
-        /// <summary>Best lead worth walking to. pathLength returns metres, or a negative value when unreachable.</summary>
-        public bool TryBest(float now, Func<Vector3, float> pathLength, out HunterLead best)
+        /// <summary>
+        /// Best lead worth walking to. pathLength returns metres, or a negative value when unreachable; pathCostScale is the
+        /// walk that costs a whole full-confidence lead (PathCostScale, or ColdPathCostScale once the trail has gone cold).
+        /// </summary>
+        public bool TryBest(float now, Func<Vector3, float> pathLength, out HunterLead best, float pathCostScale = PathCostScale)
         {
             best = default;
             float bestScore = 0;
@@ -114,7 +121,7 @@ namespace ProjectHollywood.Player
                 if (strength <= 0) { _leads.RemoveAt(i); continue; }
                 float length = pathLength(_leads[i].position);
                 if (length < 0 || float.IsNaN(length)) continue;
-                float score = strength - length / PathCostScale;
+                float score = strength - length / Mathf.Max(1f, pathCostScale);
                 if (score > bestScore) { bestScore = score; best = _leads[i]; }
             }
             return bestScore > 0;
@@ -154,9 +161,10 @@ namespace ProjectHollywood.Player
 
         /// <summary>
         /// Next patrol point: long-unswept areas first, nearer ones preferred, with jitter (0..1 per point)
-        /// so the route is not predictable. Returns -1 when none is reachable.
+        /// so the route is not predictable. <paramref name="bonus"/> (seconds of staleness) favours points the brain has a
+        /// reason to look at, such as where the guests have to go. Returns -1 when none is reachable.
         /// </summary>
-        public int PickPatrol(IReadOnlyList<Vector3> points, float now, Func<Vector3, float> pathLength, Func<int, float> jitter, int exclude = -1)
+        public int PickPatrol(IReadOnlyList<Vector3> points, float now, Func<Vector3, float> pathLength, Func<int, float> jitter, int exclude = -1, Func<int, float> bonus = null)
         {
             if (points == null || points.Count != _visitedAt.Length) return -1;
             int best = -1; float bestScore = float.NegativeInfinity;
@@ -165,7 +173,7 @@ namespace ProjectHollywood.Player
                 if (i == exclude) continue;
                 float length = pathLength(points[i]);
                 if (length < 0 || float.IsNaN(length)) continue;
-                float score = Staleness(i, now) - length * .4f + jitter(i) * 25f;
+                float score = Staleness(i, now) - length * .4f + jitter(i) * 25f + (bonus != null ? bonus(i) : 0f);
                 if (score > bestScore) { bestScore = score; best = i; }
             }
             return best;

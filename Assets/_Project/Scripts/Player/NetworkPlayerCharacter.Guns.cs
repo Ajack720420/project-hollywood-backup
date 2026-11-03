@@ -29,7 +29,7 @@ namespace ProjectHollywood.Player
             int slot = keys.slot;
             var kb = Keyboard.current;
             if (kb != null && kb.digit4Key.wasPressedThisFrame) slot = 3;
-            if (keys.quickTime || keys.cycleWeapon) slot = (int)HangoutGunRules.Next(HangoutGunHeld);
+            if (keys.quickTime || keys.cycleWeapon || TouchControls.Consume(TouchButton.Gun)) slot = (int)HangoutGunRules.Next(HangoutGunHeld);
             if (slot >= 0 && slot != HangoutGunId.Value) SelectHangoutGunRpc((byte)slot);
         }
 
@@ -46,7 +46,27 @@ namespace ProjectHollywood.Player
             bool fire = spec.automatic ? held || pressed : pressed;
             if (!fire || Time.unscaledTime < _localNextShot) return;
             _localNextShot = Time.unscaledTime + spec.interval;
-            FireHangoutGunRpc(CrosshairAimPoint(spec.range));
+            FireHangoutGunRpc(GunAimPoint(spec.range));
+        }
+
+        // Where a shot goes: the crosshair's point, and on a touch screen (where a thumb dragging the camera can't be precise) a
+        // friend within a few degrees of it in the clear, so the shot goes to them (HangoutTouchRules.AssistAim).
+        private static readonly System.Collections.Generic.List<Vector3> s_AssistChests = new System.Collections.Generic.List<Vector3>(8);
+
+        private Vector3 GunAimPoint(float range)
+        {
+            Vector3 aim = CrosshairAimPoint(range);
+            if (!TouchControls.Active) return aim;
+            Vector3 eye = transform.position + Vector3.up * 1.35f;
+            s_AssistChests.Clear();
+            foreach (var other in MechanicsActors)
+            {
+                if (!CanShootAt(other)) continue;
+                Vector3 chest = other.transform.position + Vector3.up * 1.1f;
+                if (GameplayPhysics.HasLineOfSight(eye, chest, transform, other.transform)) s_AssistChests.Add(chest);
+            }
+            int pick = HangoutTouchRules.AssistAim(eye, aim, s_AssistChests, HangoutTouchRules.TouchAssistDegrees, range);
+            return pick >= 0 ? s_AssistChests[pick] : aim;
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]

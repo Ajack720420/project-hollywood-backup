@@ -69,7 +69,8 @@ namespace ProjectHollywood.Gameplay
         {
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null || !scene.isLoaded) return;
             bool night = false;
-            foreach (var root in scene.GetRootGameObjects()) if (root.name == NightLightingRules.SceneMarker) { night = true; break; }
+            foreach (var root in scene.GetRootGameObjects())
+                if (root.name == NightLightingRules.SceneMarker || root.name == NightLightingRules.DayMarker) { night = true; break; }
             if (!night) return;
             foreach (var root in scene.GetRootGameObjects()) if (root.GetComponent<NightLightingDirector>() != null) return;
             var go = new GameObject("Night lighting");
@@ -81,17 +82,26 @@ namespace ProjectHollywood.Gameplay
         {
             Instance = this;
             _indoorZones = NightLightingRules.IndoorZones(gameObject.scene.name);
-            foreach (var light in FindObjectsByType<Light>(FindObjectsSortMode.None))
-                if (light.type == LightType.Directional && light.isActiveAndEnabled)
-                {
-                    light.intensity *= NightLightingRules.MoonGain;
-                    light.shadowStrength = NightLightingRules.MoonShadowStrength;
-                }
-            GameplayBrightness.Indoor = NightLightingRules.Indoor;
-            GameplayBrightness.OutdoorScale = NightLightingRules.OutdoorAmbient;
+            foreach (var root in gameObject.scene.GetRootGameObjects()) if (root.name == NightLightingRules.DayMarker) { _day = true; break; }
+            // By day the sun and the sky stay as authored and nothing glows: only the indoor blend applies.
+            if (!_day)
+                foreach (var light in FindObjectsByType<Light>(FindObjectsSortMode.None))
+                    if (light.type == LightType.Directional && light.isActiveAndEnabled)
+                    {
+                        light.intensity *= NightLightingRules.MoonGain;
+                        light.shadowStrength = NightLightingRules.MoonShadowStrength;
+                    }
+            GameplayBrightness.Indoor = IndoorPalette;
+            GameplayBrightness.OutdoorScale = OutdoorScale;
             GameplayBrightness.Apply();
-            BuildGlow();
+            if (!_day) BuildGlow();
         }
+
+        /// <summary>A daytime level (NightLightingRules.DayMarker): no moon, no lamp glow, the daylit indoor palette.</summary>
+        public bool Daylight => _day;
+        private bool _day;
+        private IndoorAmbient IndoorPalette => _day ? NightLightingRules.DayIndoor : NightLightingRules.Indoor;
+        private Vector3 OutdoorScale => _day ? Vector3.one : NightLightingRules.OutdoorAmbient;
 
         private void OnDestroy()
         {
@@ -123,7 +133,7 @@ namespace ProjectHollywood.Gameplay
             // put them back, and re-apply, whenever that happened.
             if (!GameplayBrightness.Indoor.HasValue)
             {
-                GameplayBrightness.Indoor = NightLightingRules.Indoor; GameplayBrightness.OutdoorScale = NightLightingRules.OutdoorAmbient;
+                GameplayBrightness.Indoor = IndoorPalette; GameplayBrightness.OutdoorScale = OutdoorScale;
                 _applied = -1f;
             }
             // Rebuilding the ambient is cheap but not free: only when the blend has moved, in steps.

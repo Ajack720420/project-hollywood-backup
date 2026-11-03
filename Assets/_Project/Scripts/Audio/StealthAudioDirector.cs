@@ -203,9 +203,12 @@ namespace ProjectHollywood.Audio
                 }
             }
             _threat = Mathf.MoveTowards(_threat, _targetThreat, Time.unscaledDeltaTime * 1.5f);
-            if (_threat <= .03f) { audio?.StopStealthHeartbeat(); _nextHeartbeat = now; return; }
+            // Nerves: unsent photos on your own phone keep a heartbeat going with Diddy nowhere near. Audio only: the red
+            // screen-edge throb (ScreenEffectsDirector reads HeartbeatThreat) stays his alone.
+            float beat = Mathf.Max(_threat, ReceiptRules.NervesHeartbeat(viewer.Photos.Value));
+            if (beat <= .03f) { audio?.StopStealthHeartbeat(); _nextHeartbeat = now; return; }
             if (now < _nextHeartbeat) return;
-            _nextHeartbeat = now + StealthAudioRules.HeartbeatInterval(_threat);
+            _nextHeartbeat = now + StealthAudioRules.HeartbeatInterval(beat);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             HeartbeatDecisions++;
 #endif
@@ -215,7 +218,7 @@ namespace ProjectHollywood.Audio
                 var pad = UnityEngine.InputSystem.Gamepad.current;
                 if (pad != null && GameControls.UsingController && canOutput) { pad.SetMotorSpeeds(.18f + .3f * _threat, .05f); _rumbling = true; }
             }
-            if (canOutput && audio.PlayStealthHeartbeat(_threat))
+            if (canOutput && audio.PlayStealthHeartbeat(beat))
             {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
                 HeartbeatsPlayed++;

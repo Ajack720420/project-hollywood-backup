@@ -79,7 +79,10 @@ namespace ProjectHollywood.Player
             {
                 var kb = Keyboard.current; var pad = Gamepad.current;
                 bool brake = (kb != null && kb.spaceKey.isPressed) || (pad != null && pad.buttonSouth.isPressed) || TouchControls.IsHeld(TouchButton.Jump);
-                var drive = DriveInput.Clean(input.move.y, input.move.x, brake);
+                // The stick's up and down drives too; the touch pedals and a pad's triggers (RT gas, LT reverse) add to it.
+                bool gas = TouchControls.IsHeld(TouchButton.Gas) || (pad != null && GameControls.TriggerHeld(pad, true));
+                bool reverse = TouchControls.IsHeld(TouchButton.Reverse) || (pad != null && GameControls.TriggerHeld(pad, false));
+                var drive = DriveInput.Clean(VehicleRules.Throttle(input.move.y, gas, reverse), input.move.x, brake);
                 bool changed = Mathf.Abs(drive.throttle - _localDriveSent.throttle) > .02f || Mathf.Abs(drive.steer - _localDriveSent.steer) > .02f || drive.handbrake != _localDriveSent.handbrake;
                 // Changes go straight away; a held input is repeated so the host never sees it go stale.
                 if (changed ? now - _localDriveSentAt > .03f : now - _localDriveSentAt > .2f)
@@ -87,7 +90,9 @@ namespace ProjectHollywood.Player
                     _localDriveSent = drive; _localDriveSentAt = now;
                     SubmitDriveInputRpc(drive.throttle, drive.steer, drive.handbrake);
                 }
-                if (attackPressed) RequestHonkRpc();
+                // A pad's right trigger is the gas, so its horn is the right bumper; everywhere else the attack button honks.
+                bool honk = GameControls.UsingController ? GameControls.Pressed(pad?.rightShoulder) : attackPressed;
+                if (honk) RequestHonkRpc();
             }
             // The interact button (sent with the other controls) gets out: PerformInteractServer.
         }

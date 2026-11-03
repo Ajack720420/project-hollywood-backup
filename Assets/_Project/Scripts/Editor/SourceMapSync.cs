@@ -160,7 +160,7 @@ namespace ProjectHollywood.Editor
             ArtRestore.CreateMaterials();ConservativeMaterials();AssetDatabase.SaveAssets();EditorUtility.UnloadUnusedAssetsImmediate();GC.Collect();
             var unresolvedPath=Root+"/Materials/Source_Unresolved.mat";
             if(AssetDatabase.LoadAssetAtPath<Material>(unresolvedPath)==null) { var mat=new Material(Shader.Find("Universal Render Pipeline/Lit"));mat.SetColor("_BaseColor",new Color(.45f,.45f,.45f));AssetDatabase.CreateAsset(mat,unresolvedPath); }
-            foreach(string name in new[]{"Mansion","MainMenu"}) { Sync(name);EditorUtility.UnloadUnusedAssetsImmediate();GC.Collect(); }
+            foreach(string name in new[]{"Mansion"}) { Sync(name);EditorUtility.UnloadUnusedAssetsImmediate();GC.Collect(); }
             SourcePresentationSync.Apply();AssetDatabase.SaveAssets();Debug.Log("[SourceMapSync] Targeted map sync and numeric audit complete.");
         }
         public static void SyncSavedScenes()
@@ -169,7 +169,7 @@ namespace ProjectHollywood.Editor
             models=JsonUtility.FromJson<Models>(File.ReadAllText(Root+"/model_index.json")).models.ToDictionary(m=>m.package);
             materials=JsonUtility.FromJson<Materials>(File.ReadAllText(Root+"/materials.json")).materials.ToDictionary(m=>"/Game/"+m.source.Replace('\\','/').Substring(0,m.source.Length-7),m=>Root+"/Materials/"+m.name+".mat");
             foreach(string path in materials.Values)if(!File.Exists(path))throw new FileNotFoundException("Prepare missing source material before scene-only sync",path);
-            foreach(string name in new[]{"Mansion","MainMenu"}) { Sync(name);EditorUtility.UnloadUnusedAssetsImmediate();GC.Collect(); }
+            foreach(string name in new[]{"Mansion"}) { Sync(name);EditorUtility.UnloadUnusedAssetsImmediate();GC.Collect(); }
             SourcePresentationSync.Apply();AssetDatabase.SaveAssets();Debug.Log("[SourceMapSync] Scene-only source sync and saved-value audit complete.");
         }
         static void ConservativeMaterials()

@@ -32,10 +32,11 @@ namespace ProjectHollywood.Motion
         private Vector3 _lastPosition; private bool _hasLast;
         private Vector3 _planarVelocity; private float _speed; private bool _moving;
         private float _verticalVelocity;
-        private float _airTime, _landTimer = 99, _vaultTime, _slideTime;
+        private float _airTime, _airTopY, _landTimer = 99, _vaultTime, _slideTime;
         private bool _slideWasActive;
         private float _phoneWeight, _phoneTime;
-        private bool _grounded = true, _wasAirborne, _tookOffRising, _vaultWasActive;
+        private bool _grounded = true, _tookOffRising, _vaultWasActive;
+        private AirPose _airPose;
         private int _sector;
 
         // Base channel with a cross-fade from the previous clip.
@@ -226,7 +227,7 @@ namespace ProjectHollywood.Motion
             _armWritten[slot] = bone.localRotation;
         }
 
-        private void ResetChannels() { _cur = _prev = null; _blend = 1; _baseWeight = 0; _initialised = false; _hasLast = false; _airTime = 0; _landTimer = 99; }
+        private void ResetChannels() { _cur = _prev = null; _blend = 1; _baseWeight = 0; _initialised = false; _hasLast = false; _airTime = 0; _landTimer = 99; _airPose = AirPose.None; }
 
         // ---------------------------------------------------------------- observation
         private void Observe(float dt)
@@ -247,14 +248,15 @@ namespace ProjectHollywood.Motion
             _moving = _moving ? _speed > 0.25f : _speed > 0.5f;
 
             bool groundedNow = ProbeGround(pos);
-            if (groundedNow) { if (!_grounded && _airTime > 0.25f) { _landTimer = 0; } _airTime = 0; }
+            if (groundedNow) { if (!_grounded && AirMotionRules.HardLanding(_airTopY - pos.y)) { _landTimer = 0; } _airTime = 0; }
             else
             {
-                if (_airTime <= 0.001f) _tookOffRising = _verticalVelocity > 1.2f;
+                if (_airTime <= 0.001f) { _tookOffRising = _verticalVelocity > 1.2f; _airTopY = pos.y; }
+                _airTopY = Mathf.Max(_airTopY, pos.y);
                 _airTime += dt; _landTimer = 99;
             }
             _grounded = groundedNow || _airTime < 0.12f;
-            _wasAirborne = _airTime > 0.12f;
+            _airPose = AirMotionRules.Pose(_airTime, _tookOffRising);
             _landTimer += dt;
 
             bool vaulting = _actor.VaultPresentation.Value || _actor.IsVaulting;
@@ -321,11 +323,13 @@ namespace ProjectHollywood.Motion
             }
             string mechanic = SelectMechanicsBase(rig, out bool mechanicDriven, out float mechanicTime);
             if (mechanic != null) { driven = mechanicDriven; drivenTime = mechanicTime; return mechanic; }
-            if (_wasAirborne)
+            // AirMotionRules: a jump plays its take-off and holds it on the way down; short drops keep the
+            // walk/run going; only long falls get the falling loop.
+            if (_airPose == AirPose.Fall) return "air";
+            if (_airPose == AirPose.Jump)
             {
                 var jump = rig.pack.Get("jump");
-                if (_tookOffRising && jump != null && _airTime < jump.duration) { driven = true; drivenTime = _airTime; return "jump"; }
-                return "air";
+                if (jump != null) { driven = true; drivenTime = AirMotionRules.JumpClipTime(_airTime, jump.duration); return "jump"; }
             }
             var land = rig.pack.Get("land");
             if (land != null && _landTimer < land.duration / 1.5f && _speed < 3.2f && !_actor.IsStunned.Value)
@@ -438,7 +442,8 @@ namespace ProjectHollywood.Motion
         // character can keep moving while doing them. Timing comes from the replicated InteractionState.
         private void ApplyInteractionLayer(Rig rig, float dt)
         {
-            bool phone = _actor.UploadProgress.Value > 0f && !_actor.ActionBusy;
+            // Sending at the uplink, or lining up a photo of the evidence: the phone is up.
+            bool phone = (_actor.UploadProgress.Value > 0f || _actor.PhotoProgress.Value > 0f) && !_actor.ActionBusy;
             _phoneWeight = Mathf.MoveTowards(_phoneWeight, phone ? 1 : 0, dt / 0.25f);
             var phoneClip = _phoneWeight > 0.001f ? rig.pack.Get("interact_phone") : null;
             if (phoneClip != null)

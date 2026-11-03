@@ -107,6 +107,10 @@ namespace ProjectHollywood.Gameplay
         public static float LateralStep(float lateral, bool handbrake, float dt) =>
             lateral * Mathf.Exp(-(handbrake ? HandbrakeGrip : Grip) * Mathf.Max(0f, dt));
 
+        /// <summary>Throttle from the stick's up and down plus the pedals (touch GAS and REVERSE, a pad's triggers); both together cancel.</summary>
+        public static float Throttle(float stickY, bool gas, bool reverse) =>
+            Mathf.Clamp((float.IsNaN(stickY) ? 0f : stickY) + (gas ? 1f : 0f) - (reverse ? 1f : 0f), -1f, 1f);
+
         public static bool CanBoard(float speed, int freeSeat) => freeSeat >= 0 && Mathf.Abs(speed) <= BoardMaxSpeed;
 
         /// <summary>Stepping out fast throws you along the way the car was going.</summary>
@@ -158,5 +162,8 @@ namespace ProjectHollywood.Gameplay
 
         /// <summary>How many cars to put out at the start of a hangout.</summary>
         public static int CarsFor(int players) => Mathf.Clamp(2 + players / 2, 3, 5);
+
+        /// <summary>A phone or tablet hosting puts out fewer (each is a physics body and a few thousand triangles): two or three.</summary>
+        public static int CarsFor(int players, bool phone) => phone ? Mathf.Clamp(CarsFor(players) - 1, 2, 3) : CarsFor(players);
     }
 }
