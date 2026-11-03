@@ -14,10 +14,14 @@ namespace ProjectHollywood.Gameplay
     {
         // Marker ids (PartyEventPresenter.EventPing.sender) no NetworkObjectId reaches.
         private const ulong CaseMarker = ulong.MaxValue - 1, ShadesMarker = ulong.MaxValue - 2;
+        public static bool IsMarker(ulong sender) => sender == CaseMarker || sender == ShadesMarker;
+        public static readonly Color CaseColour = new Color(.95f, .75f, .25f);
 
         private Transform _shades, _case;
         private Renderer _caseBand;
+        private Light _caseLight;
         private DiddyPower _caseShown;
+        private Vector3 _caseAt;
 
         private void LateUpdate()
         {
@@ -36,14 +40,19 @@ namespace ProjectHollywood.Gameplay
             }
 
             var power = live ? match.PowerCase.Value : DiddyPower.None;
+            // Opened: a gold ring where it lay, on every screen.
+            if (power == DiddyPower.None && _caseShown != DiddyPower.None && live && match.Phase.Value == MatchPhase.Playing) WeaponFx.Pulse(_caseAt + Vector3.up * .1f, 2.5f, CaseColour);
+            if (power == DiddyPower.None) _caseShown = DiddyPower.None;
             if (power != DiddyPower.None && _case == null) _case = BuildCase();
             if (_case != null)
             {
                 _case.gameObject.SetActive(power != DiddyPower.None);
                 if (power != DiddyPower.None)
                 {
-                    if (power != _caseShown) { _caseShown = power; _caseBand.sharedMaterial = BandMaterial(power); }
-                    _case.position = match.PowerCaseAt.Value + Vector3.up * (.6f + Mathf.Sin(Time.time * 2.4f) * .07f);
+                    if (power != _caseShown) { _caseShown = power; _caseBand.sharedMaterial = BandMaterial(power); _caseLight.color = BandColour(power); }
+                    _caseAt = match.PowerCaseAt.Value;
+                    _case.position = _caseAt + Vector3.up * (.6f + Mathf.Sin(Time.time * 2.4f) * .07f);
+                    _caseLight.intensity = 2.2f + .6f * Mathf.Sin(Time.time * 3f);
                     _case.rotation = Quaternion.Euler(0f, Time.time * 55f, 0f);
                 }
             }
@@ -88,6 +97,10 @@ namespace ProjectHollywood.Gameplay
             }
             _caseBand = ReceiptWorldPresenter.Part(root, "Band", PrimitiveType.Cube, new Vector3(0f, -.04f, 0f), new Vector3(.515f, .06f, .14f), gold).GetComponent<Renderer>();
             root.localScale = Vector3.one * 1.6f;   // big enough to spot across a yard
+            // Its own glow, so it reads on the night maps; no shadows (cheap on phones).
+            _caseLight = new GameObject("PowerCaseGlow").AddComponent<Light>();
+            _caseLight.transform.SetParent(root, false); _caseLight.transform.localPosition = new Vector3(0f, .1f, .4f);
+            _caseLight.type = LightType.Point; _caseLight.range = 4f; _caseLight.intensity = 2.2f; _caseLight.shadows = LightShadows.None;
             return root;
         }
 

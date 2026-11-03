@@ -40,7 +40,9 @@ namespace ProjectHollywood.Audio
         // Quality-of-life cues, heard only by the local player: an ability back from its wait, and a teammate's ping.
         AbilityReady = 32,
         TeamPing = 33,
-        TeamPingDanger = 34
+        TeamPingDanger = 34,
+        // Diddy's X-ray (XRayRules): a falling sonar sweep, heard around him.
+        XRay = 35
     }
 
     /// <summary>
@@ -110,6 +112,7 @@ namespace ProjectHollywood.Audio
             _clips[SoundCue.AbilityReady] = CreateChimeClip("AbilityReady", .09f, 988f, 1319f);
             _clips[SoundCue.TeamPing] = CreateChimeClip("TeamPing", .08f, 1175f, 1568f);
             _clips[SoundCue.TeamPingDanger] = CreateChimeClip("TeamPingDanger", .07f, 1397f, 1047f, 1397f, 1047f);
+            _clips[SoundCue.XRay] = CreateChimeClip("XRay", .11f, 1760f, 1319f, 988f, 740f);
             BuildReceiptClips();
         }
 

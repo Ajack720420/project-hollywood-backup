@@ -18,6 +18,7 @@ namespace ProjectHollywood.UI
     public sealed class ScreenEffectsDirector : MonoBehaviour
     {
         private static readonly Color HurtTint = new Color(.42f, 0f, .02f);
+        private const float SpottedFlashSeconds = 1.4f;
         private NetworkPlayerCharacter _player;
         private Volume _volume;
         private VolumeProfile _profile;
@@ -112,6 +113,19 @@ namespace ProjectHollywood.UI
                 {
                     target.redness = Mathf.Max(target.redness, .5f * pulse);
                     target.vignette += .14f * pulse;
+                }
+                // Diddy's X-ray: red closing in at the edges (no desaturation: that would grey out the glowing guests too).
+                if (alive && role == PlayerRole.Hunter && _player.XRayOn)
+                {
+                    float fade = Mathf.Clamp01(_player.XRayRemaining.Value / .6f);
+                    target.vignette += .2f * fade; target.redness = Mathf.Max(target.redness, .45f * fade);
+                }
+                // A guest his X-ray just found: a red flash at the edges as the warning lands.
+                float spotted = Time.unscaledTime - _player.XRaySpottedAt;
+                if (alive && role == PlayerRole.Survivor && spotted >= 0f && spotted < SpottedFlashSeconds)
+                {
+                    float k = 1f - spotted / SpottedFlashSeconds;
+                    target.redness = Mathf.Max(target.redness, .8f * k); target.vignette += .24f * k;
                 }
             }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD

@@ -60,6 +60,16 @@ namespace ProjectHollywood.Editor.Tests
             Assert.AreEqual(DiddyPower.All, hunter.DiddyPowers.Value);
             Assert.IsTrue(hunter.SwitchUnlocked && hunter.SprayUnlocked && hunter.RushUnlocked);
 
+            // ---- A Diddy who drops and reconnects keeps his powers and his X-ray's wait (the recovery snapshot).
+            float wait = hunter.XRayCooldown.Value;
+            var saved = hunter.CaptureRecoveryState();
+            var at = hunter.transform.position;
+            hunter.ResetForMatchServer(PlayerRole.Hunter, at, 0f);
+            Assert.AreEqual(DiddyPower.None, hunter.DiddyPowers.Value, "a plain reset clears them");
+            hunter.RestoreRecoveryStateServer(saved);
+            Assert.AreEqual(DiddyPower.All, hunter.DiddyPowers.Value, "restored after a reconnect");
+            Assert.AreEqual(wait, hunter.XRayCooldown.Value, 1f, "the X-ray wait carries over, not a fresh one");
+
             // ---- X-ray: never in the opening seconds.
             Assert.Greater(hunter.XRayCooldown.Value, 0f, "the first look waits");
             Assert.IsFalse(hunter.TryXRayServer(), "recharging");
@@ -88,7 +98,19 @@ namespace ProjectHollywood.Editor.Tests
             Assert.AreEqual(XRayRules.Seconds, hunter.XRayRemaining.Value, .01f);
             Assert.AreEqual(XRayRules.Cooldown, hunter.XRayCooldown.Value, .01f);
             Assert.IsFalse(hunter.TryXRayServer(), "no second look while it's on");
-            yield return GameSeconds(.5f);
+            Assert.IsNotNull(Object.FindAnyObjectByType<XRayPulse>(), "the range ring goes out");
+            // From above while the ring is on its way out: the ring on the ground, the guest glowing through the roof.
+            yield return GameSeconds(.3f);
+            var lookAt = (hunter.transform.position + guest.transform.position) * .5f;
+            cam.transform.position = lookAt + Vector3.up * 30f - Vector3.forward * 6f; cam.transform.LookAt(lookAt);
+            grabber.requested = true; yield return Until(() => grabber.done, "frame from above"); grabber.done = false;
+            var above = grabber.result;
+            cam.transform.position = hunter.transform.position - toGuest * 1.6f + Vector3.up * 2.2f;
+            cam.transform.LookAt(guest.transform.position + Vector3.up);
+            yield return GameSeconds(.2f);
+            var screen = Object.FindAnyObjectByType<ScreenEffectsDirector>();
+            if (screen != null && PlayerPrefs.GetInt(GameFeelRules.ScreenEffectsPreference, 1) != 0)
+                Assert.Greater(screen.Current.redness, .2f, "red closes in at the edges of his screen");
             Assert.AreEqual(1, XRayVision.Showing, "the guest in range shows");
             Assert.IsTrue(XRayVision.Shows(guest));
             Assert.IsTrue(PartyEventPresenter.Pings.Any(p => p.forDiddy && p.label == "GUEST"), "and is marked");
@@ -102,8 +124,8 @@ namespace ProjectHollywood.Editor.Tests
             static int Hot(Texture2D t) => t.GetPixels().Count(c => c.r > .45f && c.r - c.b > .25f && c.r > c.g * 1.4f);
             int hotBefore = Hot(before), hotDuring = Hot(during);
             Directory.CreateDirectory(XRayReport);
-            var sheet = new Texture2D(1280, 360, TextureFormat.RGB24, false);
-            sheet.SetPixels(0, 0, 640, 360, before.GetPixels()); sheet.SetPixels(640, 0, 640, 360, during.GetPixels());
+            var sheet = new Texture2D(1920, 360, TextureFormat.RGB24, false);
+            sheet.SetPixels(0, 0, 640, 360, before.GetPixels()); sheet.SetPixels(640, 0, 640, 360, during.GetPixels()); sheet.SetPixels(1280, 0, 640, 360, above.GetPixels());
             File.WriteAllBytes(XRayReport + "/xray.png", sheet.EncodeToPNG());
             File.WriteAllText(XRayReport + "/xray.txt", $"house {house.name}, apart {apart:F1} m, wall between {wall}, hot pixels {hotBefore} -> {hotDuring}\n");
             Object.Destroy(cam.gameObject); Object.Destroy(rt);

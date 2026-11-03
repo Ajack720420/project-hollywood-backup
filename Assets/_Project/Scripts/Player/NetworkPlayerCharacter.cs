@@ -236,7 +236,12 @@ namespace ProjectHollywood.Player
             IsAlive.OnValueChanged += (_, _) => RefreshVisualState();
             IsHidden.OnValueChanged += (_, _) => RefreshVisualState();
             // Diddy's screen draws the X-ray (XRayVision decides whose screen from the local player).
-            XRayRemaining.OnValueChanged += (_, now) => { if (now > 0f) XRayVision.Ensure(); };
+            XRayRemaining.OnValueChanged += (was, now) =>
+            {
+                if (now <= 0f) return;
+                XRayVision.Ensure();
+                if (was <= 0f) XRayVision.Pulse(transform.position);
+            };
             IsCloaked.OnValueChanged += (_, _) => RefreshVisualState();
             BatDurability.OnValueChanged += (_, _) => RefreshVisualState();
             BabyOilCount.OnValueChanged += (_, _) => RefreshVisualState();

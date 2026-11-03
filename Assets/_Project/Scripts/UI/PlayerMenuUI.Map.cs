@@ -121,6 +121,8 @@ namespace ProjectHollywood.UI
                 lines.Add((MapMarkers.TableColor, "Your traitor / a free signing table", false));
                 lines.Add((new Color(.75f, .55f, 1f), MapMarkers.Describe(MapMarkerKind.Event), false));
                 lines.Add((MapMarkers.TrapColor, MapMarkers.Describe(MapMarkerKind.Trap), false));
+                lines.Add((XRayVision.HotColour, MapMarkers.Describe(MapMarkerKind.Seen), false));
+                lines.Add((ShadesPresenter.CaseColour, MapMarkers.Describe(MapMarkerKind.Find), false));
             }
             else
             {

@@ -54,9 +54,11 @@ namespace ProjectHollywood.Headless.Tests
     public sealed class XRayRulesTests
     {
         [Test]
-        public void SixSecondsEveryEightyFirstAfterForty()
+        public void OnBrieflyThenALongRechargeFirstAfterForty()
         {
-            Assert.AreEqual(6f, XRayRules.Seconds);
+            // The on-time is a balance knob (6 s at first, 12 s after playtests): it stays a short look against the recharge.
+            Assert.Greater(XRayRules.Seconds, 0f);
+            Assert.Less(XRayRules.Seconds * 4f, XRayRules.Cooldown, "a look, not a mode");
             Assert.AreEqual(80f, XRayRules.Cooldown);
             Assert.Less(XRayRules.FirstUseSeconds, XRayRules.Cooldown);
             Assert.Greater(XRayRules.FirstUseSeconds, 0f, "the opening scatter is never X-rayed");

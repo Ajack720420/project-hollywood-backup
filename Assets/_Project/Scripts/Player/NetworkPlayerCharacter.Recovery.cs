@@ -52,6 +52,8 @@ namespace ProjectHollywood.Player
             state.stun = StunRemaining.Value; state.oilSlow = OilSlowRemaining.Value; state.cloak = CloakRemaining.Value;
             state.reveal = SeeRemaining.Value; state.meleeCooldown = _meleeCooldownTimer;
             state.cloakCooldown = _cloakCooldownTimer; state.revealCooldown = _seeCooldownTimer;
+            state.diddyPowers = DiddyPowers.Value; state.shades = HasShades.Value; state.pinkUsed = PinkUsed.Value; state.pink = PinkRemaining.Value;
+            state.xray = XRayRemaining.Value; state.xrayCooldown = XRayCooldown.Value;
             state.cloaked = IsCloaked.Value;
             // Leaving clears the deal (OnNetworkDespawn) before the last capture runs, so that capture uses the deal as it
             // stood a moment before.
@@ -115,6 +117,14 @@ namespace ProjectHollywood.Player
             TimeImmunityRemaining.Value = YNArsenalRules.RecoverTimer(state.timeImmunity, elapsed);
             SwitchCharge.Value = GameplayPhysics.IsFinite(state.switchCharge) ? Mathf.Clamp01(state.switchCharge) : 0;
             SwitchRecoveryRemaining.Value = YNArsenalRules.RecoverTimer(state.switchRecovery, elapsed);
+            // A Diddy who drops and comes back keeps what he had: his powers, the shades, the spent pink, his X-ray's wait.
+            bool hunter = state.role == PlayerRole.Hunter;
+            DiddyPowers.Value = hunter ? state.diddyPowers & DiddyPower.All : DiddyPower.None;
+            HasShades.Value = hunter && state.shades;
+            PinkUsed.Value = hunter && state.pinkUsed;
+            PinkRemaining.Value = hunter ? YNArsenalRules.RecoverTimer(state.pink, elapsed) : 0f;
+            XRayRemaining.Value = hunter ? YNArsenalRules.RecoverTimer(state.xray, elapsed) : 0f;
+            XRayCooldown.Value = hunter ? YNArsenalRules.RecoverTimer(state.xrayCooldown, elapsed) : 0f;
             // What was in their hands and pockets, whether they'd got out, and who they play (a full set of decoys or the
             // character shuffle would otherwise come with every reconnect).
             HeldGadget.Value = guest && state.gadgetCharges > 0 ? state.gadget : Gadget.None;

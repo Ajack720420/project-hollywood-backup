@@ -19,6 +19,8 @@ namespace ProjectHollywood.Player
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
         public bool XRayOn => XRayRemaining.Value > 0f;
+        /// <summary>Owner, local clock: when Diddy's X-ray last found this guest (ScreenEffectsDirector flashes the edges).</summary>
+        public float XRaySpottedAt { get; private set; } = -100f;
         /// <summary>Server: the hiding spot this guest is in (AI Diddy's X-ray goes straight to it).</summary>
         public Interaction.HidingSpotInteractable CurrentHidingSpot => _currentHidingSpot;
 
@@ -34,7 +36,7 @@ namespace ProjectHollywood.Player
             if (XRayCooldown.Value > 0f) { MechanicsNoticeServer(XRayRules.RechargingNotice(XRayCooldown.Value)); return false; }
             XRayRemaining.Value = XRayRules.Seconds;
             XRayCooldown.Value = XRayRules.Cooldown;
-            PlaySoundClientRpc(SoundCue.AbilityActivate, transform.position);
+            PlaySoundClientRpc(SoundCue.XRay, transform.position);
             int seen = 0;
             foreach (var guest in MechanicsActors)
             {
@@ -58,6 +60,7 @@ namespace ProjectHollywood.Player
         private void XRaySpottedRpc()
         {
             if (!IsOwner || IsBot.Value || IsRecoveryProxy.Value) return;
+            XRaySpottedAt = Time.unscaledTime;
             UI.YNArsenalHud.Notice(this, XRayRules.SpottedNotice);
             AudioManager.Instance?.Play2D(SoundCue.TeamPingDanger, .9f);
         }

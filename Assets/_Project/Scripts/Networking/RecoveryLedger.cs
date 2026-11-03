@@ -97,6 +97,10 @@ namespace ProjectHollywood.Networking
         public float oilFireCooldown, oilSprayCooldown, oilRushCooldown, oilRecharge;
         public bool alive, crouching, flashlight;
         public float stun, oilSlow, cloak, reveal, meleeCooldown, cloakCooldown, revealCooldown;
+        // Diddy's match powers (DiddyPowerSetRules, the shades, the pink) and his X-ray (XRayRules).
+        public Gameplay.DiddyPower diddyPowers;
+        public bool shades, pinkUsed;
+        public float pink, xray, xrayCooldown;
         // Invisibility switched on (the cloak meter alone can't tell: with the shades it stays charged while off).
         public bool cloaked;
         // The 360 Deal (DealRules): down, carried or at a table, and whether they signed. Times are server presentation

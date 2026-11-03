@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace ProjectHollywood.UI
 {
-    public enum MapMarkerKind : byte { Phone, Exit, Receipt, Teammate, Downed, Traitor, Diddy, Event, Table, Trap, Ping }
+    public enum MapMarkerKind : byte { Phone, Exit, Receipt, Teammate, Downed, Traitor, Diddy, Event, Table, Trap, Ping, Seen, Find }
 
     public struct MapMarker
     {
@@ -62,7 +62,8 @@ namespace ProjectHollywood.UI
             }
             foreach (var ping in PartyEventPresenter.Pings)
                 if (ping.forDiddy == hunter && ping.until > Time.time)
-                    Add(into, ping.at, ping.color, 11f, true, ping.sender != 0 ? MapMarkerKind.Ping : MapMarkerKind.Event);
+                    Add(into, ping.at, ping.color, 11f, true, XRayVision.IsMarker(ping.sender) ? MapMarkerKind.Seen
+                        : ShadesPresenter.IsMarker(ping.sender) ? MapMarkerKind.Find : ping.sender != 0 ? MapMarkerKind.Ping : MapMarkerKind.Event);
             if (hunter && match.OilTraps != null)
                 for (int i = 0; i < match.OilTraps.Count; i++) Add(into, match.OilTraps[i].position, TrapColor, 7f, false, MapMarkerKind.Trap);
             if (hunter && local.IsCarryingGuest)
@@ -86,6 +87,8 @@ namespace ProjectHollywood.UI
                 case MapMarkerKind.Table: return "Free signing table";
                 case MapMarkerKind.Trap: return "Your slip trap";
                 case MapMarkerKind.Ping: return "Guest's ping (red: danger)";
+                case MapMarkerKind.Seen: return "Guest your X-ray found (amber: hiding)";
+                case MapMarkerKind.Find: return "Your power case / the Blackout Shades";
                 default: return "";
             }
         }
