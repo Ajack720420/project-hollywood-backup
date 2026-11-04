@@ -304,7 +304,7 @@ namespace ProjectHollywood.UI
                 string emote = GameControls.Hint(GameControls.PlayStation ? "Share" : "View", "EMOTE", "J");
                 prompt = $"[{emote}] Hold for emotes · choose POINT to call smoke at the gate";
             }
-            bool visible = !PlayerMenuUI.IsOpen && IsGameplayHudVisible && MatchStateNetwork.Instance != null && MatchStateNetwork.Instance.Phase.Value == MatchPhase.Playing && prompt.Length > 0;
+            bool visible = !PlayerMenuUI.IsOpen && IsEssentialHudVisible && MatchStateNetwork.Instance != null && MatchStateNetwork.Instance.Phase.Value == MatchPhase.Playing && prompt.Length > 0;
             _promptPanel.gameObject.SetActive(visible);
             if (!visible)
             {

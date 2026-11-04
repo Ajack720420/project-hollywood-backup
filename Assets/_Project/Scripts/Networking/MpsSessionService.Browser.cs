@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Unity.Netcode;
 using Unity.Services.Multiplayer;
+using ProjectHollywood.Config;
 
 namespace ProjectHollywood.Networking
 {
@@ -30,7 +31,7 @@ namespace ProjectHollywood.Networking
             foreach (var info in result.Sessions)
             {
                 if (info.IsLocked || info.HasPassword || info.AvailableSlots <= 0) continue;
-                string map = info.Properties != null && info.Properties.TryGetValue("map", out var value) ? value.Value : "Mansion";
+                string map = info.Properties != null && info.Properties.TryGetValue("map", out var value) ? value.Value : GameConfig.DefaultGameplayScene;
                 listings.Add(new PublicSessionListing { Id = info.Id, Name = info.Name, Map = map,
                     Players = info.MaxPlayers - info.AvailableSlots, Capacity = info.MaxPlayers });
             }

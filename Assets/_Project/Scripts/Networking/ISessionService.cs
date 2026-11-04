@@ -6,6 +6,7 @@ using Unity.Services.Authentication;
 using Unity.Services.Core;
 using Unity.Services.Multiplayer;
 using ProjectHollywood.Gameplay;
+using ProjectHollywood.Config;
 using UnityEngine;
 
 namespace ProjectHollywood.Networking
@@ -225,7 +226,7 @@ namespace ProjectHollywood.Networking
                     {
                         ["protocol"] = new SessionProperty(NetBuildIdentity.CompatibilityKey, VisibilityPropertyOptions.Public, PropertyIndex.String1),
                         ["phase"] = new SessionProperty("lobby", VisibilityPropertyOptions.Public, PropertyIndex.String2),
-                        ["map"] = new SessionProperty(SessionController.Instance != null ? SessionController.Instance.selectedGameplayScene : "Mansion")
+                        ["map"] = new SessionProperty(SessionController.Instance != null ? SessionController.Instance.selectedGameplayScene : GameConfig.DefaultGameplayScene)
                     }
                 }.WithRelayNetwork();
 

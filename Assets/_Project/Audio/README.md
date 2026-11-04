@@ -108,12 +108,19 @@ over about four seconds once they break sight; the hunter's heat follows the hot
 but passes close to a survivor in front of the hunter is a close call: it spikes their heat and shows "CLOSE CALL!".
 
 `UI/ChasePresentation.cs` (owner only) turns the replicated heat into the chase: `ChaseStinger` and "SPOTTED!" /
-"TARGET SPOTTED" when it starts, `ChaseLoop` rising with the heat, and `ChaseEscape` with "LOST HIM" / "LOST THEM"
+"TARGET SPOTTED" when it starts, `ChaseTheme` rising with the heat, and `ChaseEscape` with "LOST HIM" / "LOST THEM"
 when it ends (not after an elimination). Being chased also drives the screen-effect tunnel vision for survivors.
 After being eliminated, spectating starts on the hunter.
 
 `Resources/Audio/Music/` holds the three original synthesized clips, built by `build_chase_audio.py`; the 8 s loop
 is seamless by construction (whole-cycle pitches and LFOs, wrapped hit tails). They import as stereo PCM.
+
+Two full-length tracks the user supplied (2026-11-04) sit beside them, encoded from their MP3s with ffmpeg (libvorbis):
+`MenuTheme.ogg` (Bouncy Trap Run, the main-menu music, cut with `-t 54.070` at its loop point: 64 beats at 71 BPM,
+first hit 29.5 ms in, matching `PartyMusicDirector.MenuBpm`/`MenuBeatOffset`) and `ChaseTheme.ogg` (Sombras que
+caminhan, 193 s, the chase music; each chase resumes where the last one stopped, `ChaseRules.ThemeStart`). Both import
+as Vorbis compressed in memory with background loading (`CombatPresentationImportSettings`); `ChaseLoop` stays as the
+fallback if the theme is missing.
 
 ## Party music, party events and the last plain tones
 
@@ -128,6 +135,61 @@ mansion lounge, pool bar), all in time with each other and low-passed when a wal
 everywhere. It never changes gameplay hearing; the bass drop's ring and footstep masking is in
 `MatchStateNetwork.HearingFactor`.
 
-`build_cue_sfx.py` replaced the remaining generated tones with two designed takes each in `Resources/Audio/Sfx`:
-`RoundHorn`, `CountdownBeep`, `HealUse`, `AbilityActivate`, `Leak`, `Shred`, `CameraFlash` and `Explosion`. `Dial` (the
-tip-line DTMF) deliberately stays a generated tone, and it is the cue `CombatPresentationTests` uses to check the fallback.
+`build_cue_sfx.py` once replaced the remaining generated tones with two designed takes each; that was superseded on
+2026-11-04 (next section) and the script now refuses to run without `--force-legacy`.
+
+## Sound redesign (2026-11-04)
+
+The brief: the power-up sounds, horns and alerts read as NES-era bleeps and cartoon sweeps in a game that is meant to feel
+real, so every sound that was a tone, a blip or a swept synth was rebuilt as something with a source: a latch, a can, a horn
+through a street, a body, a room. `build_redesign_sfx.py` (on `sfx_dsp.py`) makes all of it; `python build_redesign_sfx.py
+[group ...] [--preview <dir>]` builds a group (`horns power pings alarms impacts vehicles stingers weapons`) and writes a
+spectrogram PNG per cue with `--preview`.
+
+How it is built (and why it should not sound like a synth): causal filters only (no pre-ringing), noise-based transients,
+struck metal / glass / wood as damped inharmonic partials (`modal`), a convolution reverb on a synthetic room instead of
+delay-line echo, horns and brass as driven reeds through a bell (pitch starts flat and snaps up, jitter, detuned players,
+turbulence), and real CC0 transients layered where a body needs weight (Kenney impacts, cloth, latches; the Free Firearm
+library for the breach and the hangout guns). Nothing from a vehicle pack (those are CC-BY) is used.
+
+| Cue / file | What it is now |
+|---|---|
+| `RoundHorn` x2 | a four-horn diesel air-horn chord outdoors, snap-on pitch, street slap and tail (was a saw chord) |
+| `AirHorn` x2 | the DJ's canned horn: two plastic trumpets, compressor hiss, ragged cut; take 2 is the stutter |
+| `AbilityActivate` x2 | now only the generic "a power takes hold": breath in, felt hit, dull metal bell (no sweep) |
+| `CloakOn` / `CloakOff` | reversed room bloom into cloth and a pressure drop / the pressure releasing (Blackout Shades) |
+| `PinkRush` | two sniffs, a heart that speeds up under a rush of air, a faint ring in the ears |
+| `EnergyDrink` | can tab, carbonation (real bubble density), three gulps, an exhale; played from the pickup (`WorldItemPickup.PickupCue`) |
+| `PowerCaseOpen` | two latches, lid creak (Kenney), foam and air, a deep swell underneath |
+| `SwitchEngage` | Diddy's SWITCH: a clunk, a sucking low-pass sweep, a deep drop and a clock that slows |
+| `MonitorsOn` | security station: relay clacks, transformer thunk, mains hum, fan spin-up |
+| `HelmetEquip`, `JugSlosh`, `SpatulaGrab` | hard shell + foam + buckle; oil sloshing and glugging in a jug; a thin steel spatula ringing |
+| `HealUse` | clasp, tape / velcro rip, antiseptic spray, exhale |
+| `AbilityReady`, `TeamPing`, `TeamPingDanger`, `XRay` | a re-arming ratchet; a glass tap; two low metal knocks and a growl of air; a deep pulse, one long sonar ping and a thin scan sweep |
+| `CountdownBeep` | tick / tock of a wall clock (wood click over a soft thump) |
+| `HidingSpotPing` | a knock, a floorboard creak and a rattle |
+| `Heartbeat` x2 | resting and pounding, rounded chest body (the stealth director picks the take by threat) |
+| `Siren` | a rotating electronic wail through a horn driver and the street; 2.8 s with a whole number of cycles, so the van loops it without a click (`AudioManager.ClipFor` now returns the authored take) |
+| `Ringtone` x2, `Dial` x2 | a phone on a table: electric-piano motif through a small speaker over the vibration motor; real touch-tone pairs through a handset |
+| `Shout` x3 | a gruff "HAH / HEY / OH" from a formant model through a bullhorn (the least certain sound: it is a voice) |
+| `Leak` x2 | message-sent swish and two electric-piano tines |
+| `Launch`, `BodySlam` | a real impact transient, felt thump, the air going past; wood-and-flesh thud and cloth (no whoop) |
+| `Shred`, `CameraFlash`, `Explosion` | shredder motor + gear clatter + paper; mirror slap, shutter, capacitor pop; a shotgun blast dropped an octave and a half under a sub boom, the steel gate's ring and falling debris |
+| `Resources/Audio/Vehicles/CarHorn`, `EngineLoop` | two electric horns; a V8 at idle (42 Hz firing, seamless 2 s loop). `GunSfx` loads them and keeps its old synth as a fallback |
+| `Resources/Audio/Guns/{Pistol,Smg,Shotgun}_0..2` | isolated shots from the Free Firearm library (CC0), natural tails; the SMG shot is cut to its 75 ms cadence |
+| `Resources/Audio/Train/TrainHorn`, `DoorChime` | the D train's two-chime horn in a tunnel; soft two-tone door chime in a station (`SubwayTrainPresenter`) |
+| `Resources/WeaponPolish/Shot_{Oil,Cryo,Chrono}` | pump and liquid jet; CO2 blast, ice crack and crystals; spring release and a sagging pitch |
+| `Music/Event_HypeMan, Event_Sweep, Event_SweepPass, Result_Win, Result_Lose, ChaseStinger, ChaseEscape` | the horn model for the hype man; a low klaxon and a searchlight motor; a servo whirr and lens tick; real-brass fanfares; a brass cluster and bowed screech; breath and a settling heartbeat |
+
+Wiring: new `SoundCue` values 36-45 (appended, so nothing renumbers), their call sites in `NetworkPlayerCharacter.Powers /
+UniqueItems / YNArsenal`, `HunterStationInteractable`, `WorldItemPickup`; the new folders import as mono PCM like the other
+one-shots (`CombatPresentationImportSettings`). A cue with no file still plays its generated clip (the power cues borrow a plain
+one), so a missing file only costs the upgrade.
+
+Tests: `CombatPresentationTests` (variant table, levels, fallback), `SoundRedesignTests` (every cue except Footstep ships
+authored takes, loops close without a click, the hangout / train files exist, shop items have their own pickup cue).
+
+The old takes are in `Recordings/AudioRedesign_2026-11-04/before/` (not in git; the previous Sfx files are also in git history).
+Nothing here was auditioned by ear: levels were matched to the old takes by RMS, shapes were checked on spectrograms and with
+numbers, so expect to adjust taste. To swap a take, drop in a file with the same name; to hear one cue in the game, use the
+hangout (guns, cars) or the Detroit map (everything else).

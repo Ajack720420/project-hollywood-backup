@@ -104,14 +104,16 @@ namespace ProjectHollywood.UI
 
         private static string ControllerGuide(bool diddy)
         {
-            string a = GameControls.South, b = GameControls.East, x = GameControls.West, y = GameControls.PlayStation ? "Triangle" : "Y";
+            string a = GameControls.South, b = GameControls.East, y = GameControls.PlayStation ? "Triangle" : "Y";
+            // Square swings and the right trigger interacts in a match (GameControls.SquareAttacks).
+            string atk = GameControls.SquareAttacks ? GameControls.West : GameControls.RT, x = GameControls.SquareAttacks ? GameControls.RT : GameControls.West;
             string view = GameControls.PlayStation ? "Share" : "View";
             return diddy
                 ? $"CONTROLLER · DIDDY\nLS Move · RS Look · LS press {SprintWord}\n[{a}] Jump · [{b}] Crouch · [{x}] Interact / pick up\n" +
-                  $"[{GameControls.RT}] Attack · [{GameControls.LT}] Oil gun · [{GameControls.RB}] Oil bottle\nTap [{y}] Next weapon · Hold [{y}] Pink cocaine\n" +
+                  $"[{atk}] Axe · [{GameControls.LT}] Oil gun · [{GameControls.RB}] Oil bottle (hold: slip trap)\nTap [{y}] Next weapon · Hold [{y}] Pink cocaine\n" +
                   $"D-pad ↑ Invisibility · ↓ TAKE THAT! · ← Spray · → Rush\n[{GameControls.LB}] X-ray · RS press Flashlight · Hold [{view}] Emote\n[{GameControls.PauseLabel}] Pause"
                 : $"CONTROLLER · GUEST\nLS Move · RS Look · LS press Dodge\n[{a}] Jump / vault · [{b}] Crouch (cover) · [{x}] Interact\n" +
-                  $"[{GameControls.RT}] Attack · [{GameControls.LT}] Freeze ray · [{GameControls.RB}] Gadget / cooking oil\nTap [{y}] Next weapon\n" +
+                  $"[{atk}] Attack · [{GameControls.LT}] Freeze ray · [{GameControls.RB}] Gadget / cooking oil\nTap [{y}] Next weapon\n" +
                   $"D-pad ↑ Decoy · ↓ Heal · ← Energy drink · → Ping\n[{GameControls.LB}] Reveal · RS press Flashlight · Hold [{view}] Emote\n[{view}] Spectate when out · [{GameControls.PauseLabel}] Pause";
         }
 

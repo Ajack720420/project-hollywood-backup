@@ -240,6 +240,9 @@ namespace ProjectHollywood.Gameplay
                 for (int i = 0; i < 400; i++) { float f = i / 400f; data[i] *= f; data[data.Length - 1 - i] *= f; }
                 _rumbleClip = AudioClip.Create("D train rumble", data.Length, 1, rate, false); _rumbleClip.SetData(data, 0);
             }
+            // Authored sounds first (Resources/Audio/Train, built by build_redesign_sfx.py); the synthesised ones below are the fallback.
+            if (_hornClip == null) _hornClip = Resources.Load<AudioClip>("Audio/Train/TrainHorn");
+            if (_chimeClip == null) _chimeClip = Resources.Load<AudioClip>("Audio/Train/DoorChime");
             if (_hornClip == null)
             {
                 var data = new float[(int)(rate * 1.1f)];

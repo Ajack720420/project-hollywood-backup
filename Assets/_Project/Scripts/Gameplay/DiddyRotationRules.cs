@@ -52,7 +52,7 @@ namespace ProjectHollywood.Gameplay
         public static string LobbyBanner(PlayerRole known, PlayerRole preference, bool solo, string nextDiddy = null, bool nextIsMe = false)
         {
             if (known == PlayerRole.Hunter) return "YOU'RE DIDDY — NOBODY LEAVES THE PARTY";
-            if (known == PlayerRole.Survivor) return "YOU'RE A GUEST — PHOTOGRAPH THE EVIDENCE, GET OUT";
+            if (known == PlayerRole.Survivor) return "YOU'RE A GUEST — SNAP THE EVIDENCE, GET OUT";
             if (solo) return "DIDDY OR GUEST? A COIN TOSS AT THE START";
             if (nextIsMe) return NextIsYou;
             if (!string.IsNullOrWhiteSpace(nextDiddy)) return "NEXT UP AS DIDDY: " + ShortName(nextDiddy);

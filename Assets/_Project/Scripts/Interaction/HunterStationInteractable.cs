@@ -66,7 +66,7 @@ namespace ProjectHollywood.Interaction
         private void PresentUseRpc(HunterStation used)
         {
             // Audible to nearby guests too: the CCTV beep or the fryer splash is the tell that he was here.
-            AudioManager.Instance?.Play3D(used == HunterStation.SecurityMonitors ? SoundCue.AbilityActivate : SoundCue.BabyOilSplash, transform.position, 22f);
+            AudioManager.Instance?.Play3D(used == HunterStation.SecurityMonitors ? SoundCue.MonitorsOn : SoundCue.BabyOilSplash, transform.position, 22f);
         }
 
         public void ResetStationServer() { if (IsServer) ReadyAt.Value = 0; }

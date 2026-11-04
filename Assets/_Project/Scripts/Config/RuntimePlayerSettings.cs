@@ -47,15 +47,20 @@ namespace ProjectHollywood.Config
         private static PlayerSettingsData Load()
         {
             PlayerSettingsData result = null;
-            try { result = JsonUtility.FromJson<PlayerSettingsData>(PlayerPrefs.GetString(PreferenceKey, "")); }
+            string saved = PlayerPrefs.GetString(PreferenceKey, "");
+            try { result = JsonUtility.FromJson<PlayerSettingsData>(saved); }
             catch (ArgumentException) { }
             result ??= new PlayerSettingsData();
             result.Sanitize();
-            // Settings saved before the current defaults move onto them once (graphics only; controls and FOV stay).
+            // Settings saved before the current defaults move onto them once (graphics only; controls and FOV stay). A fresh
+            // install on a desktop starts on what its graphics card can take (HardwareDefaultsRules).
             bool changed = false;
             if (result.defaultsVersion < PlayerSettingsData.CurrentDefaults)
             {
-                result.SetPreset(PlayerSettingsData.MediumPreset, !DesktopDisplay);
+                bool fresh = string.IsNullOrEmpty(saved) && DesktopDisplay && !Application.isEditor;
+                result.SetPreset(fresh ? HardwareDefaultsRules.Preset(FirstRunGpu) : PlayerSettingsData.MediumPreset, !DesktopDisplay);
+                if (fresh) Debug.Log($"[Settings] First run on {SystemInfo.graphicsDeviceName} ({SystemInfo.graphicsMemorySize} MiB, " +
+                                     $"{SystemInfo.systemMemorySize} MiB RAM): {HardwareDefaultsRules.Describe(FirstRunGpu)}, preset {PlayerSettingsData.PresetNames[result.preset]}");
                 result.defaultsVersion = PlayerSettingsData.CurrentDefaults;
                 changed = true;
             }
@@ -115,12 +120,20 @@ namespace ProjectHollywood.Config
         private const bool EmulatePhone = false;
 #endif
 
-        // A fresh install, or one from before the 900p default, starts on 1600x900 borderless (720p on a smaller screen).
+        /// <summary>A desktop's graphics card, sorted for first-run defaults (HardwareDefaultsRules).</summary>
+        public static HardwareDefaultsRules.GpuClass FirstRunGpu => HardwareDefaultsRules.Classify(
+            SystemInfo.graphicsDeviceName, SystemInfo.graphicsMemorySize, SystemInfo.systemMemorySize);
+
+        // An install from before the 900p default starts on 1600x900 borderless (720p on a smaller screen); a fresh one in a
+        // player build on what its graphics card can take: the screen's own size up to 1080 or 1440 tall (HardwareDefaultsRules).
         private static void EnsureDisplayDefaults()
         {
             if (PlayerPrefs.GetInt(DisplayDefaultsKey, 0) >= PlayerSettingsData.CurrentDefaults) return;
             var screen = Screen.currentResolution;
-            var size = screen.width >= DefaultResolution.x && screen.height >= DefaultResolution.y ? DefaultResolution : new Vector2Int(1280, 720);
+            bool fresh = !PlayerPrefs.HasKey(DisplayWidthKey) && !PlayerPrefs.HasKey(DisplayDefaultsKey) && !Application.isEditor;
+            var (width, height) = HardwareDefaultsRules.Display(fresh ? FirstRunGpu : HardwareDefaultsRules.GpuClass.Integrated, screen.width, screen.height);
+            var size = new Vector2Int(width, height);
+            if (fresh) Debug.Log($"[Settings] First run display: {size.x}x{size.y} borderless on a {screen.width}x{screen.height} screen");
             PlayerPrefs.SetInt(DisplayWidthKey, size.x);
             PlayerPrefs.SetInt(DisplayHeightKey, size.y);
             PlayerPrefs.SetInt(DisplayModeKey, 1);
@@ -154,6 +167,12 @@ namespace ProjectHollywood.Config
                 _overridden.Add(QualitySettings.GetQualityLevel());
             }
             QualitySettings.globalTextureMipmapLimit = Data.textureLimit;
+            int anisotropy = Data.ForcedAnisotropy(phone);
+            if (anisotropy > 0)
+            {
+                QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
+                Texture.SetGlobalAnisotropicFilteringLimits(anisotropy, 16);
+            }
             if (_pipeline != null)
             {
                 // Phones render the world at no more than 900p before Render scale (PlayerSettingsData.PhoneRenderHeight).
@@ -193,6 +212,12 @@ namespace ProjectHollywood.Config
             var wanted = Data.UsesTaa(!DesktopDisplay) ? AntialiasingMode.TemporalAntiAliasing
                 : data.antialiasing == AntialiasingMode.TemporalAntiAliasing ? AntialiasingMode.None : data.antialiasing;
             if (data.antialiasing != wanted) data.antialiasing = wanted;
+            if (wanted == AntialiasingMode.TemporalAntiAliasing)
+            {
+                ref var taa = ref data.taaSettings;
+                taa.contrastAdaptiveSharpening = PlayerSettingsData.TaaSharpening;
+                taa.mipBias = PlayerSettingsData.TaaMipBias;
+            }
         }
 
         /// <summary>The anti-aliasing the main camera resolves with (tests).</summary>

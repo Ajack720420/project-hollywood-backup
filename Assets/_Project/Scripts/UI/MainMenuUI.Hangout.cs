@@ -36,8 +36,8 @@ namespace ProjectHollywood.UI
                 PlayerPrefs.SetString(HangoutMapKey, _hangoutMap); PlayerPrefs.Save();
                 RefreshHangoutPage();
             });
-            Label(_page, "No Diddy. No clock. Nothing to win.\nDrive cars, shoot guns, swim, ride the train, slap your friends. Nothing hurts.\n" +
-                "Everyone's on one voice channel. Friends join any time from JOIN GAME with your code.", .07f, .34f, .92f, .55f, 14, new Color(.67f, .69f, .68f));
+            Label(_page, "No Diddy. No clock. Nothing to win.\nCars, guns, swimming, train rides and harmless pranks. Chill mode lets you relax.\n" +
+                "One voice channel. Friends join any time with your code. Meet up from the pause menu.", .07f, .34f, .92f, .55f, 14, new Color(.67f, .69f, .68f));
             ActionButton("HostHangoutBtn", "HOST HANGOUT (INTERNET)", .07f, .21f, .92f, .31f, OnClickHostHangout);
             ActionButton("HostHangoutLanBtn", "HOST ON SAME WI-FI", .07f, .10f, .49f, .19f, OnClickHostHangoutLan);
             ActionButton("JoinHangoutBtn", "JOIN A FRIEND", .51f, .10f, .92f, .19f, () => ShowPage("join"));

@@ -43,7 +43,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
         static void Pool(GeoSet set, List<(Vector3, Vector3, Quaternion)> boxes)
         {
             var p = L.Pool;
-            float shallow = -1.2f, deep = L.PoolDeep;
+            float shallow = PoolShallowFloor, deep = L.PoolDeep;
             float Floor(float z) => Mathf.Lerp(shallow, deep, Mathf.InverseLerp(p.minZ, p.maxZ, z));
             // Walls (mosaic) and the waterline band, facing into the water; the sloping floor.
             var corners = new[] { new Vector3(p.minX, 0, p.minZ), new Vector3(p.maxX, 0, p.minZ), new Vector3(p.maxX, 0, p.maxZ), new Vector3(p.minX, 0, p.maxZ) };
@@ -182,7 +182,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             float ridge = set[slate].HipRoof(x0, z0, x1, z1, top + .78f, .35f, .55f, set[trim]);
             Ridge(set, new Vector3(x0 + 4.35f, ridge, (z0 + z1) * .5f), new Vector3(x1 - 4.35f, ridge, (z0 + z1) * .5f));
             // The island bar: a ring counter (solid), marble top, brass rail; stools round it.
-            var blackLacquer = Mat("BlackLacquer", new Color(.02f, .02f, .025f), .85f, .1f);
+            var blackLacquer = Mat("BlackLacquer", new Color(.02f, .02f, .025f), .65f, .1f);
             var c = b.Centre; var size = new Vector3(4.6f, 1.1f, 2.4f);
             set[blackLacquer].Bevel(c + Vector3.up * .55f, size, Quaternion.identity, .04f);
             set[marbleFloor].Bevel(c + Vector3.up * 1.13f, size + new Vector3(.3f, -1.05f, .3f), Quaternion.identity, .02f);
@@ -274,10 +274,10 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             // The fountain on the walk, between the maze and the tent: a raised basin with a two-tier fountain in it.
             var f = new Vector3(x, 0, -31f);
             set[trim].Lathe(f, new[] { new Vector2(3.6f, 0f), new Vector2(3.6f, .42f), new Vector2(3.75f, .47f), new Vector2(3.75f, .55f), new Vector2(3.3f, .55f), new Vector2(3.3f, .3f) }, 32, false, false);
-            set[water].Disc(f + Vector3.up * .38f, 3.32f, 32, Vector3.up);
+            set[fountainWater].Disc(f + Vector3.up * .38f, 3.32f, 32, Vector3.up);
             set[trim].Lathe(f + Vector3.up * .3f, new[] { new Vector2(.5f, 0f), new Vector2(.3f, .3f), new Vector2(.25f, 1.2f), new Vector2(1.5f, 1.35f), new Vector2(1.5f, 1.45f), new Vector2(.2f, 1.5f),
                 new Vector2(.15f, 2.2f), new Vector2(.75f, 2.35f), new Vector2(.75f, 2.42f), new Vector2(.1f, 2.48f), new Vector2(.08f, 2.9f), new Vector2(0f, 3f) }, 20, false, false);
-            set[water].Disc(f + Vector3.up * 1.7f, 1.45f, 20, Vector3.up);
+            set[fountainWater].Disc(f + Vector3.up * 1.7f, 1.45f, 20, Vector3.up);
             boxes.Add((f + Vector3.up * .5f, new Vector3(7.2f, 1f, 7.2f), Quaternion.Euler(0, 45f, 0)));
             boxes.Add((f + Vector3.up * .5f, new Vector3(7.2f, 1f, 7.2f), Quaternion.identity));
             YardMarker(f + new Vector3(6.2f, 0, 0));
@@ -350,14 +350,16 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             Door("Pool house changing room door", new Vector3(x1 - .2f, floor, z0 + 2.2f), Vector3.forward, 1.4f, 2.4f, Vector3.left, true, "poolhouse_changing", Vector3.right);
             // Inside: a sofa and a bar cart in the lounge; the changing room's shower cabin is a hiding spot.
             var ivory = Mat("IvoryUpholstery", new Color(.9f, .87f, .8f), .25f);
-            set[ivory].Bevel(new Vector3(x0 + 1.2f, floor + .3f, -1f), new Vector3(.9f, .6f, 2.6f), Quaternion.identity, .06f);
-            boxes.Add((new Vector3(x0 + 1.2f, floor + .3f, -1f), new Vector3(.9f, .6f, 2.6f), Quaternion.identity));
+            Sofa(set, boxes, new Vector3(x0 + 1.2f, floor, -1f), Vector3.right, 2.6f, .9f, ivory, Fabric("PoolStripe", new Color(.2f, .52f, .62f)), Walnut);
+            CoffeeTable(set, boxes, new Vector3(x0 + 2.45f, floor, -1f), new Vector2(.6f, 1.2f), Mat("Travertine counter", new Color(.86f, .8f, .7f), .45f));
             var cabin = Hide("Pool house shower cabin", new Vector3(x0 + 1f, floor, z0 + 2.3f), 90f, 1.05f, new Vector3(1.3f, 2.1f, 1.1f));
             set[Mat("FrostedGlass", new Color(.85f, .9f, .92f), .8f)].Bevel(new Vector3(x0 + .95f, floor + 1.1f, z0 + 2.3f), new Vector3(1.1f, 2.2f, 1.3f), Quaternion.identity, .02f);
             boxes.Add((new Vector3(x0 + .95f, floor + 1.1f, z0 + 2.3f), new Vector3(1.1f, 2.2f, 1.3f), Quaternion.identity));
+            PoolHouseExtras(set, boxes, z0, z1, floor);
             InteriorMarker(new Vector3(x0 + 4f, floor, -.5f));
             guestSpawns.Add(new Vector3(x0 + 4.2f, floor + .08f, -1.5f));
-            Pickup("PoolHouse_Medkit", PickupItemType.Medkit, new Vector3(x0 + 4.5f, floor + .9f, z0 + 1.2f));
+            // On the changing room's towel cabinet (it used to hang in the air in front of the south window).
+            Pickup("PoolHouse_Medkit", PickupItemType.Medkit, new Vector3(x0 + 4.5f, floor + .9f, z0 + .625f));
             PointLight(house, "Pool house light", new Vector3(x0 + 4f, wallTop - .5f, -2f), new Color(1f, .88f, .7f), 1.4f, 8f);
             // The house's outer walls renderer is HouseLayout's "Walls" (its box is the house); everything else is dressing.
             EmitHouse(walls, house, "Pool house walls");
@@ -461,14 +463,35 @@ namespace ProjectHollywood.Editor.FreakwoodHills
         // A white frame marquee of four peaks over 24 x 24 m: the dance floor in the middle, the DJ stage at the south end under
         // the speaker stacks, a bar each side, cocktail tables. The north and east sides are open; canvas walls close the south
         // and part of the west (behind the stage, along the maze side).
+        // The LED dance floor: four 60 cm panels to the 2.4 m tile, each lit one colour of the party's palette with a dark joint.
+        static Texture2D DanceFloorTiles() => Sheet("DanceFloorTiles_v1", 512, 512, () =>
+        {
+            const int n = 512, panels = 4, joint = 5;
+            var palette = new[] { new Color(1f, .1f, .62f), new Color(.1f, .75f, 1f), new Color(.5f, .15f, 1f), new Color(1f, .68f, .12f), new Color(.1f, .1f, .14f) };
+            var px = new Color[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    int cell = n / panels, cx = x / cell, cy = y / cell, dx = x % cell, dy = y % cell;
+                    bool seam = dx < joint || dy < joint || dx >= cell - joint || dy >= cell - joint;
+                    var c = palette[Mathf.FloorToInt(Hash(cx, cy, 907) * palette.Length) % palette.Length];
+                    // Brightest in the panel's middle, the way a backlit tile falls off to its edges.
+                    float rim = Mathf.Min(Mathf.Min(dx, cell - dx), Mathf.Min(dy, cell - dy)) / (cell * .5f);
+                    px[y * n + x] = seam ? Color.black : c * (.55f + .45f * rim);
+                }
+            return px;
+        }, true);
+
         static void Tent()
         {
             var t = L.Tent; var root = Group(gardensRoot, "Party tent");
             var set = new GeoSet(2.4f); var boxes = new List<(Vector3, Vector3, Quaternion)>();
             float eave = 3.1f;
             var alu = Mat("TentFrame", new Color(.86f, .87f, .88f), .6f, .7f);
-            Pave(set, Mat("DanceFloor", new Color(.08f, .08f, .1f), .75f), t.minX + 6f, t.minZ + 6f, t.maxX - 6f, t.maxZ - 5f, .03f);
-            Pave(set, Mat("TentDeck", new Color(.92f, .9f, .86f), .3f), t.minX, t.minZ, t.maxX, t.maxZ, .02f);
+            var danceFloor = Mat("DanceFloor", new Color(.08f, .08f, .1f), .75f, 0f, null, null, new Color(.9f, .9f, .9f));
+            danceFloor.SetTexture("_EmissionMap", DanceFloorTiles());
+            Pave(set, danceFloor, t.minX + 6f, t.minZ + 6f, t.maxX - 6f, t.maxZ - 5f, .03f);
+            Pave(set, Mat("TentDeck", new Color(.72f, .62f, .5f), .35f, 0f, Tex(WpTex + "WoodFloor054", "_Color"), Tex(WpTex + "WoodFloor054", "_NormalGL"), null, .6f), t.minX, t.minZ, t.maxX, t.maxZ, .02f);
             for (float x = t.minX; x <= t.maxX + .01f; x += 4f)
                 foreach (float z in new[] { t.minZ, t.maxZ }) { set[alu].Box(new Vector3(x, eave * .5f, z), new Vector3(.12f, eave, .12f)); boxes.Add((new Vector3(x, eave * .5f, z), new Vector3(.2f, eave, .2f), Quaternion.identity)); }
             for (float z = t.minZ + 4f; z < t.maxZ - .01f; z += 4f)
@@ -491,7 +514,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                 boxes.Add(((a + b) * .5f + Vector3.up * eave * .5f, new Vector3(.15f, eave, len), Quaternion.LookRotation(d / len)));
             }
             // The DJ stage (a low deck reached by two steps) under the speakers.
-            var blackLacquer = Mat("BlackLacquer", new Color(.02f, .02f, .025f), .85f, .1f);
+            var blackLacquer = Mat("BlackLacquer", new Color(.02f, .02f, .025f), .65f, .1f);
             var stage = new Vector3((t.minX + t.maxX) * .5f, 0, t.minZ + 2.4f);
             set[blackLacquer].Bevel(stage + Vector3.up * .3f, new Vector3(8f, .6f, 3.6f), Quaternion.identity, .03f);
             boxes.Add((stage + Vector3.up * .3f, new Vector3(8f, .6f, 3.6f), Quaternion.identity));
@@ -510,6 +533,9 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             {
                 set[whitePaint].Bevel(new Vector3(x, .55f, (t.minZ + t.maxZ) * .5f + 2f), new Vector3(.8f, 1.1f, 6f), Quaternion.identity, .03f);
                 boxes.Add((new Vector3(x, .55f, (t.minZ + t.maxZ) * .5f + 2f), new Vector3(.8f, 1.1f, 6f), Quaternion.identity));
+                // A black lacquer top with an overhang, and a gold band under it.
+                set[blackLacquer].Bevel(new Vector3(x, 1.125f, (t.minZ + t.maxZ) * .5f + 2f), new Vector3(.96f, .05f, 6.16f), Quaternion.identity, .012f);
+                set[gold].Box(new Vector3(x, .96f, (t.minZ + t.maxZ) * .5f + 2f), new Vector3(.82f, .05f, 6.02f));
             }
             foreach (var p in new[] { new Vector2(3f, -26f), new Vector2(13f, -26f), new Vector2(1f, -32f), new Vector2(15.5f, -32f), new Vector2(8f, -24.5f) })
             {
@@ -560,7 +586,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                 for (float z = -76f; z < -64f; z += 7f) Palm(root, new Vector3(x + s * 6.2f, .12f, z), Rand(14f, 18f), true);
             }
             // Red carpet from the drop-off up the walk, velvet ropes beside it.
-            var red = Mat("RedCarpet", new Color(.55f, .03f, .05f), .2f);
+            var red = Mat("RedCarpet", new Color(.62f, .05f, .07f), .08f, 0f, Desaturated(Tex(WpTex + "Carpet001", "_Color"), "CarpetWeave_v1", 0f, .78f, .45f), Tex(WpTex + "Carpet001", "_NormalGL"), null, .5f);
             Pave(set, red, x - 1.2f, -48f, x + 1.2f, -36f, .03f);
             for (float z = -47.5f; z <= -36.5f; z += 1.6f)
                 foreach (int s in new[] { -1, 1 }) set[gold].Lathe(new Vector3(x + s * 1.6f, 0, z), new[] { new Vector2(.14f, 0f), new Vector2(.03f, .04f), new Vector2(.03f, .9f), new Vector2(.06f, .95f), new Vector2(0f, 1f) }, 8, false, false);
@@ -578,8 +604,16 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                 if (i % 3 != 1) Car(root, CarModels[m++ % CarModels.Length], new Vector3(v.minX + 3.2f + i * 3.4f, 0, v.minZ + 3f), 0f, 4.6f);
                 if (i % 2 == 0) Car(root, CarModels[m++ % CarModels.Length], new Vector3(v.minX + 3.2f + i * 3.4f, 0, v.maxZ - 3f), 180f, 4.6f);
             }
-            set[whitePaint].Bevel(new Vector3(v.maxX - 1.5f, .6f, (v.minZ + v.maxZ) * .5f), new Vector3(1.2f, 1.2f, 1.6f), Quaternion.identity, .04f);
-            boxes.Add((new Vector3(v.maxX - 1.5f, .6f, (v.minZ + v.maxZ) * .5f), new Vector3(1.2f, 1.2f, 1.6f), Quaternion.identity));
+            // The kiosk: a walnut podium with a brass band and a tray of keys, under a canvas roof on four thin posts.
+            var kiosk = new Vector3(v.maxX - 1.5f, 0f, (v.minZ + v.maxZ) * .5f);
+            set[doorWood].Bevel(kiosk + Vector3.up * .55f, new Vector3(1.1f, 1.1f, 1.5f), Quaternion.identity, .03f);
+            set[brass].Box(kiosk + Vector3.up * .98f, new Vector3(1.13f, .04f, 1.53f));
+            set[blackPaint].Bevel(kiosk + Vector3.up * 1.13f, new Vector3(1.24f, .05f, 1.64f), Quaternion.identity, .01f);
+            set[brass].Box(kiosk + Vector3.up * 1.17f, new Vector3(.5f, .03f, .7f));
+            foreach (int a in new[] { -1, 1 })
+                foreach (int b in new[] { -1, 1 }) set[blackPaint].Box(kiosk + new Vector3(a * .72f, 1.25f, b * .92f), new Vector3(.05f, 2.5f, .05f));
+            set[canvas].Bevel(kiosk + Vector3.up * 2.53f, new Vector3(1.9f, .08f, 2.3f), Quaternion.identity, .02f);
+            boxes.Add((kiosk + Vector3.up * .6f, new Vector3(1.2f, 1.2f, 1.6f), Quaternion.identity));
             YardMarker(new Vector3(v.minX + 8f, 0, (v.minZ + v.maxZ) * .5f));
             // The catering corner: two food trucks, a restroom trailer, crates.
             var c = L.Catering;
@@ -589,6 +623,22 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             var trailer = Mat("RestroomTrailer", new Color(.94f, .94f, .92f), .35f);
             set[trailer].Bevel(new Vector3(c.minX + 13f, 1.4f, c.minZ + 4f), new Vector3(7f, 2.6f, 2.6f), Quaternion.identity, .1f);
             boxes.Add((new Vector3(c.minX + 13f, 1.4f, c.minZ + 4f), new Vector3(7f, 2.8f, 2.6f), Quaternion.identity));
+            // The trailer's dressing: a dark skirt, a navy stripe, three doors with their step along the yard side, roof vents.
+            var trailerAt = new Vector3(c.minX + 13f, 0f, c.minZ + 4f);
+            var trailerNavy = Mat("TrailerNavy", new Color(.07f, .1f, .2f), .4f);
+            set[blackPaint].Box(trailerAt + Vector3.up * .2f, new Vector3(6.9f, .4f, 2.5f));
+            set[trailerNavy].Box(trailerAt + Vector3.up * 2.35f, new Vector3(7.02f, .14f, 2.62f));
+            foreach (float dx in new[] { -2.2f, 0f, 2.2f })
+            {
+                var door = trailerAt + new Vector3(dx, 1.5f, 1.31f);
+                set[trailerNavy].Box(door, new Vector3(.86f, 1.9f, .03f));
+                set[whitePaint].Box(door + new Vector3(0f, .62f, .02f), new Vector3(.26f, .26f, .01f));
+                set[chrome].Box(door + new Vector3(.32f, -.05f, .03f), new Vector3(.03f, .16f, .03f));
+                set[chrome].Cylinder(trailerAt + new Vector3(dx + 1.05f, 2.7f, 0f), .09f, .22f, 8);
+            }
+            set[iron].Box(trailerAt + new Vector3(0f, .46f, 1.82f), new Vector3(6.6f, .08f, 1f));
+            set[iron].Box(trailerAt + new Vector3(0f, .22f, 2.42f), new Vector3(1.6f, .06f, .36f));
+            boxes.Add((trailerAt + new Vector3(0f, .25f, 1.82f), new Vector3(6.6f, .5f, 1f), Quaternion.identity));
             var crate = Mat("Crate", new Color(.55f, .42f, .28f), .3f);
             foreach (var p in new[] { new Vector3(c.minX + 9f, 0, c.maxZ - 4f), new Vector3(c.minX + 10.3f, 0, c.maxZ - 4.3f), new Vector3(c.minX + 9.6f, 1f, c.maxZ - 4.1f), new Vector3(c.maxX - 3f, 0, c.minZ + 13f) })
             {

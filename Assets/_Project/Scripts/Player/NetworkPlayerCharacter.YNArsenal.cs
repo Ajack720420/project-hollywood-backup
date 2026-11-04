@@ -152,7 +152,7 @@ namespace ProjectHollywood.Player
             SwitchActive.Value = true; SwitchQueuedShots.Value = 0; _switchQueueCooldown = _switchFieldTimer = 0;
             ActiveHunterEquipment.Value = HunterEquipment.OilGun;
             IsCloaked.Value = false; CloakRemaining.Value = 0;
-            PlaySoundClientRpc(SoundCue.AbilityActivate, transform.position);
+            PlaySoundClientRpc(SoundCue.SwitchEngage, transform.position);
         }
 
         private void QueueSwitchShotServer(float pitch)

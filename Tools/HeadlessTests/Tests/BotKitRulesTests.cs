@@ -13,6 +13,8 @@ namespace ProjectHollywood.Headless.Tests
         [Test]
         public void TheBottleGoesToAGuestGettingAwayThatTheOilGunCantReach()
         {
+            Assert.IsTrue(BotKitRules.StreamReady(4f, 3.5f), "time for another stream");
+            Assert.IsFalse(BotKitRules.StreamReady(1f, 3.5f), "not every shot the gun allows");
             Assert.IsTrue(BotKitRules.ShouldThrowBottle(12f, -.75f, false, false, false, 30f, 3f), "pulling away, gun no use");
             Assert.IsFalse(BotKitRules.ShouldThrowBottle(12f, 3f, false, false, false, 30f, 3f), "he's closing the gap anyway");
             Assert.IsFalse(BotKitRules.ShouldThrowBottle(12f, -.75f, true, false, false, 30f, 3f), "the oil gun does it for free");

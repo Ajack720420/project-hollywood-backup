@@ -66,10 +66,11 @@ namespace ProjectHollywood.UI
             ColorBlock colors = button.colors;
             colors.normalColor = primary ? Coral : ButtonInk;
             colors.highlightedColor = primary ? new Color(1f, .44f, .29f, 1f) : new Color(.19f, .23f, .25f, 1f);
-            colors.selectedColor = colors.highlightedColor;
+            colors.selectedColor = Gold;
             colors.pressedColor = new Color(.70f, .23f, .16f, 1f);
             colors.disabledColor = new Color(.20f, .21f, .22f, .60f);
-            colors.fadeDuration = .12f;
+            colors.fadeDuration = .06f;
+            button.transition = Selectable.Transition.ColorTint;
             button.colors = colors;
         }
     }

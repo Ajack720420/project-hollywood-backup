@@ -15,7 +15,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
 
         static Material HillMaterial()
         {
-            var m = Mat("HillMacro", Color.white, .06f, 0f, Sheet("HillMacro_v2", MacroSize, MacroSize, HillMacro, false));
+            var m = Mat("HillMacro", new Color(.84f, .86f, .76f), .1f, 0f, Sheet("HillMacro_v2", MacroSize, MacroSize, HillMacro, false));
             m.SetTexture("_DetailAlbedoMap", Sheet("HillDetail_v1", 512, 512, HillDetail, true));
             m.SetTextureScale("_DetailAlbedoMap", Vector2.one * (HillHalf * 2f / 6f));
             m.SetFloat("_DetailAlbedoMapScale", 1f);
@@ -63,25 +63,41 @@ namespace ProjectHollywood.Editor.FreakwoodHills
         }
 
         /// <summary>A copy of a photo texture with its colour turned down (0 grey .. 1 as shot), drawn once into Generated/Textures:
-        /// the project's leaf and lawn photos are saturated enough that no tint can make them read as natural in full sun.</summary>
-        static Texture2D Desaturated(Texture source, string name, float saturation)
+        /// the project's leaf and lawn photos are saturated enough that no tint can make them read as natural in full sun. A
+        /// meanLuma above 0 also sets its average brightness (the plaster photo is a dingy tan that no tint can lift), and a
+        /// contrast below 1 calms its blotches round that average.</summary>
+        static Texture2D Desaturated(Texture source, string name, float saturation, float meanLuma = 0f, float contrast = 1f)
         {
             int size = Mathf.Clamp(source ? source.width : 1024, 256, 2048);
             return Sheet(name, size, size, () =>
             {
-                var rt = RenderTexture.GetTemporary(size, size, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-                Graphics.Blit(source, rt);
-                var active = RenderTexture.active; RenderTexture.active = rt;
-                var read = new Texture2D(size, size, TextureFormat.RGB24, false); read.ReadPixels(new Rect(0, 0, size, size), 0, 0); read.Apply();
-                RenderTexture.active = active; RenderTexture.ReleaseTemporary(rt);
-                var px = read.GetPixels(); Object.DestroyImmediate(read);
+                var px = ReadPixels(source, size);
+                float sum = 0f;
                 for (int i = 0; i < px.Length; i++)
                 {
                     float l = px[i].r * .3f + px[i].g * .59f + px[i].b * .11f;
+                    sum += l;
                     px[i] = Color.Lerp(new Color(l, l, l), px[i], saturation); px[i].a = 1f;
+                }
+                if (meanLuma > 0f)
+                {
+                    float gain = meanLuma / Mathf.Max(.01f, sum / px.Length);
+                    var middle = new Color(meanLuma, meanLuma, meanLuma);
+                    for (int i = 0; i < px.Length; i++) { px[i] = Color.Lerp(middle, px[i] * gain, contrast); px[i].a = 1f; }
                 }
                 return px;
             }, true);
+        }
+
+        static Color[] ReadPixels(Texture source, int size)
+        {
+            var rt = RenderTexture.GetTemporary(size, size, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            Graphics.Blit(source, rt);
+            var active = RenderTexture.active; RenderTexture.active = rt;
+            var read = new Texture2D(size, size, TextureFormat.RGB24, false); read.ReadPixels(new Rect(0, 0, size, size), 0, 0); read.Apply();
+            RenderTexture.active = active; RenderTexture.ReleaseTemporary(rt);
+            var px = read.GetPixels(); Object.DestroyImmediate(read);
+            return px;
         }
 
         /// <summary>Grey around the middle (the detail multiplies x2): fine blades and clumps, tiling.</summary>

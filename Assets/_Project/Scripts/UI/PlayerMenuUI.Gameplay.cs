@@ -37,8 +37,11 @@ namespace ProjectHollywood.UI
                     d => GameplayAssistPreferences.ProtectLoad = !GameplayAssistPreferences.ProtectLoad);
                 Row("AutoDoorsSetting", "Auto-open entry doors", 0, row++, () => GameplayAssistPreferences.AutoDoors ? "On" : "Off",
                     d => GameplayAssistPreferences.AutoDoors = !GameplayAssistPreferences.AutoDoors);
-                Row("ToggleSprintSetting", "Toggle sprint", 0, row++, () => GameplayAssistPreferences.ToggleSprint ? "On" : "Off",
-                    d => GameplayAssistPreferences.ToggleSprint = !GameplayAssistPreferences.ToggleSprint);
+                Row("ToggleSprintSetting", GameControls.UsingController ? "Controller sprint" : "Toggle sprint", 0, row++,
+                    () => GameControls.UsingController ? GameplayAssistPreferences.ToggleControllerSprint ? "Tap L3" : "Hold L3"
+                        : GameplayAssistPreferences.ToggleSprint ? "On" : "Off",
+                    d => { if (GameControls.UsingController) GameplayAssistPreferences.ToggleControllerSprint = !GameplayAssistPreferences.ToggleControllerSprint;
+                        else GameplayAssistPreferences.ToggleSprint = !GameplayAssistPreferences.ToggleSprint; });
                 Row("WeaponFallbackSetting", "Switch from empty weapon", 0, row++, () => GameplayAssistPreferences.WeaponFallback ? "On" : "Off",
                     d => GameplayAssistPreferences.WeaponFallback = !GameplayAssistPreferences.WeaponFallback);
                 Row("ReadySoundsSetting", "Ability-ready sounds", 0, row++, () => GameplayAssistPreferences.ReadySounds ? "On" : "Off",
@@ -101,6 +104,8 @@ namespace ProjectHollywood.UI
                 case "AutoDoorsSetting":
                     return ("AUTO-OPEN ENTRY DOORS", $"On: walking or running into a house door from outside opens it when close. From inside, opening requires {use}.\n\nOff: press {use} from either side.\n\nBraces, jams and security locks keep their usual rules.");
                 case "ToggleSprintSetting":
+                    if (GameControls.UsingController)
+                        return ("CONTROLLER SPRINT", "Tap L3: click the left stick once to sprint, then release the click. Click again or stop moving to walk.\n\nHold L3: sprint only while the stick is clicked down.\n\nOnly Diddy sprints. Guests run by tilting the stick; their L3 is dodge. Keyboard sprint has its own setting.");
                     return ("TOGGLE SPRINT", $"On: press {SprintBinding()} once to sprint without holding it. Press it again, or stop moving, to walk.\n\nTap it while standing still and the sprint starts when you move off.\n\nOnly Diddy sprints. On a touch screen, pushing the stick to its rim still sprints.");
                 case "WeaponFallbackSetting":
                     return ("SWITCH FROM EMPTY WEAPON", "On: when the weapon in your hand runs out you switch to one you can still use, and an attack pressed with an empty weapon uses that one instead of doing nothing.\n\nGuests go bat, freeze ray, time gun. Diddy goes back to the axe when the oil gun or the bottles run dry.");

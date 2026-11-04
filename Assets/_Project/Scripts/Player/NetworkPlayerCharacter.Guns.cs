@@ -57,15 +57,21 @@ namespace ProjectHollywood.Player
         {
             Vector3 aim = CrosshairAimPoint(range);
             if (!TouchControls.Active) return aim;
-            Vector3 eye = transform.position + Vector3.up * 1.35f;
+            Vector3 eye = ArsenalMuzzleOrigin();
+            var camera = Camera.main;
+            Vector3 view = camera != null ? camera.transform.position : eye;
             s_AssistChests.Clear();
             foreach (var other in MechanicsActors)
             {
                 if (!CanShootAt(other)) continue;
                 Vector3 chest = other.transform.position + Vector3.up * 1.1f;
-                if (GameplayPhysics.HasLineOfSight(eye, chest, transform, other.transform)) s_AssistChests.Add(chest);
+                if ((chest - eye).sqrMagnitude > range * range || !GameplayPhysics.HasLineOfSight(eye, chest, transform, other.transform)) continue;
+                if (camera != null && !GameplayPhysics.HasLineOfSight(view, chest, transform, other.transform)) continue;
+                s_AssistChests.Add(chest);
             }
-            int pick = HangoutTouchRules.AssistAim(eye, aim, s_AssistChests, HangoutTouchRules.TouchAssistDegrees, range);
+            // Score what the player sees. The shoulder camera's offset otherwise pushes a close friend outside the cone,
+            // even when the crosshair is only a few degrees away. The muzzle check above keeps the gun's actual range.
+            int pick = HangoutTouchRules.AssistAim(view, aim, s_AssistChests, HangoutTouchRules.TouchAssistDegrees, range + Vector3.Distance(view, eye));
             return pick >= 0 ? s_AssistChests[pick] : aim;
         }
 
@@ -85,7 +91,8 @@ namespace ProjectHollywood.Player
 
         private bool CanShootAt(NetworkPlayerCharacter target) =>
             target != null && target != this && target.IsSpawned && target.IsAlive.Value && !target.IsHidden.Value && !target.IsRecoveryProxy.Value &&
-            target.Role.Value == PlayerRole.Survivor && !target.IsRidingVehicle;
+            target.Role.Value == PlayerRole.Survivor && !target.IsRidingVehicle &&
+            HangoutRules.PranksAllowed(HangoutChill.Value, target.HangoutChill.Value);
 
         /// <summary>Server: a shot from the guest's muzzle toward <paramref name="aim"/> (what their crosshair was on).</summary>
         public bool PerformHangoutShotServer(Vector3 aim)
@@ -130,7 +137,7 @@ namespace ProjectHollywood.Player
         // A bullet found this guest: flinch, stumble, and when enough have landed (or it was a shotgun) go flying. No damage.
         private void GunHitServer(NetworkPlayerCharacter shooter, HangoutGun gun, Vector3 away, int bullets, float distance)
         {
-            if (!IsServer || !IsAlive.Value) return;
+            if (!IsServer || !IsAlive.Value || shooter == null || !HangoutRules.PranksAllowed(shooter.HangoutChill.Value, HangoutChill.Value)) return;
             double now = PresentationTime;
             _gunStack = HangoutGunRules.Stack(_gunStack, _gunWindowStart, now, bullets, out _gunWindowStart);
             away.y = 0f;

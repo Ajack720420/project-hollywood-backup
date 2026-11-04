@@ -51,6 +51,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             MapLandmarks.ActiveScene = L.Scene;
             PrepareFolders();
             FreakwoodHillsBirds.EnsureClip();
+            FreakwoodHillsRainSounds.EnsureClips();
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             groundRoot = Root("01 Ground, terraces and streets");
@@ -77,9 +78,12 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             Boulevard();
             Perimeter();
             Backdrop();
+            StreetDressing();
             GameplayLayer();
             Crowd();
             Lighting();
+            SunShower();
+            BirdFlocks();
 
             foreach (var r in UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
                 if (r.sharedMaterials.Any(m => m == null)) log.Add("WARN null material on " + PathOf(r.transform));
@@ -291,7 +295,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
         // Stone and building.
         static Material limestone, trim, rustic, slate, lead, glass, frame, iron, gold, lanternGlow, plaster, ceiling, marbleFloor, oak, carpet, doorWood, whitePaint, darkGlass;
         // Ground.
-        static Material lawn, travertine, paver, gravel, terrazzo, star, asphalt, concrete, curb, roadPaint, hedge, mulch, poolTile, waterline, water, poolFloor;
+        static Material lawn, travertine, paver, gravel, terrazzo, star, asphalt, concrete, curb, roadPaint, hedge, mulch, poolTile, waterline, water, villaWater, fountainWater, poolFloor;
         // Other buildings and dressing.
         static Material stucco, stuccoPink, clayTile, awning, canvas, flowerPink, flowerWhite, flowerRed, blackPaint, chrome, chaparral, tennisBlue, tennisGreen, courtLine, windscreen, signBlack, brass;
 
@@ -299,11 +303,11 @@ namespace ProjectHollywood.Editor.FreakwoodHills
         {
             var ashlar = AshlarTextures();
             var marble = ExtTex + "Marble012";
-            limestone = Mat("Limestone", new Color(1f, .93f, .82f), .2f, 0f, ashlar.albedo, ashlar.normal, null, .65f);
-            trim = Mat("LimestoneTrim", new Color(1f, .95f, .86f), .26f, 0f, Tex(marble, "_Color"), Tex(marble, "_NormalGL"), null, .35f);
-            rustic = Mat("RusticatedBase", new Color(.9f, .84f, .74f), .16f, 0f, ashlar.albedo, ashlar.normal, null, 1.4f);
+            limestone = Mat("Limestone", new Color(.87f, .81f, .71f), .2f, 0f, ashlar.albedo, ashlar.normal, null, .65f);
+            trim = Mat("LimestoneTrim", new Color(.88f, .83f, .75f), .26f, 0f, Tex(marble, "_Color"), Tex(marble, "_NormalGL"), null, .35f);
+            rustic = Mat("RusticatedBase", new Color(.78f, .73f, .64f), .16f, 0f, ashlar.albedo, ashlar.normal, null, 1.4f);
             var slates = SlateTextures();
-            slate = Mat("Slate", new Color(.36f, .38f, .44f), .38f, 0f, slates.albedo, slates.normal, null, 1f);
+            slate = Mat("Slate", new Color(.36f, .38f, .44f), .55f, 0f, slates.albedo, slates.normal, null, 1f);
             lead = Mat("LeadFlashing", new Color(.2f, .21f, .23f), .45f, .55f);
             glass = Mat("WindowGlass", new Color(.14f, .19f, .23f, .34f), .96f);
             darkGlass = Mat("DarkGlass", new Color(.16f, .21f, .26f), .95f, .55f);
@@ -312,48 +316,60 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             gold = Mat("GildedBrass", new Color(1f, .77f, .4f), .74f, 1f);
             brass = Mat("Brass", new Color(.86f, .66f, .34f), .6f, .9f);
             lanternGlow = Mat("LanternGlow", new Color(1f, .86f, .62f), .4f, 0f, null, null, new Color(1.6f, 1.15f, .62f));
-            plaster = Mat("InteriorPlaster", new Color(.98f, .965f, .94f), .12f, 0f, Tex(WpTex + "Plaster001", "_Color"), Tex(WpTex + "Plaster001", "_NormalGL"), null, .35f);
+            var wallPlaster = Desaturated(Tex(WpTex + "Plaster001", "_Color"), "WallPlaster_v1", .35f, .78f);
+            plaster = Mat("InteriorPlaster", new Color(.96f, .945f, .92f), .14f, 0f, Desaturated(Tex(WpTex + "Plaster001", "_Color"), "WallPaint_v1", .3f, .8f, .2f), Tex(WpTex + "Plaster001", "_NormalGL"), null, .1f);
             ceiling = Mat("Ceiling", new Color(.97f, .96f, .94f), .1f);
-            marbleFloor = Mat("MarbleFloor", new Color(1f, .99f, .97f), .7f, 0f, Tex(marble, "_Color"), Tex(marble, "_NormalGL"), null, .25f);
+            var marbleTiles = MarbleTileTextures();
+            marbleFloor = Mat("MarbleFloor", new Color(.85f, .84f, .82f), .6f, 0f, marbleTiles.albedo, marbleTiles.normal);
             oak = Mat("HerringboneOak", new Color(.95f, .82f, .68f), .5f, 0f, Tex(WpTex + "WoodFloor054", "_Color"), Tex(WpTex + "WoodFloor054", "_NormalGL"), null, .6f);
-            carpet = Mat("IvoryCarpet", new Color(.9f, .86f, .8f), .05f, 0f, Tex(WpTex + "Carpet001", "_Color"), Tex(WpTex + "Carpet001", "_NormalGL"));
+            // The carpet photo is a deep red: ivory has to be drawn out of it, a tint only made it blood-coloured.
+            carpet = Mat("IvoryCarpet", new Color(.9f, .87f, .81f), .05f, 0f, Desaturated(Tex(WpTex + "Carpet001", "_Color"), "IvoryCarpet_v1", .06f, .76f, .3f), Tex(WpTex + "Carpet001", "_NormalGL"), null, .3f);
             doorWood = Mat("WalnutDoor", new Color(.2f, .12f, .075f), .52f);
-            whitePaint = Mat("WhitePaint", new Color(.93f, .93f, .91f), .45f);
+            whitePaint = Mat("WhitePaint", new Color(.8f, .8f, .78f), .45f);
             // Weathered teak for the benches and loungers (made here first so every later Mat("Teak") gets this one).
             Mat("Teak", new Color(.44f, .31f, .21f), .48f);
 
             var lawnSource = Existing("Assets/_Project/EnvironmentTextures20261019/Materials/ImgGenFlint_LivingLawn_Lawn_Maintained_V0_KitUV.mat");
-            lawn = Mat("ManicuredLawn", new Color(.74f, .86f, .62f), .12f, 0f, Desaturated(lawnSource.GetTexture("_BaseMap"), "LawnGrass_v1", .62f), lawnSource.GetTexture("_BumpMap"));
-            travertine = Mat("Travertine", new Color(1f, .96f, .88f), .32f, 0f, Tex(ExtTex + "Tiles139", "_Color"), Tex(ExtTex + "Tiles139", "_NormalGL"), null, .7f);
-            paver = Mat("EstatePavers", new Color(.98f, .92f, .82f), .2f, 0f, Tex(ExtTex + "PavingStones122", "_Color"), Tex(ExtTex + "PavingStones122", "_NormalGL"));
-            gravel = Mat("DecomposedGranite", new Color(.9f, .86f, .78f), .08f, 0f, Tex(ApTex + "Ground068", "_Color"), Tex(ApTex + "Ground068", "_NormalGL"));
+            // It has been raining: every hard surface out of doors is darker and glossier than it would be dry, so the sky lies in it.
+            lawn = Mat("ManicuredLawn", new Color(.74f, .86f, .62f), .2f, 0f, Desaturated(lawnSource.GetTexture("_BaseMap"), "LawnGrass_v1", .62f), lawnSource.GetTexture("_BumpMap"));
+            travertine = Mat("Travertine", new Color(.74f, .7f, .62f), .55f, 0f, Tex(ExtTex + "Tiles139", "_Color"), Tex(ExtTex + "Tiles139", "_NormalGL"), null, .7f);
+            paver = Mat("EstatePavers", new Color(.74f, .69f, .6f), .45f, 0f, Tex(ExtTex + "PavingStones122", "_Color"), Tex(ExtTex + "PavingStones122", "_NormalGL"));
+            // The ground photo is an orange clay in big blotches: mostly grey, calmer and finer, it reads as the pale fines of a garden path.
+            gravel = Mat("DecomposedGranite", new Color(.76f, .7f, .58f), .2f, 0f, Desaturated(Tex(ApTex + "Ground068", "_Color"), "GraniteFines_v1", .22f, .62f, .55f), Tex(ApTex + "Ground068", "_NormalGL"));
+            gravel.SetTextureScale("_BaseMap", Vector2.one * 2f); gravel.SetTextureScale("_BumpMap", Vector2.one * 2f);
             var tz = TerrazzoTextures();
-            terrazzo = Mat("BlackTerrazzo", Color.white, .62f, 0f, tz.terrazzo, null);
-            star = Mat("WalkOfFameStar", Color.white, .68f, .15f, tz.star, null);
+            terrazzo = Mat("BlackTerrazzo", Color.white, .75f, 0f, tz.terrazzo, null);
+            star = Mat("WalkOfFameStar", Color.white, .78f, .15f, tz.star, null);
             var asphaltSource = Existing("Assets/_Project/EnvironmentTextures20261019/Materials/ImgGenFlint_WeatheredAsphalt_Asphalt_Drive_V0_4mUV.mat");
-            asphalt = Mat("SunBleachedAsphalt", new Color(.82f, .82f, .84f), .12f, 0f, asphaltSource.GetTexture("_BaseMap"), asphaltSource.GetTexture("_BumpMap"));
+            asphalt = Mat("SunBleachedAsphalt", new Color(.46f, .46f, .48f), .5f, 0f, asphaltSource.GetTexture("_BaseMap"), asphaltSource.GetTexture("_BumpMap"));
             var concreteSource = Existing("Assets/_Project/EnvironmentTextures20261019/Materials/ImgGenFlint_AgedConcrete_Concrete_Aged_V0_4mUV.mat");
-            concrete = Mat("Sidewalk", new Color(1f, .98f, .94f), .14f, 0f, concreteSource.GetTexture("_BaseMap"), concreteSource.GetTexture("_BumpMap"));
+            concrete = Mat("Sidewalk", new Color(.72f, .7f, .67f), .38f, 0f, concreteSource.GetTexture("_BaseMap"), concreteSource.GetTexture("_BumpMap"));
             curb = Mat("Curb", new Color(.8f, .79f, .76f), .18f);
-            roadPaint = Mat("RoadPaint", new Color(.95f, .95f, .92f), .3f);
-            // The estate's clipped boxwood look, in a copy of its own with the leaves at a third of the size (hedges here are
-            // seen up close, from inside the maze).
-            var boxwood = Existing("Assets/_Project/MansionExterior20261019/Materials/Clipped boxwood - Flint Foliage001.mat");
-            // The leaves desaturated and tinted a natural box green (the estate's copy read neon in the LA sun), with more relief.
-            hedge = Mat("ClippedHedge", new Color(.5f, .6f, .42f), boxwood.GetFloat("_Smoothness"), 0f, HedgeLeaves(), boxwood.GetTexture("_BumpMap"), null, 1.35f);
+            roadPaint = Mat("RoadPaint", new Color(.95f, .95f, .92f), .45f);
+            // The estate's clipped boxwood leaves, small (hedges here are seen up close, from inside the maze), flattened of their
+            // painted rosettes and tinted a natural box green (the estate's copy read neon in the LA sun).
+            var hedgeLeaves = HedgeLeaves();
+            hedge = Mat("ClippedHedge", new Color(.58f, .64f, .44f), .18f, 0f, hedgeLeaves.albedo, hedgeLeaves.normal, null, 1f);
             hedge.SetTextureScale("_BaseMap", Vector2.one * 3f); hedge.SetTextureScale("_BumpMap", Vector2.one * 3f);
             mulch = Existing("Assets/_Project/MansionExterior20261019/Materials/Planter bark mulch - Flint Rocks010.mat");
             poolTile = Existing("Assets/_Project/MansionExterior20261019/Materials/Pool mosaic - Flint Tiles002.mat");
             waterline = Existing("Assets/_Project/MansionExterior20261019/Materials/Pool waterline glass mosaic - Flint Tiles002.mat");
-            water = Mat("PoolWater", new Color(.0f, .36f, .5f, .76f), .9f, 0f, null, Tex(ExtTex + "Ice003", "_NormalGL"), new Color(.0f, .09f, .12f), .8f);
-            water.SetTextureScale("_BumpMap", Vector2.one * .35f);
-            poolFloor = Mat("PoolFloor", new Color(.07f, .38f, .58f), .5f, 0f, Tex(ExtTex + "Tiles002", "_Color"), Tex(ExtTex + "Tiles002", "_NormalGL"), null, .5f);
+            water = PoolWaterMaterial();
+            // The main pool's depth slopes from the steps (minZ) to the deep end (maxZ); the villas' pools are level.
+            {
+                var pl = L.Pool; float shallowDepth = -.07f - PoolShallowFloor, deepDepth = -.07f - L.PoolDeep;
+                float slope = (deepDepth - shallowDepth) / (pl.maxZ - pl.minZ);
+                water.SetVector("_DepthPlane", new Vector4(0f, slope, shallowDepth - slope * pl.minZ, 0f));
+            }
+            villaWater = PoolWaterMaterial("FH_VillaPoolWater", new Vector4(0f, 0f, -.07f - VillaPoolFloor, 0f));
+            fountainWater = PoolWaterMaterial("FH_FountainWater", new Vector4(0f, 0f, .35f, 0f));
+            poolFloor = Mat("PoolFloor", new Color(.04f, .26f, .42f), .5f, 0f, Tex(ExtTex + "Tiles002", "_Color"), Tex(ExtTex + "Tiles002", "_NormalGL"), null, .5f);
 
-            stucco = Mat("WhiteStucco", new Color(.98f, .97f, .94f), .1f, 0f, Tex(WpTex + "Plaster001", "_Color"), Tex(WpTex + "Plaster001", "_NormalGL"), null, .8f);
-            stuccoPink = Mat("PinkStucco", new Color(1f, .82f, .8f), .1f, 0f, Tex(WpTex + "Plaster001", "_Color"), Tex(WpTex + "Plaster001", "_NormalGL"), null, .8f);
-            clayTile = Mat("ClayTile", new Color(1f, .66f, .5f), .22f, 0f, Tex(ApTex + "RoofingTiles014B", "_Color"), Tex(ApTex + "RoofingTiles014B", "_NormalGL"));
+            stucco = Mat("WhiteStucco", new Color(.98f, .97f, .94f), .1f, 0f, wallPlaster, Tex(WpTex + "Plaster001", "_NormalGL"), null, .8f);
+            stuccoPink = Mat("PinkStucco", new Color(1f, .82f, .8f), .1f, 0f, wallPlaster, Tex(WpTex + "Plaster001", "_NormalGL"), null, .8f);
+            clayTile = Mat("ClayTile", new Color(1f, .66f, .5f), .4f, 0f, Tex(ApTex + "RoofingTiles014B", "_Color"), Tex(ApTex + "RoofingTiles014B", "_NormalGL"));
             awning = Mat("BlackCanvasAwning", new Color(.045f, .045f, .05f), .22f, 0f, Tex(WpTex + "Fabric076", "_Color"), Tex(WpTex + "Fabric076", "_NormalGL"), null, .6f);
-            canvas = Mat("TentCanvas", new Color(.97f, .97f, .95f), .15f, 0f, null, Tex(WpTex + "Fabric076", "_NormalGL"), null, .3f);
+            canvas = Mat("TentCanvas", new Color(.86f, .86f, .84f), .15f, 0f, null, Tex(WpTex + "Fabric076", "_NormalGL"), null, .3f);
             var leaves = Tex(ExtTex + "Foliage001", "_Color"); var leafNormal = Tex(ExtTex + "Foliage001", "_NormalGL");
             // Flowers in clean colour over the leaves' relief (the leaf albedo turned pink and white muddy brown).
             flowerPink = Mat("Bougainvillea", new Color(.93f, .2f, .56f), .25f, 0f, null, leafNormal, null, 1.2f);
@@ -374,21 +390,43 @@ namespace ProjectHollywood.Editor.FreakwoodHills
 
         static void Ground()
         {
-            // The whole site is one flat lawn at y 0 with collision (cut round the pool, which you can swim in); paving, roads
+            // The whole site is one flat lawn at y 0 with collision (cut round the pools, which you can swim in); paving, roads
             // and beds are thin render layers on it.
             var g = new GeoSet(4f);
             float F = L.Fence + 3f;
-            var hole = L.Pool;
-            var pieces = new[]
-            {
-                (-F, -F, F, hole.minZ), (-F, hole.maxZ, F, F), (-F, hole.minZ, hole.minX, hole.maxZ), (hole.maxX, hole.minZ, F, hole.maxZ),
-            };
-            foreach (var (x0, z0, x1, z1) in pieces)
+            var holes = new List<L.Patch> { L.Pool, VillaPoolWorld(false), VillaPoolWorld(true) };
+            foreach (var (x0, z0, x1, z1) in CutRects(-F, -F, F, F, holes))
             {
                 Surface(g, lawn, x0, z0, x1, z1, 0f);
                 Collider(groundRoot, "Ground collision", new Vector3((x0 + x1) * .5f, -.3f, (z0 + z1) * .5f), new Vector3(x1 - x0, .6f, z1 - z0));
             }
             Emit(g, groundRoot, "Ground lawn", ShadowCastingMode.Off);
+        }
+
+        /// <summary>
+        /// The rectangle (x0,z0)-(x1,z1) less the holes (axis-aligned, apart): a grid on every hole edge, the cells outside the
+        /// holes merged along each row, so the ground needs few pieces and few collision boxes.
+        /// </summary>
+        static List<(float, float, float, float)> CutRects(float x0, float z0, float x1, float z1, List<L.Patch> holes)
+        {
+            var xs = new List<float> { x0, x1 }; var zs = new List<float> { z0, z1 };
+            foreach (var h in holes) { xs.Add(h.minX); xs.Add(h.maxX); zs.Add(h.minZ); zs.Add(h.maxZ); }
+            xs = xs.Distinct().OrderBy(v => v).ToList(); zs = zs.Distinct().OrderBy(v => v).ToList();
+            var result = new List<(float, float, float, float)>();
+            for (int j = 0; j + 1 < zs.Count; j++)
+            {
+                float za = zs[j], zb = zs[j + 1]; float? start = null;
+                for (int i = 0; i + 1 < xs.Count; i++)
+                {
+                    float xa = xs[i], xb = xs[i + 1];
+                    float cx = (xa + xb) * .5f, cz = (za + zb) * .5f;
+                    bool cut = holes.Any(h => cx > h.minX && cx < h.maxX && cz > h.minZ && cz < h.maxZ);
+                    if (!cut && start == null) start = xa;
+                    if (cut && start != null) { result.Add((start.Value, za, xa, zb)); start = null; }
+                }
+                if (start != null) result.Add((start.Value, za, xs[xs.Count - 1], zb));
+            }
+            return result;
         }
 
         /// <summary>A flat render-only surface (paving, lawn panels, road) a little over the ground.</summary>
@@ -451,15 +489,38 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             foreach (int s in new[] { -1, 1 }) Barricade(root, new Vector3((L.WalkWest + L.WalkEast) * .5f, 0, s * (F - .5f)));
         }
 
-        /// <summary>A clipped hedge between two ground points: a softened box (chamfered top edges) in the hedge material.</summary>
+        /// <summary>A clipped hedge between two ground points: rounded over at the top, a little narrower up there than at the
+        /// foot, its faces gently billowing where the shears have left the growth (render only; callers add the collider).</summary>
         static void HedgeRun(Geo g, Vector3 a, Vector3 b, float height, float thickness)
         {
-            var dir = b - a; dir.y = 0; float len = dir.magnitude; if (len < .05f) return;
-            var rot = Quaternion.LookRotation(dir / len);
-            var c = (a + b) * .5f; c.y = a.y + height * .5f;
-            // A generous chamfer: clipped hedges are rounded over at the top, not sawn square.
-            g.Bevel(c, new Vector3(thickness, height, len), rot, Mathf.Min(.32f, thickness * .3f));
+            b.y = a.y;
+            g.Sweep(a, b, HedgeProfile(height, thickness), height < 1.2f ? .9f : 1.2f, HedgeBump);
         }
+
+        // Foot to foot over the top: rows about every .8 m up the sides, three steps round each shoulder, a crown line on wide tops.
+        static Vector2[] HedgeProfile(float height, float thickness)
+        {
+            float half = thickness * .5f, radius = Mathf.Min(.34f, Mathf.Min(half * .8f, height * .4f)), side = height - radius;
+            var rise = new List<Vector2>();
+            int rows = Mathf.Max(1, Mathf.RoundToInt(side / .8f));
+            for (int i = 0; i < rows; i++) rise.Add(new Vector2(half, side * i / rows));
+            for (int i = 0; i <= 3; i++)
+            {
+                float a = i / 3f * Mathf.PI * .5f;
+                rise.Add(new Vector2(half - radius + Mathf.Cos(a) * radius, side + Mathf.Sin(a) * radius));
+            }
+            for (int i = 0; i < rise.Count; i++) rise[i] = new Vector2(rise[i].x * (1f - .05f * rise[i].y / height), rise[i].y);
+            var profile = new List<Vector2>(rise.Count * 2 + 1);
+            for (int i = 0; i < rise.Count; i++) profile.Add(new Vector2(-rise[i].x, rise[i].y));
+            if (half - radius > .3f) profile.Add(new Vector2(0f, height));
+            for (int i = rise.Count - 1; i >= 0; i--) profile.Add(rise[i]);
+            return profile.ToArray();
+        }
+
+        // How far the growth stands proud of the clipped line, in metres: a slow swell and a finer lumpiness.
+        static float HedgeBump(Vector3 p) =>
+            (Mathf.PerlinNoise(p.x * .55f + 31.7f, p.z * .55f + p.y * .8f + 11.3f) - .5f) * .22f +
+            (Mathf.PerlinNoise(p.x * 1.7f + p.y * 1.3f + 5.1f, p.z * 1.7f - p.y * 1.1f + 77.9f) - .5f) * .1f;
 
         // The gate: two rusticated limestone piers (the "Locked gate frame" pair the raid finds), each with a cornice cap, a
         // lantern and an urn, and two leaves of black iron with gilded finials, chained shut. The leaves are their own renderers
@@ -535,7 +596,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             sun.name = "Sun"; sun.transform.SetParent(day, true);
             // From the south-south-west, about 50 degrees up: the château's garden front and the pool are in full sun.
             sun.transform.rotation = Quaternion.Euler(50f, 22f, 0f);
-            sun.color = new Color(1f, .95f, .86f); sun.intensity = 2.1f;
+            sun.color = new Color(1f, .95f, .86f); sun.intensity = 1.9f;   // the shower takes up to a quarter of this off (SunShowerRules)
             sun.shadows = LightShadows.Soft; sun.shadowStrength = 1f; sun.shadowBias = .06f; sun.shadowNormalBias = .5f;
             RenderSettings.sun = sun;
 
@@ -543,18 +604,42 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             RenderSettings.skybox = sky;
             RenderSettings.ambientMode = AmbientMode.Trilight;
             // Authored for the Brightness setting's default 2.5x (GameplayBrightness scales these).
-            RenderSettings.ambientSkyColor = new Color(.21f, .26f, .33f);
-            RenderSettings.ambientEquatorColor = new Color(.2f, .2f, .19f);
-            RenderSettings.ambientGroundColor = new Color(.115f, .105f, .085f);
+            RenderSettings.ambientSkyColor = new Color(.27f, .31f, .37f);
+            RenderSettings.ambientEquatorColor = new Color(.25f, .25f, .235f);
+            RenderSettings.ambientGroundColor = new Color(.165f, .15f, .125f);
             RenderSettings.ambientIntensity = 1f;
-            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox; RenderSettings.reflectionIntensity = .38f;
-            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared; RenderSettings.fogDensity = .0034f;
+            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox; RenderSettings.reflectionIntensity = .5f;
+            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared; RenderSettings.fogDensity = .0042f;
             // A warm LA haze over the distance rather than a blue mist.
-            RenderSettings.fogColor = new Color(.79f, .81f, .82f);
+            RenderSettings.fogColor = new Color(.75f, .78f, .8f);
             camera.clearFlags = CameraClearFlags.Skybox; camera.backgroundColor = RenderSettings.fogColor; camera.allowHDR = true;
             if (!camera.TryGetComponent<UniversalAdditionalCameraData>(out var data)) data = camera.gameObject.AddComponent<UniversalAdditionalCameraData>();
             data.renderPostProcessing = true; data.requiresDepthTexture = true;
             var volume = day.gameObject.AddComponent<Volume>(); volume.isGlobal = true; volume.priority = 100; volume.sharedProfile = DayGrade();
+        }
+
+        // The pools and fountains (ProjectHollywood/Pool water). The floor's tiles and the sky do most of the work.
+        /// <summary>The main pool's floor at the steps (its deep end is L.PoolDeep); the villa pools' level floor.</summary>
+        const float PoolShallowFloor = -1.2f, VillaPoolFloor = -1.55f;
+
+        static Material PoolWaterMaterial() => PoolWaterMaterial("FH_PoolWater", new Vector4(0f, 0f, 1.6f, 0f));
+
+        static Material PoolWaterMaterial(string name, Vector4 depthPlane)
+        {
+            string path = Mats + "/" + name + ".mat";
+            var shader = Shader.Find("ProjectHollywood/Pool water") ?? throw new InvalidOperationException("Pool water shader missing");
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (!m) { m = new Material(shader); AssetDatabase.CreateAsset(m, path); }
+            m.shader = shader; m.shaderKeywords = new string[0]; m.renderQueue = -1;
+            m.SetTexture("_Ripples", WaterRipples().normal);
+            m.SetColor("_Zenith", new Color(.24f, .47f, .82f)); m.SetColor("_Horizon", new Color(.66f, .77f, .88f));
+            m.SetVector("_DepthPlane", depthPlane);
+            // Clear water: the floor shows through the shallows and fades towards the deep end.
+            m.SetFloat("_Murk", .24f);
+            m.SetColor("_Shallow", new Color(.08f, .5f, .58f));
+            m.SetColor("_Body", new Color(.015f, .13f, .26f));
+            EditorUtility.SetDirty(m);
+            return m;
         }
 
         static Material DaySky(Vector3 sunDirection)
@@ -568,14 +653,16 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             sky.SetColor("_Haze", new Color(.82f, .82f, .8f)); sky.SetFloat("_HazeHeight", .11f);
             sky.SetVector("_SunDirection", sunDirection); sky.SetColor("_SunColor", new Color(1f, .95f, .84f));
             sky.SetFloat("_SunSize", 1.5f); sky.SetFloat("_SunBrightness", 16f); sky.SetFloat("_SunGlow", .32f);
-            sky.SetFloat("_CloudCover", .4f); sky.SetColor("_CloudColor", new Color(1f, 1f, 1f)); sky.SetColor("_CloudShade", new Color(.68f, .74f, .84f));
-            sky.SetFloat("_CloudScale", .5f); sky.SetFloat("_CloudSpeed", .004f); sky.SetColor("_Ground", new Color(.56f, .6f, .56f));
+            sky.SetFloat("_CloudCover", .5f); sky.SetColor("_CloudColor", new Color(1f, 1f, 1f)); sky.SetColor("_CloudShade", new Color(.5f, .56f, .66f));
+            sky.SetColor("_StormSky", new Color(.27f, .33f, .43f)); sky.SetFloat("_StormAmount", .95f);
+            sky.SetFloat("_CloudScale", .5f); sky.SetFloat("_CloudSpeed", .012f); sky.SetColor("_Ground", new Color(.56f, .6f, .56f));
             EditorUtility.SetDirty(sky);
             return sky;
         }
 
-        // ACES with warmth and contrast but saturation held back (the first grade's +14 turned the greens neon), warm highlights
-        // over slightly cool shadows, soft bloom on the hot highlights (the sun, chrome, water glints), and a light vignette.
+        // ACES with gentle warmth. Hard contrast and a cool lift crushed the shade to navy and blew the sunlit stone out, so the
+        // sun does the modelling here: open shade stays readable, soft bloom sits on the hot highlights (the sun, chrome, water
+        // glints), and the vignette is barely there.
         // All of it folds into the colour-grading LUT, so it costs a phone nothing more.
         static VolumeProfile DayGrade()
         {
@@ -586,11 +673,11 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             profile.components.Clear();
             T Add<T>() where T : VolumeComponent { var c = profile.Add<T>(false); c.name = typeof(T).Name; AssetDatabase.AddObjectToAsset(c, profile); return c; }
             var tone = Add<Tonemapping>(); tone.mode.Override(TonemappingMode.ACES);
-            var bloom = Add<Bloom>(); bloom.threshold.Override(1.1f); bloom.intensity.Override(.22f); bloom.scatter.Override(.62f);
-            var color = Add<ColorAdjustments>(); color.postExposure.Override(.1f); color.contrast.Override(16f); color.saturation.Override(-6f);
-            var wb = Add<WhiteBalance>(); wb.temperature.Override(9f); wb.tint.Override(3f);
-            var lgg = Add<LiftGammaGain>(); lgg.lift.Override(new Vector4(.98f, .99f, 1.03f, 0f)); lgg.gain.Override(new Vector4(1.03f, 1f, .96f, 0f));
-            var vignette = Add<Vignette>(); vignette.intensity.Override(.18f); vignette.smoothness.Override(.4f);
+            var bloom = Add<Bloom>(); bloom.threshold.Override(1.1f); bloom.intensity.Override(.2f); bloom.scatter.Override(.62f);
+            var color = Add<ColorAdjustments>(); color.postExposure.Override(.2f); color.contrast.Override(6f); color.saturation.Override(4f);
+            var wb = Add<WhiteBalance>(); wb.temperature.Override(6f); wb.tint.Override(1f);
+            var lgg = Add<LiftGammaGain>(); lgg.gain.Override(new Vector4(1.015f, 1f, .98f, 0f));
+            var vignette = Add<Vignette>(); vignette.intensity.Override(.14f); vignette.smoothness.Override(.4f);
             EditorUtility.SetDirty(profile);
             return profile;
         }

@@ -17,7 +17,7 @@ namespace ProjectHollywood.Gameplay
         // who is getting away: lobbed beyond his swing at someone the gap isn't closing on, when the oil gun can't do the job
         // (out of its reach, not ready, or no straight line). Bottles are few, so never two in a row. A guest stood at a
         // payphone or lining up a photo is worth one from further out: they can't see it coming.
-        public const float BottleMinRange = 6.5f, BottleMaxRange = 22f, BottleRest = 8f, BottleSeenFor = 1f, BottlePinnedRange = 9f;
+        public const float BottleMinRange = 6.5f, BottleMaxRange = 22f, BottleRest = 6f, BottleSeenFor = 1f, BottlePinnedRange = 9f;
         /// <summary>The gap has to be closing at least this fast (m/s) for him to keep the bottle in his pocket.</summary>
         public const float BottleClosing = .75f;
 
@@ -49,6 +49,14 @@ namespace ProjectHollywood.Gameplay
             float across = new Vector2(velocity.x, velocity.z).magnitude;
             return across > .1f ? Flat(launch, target) / across : 0f;
         }
+
+        // ---------------------------------------------------------------- the oil gun's stream
+        // His everyday move, and he has the turning speed to use it: he squares up on a guest anywhere within a right angle of
+        // his facing. It stops him dead for the shot, so a miss hands the guest ground. The difficulty sets how soon he tries
+        // again (BotTuning.hunterOilRest): every shot the gun allows would pull every guest in every chase.
+        public const float StreamTurn = 0f;
+
+        public static bool StreamReady(float sinceLastShot, float rest) => sinceLastShot >= rest;
 
         // ---------------------------------------------------------------- the oil rush ram
         // The rush (OilArsenalRules) charges him straight ahead at RushSpeed for RushDuration and floors the first guest it

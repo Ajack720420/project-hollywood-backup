@@ -81,14 +81,64 @@ namespace ProjectHollywood.Editor.FreakwoodHills
         static void Configure(string path, bool normal)
         {
             if (!(AssetImporter.GetAtPath(path) is TextureImporter ti)) return;
-            bool change = ti.wrapMode != TextureWrapMode.Repeat || ti.maxTextureSize != 1024 || ti.anisoLevel != 4 ||
+            bool change = ti.wrapMode != TextureWrapMode.Repeat || ti.maxTextureSize != 1024 || ti.anisoLevel != 4 || ti.filterMode != FilterMode.Trilinear ||
                           (normal && ti.textureType != TextureImporterType.NormalMap) || ti.textureCompression != TextureImporterCompression.CompressedHQ;
             if (!change) return;
-            ti.wrapMode = TextureWrapMode.Repeat; ti.maxTextureSize = 1024; ti.anisoLevel = 4; ti.mipmapEnabled = true;
+            // Trilinear: with bilinear, one mip's end shows as a hard line across a wall or a hedge seen at a low angle.
+            ti.wrapMode = TextureWrapMode.Repeat; ti.maxTextureSize = 1024; ti.anisoLevel = 4; ti.mipmapEnabled = true; ti.filterMode = FilterMode.Trilinear;
             ti.textureCompression = TextureImporterCompression.CompressedHQ;
             if (normal) ti.textureType = TextureImporterType.NormalMap;
             ti.SaveAndReimport();
         }
+
+        // ---------------------------------------------------------------- water
+
+        // Short crossing ripples: ridged noise, its domain warped so that it runs in curves, over a finer chop.
+        static (Texture2D albedo, Texture2D normal) WaterRipples() => Generated("WaterRipples_v1", () =>
+        {
+            var albedo = new Color[TexSize * TexSize]; var height = new float[TexSize * TexSize];
+            for (int y = 0; y < TexSize; y++)
+                for (int x = 0; x < TexSize; x++)
+                {
+                    float u = x / (float)TexSize, v = y / (float)TexSize;
+                    float wu = Mathf.Repeat(u + (Fbm(u, v, 4, 2, 611) - .5f) * .14f, 1f), wv = Mathf.Repeat(v + (Fbm(u, v, 4, 2, 617) - .5f) * .14f, 1f);
+                    float ridge = 1f - Mathf.Abs(Fbm(wu, wv, 9, 2, 623) * 2f - 1f);
+                    height[y * TexSize + x] = ridge * ridge * .7f + Fbm(wu, wv, 28, 2, 631) * .3f;
+                    albedo[y * TexSize + x] = Color.gray;
+                }
+            return (albedo, height, 28f);
+        });
+
+        // ---------------------------------------------------------------- marble tile
+
+        // Polished 60 cm tiles (four to the 2.4 m tile): the marble photo calmed down, each tile cut from its own part of it and
+        // laid its own way round, a touch lighter or darker than its neighbours, with a fine dark joint.
+        static (Texture2D albedo, Texture2D normal) MarbleTileTextures() => Generated("MarbleTile_v1", () =>
+        {
+            var source = ReadPixels(Tex(ExtTex + "Marble012", "_Color"), TexSize);
+            float mean = 0f;
+            foreach (var c in source) mean += c.r * .3f + c.g * .59f + c.b * .11f;
+            mean /= source.Length;
+            var albedo = new Color[source.Length]; var height = new float[source.Length];
+            const int tiles = 4, joint = 2;
+            int cell = TexSize / tiles;
+            for (int y = 0; y < TexSize; y++)
+                for (int x = 0; x < TexSize; x++)
+                {
+                    int cx = x / cell, cy = y / cell, dx = x % cell, dy = y % cell;
+                    bool turned = Hash(cx, cy, 507) > .5f;
+                    int sx = ((int)(Hash(cx, cy, 501) * TexSize) + (turned ? dy : dx)) % TexSize, sy = ((int)(Hash(cx, cy, 503) * TexSize) + (turned ? dx : dy)) % TexSize;
+                    var c = source[sy * TexSize + sx];
+                    float l = c.r * .3f + c.g * .59f + c.b * .11f;
+                    float tone = .8f + (Hash(cx, cy, 509) - .5f) * .05f + (l - mean) * .55f;
+                    var col = Color.Lerp(new Color(tone, tone, tone), c * (tone / Mathf.Max(.02f, l)), .4f);
+                    bool seam = dx < joint || dy < joint;
+                    if (seam) col *= .55f;
+                    col.a = 1f;
+                    albedo[y * TexSize + x] = col; height[y * TexSize + x] = seam ? 0f : 1f;
+                }
+            return (albedo, height, .8f);
+        });
 
         // ---------------------------------------------------------------- limestone ashlar
 

@@ -41,7 +41,7 @@ namespace ProjectHollywood.UI
                 14,TextAnchor.UpperLeft,HollywoodUiTheme.Paper,new Vector2(.055f,.30f),new Vector2(.49f,.86f),new Vector2(0,-6),Vector2.zero);
             string north = YNArsenalControls.NorthLabel(GameControls.PlayStation);
             UiFactory.CreateText(_help,"ControllerControls",
-                $"CONTROLLER\n\nLS  Move  ·  RS  Look  ·  LS press  Sprint\n[{GameControls.South}]  Jump / vault  ·  [{GameControls.East}]  Crouch\n[{GameControls.West}]  Interact  ·  [{GameControls.RT}]  Attack\n[{GameControls.LT}]  Oil gun  ·  [{GameControls.RB}]  Oil bottle\n[{GameControls.LB}]  Reveal  ·  RS press  Flashlight\nD-pad  ↑ Cloak  ·  ↓ Heal  ·  ← Spray  ·  → Rush\n{north}  Cycle equipment  ·  {GameControls.LT} + {north}  Hunter switch mode\nHold View  Emotes  ·  Guest: LS press  Dodge  ·  ← Drink soda",
+                $"CONTROLLER\n\nLS  Move  ·  RS  Look  ·  LS press  Sprint\n[{GameControls.South}]  Jump / vault  ·  [{GameControls.East}]  Crouch\n[{GameControls.AttackLabel}]  Attack  ·  [{GameControls.InteractLabel}]  Interact\n[{GameControls.LT}]  Oil gun  ·  [{GameControls.RB}]  Oil bottle\n[{GameControls.LB}]  Reveal  ·  RS press  Flashlight\nD-pad  ↑ Cloak  ·  ↓ Heal  ·  ← Spray  ·  → Rush\n{north}  Cycle equipment  ·  {GameControls.LT} + {north}  Hunter switch mode\nHold View  Emotes  ·  Guest: LS press  Dodge  ·  ← Drink soda",
                 14,TextAnchor.UpperLeft,HollywoodUiTheme.Paper,new Vector2(.53f,.30f),new Vector2(.945f,.86f),new Vector2(0,-6),Vector2.zero);
             UiFactory.CreatePanel(_help,"GuideDivider",new Vector2(.505f,.29f),new Vector2(.508f,.85f),
                 Vector2.zero,Vector2.zero,new Color(1f,1f,1f,.16f));

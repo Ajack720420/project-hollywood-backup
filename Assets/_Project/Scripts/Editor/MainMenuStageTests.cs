@@ -54,6 +54,17 @@ namespace ProjectHollywood.Editor.Tests
                 yield return WaitForMenu();
                 var stage = MainMenuStage.Instance;
                 Assert.IsTrue(stage.Dancing, "Diddy has a dance pack and a rig binding");
+                if (SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null)
+                {
+                    // The menu plays Bouncy Trap Run (not the party loop) and the stage pulses to its beat.
+                    var music = ProjectHollywood.Audio.PartyMusicDirector.Instance;
+                    Assert.IsNotNull(music, "the music director rides along with the audio manager");
+                    float deadline = Time.realtimeSinceStartup + 15f;
+                    while (!music.MenuPlaying && Time.realtimeSinceStartup < deadline) yield return null;
+                    Assert.IsTrue(music.MenuPlaying, "the menu music starts once its data is in");
+                    Assert.AreEqual("MenuTheme", music.MenuClipName);
+                    Assert.IsTrue(music.TryBeat(out _, out float phase)); Assert.That(phase, Is.InRange(0f, 1f));
+                }
                 Assert.IsNull(GameObject.Find("MansionBackdrop")); Assert.IsNull(GameObject.Find("CinematicShade"));
                 Assert.IsNotNull(GameObject.Find("Nav_PLAY SOLO")); Assert.IsNotNull(GameObject.Find("Nav_EXIT"));
 

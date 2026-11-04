@@ -49,6 +49,7 @@ namespace ProjectHollywood.Editor
             bool apisDefaultWas = PlayerSettings.GetUseDefaultGraphicsAPIs(BuildTarget.Android);
             var apisWas = PlayerSettings.GetGraphicsAPIs(BuildTarget.Android);
             bool bundleWas = EditorUserBuildSettings.buildAppBundle;
+            string il2cppArgsWas = PlayerSettings.GetAdditionalIl2CppArgs();
             var symbols = DebugSymbolLevel();
             object symbolsWas = symbols?.GetValue(null);
             try
@@ -60,6 +61,9 @@ namespace ProjectHollywood.Editor
                 PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
                 PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.Vulkan });
                 EditorUserBuildSettings.buildAppBundle = false;
+                // Scene data remains resident while IL2CPP runs. Limit its conversion/compiler workers on this machine
+                // so the editor and native compiler fit in memory together.
+                PlayerSettings.SetAdditionalIl2CppArgs(il2cppArgsWas + " --jobs=2 --bee-jobs=2");
                 // Set before switching, so the Android import runs once, with them.
                 EditorUserBuildSettings.overrideMaxTextureSize = AndroidMaxTextureSize;
                 EditorUserBuildSettings.overrideTextureCompression = OverrideTextureCompression.ForceFastCompressor;
@@ -78,6 +82,7 @@ namespace ProjectHollywood.Editor
                 PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, apisWas);
                 PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, apisDefaultWas);
                 EditorUserBuildSettings.buildAppBundle = bundleWas;
+                PlayerSettings.SetAdditionalIl2CppArgs(il2cppArgsWas);
                 if (symbols != null && symbolsWas != null) symbols.SetValue(null, symbolsWas);
                 // Cleared before switching back, so Windows comes back on its own (cached) imports.
                 EditorUserBuildSettings.overrideMaxTextureSize = 0;

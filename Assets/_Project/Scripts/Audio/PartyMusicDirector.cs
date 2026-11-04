@@ -12,8 +12,9 @@ namespace ProjectHollywood.Audio
     /// Detroit map it plays from speakers in the club, the mansion lounge and the pool bar, all in time with each
     /// other, muffled when a wall is in the way, so the music tells you where you are (and covers nothing: it is
     /// quiet next to rings, shouts and footsteps). A party bass drop (PartyEventRules) cranks every speaker and puts
-    /// the low end everywhere. In the main menu it plays as the party next door. Presentation only; created by
-    /// AudioManager, follows its master volume and the pause (AudioListener.pause).
+    /// the low end everywhere. The main menu has its own track, Resources/Audio/Music/MenuTheme (Bouncy Trap Run, a
+    /// 54 s trap beat cut at its loop point). Presentation only; created by AudioManager, follows its master volume
+    /// and the pause (AudioListener.pause).
     /// </summary>
     [DefaultExecutionOrder(205)]
     public sealed class PartyMusicDirector : MonoBehaviour
@@ -22,6 +23,12 @@ namespace ProjectHollywood.Audio
         public const float MenuVolume = .34f, SpeakerVolume = .42f, BassDropBoost = .9f;
         /// <summary>PartyLoop's tempo (build_party_audio.py), for anything that moves to the beat.</summary>
         public const float Bpm = 94f;
+        /// <summary>
+        /// MenuTheme's beat (measured on the file): 64 beats in its 54.07 s loop, the first hit 29.5 ms in. The menu
+        /// stage and the LIVE dot move to this, so keep it in step with the clip.
+        /// </summary>
+        public const float MenuBpm = 64f * 60f / MenuLoopSeconds, MenuBeatOffset = .0295f, MenuLoopSeconds = 54.07f;
+        private const string MenuClipPath = "Audio/Music/MenuTheme";
         private const float Clear = 7000f, Muffled = 620f;
 
         // Where the party plays on the map being played (MapLandmarks.Map.speakers).
@@ -43,14 +50,15 @@ namespace ProjectHollywood.Audio
         private readonly List<Speaker> _speakers = new List<Speaker>();
         private AudioSource _menu, _floor;
         private AudioLowPassFilter _menuFilter, _floorFilter;
-        private AudioClip _loop;
-        private bool _loadTried;
+        private AudioClip _loop, _menuTheme;
+        private bool _loadTried, _menuLoadTried;
         private float _bass, _occludeAt, _menuFade;
         private readonly RaycastHit[] _hits = new RaycastHit[16];
 
         /// <summary>For tests and tools: the speakers are up and playing.</summary>
         public int PlayingSpeakers { get { int n = 0; foreach (var s in _speakers) if (s.source && s.source.isPlaying) n++; return n; } }
         public bool MenuPlaying => _menu != null && _menu.isPlaying;
+        public string MenuClipName => _menu != null && _menu.clip != null ? _menu.clip.name : "";
         public float BassLevel => _bass;
 
         private void OnEnable() { Instance = this; SceneManager.activeSceneChanged += OnSceneChanged; }
@@ -66,10 +74,11 @@ namespace ProjectHollywood.Audio
                 beat = Mathf.FloorToInt(beats); phase = beats - beat;
                 return true;
             }
-            // The menu stage pulses to the front-door loop the same way.
+            // The menu stage pulses to the menu track the same way.
             if (_menu != null && _menu.isPlaying && _menu.clip != null)
             {
-                float beats = _menu.timeSamples / (float)_menu.clip.frequency * Bpm / 60f;
+                float seconds = _menu.timeSamples / (float)_menu.clip.frequency;
+                float beats = (seconds - MenuBeatOffset) * MenuBpm / 60f;
                 beat = Mathf.FloorToInt(beats); phase = beats - beat;
                 return true;
             }
@@ -88,17 +97,28 @@ namespace ProjectHollywood.Audio
             }
         }
 
-        // The loop's 7 MB of sample data loads on a background thread (the clip imports with loadInBackground): nothing
-        // plays until it's in, so the menu never stalls on it. (Loading it on the first Play held the main menu's first
-        // frames long enough for one D-pad press to move the menu twice.)
-        private bool LoopReady()
+        // The menu's own track; the party loop stands in if it ever goes missing.
+        private AudioClip MenuClip
         {
-            var loop = Loop;
-            if (loop == null) return false;
-            if (loop.loadState == AudioDataLoadState.Loaded) return true;
-            if (loop.loadState == AudioDataLoadState.Unloaded) loop.LoadAudioData();
+            get
+            {
+                if (!_menuLoadTried) { _menuLoadTried = true; _menuTheme = Resources.Load<AudioClip>(MenuClipPath); }
+                return _menuTheme != null ? _menuTheme : Loop;
+            }
+        }
+
+        // The sample data loads on a background thread (the clips import with loadInBackground): nothing plays until
+        // it's in, so the menu never stalls on it. (Loading it on the first Play held the main menu's first frames
+        // long enough for one D-pad press to move the menu twice.)
+        private static bool Ready(AudioClip clip)
+        {
+            if (clip == null) return false;
+            if (clip.loadState == AudioDataLoadState.Loaded) return true;
+            if (clip.loadState == AudioDataLoadState.Unloaded) clip.LoadAudioData();
             return false;
         }
+
+        private bool LoopReady() => Ready(Loop);
 
         private void LateUpdate()
         {
@@ -113,12 +133,13 @@ namespace ProjectHollywood.Audio
 
         private void MenuTick(float master)
         {
-            if (!LoopReady()) return;
+            var clip = MenuClip;
+            if (!Ready(clip)) return;
             if (_menu == null)
             {
-                _menu = Voice("Menu club", false, out _menuFilter);
-                // The menu is on the club stage now, in the room with the music: only the harshest top is rolled off.
-                _menuFilter.cutoffFrequency = 4200f;
+                _menu = Voice("Menu club", false, clip, out _menuFilter);
+                // The menu is on the club stage, in the room with the music: only the very top is rolled off.
+                _menuFilter.cutoffFrequency = 9000f;
                 _menu.Play();
                 _menuFade = 0f;
             }
@@ -160,7 +181,7 @@ namespace ProjectHollywood.Audio
             double start = AudioSettings.dspTime + .15;
             foreach (var (at, range, volume) in Speakers)
             {
-                var source = Voice("Party speaker", true, out var filter);
+                var source = Voice("Party speaker", true, Loop, out var filter);
                 source.transform.position = at;
                 source.rolloffMode = AudioRolloffMode.Linear; source.minDistance = 4f; source.maxDistance = range;
                 source.spread = 90f; source.dopplerLevel = 0f; source.priority = 200;
@@ -168,18 +189,18 @@ namespace ProjectHollywood.Audio
                 _speakers.Add(new Speaker { source = source, filter = filter, at = at, range = range, volume = volume });
             }
             // The bass drop's floor: the low end of the same loop, everywhere at once.
-            _floor = Voice("Bass drop floor", false, out _floorFilter);
+            _floor = Voice("Bass drop floor", false, Loop, out _floorFilter);
             _floorFilter.cutoffFrequency = 320f;
             _floor.volume = 0f;
             _floor.PlayScheduled(start);
         }
 
-        private AudioSource Voice(string name, bool spatial, out AudioLowPassFilter filter)
+        private AudioSource Voice(string name, bool spatial, AudioClip clip, out AudioLowPassFilter filter)
         {
             var go = new GameObject(name);
             // Lives with the scene it plays in (the menu or the map): a scene change takes the voices away with it.
             var source = go.AddComponent<AudioSource>();
-            source.clip = Loop; source.loop = true; source.playOnAwake = false;
+            source.clip = clip; source.loop = true; source.playOnAwake = false;
             source.spatialBlend = spatial ? 1f : 0f; source.priority = 200;
             filter = go.AddComponent<AudioLowPassFilter>();
             filter.cutoffFrequency = Clear;

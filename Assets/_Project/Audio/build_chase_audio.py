@@ -88,4 +88,5 @@ def escape():
     mix = .5 * pad + .22 * air
     write("ChaseEscape", mix, np.roll(mix, int(.009 * SR)), .5)
 
-chase_loop(); stinger(); escape()
+# ChaseStinger and ChaseEscape are rebuilt by build_redesign_sfx.py (brass cluster / bowed screech; breath and heartbeat). Only the loop is made here now.
+chase_loop()

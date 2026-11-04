@@ -31,6 +31,7 @@ namespace ProjectHollywood.Editor.Tests
             var match = MatchStateNetwork.Instance;
             yield return Until(() => match.Phase.Value == MatchPhase.Playing, "Solo match did not start on its own", 150);
             Assert.IsTrue(match.ReceiptMode.Value, "the receipts game runs on Freakwood Hills");
+            Assert.IsNotNull(Object.FindFirstObjectByType<SunShowerPresenter>(), "it is raining in the sun");
 
             var log = new System.Collections.Generic.List<string>();
             // By day: the director runs in its daylight mode, the sun keeps its authored strength, nothing glows.

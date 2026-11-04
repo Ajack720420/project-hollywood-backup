@@ -64,7 +64,20 @@ namespace ProjectHollywood.Gameplay
             UpdateVisualState(newValue);
             if (!newValue && AudioManager.Instance != null)
             {
-                AudioManager.Instance.Play3D(SoundCue.ItemPickup, transform.position);
+                AudioManager.Instance.Play3D(PickupCue(itemType), transform.position);
+            }
+        }
+
+        // The shop items sound like what they are (a spatula's ring, a jug of oil, the can opening, a helmet strap); the rest share the generic grab.
+        public static SoundCue PickupCue(PickupItemType type)
+        {
+            switch (type)
+            {
+                case PickupItemType.Spatula: return SoundCue.SpatulaGrab;
+                case PickupItemType.CookingOil: return SoundCue.JugSlosh;
+                case PickupItemType.EnergyDrink: return SoundCue.EnergyDrink;
+                case PickupItemType.Helmet: return SoundCue.HelmetEquip;
+                default: return SoundCue.ItemPickup;
             }
         }
 

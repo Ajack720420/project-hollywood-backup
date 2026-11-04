@@ -95,6 +95,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             if (gates.Count != L.Gates.Length) failures.Add($"Raid gates found {gates.Count} ({string.Join(" ", gates)}), expected {L.Gates.Length}");
             foreach (var g in L.Gates) if (!gates.Any(f => Vector3.Distance(f, g) < 2f)) failures.Add("No raid gate found at " + g);
             if (interiors + yards < 8) failures.Add("Too few receipt markers");
+            if (UnityEngine.Object.FindFirstObjectByType<SunShowerPresenter>() is not { farRainMaterial: not null, boltMaterial: not null }) failures.Add("The sun shower is missing or has no materials");
             if (houses != 5) failures.Add("HouseLayout found " + houses + " houses (expected the chateau, the pool house, the guest house and the two villas)");
             lines.Add("Failures: " + failures.Count);
             lines.AddRange(failures.Select(f => "FAIL " + f));
@@ -213,6 +214,11 @@ namespace ProjectHollywood.Editor.FreakwoodHills
         public static void Capture()
         {
             EditorSceneManager.OpenScene(FreakwoodHillsBuilder.ScenePath, OpenSceneMode.Single);
+            // Compile shaders before drawing with them: with async compilation a shader new to this Library draws nothing in the
+            // process's first shots (the birds were missing from a one-shot run).
+            bool asyncShaders = ShaderUtil.allowAsyncCompilation; ShaderUtil.allowAsyncCompilation = false;
+            // The presenter sets these in play; the review shots show the sky and the water as a shower with the rainbow out.
+            Shader.SetGlobalFloat(SunShowerRules.RainGlobal, .8f); Shader.SetGlobalFloat(SunShowerRules.BowGlobal, .9f); Shader.SetGlobalFloat(SunShowerRules.FlashGlobal, 0f);
             string label = Environment.GetEnvironmentVariable("FH_SHOT_LABEL") ?? "shots";
             string dir = Out + "/" + label; Directory.CreateDirectory(dir);
             var go = new GameObject("Review camera"); var cam = go.AddComponent<Camera>();
@@ -267,14 +273,44 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                 ("34_ice_inside", new Vector3(36f, 1.8f, 43.5f), new Vector3(45f, 1.2f, 50f), true),
                 ("35_star_names", new Vector3(27f, 2.2f, 14f), new Vector3(28f, 0f, 23f), false),
                 ("36_louis_inside", new Vector3(36f, 1.8f, -8f), new Vector3(44f, 1.2f, -15f), true),
+                // 2026-11-04: the villas, pool house and guest house furnished; the pools deepened.
+                ("37_casa_living", new Vector3(-63f, 2.25f, 17f), new Vector3(-70f, .9f, 22.5f), true),
+                ("38_casa_kitchen", new Vector3(-61f, 2.2f, 23f), new Vector3(-56.5f, 1f, 19f), true),
+                ("39_casa_bedroom", new Vector3(-67.2f, 2.2f, 26.5f), new Vector3(-70.5f, .7f, 29.3f), true),
+                ("40_glass_living", new Vector3(-65f, 2.2f, -17f), new Vector3(-58f, .9f, -22.5f), true),
+                ("41_glass_bathroom", new Vector3(-69f, 2.2f, -26.5f), new Vector3(-72.6f, 1.2f, -29.4f), true),
+                ("42_guest_house", new Vector3(-32.5f, 2.1f, 61.5f), new Vector3(-36f, .6f, 69.5f), true),
+                // (The pool house camera stood outside its east wall until 2026-11-04: now in the lounge's south-east corner.)
+                ("43_pool_house", new Vector3(-35f, 2f, -2.9f), new Vector3(-41.5f, .7f, -.4f), true),
+                ("44_villa_pool", new Vector3(-58f, 1.7f, 30f), new Vector3(-66f, -.5f, 36f), false),
+                ("45_pool_deep_end", new Vector3(L.ChateauX + 10f, 4f, 14f), new Vector3(L.ChateauX, -1.5f, 2f), false),
+                // 2026-11-04 polish: the suites' sitting corners, the gallery, the stairs' panelled sides, the guest house's bathroom,
+                // the pool house's changing room, the terrace's tables, and the birds over the château.
+                ("46_master_sitting", C(16f, L.UpperFloor + 1.7f, 5.5f), C(8f, L.UpperFloor + .8f, 9.5f), true),
+                ("47_guest_suite", C(-9f, L.UpperFloor + 1.7f, 4f), C(-17f, L.UpperFloor + .8f, 9.5f), true),
+                ("48_gallery_north", C(-2.5f, L.UpperFloor + 1.7f, 11.6f), C(2f, L.UpperFloor + 1.1f, 22f), true),
+                ("49_stair_side", C(-2.5f, L.Podium + 1.7f, .5f), C(4.8f, L.Podium + 1.8f, 7f), true),
+                ("50_guest_bathroom", new Vector3(-37.4f, 2.1f, 63.2f), new Vector3(-41.5f, .8f, 64.3f), true),
+                ("51_pool_changing", new Vector3(-35f, 2f, -4.2f), new Vector3(-40f, .7f, -8.2f), true),
+                ("52_terrace_tables", C(-21f, L.Podium + 1.7f, -9.5f), C(-12f, L.Podium + .6f, -4f), false),
+                ("53_birds", new Vector3(2f, 1.6f, -9f), new Vector3(-10f, 26f, 34f), false),
             };
-            foreach (var s in shots) { Ambient(s.indoor); Shot(cam, dir + "/" + s.name + ".png", s.pos, s.look); }
+            // FH_SHOT_JPG=1 writes JPGs (about a quarter of the PNG size) for when C: is short of space;
+            // FH_SHOT_ONLY=03,46,... keeps only the shots whose names start with one of the prefixes.
+            bool jpg = Environment.GetEnvironmentVariable("FH_SHOT_JPG") == "1";
+            var only = (Environment.GetEnvironmentVariable("FH_SHOT_ONLY") ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+            foreach (var s in shots)
+            {
+                if (only.Length > 0 && !Array.Exists(only, p => s.name.StartsWith(p.Trim(), StringComparison.Ordinal))) continue;
+                Ambient(s.indoor); Shot(cam, dir + "/" + s.name + (jpg ? ".jpg" : ".png"), s.pos, s.look, jpg);
+            }
             RenderSettings.ambientSkyColor = sky; RenderSettings.ambientEquatorColor = eq; RenderSettings.ambientGroundColor = ground; RenderSettings.reflectionIntensity = reflection;
             UnityEngine.Object.DestroyImmediate(go);
+            ShaderUtil.allowAsyncCompilation = asyncShaders;
             Debug.Log("[FreakwoodHills] review shots in " + dir);
         }
 
-        static void Shot(Camera cam, string file, Vector3 pos, Vector3 look)
+        static void Shot(Camera cam, string file, Vector3 pos, Vector3 look, bool jpg = false)
         {
             cam.transform.position = pos; cam.transform.LookAt(look);
             var rt = new RenderTexture(1600, 900, 24, RenderTextureFormat.DefaultHDR); cam.targetTexture = rt;
@@ -283,7 +319,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             Graphics.Blit(rt, ldr);
             var old = RenderTexture.active; RenderTexture.active = ldr;
             var img = new Texture2D(1600, 900, TextureFormat.RGB24, false); img.ReadPixels(new Rect(0, 0, 1600, 900), 0, 0); img.Apply();
-            File.WriteAllBytes(file, img.EncodeToPNG());
+            File.WriteAllBytes(file, jpg ? img.EncodeToJPG(92) : img.EncodeToPNG());
             RenderTexture.active = old; cam.targetTexture = null; RenderTexture.ReleaseTemporary(ldr); rt.Release();
             UnityEngine.Object.DestroyImmediate(rt); UnityEngine.Object.DestroyImmediate(img);
         }

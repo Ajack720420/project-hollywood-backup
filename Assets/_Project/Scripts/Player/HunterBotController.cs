@@ -417,12 +417,14 @@ namespace ProjectHollywood.Player
                 }
                 // Straight ahead and not getting away fast enough: the oil rush floors them for the swing.
                 if (RushTick(distance, delta, facing, swingFrom)) return;
-                // A guest out of reach but in range of the oil gun: square up and pull them in, as a player would. Only a
-                // small turn is worth it; a big one gives away more ground than the shot wins back.
+                // A guest out of reach but in range of the oil gun: square up and pull them in, as a player would. A turn of up
+                // to a right angle is a blink at his turning speed. The line is tested toward the guest, not along the way he
+                // faces: tested along his facing, it was only clear when he already had them dead ahead, so he hardly ever fired.
                 float pitch = 0f;
                 bool gunLine = SoloMatch.Tuning.hunterUsesOilGun && distance > 4 && distance < OilArsenalRules.Range - 2f && !_target.IsOilSliding.Value &&
-                    _actor.OilFireCooldown.Value <= 1f && _actor.OilGunPressure.Value > 0 && _actor.HasClearOilShotTo(_target, out pitch);
-                if (gunLine && facing > .7f && _actor.OilFireCooldown.Value <= 0)
+                    _actor.OilFireCooldown.Value <= 1f && _actor.OilGunPressure.Value > 0 && _actor.HasOpenOilLineTo(_target, out pitch) &&
+                    BotKitRules.StreamReady(Time.time - _streamAt, SoloMatch.Tuning.hunterOilRest);
+                if (gunLine && facing > BotKitRules.StreamTurn && _actor.OilFireCooldown.Value <= 0)
                 {
                     if (facing > .985f)
                     {
@@ -431,8 +433,11 @@ namespace ProjectHollywood.Player
                         if (StartSwitch(distance, swingFrom)) return;
                         float cross = Vector3.Dot(CurrentVelocity(_target), Vector3.Cross(Vector3.up, delta / distance));
                         bool wide = KitReady && BotKitRules.PreferSpray(_actor.SprayUnlocked, _actor.OilSprayCooldown.Value, _actor.OilGunPressure.Value, distance, cross);
-                        _actor.PerformOilGunServer(pitch, wide);
-                        if (_actor.ActionBusy) { if (wide) { Sprays++; _kitAt = Time.time; } _route.Stop(); return; }
+                        // Aimed at them, as a player's crosshair aims (yaw offset): the last few degrees of the turn along
+                        // his facing missed a guest 7 m out by about a metre, outside the near-miss band.
+                        float aimYaw = Mathf.Atan2(delta.x, delta.z) * Mathf.Rad2Deg;
+                        _actor.PerformOilGunServer(pitch, wide, Mathf.DeltaAngle(transform.eulerAngles.y, aimYaw));
+                        if (_actor.ActionBusy) { Streams++; _streamAt = Time.time; if (wide) { Sprays++; _kitAt = Time.time; } _route.Stop(); return; }
                     }
                     else
                     {
@@ -468,6 +473,7 @@ namespace ProjectHollywood.Player
                 {
                     // This search covers their last sighting; only fresh sounds should bring the hunter back.
                     _investigating = false;
+                    PourWhereTheyVanished();
                     if (_target) _memory.Forget((long)_target.NetworkObjectId);
                     BeginSearch(_chasePoint, CurrentVelocity(_target));
                 }
@@ -1062,14 +1068,16 @@ namespace ProjectHollywood.Player
         // A player's Diddy doesn't only run and swing (BotKitRules): a guest straight ahead and not pulling away fast gets the
         // oil rush in the back, a stream that would likely miss becomes the wide spray or a switch burst, and a guest getting
         // away with the oil gun no use gets a baby-oil bottle lobbed where they're about to be. Not on Easy.
-        private const float BottleDetour = 25f;
+        private const float BottleDetour = 35f;
         private float _bottleAt = -100f, _seenSince = -100f, _switchSince = -1f, _switchStartedAt = -100f, _selfAt, _bottleLookAt;
         private Vector3 _selfLast, _selfVelocity;
         private WorldItemPickup _bottlePickup;
         // The last kit move of any kind, for the difficulty's pause between them (BotTuning.hunterKitRest).
-        private float _kitAt = -100f;
+        private float _kitAt = -100f, _streamAt = -100f;
         private bool KitReady => SoloMatch.Tuning.hunterUsesKit && Time.time - _kitAt >= SoloMatch.Tuning.hunterKitRest;
         /// <summary>What he has used this match (tests and the benchmark).</summary>
+        public int Streams { get; private set; }
+        public int TrapsPoured { get; private set; }
         public int BottlesThrown { get; private set; }
         public int BottlesPickedUp { get; private set; }
         public int Rushes { get; private set; }
@@ -1214,7 +1222,7 @@ namespace ProjectHollywood.Player
         // On patrol, with a trap in hand, the bot goes to plant it where guests have to go: in front of a tip-line phone
         // (where callers stand), on a receipt lying about, and at the way out once the Feds raid. Spots already covered by
         // one of his traps are skipped; anything over PlantDetour metres away isn't worth the walk.
-        private const float PlantDetour = 32f, PlantReach = 2.2f;
+        private const float PlantDetour = 45f, PlantReach = 2.2f;
         private Vector3? _plantSpot; private float _nextPlantLook;
 
         private bool PlantTrap(MatchStateNetwork match)
@@ -1245,13 +1253,25 @@ namespace ProjectHollywood.Player
             Vector3 flat = at - transform.position; flat.y = 0f;
             if (flat.magnitude <= PlantReach)
             {
-                match.PlaceOilTrapServer(_actor, at, out _);
+                if (match.PlaceOilTrapServer(_actor, at, out _)) TrapsPoured++;
                 _plantSpot = null; _nextPlantLook = Time.time + 4f; _patrolling = false;
                 return false;
             }
             if (!_route.SetDestination(at, true)) { _plantSpot = null; return false; }
             _patrolling = false;
             return true;
+        }
+
+        // The trail went cold here, so they went this way: a trap on the spot catches them doubling back, or the next one through.
+        private void PourWhereTheyVanished()
+        {
+            var match = MatchStateNetwork.Instance;
+            if (!SoloMatch.Tuning.hunterUsesKit || match == null || match.OilTraps == null || match.OilTrapCharges.Value <= 0 || !match.CanPourOilTrap(_actor)) return;
+            Vector3 at = transform.position + transform.forward * 1.5f;
+            var covered = new List<Vector3>();
+            for (int i = 0; i < match.OilTraps.Count; i++) covered.Add(match.OilTraps[i].position);
+            if (OilTrapRules.TooClose(at, covered) || !UnityEngine.AI.NavMesh.SamplePosition(at, out var ground, 1.5f, UnityEngine.AI.NavMesh.AllAreas)) return;
+            if (match.PlaceOilTrapServer(_actor, ground.position, out _)) TrapsPoured++;
         }
 
         private void Patrol()

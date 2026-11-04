@@ -180,6 +180,107 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             boxes.Add((at + Vector3.up * .45f, new Vector3(.42f, .9f, .42f), rot));
         }
 
+        // A round bistro table: a marble top on an iron column. foot is on the floor.
+        static void BistroTable(GeoSet set, List<(Vector3, Vector3, Quaternion)> boxes, Vector3 foot)
+        {
+            set[iron].Lathe(foot, new[] { new Vector2(.27f, 0f), new Vector2(.27f, .02f), new Vector2(.06f, .06f), new Vector2(.03f, .1f), new Vector2(.03f, .68f), new Vector2(.09f, .72f) }, 12, false, false);
+            set[trim].Lathe(foot + Vector3.up * .72f, new[] { new Vector2(.09f, 0f), new Vector2(.42f, 0f), new Vector2(.44f, .012f), new Vector2(.44f, .03f), new Vector2(.42f, .042f), new Vector2(0f, .042f) }, 18, false, false);
+            boxes.Add((foot + Vector3.up * .38f, new Vector3(.66f, .76f, .66f), Quaternion.identity));
+        }
+
+        // A shop counter: a recessed black toe, a reeded front down its long sides, a metal band and an overhanging top. foot is
+        // the centre on the floor.
+        static void Counter(GeoSet set, List<(Vector3, Vector3, Quaternion)> boxes, Vector3 foot, Vector3 size, Material body, Material top, Material band)
+        {
+            bool alongZ = size.z > size.x;
+            set[blackPaint].Box(foot + Vector3.up * .05f, new Vector3(size.x - .08f, .1f, size.z - .08f));
+            float bodyHeight = size.y - .1f - .09f;
+            set[body].Box(foot + Vector3.up * (.1f + bodyHeight * .5f), new Vector3(size.x, bodyHeight, size.z));
+            float length = alongZ ? size.z : size.x, depth = alongZ ? size.x : size.z;
+            int reeds = Mathf.RoundToInt(length / .16f);
+            foreach (int s in new[] { -1, 1 })
+                for (int k = 0; k < reeds; k++)
+                {
+                    float along = (k + .5f) / reeds * length - length * .5f;
+                    var at = foot + Vector3.up * (.1f + bodyHeight * .5f) + (alongZ ? new Vector3(s * (depth * .5f + .008f), 0f, along) : new Vector3(along, 0f, s * (depth * .5f + .008f)));
+                    set[body].Box(at, alongZ ? new Vector3(.016f, bodyHeight, .1f) : new Vector3(.1f, bodyHeight, .016f));
+                }
+            set[band].Box(foot + Vector3.up * (size.y - .075f), new Vector3(size.x + .03f, .03f, size.z + .03f));
+            set[top].Bevel(foot + Vector3.up * (size.y - .03f), new Vector3(size.x + .1f, .06f, size.z + .1f), Quaternion.identity, .012f);
+            boxes.Add((foot + Vector3.up * size.y * .5f, size, Quaternion.identity));
+        }
+
+        // Free-standing shop shelving: a kick plate, a centre panel in the shop's colour, three shelves down each side and end
+        // posts. The souvenirs go on the shelves (ShopDecor). foot is the centre on the floor, running along x.
+        static void Gondola(GeoSet set, List<(Vector3, Vector3, Quaternion)> boxes, Vector3 foot, Vector3 size, Material panel)
+        {
+            set[blackPaint].Box(foot + Vector3.up * .06f, new Vector3(size.x, .12f, size.z));
+            set[panel].Box(foot + Vector3.up * (size.y * .5f), new Vector3(size.x, size.y, .05f));
+            foreach (float y in GondolaShelves) set[whitePaint].Bevel(foot + Vector3.up * y, new Vector3(size.x, .03f, size.z), Quaternion.identity, .008f);
+            foreach (int s in new[] { -1, 1 }) set[blackPaint].Box(foot + new Vector3(s * size.x * .5f, size.y * .5f, 0f), new Vector3(.04f, size.y, size.z));
+            boxes.Add((foot + Vector3.up * (size.y * .5f), size, Quaternion.identity));
+        }
+
+        static readonly float[] GondolaShelves = { .42f, .85f, 1.28f };
+
+        // Wall shelving above the dado: a back panel, uprights, three shelves with a lit strip under the top one; goods(position on
+        // the shelf, a running count) stands something on each bay. from/to run along the wall face, room points out into the shop.
+        static void ShelfWall(GeoSet set, List<(Vector3, Vector3, Quaternion)> boxes, Vector3 from, Vector3 to, Vector3 room, Material back, Material metal, System.Action<Vector3, int> goods)
+        {
+            float length = (to - from).magnitude;
+            var c = (from + to) * .5f; var along = (to - from) / length; var rot = Quaternion.LookRotation(room);
+            int bays = Mathf.Max(1, Mathf.RoundToInt(length / 1.15f)), count = 0;
+            set[back].Box(c + Vector3.up * 2.05f + room * .04f, new Vector3(length, 1.9f, .03f), rot);
+            for (int k = 0; k <= bays; k++)
+                set[metal].Box(from + along * (length * k / bays) + Vector3.up * 2.05f + room * .19f, new Vector3(.035f, 1.9f, .32f), rot);
+            foreach (float y in new[] { 1.3f, 1.95f, 2.6f })
+            {
+                set[metal].Box(c + Vector3.up * y + room * .19f, new Vector3(length, .03f, .32f), rot);
+                for (int k = 0; k < bays; k++) goods(from + along * (length * (k + .5f) / bays) + Vector3.up * (y + .015f) + room * .19f, count++);
+            }
+            set[pendantGlow].Box(c + Vector3.up * 2.57f + room * .3f, new Vector3(length - .1f, .012f, .025f), rot);
+            boxes.Add((c + Vector3.up * 1.5f + room * .18f, new Vector3(length, 3f, .36f), rot));
+        }
+
+        // A plaster panel moulding round the middle of a shop's ceiling.
+        static void CeilingPanel(GeoSet set, float x0, float x1, float z0, float z1)
+        {
+            float y = ShopGround - .2f - .035f;
+            foreach (float z in new[] { z0, z1 }) set[whitePaint].Box(new Vector3((x0 + x1) * .5f, y, z), new Vector3(x1 - x0 + .12f, .07f, .12f));
+            foreach (float x in new[] { x0, x1 }) set[whitePaint].Box(new Vector3(x, y, (z0 + z1) * .5f), new Vector3(.12f, .07f, z1 - z0));
+        }
+
+        // A painted dado in the shop's own colour round the sales floor: panel, rail and skirting on both party walls and the
+        // back-room partition (broken at its door). A corner shop's Rodeo Drip side has windows and a door, so it stays plain.
+        static void ShopWainscot(GeoSet set, int i)
+        {
+            var (_, sz0, sz1, _) = L.Shops[i];
+            float zc = (sz0 + sz1) * .5f, front = L.ShopFront + ShopWall, back = L.SalesBack - .1f, low = sz0 + .15f, high = sz1 - .15f;
+            var (panel, rail) = i switch
+            {
+                0 => (Mat("WainscotCafeSage", new Color(.42f, .5f, .42f), .35f), whitePaint),
+                2 => (Mat("WainscotJewellerBlack", new Color(.05f, .05f, .06f), .5f), gold),
+                4 => (Mat("WainscotLouisBrown", new Color(.2f, .12f, .07f), .45f), gold),
+                _ => (Mat("WainscotStarMapsRed", new Color(.42f, .07f, .08f), .4f), whitePaint),
+            };
+            void Run(Vector3 from, Vector3 to, Vector3 room)
+            {
+                float length = (to - from).magnitude; if (length < .05f) return;
+                var c = (from + to) * .5f; var rot = Quaternion.LookRotation(room);
+                set[panel].Box(c + Vector3.up * .55f + room * .012f, new Vector3(length, 1.1f, .024f), rot);
+                set[rail].Box(c + Vector3.up * 1.12f + room * .02f, new Vector3(length, .04f, .04f), rot);
+                set[blackPaint].Box(c + Vector3.up * .07f + room * .02f, new Vector3(length, .14f, .04f), rot);
+                // The cove cornice under the ceiling, walked so the moulding stands out into the room.
+                var p0 = from + Vector3.up * (ShopGround - .4f); var p1 = to + Vector3.up * (ShopGround - .4f);
+                if (Vector3.Dot(p1 - p0, new Vector3(-room.z, 0f, room.x)) < 0f) { var swap = p0; p0 = p1; p1 = swap; }
+                set[whitePaint].Extrude(new[] { p0, p1 }, CoveCornice, false, true);
+            }
+            if (i != 0) Run(new Vector3(front, 0f, low), new Vector3(back, 0f, low), Vector3.forward);
+            if (i != 4) Run(new Vector3(front, 0f, high), new Vector3(back, 0f, high), Vector3.back);
+            Run(new Vector3(back, 0f, low), new Vector3(back, 0f, zc - 3.05f), Vector3.left);
+            Run(new Vector3(back, 0f, zc - 1.65f), new Vector3(back, 0f, high), Vector3.left);
+        }
+
         // The finishing touches of an open shop, after its own fittings (ShopInterior's switch).
         static void ShopDecor(GeoSet set, List<(Vector3, Vector3, Quaternion)> boxes, Transform root, int i)
         {
@@ -188,6 +289,9 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             foreach (float dz in new[] { -4f, 0f, 4f }) Pendant(set, new Vector3(40.5f, ShopGround - 1.1f, zc + dz));
             foreach (float dz in new[] { -2f, 2f }) Pendant(set, new Vector3(44f, ShopGround - 1.1f, zc + dz));
             var gilt = new Color(.82f, .64f, .3f);
+            float wallLow = sz0 + .15f, wallHigh = sz1 - .15f;
+            ShopWainscot(set, i);
+            CeilingPanel(set, L.ShopFront + 2.2f, wall - 1.8f, wallLow + 1.8f, wallHigh - 1.8f);
             switch (i)
             {
                 case 0:   // the café
@@ -206,7 +310,18 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                     set[blackPaint].Box(new Vector3(47.45f, 1.5f, zc + 5.3f), new Vector3(.4f, .1f, .5f));
                     Cake(set, new Vector3(45.5f, 1.1f, zc + 3.6f), .22f, Mat("CakeChocolate", new Color(.28f, .14f, .08f), .3f), Mat("CakePink", new Color(.95f, .6f, .7f), .3f));
                     Cake(set, new Vector3(45.5f, 1.1f, zc + 2.2f), .26f, Mat("CakeCream", new Color(.96f, .9f, .75f), .3f), Mat("CakePink", new Color(.95f, .6f, .7f), .3f));
-                    SignText(root, "TODAY: PISTACHIO LATTE  $19", new Vector3(wall - .02f, 2.5f, zc + 3f), 90f, .05f, gilt);
+                    // The chalkboard over the counter, canvases and sconces on the party wall, bay trees either side of the door.
+                    set[blackPaint].Bevel(new Vector3(wall - .02f, 2.55f, zc + 3f), new Vector3(.04f, 1.1f, 5.4f), Quaternion.identity, .01f);
+                    set[gold].Box(new Vector3(wall - .025f, 3.12f, zc + 3f), new Vector3(.05f, .04f, 5.5f));
+                    SignText(root, "THE POISON IVY", new Vector3(wall - .05f, 2.8f, zc + 3f), 90f, .09f, gilt);
+                    SignText(root, "TODAY: PISTACHIO LATTE  $19", new Vector3(wall - .05f, 2.3f, zc + 3f), 90f, .045f, new Color(.9f, .88f, .8f));
+                    foreach (var (x, cell) in new[] { (37.6f, 3), (41f, 6), (44.4f, 1) })
+                    {
+                        Painting(set, new Vector3(x, 2.35f, wallHigh), Vector3.back, 1.7f, 1.2f, cell);
+                        if (cell != 1) Sconce(set, new Vector3(x + 1.7f, 2.2f, wallHigh), Vector3.back);
+                    }
+                    Topiary(set, new Vector3(36f, 0f, wallHigh - .6f), .7f);
+                    boxes.Add((new Vector3(36f, .5f, wallHigh - .6f), new Vector3(.6f, 1f, .6f), Quaternion.identity));
                     break;
                 }
                 case 2:   // the jeweller: gems on the cases, a chandelier, the name in gold on the wall
@@ -218,30 +333,62 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                         }
                     Chandelier(set, new Vector3(42f, ShopGround - .25f, zc), .9f, .9f);
                     SignText(root, "I C E", new Vector3(wall - .02f, 2.6f, zc + 3f), 90f, .22f, gilt);
+                    // Black lacquered wall cases of stones and watch boxes down both party walls, a black rug with a gold ring.
+                    foreach (var (z, room) in new[] { (wallLow, Vector3.forward), (wallHigh, Vector3.back) })
+                        ShelfWall(set, boxes, new Vector3(37.2f, 0f, z), new Vector3(46.8f, 0f, z), room, Mat("BlackLacquer", new Color(.02f, .02f, .025f), .65f, .1f), gold, (at, k) =>
+                        {
+                            if (k % 2 == 0) Gem(set, at, .5f);
+                            else { set[Mat("GarmentBlack", new Color(.05f, .05f, .06f), .2f)].Bevel(at + Vector3.up * .06f, new Vector3(.2f, .12f, .16f), Quaternion.identity, .012f); set[gold].Box(at + Vector3.up * .125f, new Vector3(.08f, .01f, .08f)); }
+                        });
+                    RoundRug(set, new Vector3(42f, .02f, zc), 3.4f, Mat("RugBlack", new Color(.03f, .03f, .035f), .08f), gold);
                     break;
                 case 4:   // Louis Vuittone Deaf: garments on the racks, luggage by the windows, the name in gold
                 {
                     var tones = new[] { Mat("GarmentRed", new Color(.7f, .08f, .1f), .3f), Mat("GarmentBoucle", new Color(.95f, .94f, .9f), .25f), Mat("GarmentBrown", new Color(.38f, .22f, .12f), .3f), Mat("GarmentYellow", new Color(.95f, .75f, .15f), .3f) };
+                    // Hung across the rail on brass hangers, each coat a little shorter or longer than the next.
                     foreach (float z in new[] { sz0 + 3.5f, zc, sz1 - 3.5f })
-                        for (int k = 0; k < 7; k++)
-                            foreach (int s in new[] { -1, 1 })
-                                set[tones[(k + (s > 0 ? 2 : 0)) % tones.Length]].Bevel(new Vector3(40.5f + (k - 3) * .4f, 1.05f, z + s * .24f), new Vector3(.3f, .9f, .05f), Quaternion.identity, .015f);
+                        for (int k = 0; k < 13; k++)
+                        {
+                            float x = 40.5f + (k - 6f) * .22f, length = .82f + (k * 5 % 3) * .1f;
+                            set[tones[(k + Mathf.Abs(Mathf.RoundToInt(z))) % tones.Length]].Bevel(new Vector3(x, 1.45f - length * .5f, z), new Vector3(.06f, length, .44f), Quaternion.identity, .018f);
+                            set[gold].Box(new Vector3(x, 1.5f, z), new Vector3(.012f, .09f, .012f));
+                        }
                     foreach (float z in new[] { sz0 + 1.5f, sz1 - 1.5f })
                     {
                         Trunk(set, new Vector3(37f, 0f, z), 0f, new Vector3(.55f, .6f, .9f)); boxes.Add((new Vector3(37f, .3f, z), new Vector3(.55f, .6f, .9f), Quaternion.identity));
                         Trunk(set, new Vector3(37f, .6f, z), 0f, new Vector3(.45f, .35f, .7f));
                     }
                     SignText(root, "L V D", new Vector3(wall - .02f, 2.6f, zc + 3f), 90f, .2f, gilt);
+                    // Handbags in walnut wall cases, a runner down the racks, a tall mirror by the fitting rooms.
+                    ShelfWall(set, boxes, new Vector3(38.6f, 0f, wallLow), new Vector3(46.2f, 0f, wallLow), Vector3.forward, doorWood, gold, (at, k) =>
+                        Handbag(set, at, 0f, tones[k % tones.Length], .34f + (k % 3) * .04f));
+                    Rug(set, new Vector3(40.5f, .02f, zc), 5f, 11f, Mat("RugChestnut", new Color(.24f, .14f, .08f), .06f), rugCream, gold);
+                    Mirror(set, new Vector3(wall, 1.5f, zc + 5.6f), Vector3.left, 1.1f, 2.2f);
                     break;
                 }
                 case 6:   // Star Maps & More: souvenirs on the shelves, a globe, posters
                     foreach (float z in new[] { sz0 + 4f, zc, sz1 - 4f })
-                        for (int k = 0; k < 8; k++)
-                            set[k % 3 == 0 ? flowerRed : k % 3 == 1 ? canvas : brass].Cylinder(new Vector3(40.5f + (k - 3.5f) * .5f, 1.6f, z), .06f, .14f, 8, true, false);
+                        foreach (float shelf in GondolaShelves)
+                            foreach (int side in new[] { -1, 1 })
+                                for (int k = 0; k < 8; k++)
+                                {
+                                    int mix = k + Mathf.RoundToInt(shelf * 10f) + side;
+                                    var at = new Vector3(40.5f + (k - 3.5f) * .52f, shelf + .015f, z + side * .2f);
+                                    if (mix % 4 == 3) set[whitePaint].Bevel(at + Vector3.up * .1f, new Vector3(.24f, .2f, .04f), Quaternion.identity, .006f);   // framed maps
+                                    else set[mix % 4 == 0 ? flowerRed : mix % 4 == 1 ? canvas : brass].Cylinder(at, .05f, .11f, 7, true, false);   // mugs and tins
+                                }
                     set[Mat("GlobeBlue", new Color(.1f, .35f, .7f), .5f)].Blob(new Vector3(46f, 1.38f, zc - 3f), Vector3.one * .22f, 8, 14);
                     Painting(set, new Vector3(wall, 2.4f, zc), Vector3.left, 1.5f, 1.5f, 0);
                     Painting(set, new Vector3(wall, 2.4f, zc + 2.5f), Vector3.left, 1.5f, 1.5f, 5);
                     Painting(set, new Vector3(wall, 2.4f, zc + 5f), Vector3.left, 1.5f, 1.5f, 7);
+                    // Shelves of mugs and snow globes down one party wall, more posters down the other.
+                    ShelfWall(set, boxes, new Vector3(37.2f, 0f, wallHigh), new Vector3(46.8f, 0f, wallHigh), Vector3.back, Mat("StarMapsRed", new Color(.75f, .1f, .12f), .45f), brass, (at, k) =>
+                    {
+                        if (k % 3 == 2) { set[glass].Blob(at + Vector3.up * .09f, Vector3.one * .08f, 4, 8); set[blackPaint].Cylinder(at, .07f, .03f, 8, true, false); }
+                        else foreach (float d in new[] { -.14f, .14f }) set[k % 3 == 0 ? canvas : flowerRed].Cylinder(at + Vector3.right * d, .05f, .1f, 8, true, false);
+                    });
+                    foreach (var (x, cell) in new[] { (38f, 2), (41.2f, 4), (44.4f, 6) })
+                        Painting(set, new Vector3(x, 2.4f, wallLow), Vector3.forward, 1.5f, 1.5f, cell);
                     break;
             }
         }
@@ -254,7 +401,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             string[] names = { "THE HOST", "BABY OIL", "NO RECEIPTS", "FREAK OFF", "BLACKOUT", "WHITE SUIT", "AFTER HOURS", "VIP ONLY", "THE FEDS", "LAST CALL", "HYPE MAN", "BASS DROP",
                                "RED CARPET", "GUEST LIST", "VALET", "PAPARAZZI", "LOTION", "SECURITY", "SPRAY", "RUSH", "THE SWITCH", "SOLD OUT", "FRONT ROW", "ENCORE" };
             var root = Group(blvdRoot, "Walk of Fame names");
-            var ink = new Color(.32f, .05f, .08f);
+            var ink = new Color(.36f, .22f, .08f);   // brass lettering, inside the star
             int n = 0;
             foreach (float x in new[] { L.WalkWest + 2.2f, L.WalkEast - 2.2f })
                 for (float z = -L.Fence + 1f; z < L.Fence - 1f; z += 2f)
@@ -262,7 +409,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                     if (Mathf.Abs(z) < 1.2f) continue;
                     if (Mathf.RoundToInt((z + L.Fence - 1f) / 2f) % 6 != 3) continue;
                     string text = names[(n++ * 5 + (x > 28f ? 3 : 0)) % names.Length];
-                    SignText(root, text, new Vector3(x, .022f, z), x < 28f ? 270f : 90f, Mathf.Min(.07f, .62f / text.Length), ink, 90f);
+                    SignText(root, text, new Vector3(x, .022f, z), x < 28f ? 270f : 90f, Mathf.Min(.035f, .3f / text.Length), ink, 90f);
                 }
         }
     }

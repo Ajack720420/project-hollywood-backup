@@ -53,7 +53,13 @@ namespace ProjectHollywood.UI
                     MenuTouchRules.FrontButtonBounds(i, out var min, out var max);
                     SetBounds(button, min, max);
                 }
-                button.GetComponent<Image>().color = phone ? new Color(.11f, .07f, .15f, .9f) : new Color(1, 1, 1, .015f);
+                // Selectable multiplies its state tint by the Image color. Tinting this image dark (or nearly transparent
+                // on PC) also erased the controller highlight, so the layout belongs in the normal state only.
+                button.GetComponent<Image>().color = Color.white;
+                var selectable = button.GetComponent<Button>();
+                var colors = selectable.colors;
+                colors.normalColor = phone ? new Color(.11f, .07f, .15f, .9f) : new Color(1, 1, 1, .015f);
+                selectable.colors = colors;
                 button.GetComponentInChildren<Text>().alignment = phone ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft;
             }
         }

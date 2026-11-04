@@ -25,19 +25,21 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _CloudCover: 0.4
+    - _CloudCover: 0.5
     - _CloudScale: 0.5
-    - _CloudSpeed: 0.004
+    - _CloudSpeed: 0.012
     - _HazeHeight: 0.11
+    - _StormAmount: 0.95
     - _SunBrightness: 16
     - _SunGlow: 0.32
     - _SunSize: 1.5
     m_Colors:
     - _CloudColor: {r: 1, g: 1, b: 1, a: 1}
-    - _CloudShade: {r: 0.68, g: 0.74, b: 0.84, a: 1}
+    - _CloudShade: {r: 0.5, g: 0.56, b: 0.66, a: 1}
     - _Ground: {r: 0.56, g: 0.6, b: 0.56, a: 1}
     - _Haze: {r: 0.82, g: 0.82, b: 0.8, a: 1}
     - _Horizon: {r: 0.66, g: 0.77, b: 0.88, a: 1}
+    - _StormSky: {r: 0.27, g: 0.33, b: 0.43, a: 1}
     - _SunColor: {r: 1, g: 0.95, b: 0.84, a: 1}
     - _SunDirection: {r: -0.24079248, g: 0.7660445, b: -0.59598225, a: 0}
     - _Zenith: {r: 0.24, g: 0.47, b: 0.82, a: 1}

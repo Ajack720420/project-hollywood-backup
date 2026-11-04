@@ -353,6 +353,8 @@ namespace ProjectHollywood.Gameplay
         private void Ram()
         {
             if (!VehicleRules.Rams(_speed)) return;
+            var driver = Driver;
+            if (driver != null && driver.IsHangoutChilling) return;
             var size = Info.size;
             float sign = _speed >= 0f ? 1f : -1f;
             float lookAhead = Mathf.Clamp(Mathf.Abs(_speed) * .08f, .4f, 1.8f);
@@ -362,7 +364,7 @@ namespace ProjectHollywood.Gameplay
             for (int i = 0; i < count; i++)
             {
                 var victim = _sweep[i] ? _sweep[i].GetComponentInParent<NetworkPlayerCharacter>() : null;
-                if (victim == null || !victim.IsSpawned || !victim.IsAlive.Value || victim.IsHidden.Value || victim.IsRecoveryProxy.Value || SeatOf(victim) >= 0) continue;
+                if (victim == null || !victim.IsSpawned || !victim.IsAlive.Value || victim.IsHidden.Value || victim.IsRecoveryProxy.Value || victim.IsHangoutChilling || SeatOf(victim) >= 0) continue;
                 if (_rammed.TryGetValue(victim.SessionClientId, out float until) && Time.time < until) continue;
                 Vector3 side = transform.right * (Vector3.Dot(victim.transform.position - transform.position, transform.right) >= 0f ? 1f : -1f);
                 Vector3 away = transform.forward * sign + side * .45f;

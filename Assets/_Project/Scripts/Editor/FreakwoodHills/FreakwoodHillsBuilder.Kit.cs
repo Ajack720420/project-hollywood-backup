@@ -402,14 +402,14 @@ namespace ProjectHollywood.Editor.FreakwoodHills
         static void FlowerShrub(GeoSet set, Vector3 centre, Vector3 size, Material flower, int florets = 7)
         {
             set[hedge].Blob(centre, size, 5, 9);
-            // Twice as many blossom heads as asked, each half the size, spread over the upper dome on a golden spiral.
-            int heads = florets * 2 + 2;
+            // Three times as many blossom heads as asked, small and low-poly, spread over the upper dome on a golden spiral.
+            int heads = florets * 3 + 2;
             for (int i = 0; i < heads; i++)
             {
                 float a = i * 2.399f + centre.x * .37f, h = .3f + .62f * (i * .618f % 1f), r = Mathf.Sqrt(1f - h * h);
                 var p = centre + Vector3.Scale(new Vector3(Mathf.Cos(a) * r, h, Mathf.Sin(a) * r), size) * .96f;
-                float s = Mathf.Min(size.x, size.z) * (.15f + (i % 3) * .035f);
-                set[flower].Blob(p, new Vector3(s, s * .75f, s), 3, 6);
+                float s = Mathf.Min(size.x, size.z) * (.09f + (i % 3) * .03f);
+                set[flower].Blob(p, new Vector3(s, s * .75f, s), 2, 5);
             }
         }
 
@@ -431,13 +431,75 @@ namespace ProjectHollywood.Editor.FreakwoodHills
         /// from the boxwood's textures with more relief.</summary>
         static Material CypressLeaves()
         {
-            var boxwood = Existing("Assets/_Project/MansionExterior20261019/Materials/Clipped boxwood - Flint Foliage001.mat");
-            return Mat("ItalianCypress", new Color(.5f, .66f, .56f), boxwood.GetFloat("_Smoothness"), 0f, HedgeLeaves(), boxwood.GetTexture("_BumpMap"), null, 1.5f);
+            var leaves = HedgeLeaves();
+            return Mat("ItalianCypress", new Color(.56f, .72f, .6f), .08f, 0f, leaves.albedo, leaves.normal, null, 1f);
         }
 
-        /// <summary>The boxwood leaf photo at half its colour (hedges, cypress and the flowering shrubs' mounds tint it).</summary>
-        static Texture2D HedgeLeaves() =>
-            Desaturated(Existing("Assets/_Project/MansionExterior20261019/Materials/Clipped boxwood - Flint Foliage001.mat").GetTexture("_BaseMap"), "HedgeLeaves_v1", .5f);
+        /// <summary>
+        /// The boxwood leaf art remade as plain tiling foliage (hedges, cypress and the flowering shrubs' mounds tint it). The source
+        /// is painted as big leaf rosettes on a dark ground, and on a long hedge they repeat as a scale pattern. So: dividing by a
+        /// wide blur evens out their light and dark, then a couple of thousand small clumps cut from it, each turned at random, are
+        /// scattered over a new tile, which leaves the leaves and no arrangement to repeat. The normal map comes from the same
+        /// leaves, so they catch the sun one by one.
+        /// </summary>
+        static (Texture2D albedo, Texture2D normal) HedgeLeaves() => Generated("HedgeLeaves_v3", () =>
+        {
+            int n = TexSize;
+            var source = ReadPixels(Existing("Assets/_Project/MansionExterior20261019/Materials/Clipped boxwood - Flint Foliage001.mat").GetTexture("_BaseMap"), n);
+            var luma = new float[source.Length];
+            for (int i = 0; i < source.Length; i++) luma[i] = source[i].r * .3f + source[i].g * .59f + source[i].b * .11f;
+            var wide = WrappedBlur(luma, n, 72);
+            var even = new float[source.Length];
+            for (int i = 0; i < source.Length; i++)
+            {
+                even[i] = Mathf.Clamp(luma[i] / Mathf.Max(.04f, wide[i]), .35f, 1.6f);
+                source[i] = Color.Lerp(new Color(luma[i], luma[i], luma[i]), source[i], .55f) * (even[i] * .4f / Mathf.Max(.02f, luma[i]));
+            }
+            var px = new Color[source.Length]; var leaves = new float[source.Length];
+            var rnd = new System.Random(4242);
+            for (int clump = 0; clump < 2600; clump++)
+            {
+                int cx = rnd.Next(n), cy = rnd.Next(n), sx = rnd.Next(n), sy = rnd.Next(n), r = 30 + rnd.Next(34);
+                float angle = (float)rnd.NextDouble() * Mathf.PI * 2f, cos = Mathf.Cos(angle), sin = Mathf.Sin(angle), shade = .84f + .3f * (float)rnd.NextDouble();
+                for (int dy = -r; dy <= r; dy++)
+                    for (int dx = -r; dx <= r; dx++)
+                    {
+                        float d = Mathf.Sqrt(dx * dx + dy * dy) / r;
+                        if (d >= 1f) continue;
+                        float mask = d < .72f ? 1f : Mathf.SmoothStep(1f, 0f, (d - .72f) / .28f);
+                        int ux = ((sx + Mathf.RoundToInt(cos * dx - sin * dy)) % n + n) % n, uy = ((sy + Mathf.RoundToInt(sin * dx + cos * dy)) % n + n) % n;
+                        int to = ((cy + dy + n) % n) * n + (cx + dx + n) % n, from = uy * n + ux;
+                        px[to] = Color.Lerp(px[to], source[from] * shade, mask);
+                        leaves[to] = Mathf.Lerp(leaves[to], even[from] * shade, mask);
+                    }
+            }
+            for (int i = 0; i < px.Length; i++) px[i].a = 1f;
+            return (px, leaves, 1.2f);
+        });
+
+        // A box blur that wraps round the edges (two sweeps each way come out close to a gaussian); the texture must keep tiling.
+        static float[] WrappedBlur(float[] source, int n, int radius)
+        {
+            var a = (float[])source.Clone(); var b = new float[a.Length];
+            float width = radius * 2 + 1;
+            for (int pass = 0; pass < 4; pass++)
+            {
+                bool rows = pass % 2 == 0;
+                for (int line = 0; line < n; line++)
+                {
+                    float At(int k) { int w = (k % n + n) % n; return rows ? a[line * n + w] : a[w * n + line]; }
+                    float sum = 0f;
+                    for (int k = -radius; k <= radius; k++) sum += At(k);
+                    for (int k = 0; k < n; k++)
+                    {
+                        if (rows) b[line * n + k] = sum / width; else b[k * n + line] = sum / width;
+                        sum += At(k + radius + 1) - At(k - radius);
+                    }
+                }
+                var swap = a; a = b; b = swap;
+            }
+            return a;
+        }
 
         /// <summary>An Italian cypress from the estate's model, its crown in cypress green; a trunk collider in play.</summary>
         static void Cypress(Transform parent, Vector3 at, float height, bool collide = true)

@@ -25,12 +25,13 @@ namespace ProjectHollywood.Editor.Tests
         [UnityTest, Timeout(300000)]
         public IEnumerator QualityOfLifeAssistsWorkInASoloGuestMatch()
         {
-            var keys = new[] { GameplayAssistPreferences.ToggleSprintKey, GameplayAssistPreferences.WeaponFallbackKey, GameplayAssistPreferences.ReadySoundsKey };
+            var keys = new[] { GameplayAssistPreferences.ToggleSprintKey, GameplayAssistPreferences.ControllerSprintKey, GameplayAssistPreferences.WeaponFallbackKey, GameplayAssistPreferences.ReadySoundsKey };
             var saved = keys.ToDictionary(k => k, k => PlayerPrefs.HasKey(k) ? PlayerPrefs.GetInt(k) : (int?)null);
             bool hudWasVisible = GameplayHudUI.IsGameplayHudVisible;
             try
             {
-                GameplayAssistPreferences.ToggleSprint = true; GameplayAssistPreferences.WeaponFallback = true; GameplayAssistPreferences.ReadySounds = true;
+                GameplayAssistPreferences.ToggleSprint = GameplayAssistPreferences.ToggleControllerSprint = true;
+                GameplayAssistPreferences.WeaponFallback = true; GameplayAssistPreferences.ReadySounds = true;
                 GameplayHudUI.SetGameplayHudVisible(true);
                 SceneManager.sceneLoaded += PrepareSceneIdsForEditor;
                 var start = SessionController.Instance.StartSoloAsync("NetworkTest", SoloRole.Survivor, SoloDifficulty.Normal, 2, 18793);
@@ -65,8 +66,8 @@ namespace ProjectHollywood.Editor.Tests
                 if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null) CaptureMenu("assists_qol");
                 GameObject.Find("ToggleSprintSetting").GetComponent<OptionStepper>().adjust(1);
                 GameplayAssistPreferences.Reload();
-                Assert.IsFalse(GameplayAssistPreferences.ToggleSprint, "the row saves the choice");
-                GameplayAssistPreferences.ToggleSprint = true;
+                Assert.IsFalse(GameControls.UsingController ? GameplayAssistPreferences.ToggleControllerSprint : GameplayAssistPreferences.ToggleSprint, "the row saves this device's choice");
+                GameplayAssistPreferences.ToggleSprint = GameplayAssistPreferences.ToggleControllerSprint = true;
                 PlayerMenuUI.Instance.Close(); yield return null;
                 // The frame after a menu closes ignores gameplay input (PlayerMenuUI.BlocksGameplay): let it pass.
                 yield return new WaitForSecondsRealtime(.3f);
@@ -83,7 +84,7 @@ namespace ProjectHollywood.Editor.Tests
                 bool stopped = false;
                 while (!stopped && Time.realtimeSinceStartup < stopBy) { stopped = !GameControls.Read(settings, .1f, false).sprint; yield return null; }
                 Assert.IsTrue(stopped, "standing still ends the toggled sprint");
-                GameplayAssistPreferences.ToggleSprint = false;
+                GameplayAssistPreferences.ToggleSprint = GameplayAssistPreferences.ToggleControllerSprint = false;
                 yield return Send(new GamepadState { leftStick = new Vector2(0f, 1f) });
                 Assert.IsFalse(GameControls.Read(settings, .02f, false).sprint, "with the toggle off, no sprint without holding");
                 yield return Send(new GamepadState());

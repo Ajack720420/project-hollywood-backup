@@ -27,7 +27,7 @@ namespace ProjectHollywood.Networking
         public GameConfig config;
         public string localPlayerName = "Player";
         public PlayerRole preferredRole = PlayerRole.None;
-        public string selectedGameplayScene = "Mansion";
+        public string selectedGameplayScene = GameConfig.DefaultGameplayScene;
 
         public ISessionService ActiveService { get; private set; }
         public string LastStatusMessage { get; private set; } = "Ready.";
@@ -224,7 +224,7 @@ namespace ProjectHollywood.Networking
                 NetworkManager.Singleton.IsServer &&
                 clientId == NetworkManager.Singleton.LocalClientId)
             {
-                string targetScene = string.IsNullOrWhiteSpace(selectedGameplayScene) ? "Mansion" : selectedGameplayScene;
+                string targetScene = string.IsNullOrWhiteSpace(selectedGameplayScene) ? GameConfig.DefaultGameplayScene : selectedGameplayScene;
                 if (SceneManager.GetActiveScene().name != targetScene)
                 {
                     LogStatus($"Host loading gameplay scene '{targetScene}'...");
@@ -270,7 +270,7 @@ namespace ProjectHollywood.Networking
             {
                 PrepareNewHost();
                 PrepareConnectionPayload();
-                selectedGameplayScene = string.IsNullOrWhiteSpace(gameplayScene) ? "Mansion" : gameplayScene;
+                selectedGameplayScene = string.IsNullOrWhiteSpace(gameplayScene) ? GameConfig.DefaultGameplayScene : gameplayScene;
                 ActiveService = _localService;
                 HangoutSession.Hosting = hangout;
     
@@ -314,7 +314,7 @@ namespace ProjectHollywood.Networking
             {
                 PrepareNewHost();
                 PrepareConnectionPayload();
-                selectedGameplayScene = string.IsNullOrWhiteSpace(gameplayScene) ? "Mansion" : gameplayScene;
+                selectedGameplayScene = string.IsNullOrWhiteSpace(gameplayScene) ? GameConfig.DefaultGameplayScene : gameplayScene;
                 ActiveService = _mpsService;
                 HangoutSession.Hosting = hangout;
     
@@ -467,7 +467,7 @@ namespace ProjectHollywood.Networking
             bool autoClient = false;
             string ip = config != null ? config.defaultAddress : "127.0.0.1";
             ushort port = config != null ? config.defaultPort : (ushort)7777;
-            string targetScene = config != null ? config.defaultGameplayScene : "Mansion";
+            string targetScene = config != null ? config.defaultGameplayScene : GameConfig.DefaultGameplayScene;
 
             for (int i = 0; i < args.Length; i++)
             {

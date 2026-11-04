@@ -161,7 +161,7 @@ namespace ProjectHollywood.UI
         {
             float phase;
             var music = PartyMusicDirector.Instance;
-            if (music == null || !music.TryBeat(out _, out phase)) phase = Mathf.Repeat(Time.time * PartyMusicDirector.Bpm / 60f, 1f);
+            if (music == null || !music.TryBeat(out _, out phase)) phase = Mathf.Repeat(Time.time * PartyMusicDirector.MenuBpm / 60f, 1f);
             float k = 1 - phase;
             _beat = k * k * k;
             Shader.SetGlobalFloat(BeatId, _beat);

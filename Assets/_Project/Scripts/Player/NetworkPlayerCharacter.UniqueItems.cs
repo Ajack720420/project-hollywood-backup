@@ -56,7 +56,7 @@ namespace ProjectHollywood.Player
                 case PickupItemType.EnergyDrink:
                     if (SugarRushRemaining.Value > 0) return false;
                     SugarRushRemaining.Value = UniqueItemRules.SugarRushSeconds;
-                    PlaySoundClientRpc(SoundCue.AbilityActivate, transform.position);
+                    // The can-crack-and-gulp is played from the pickup itself (WorldItemPickup), where everyone hears it.
                     ItemNoticeRpc("ENERGY DRINK — RUN!");
                     return true;
 

@@ -43,8 +43,8 @@ namespace ProjectHollywood.UI
                 MatchStateNetwork.Instance != null && MatchStateNetwork.Instance.Phase.Value == MatchPhase.Playing;
             bool survivor = _player.Role.Value == PlayerRole.Survivor;
             _panel.SetActive(false);
-            _reticle.enabled = playing && GameplayHudUI.IsGameplayHudVisible && survivor && !_player.IsHidden.Value && _player.EquippedSurvivorWeapon.Value != SurvivorWeapon.Bat;
-            if (!playing || !GameplayHudUI.IsGameplayHudVisible || Time.unscaledTime >= _noticeUntil) _notice.text = "";
+            _reticle.enabled = playing && GameplayHudUI.IsEssentialHudVisible && survivor && !_player.IsHidden.Value && _player.EquippedSurvivorWeapon.Value != SurvivorWeapon.Bat;
+            if (!playing || !GameplayHudUI.IsEssentialHudVisible || Time.unscaledTime >= _noticeUntil) _notice.text = "";
             // The readout lives on the panel, which stays hidden (the role HUD's ability tray shows the arsenal): building
             // its text anyway was half a kilobyte of garbage every frame.
             if (!playing || !_panel.activeSelf) return;

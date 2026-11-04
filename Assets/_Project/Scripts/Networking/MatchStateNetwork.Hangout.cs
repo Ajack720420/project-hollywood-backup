@@ -60,6 +60,7 @@ namespace ProjectHollywood.Networking
 
         private void SpawnForHangoutServer(NetworkPlayerCharacter character)
         {
+            character.RidingVehicle?.ExitServer(character, true);
             Vector3 spawn = GetSpawnPositionForRole(PlayerRole.Survivor, _hangoutSpawnSlot++, out float yaw);
             character.ResetForMatchServer(PlayerRole.Survivor, spawn, yaw);
             SyncPlayerStatsServer(character);
@@ -103,6 +104,7 @@ namespace ProjectHollywood.Networking
             foreach (var character in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
             {
                 if (!character.IsSpawned || character.IsRecoveryProxy.Value) continue;
+                character.HangoutChill.Value = false;
                 Vector3 spawn = GetSpawnPositionForRole(PlayerRole.Survivor, slot++, out float yaw);
                 character.ResetForMatchServer(PlayerRole.Survivor, spawn, yaw);
                 SyncPlayerStatsServer(character);

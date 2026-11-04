@@ -88,7 +88,7 @@ namespace ProjectHollywood.UI
             }
             _age += delta;
             float alpha = _age < .12f ? _age / .12f : _age < Seconds - .5f ? 1f : Mathf.Clamp01((Seconds - _age) / .5f);
-            _group.alpha = GameplayHudUI.IsGameplayHudVisible && !PlayerMenuUI.IsOpen ? alpha : 0f;
+            _group.alpha = GameplayHudUI.IsEssentialHudVisible && !PlayerMenuUI.IsOpen ? alpha : 0f;
             float scale = CombatFeedbackRules.Punch(_age, .18f, .2f);
             _card.localScale = new Vector3(scale, scale, 1f);
         }

@@ -76,6 +76,33 @@ namespace ProjectHollywood.Headless.Tests
         }
 
         [Test]
+        public void DiddyHearsOtherFootstepsFurtherLouderAndLessMuffled()
+        {
+            foreach (bool sprinting in new[] { false, true })
+            {
+                foreach (bool crouching in new[] { false, true })
+                {
+                    var step = StealthAudioRules.StepProfile(PlayerRole.Survivor, crouching, sprinting, false);
+                    var heard = StealthAudioRules.HeardBy(step, true);
+                    string label = $"crouching={crouching} sprinting={sprinting}";
+                    Assert.GreaterOrEqual(heard.Range, step.Range * 1.13f, "at least 13% more reach: " + label);
+                    Assert.Greater(heard.Gain, step.Gain, label);
+                    Assert.AreEqual(step.Stride, heard.Stride, "the cadence is the walker's, not the listener's: " + label);
+                    var guest = StealthAudioRules.HeardBy(step, false);
+                    Assert.AreEqual(step.Range, guest.Range, label); Assert.AreEqual(step.Gain, guest.Gain, label);
+                }
+            }
+            Assert.Greater(StealthAudioRules.WallGain(true), StealthAudioRules.WallGain(false));
+            Assert.AreEqual(.28f, StealthAudioRules.WallGain(false), "guests hear through walls as before");
+
+            // Crouching is still the way to slip past: even to sharper ears a crouched guest is quieter than a walking one.
+            var walk = StealthAudioRules.StepProfile(PlayerRole.Survivor, false, false, false);
+            var crouch = StealthAudioRules.HeardBy(StealthAudioRules.StepProfile(PlayerRole.Survivor, true, false, false), true);
+            Assert.Less(crouch.Range, walk.Range / 2f);
+            Assert.Less(crouch.Gain, walk.Gain / 2f);
+        }
+
+        [Test]
         public void HeartbeatRisesAsTheHunterClosesInAndIgnoresBadDistances()
         {
             float previous = -1;

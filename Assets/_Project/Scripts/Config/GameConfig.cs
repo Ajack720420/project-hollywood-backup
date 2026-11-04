@@ -1,17 +1,20 @@
 using UnityEngine;
+using ProjectHollywood.Gameplay;
 
 namespace ProjectHollywood.Config
 {
     [CreateAssetMenu(fileName = "GameConfig", menuName = "ProjectHollywood/Game Config")]
     public class GameConfig : ScriptableObject
     {
+        public const string DefaultGameplayScene = FreakwoodHillsLayout.Scene;
+
         [Header("Session & Capacity (Bp_GameState / W_CreateGame)")]
         public int maxPlayers = 5;
         public int hunterCount = 1;
         public int minPlayersToStart = 2;
         public string defaultAddress = "127.0.0.1";
         public ushort defaultPort = 7777;
-        public string defaultGameplayScene = "Mansion";
+        public string defaultGameplayScene = DefaultGameplayScene;
         public string networkTestScene = "NetworkTest";
 
         [Header("Round Timers (Bp_GameState K2Node_Literal)")]

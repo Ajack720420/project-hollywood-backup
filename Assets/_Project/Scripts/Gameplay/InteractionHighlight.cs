@@ -84,7 +84,7 @@ namespace ProjectHollywood.Gameplay
             var match = MatchStateNetwork.Instance;
             if (local == null || !local.IsSpawned || !GameplayPreferences.InteractHighlight) return null;
             if (match == null || !match.IsSpawned || match.Phase.Value != MatchPhase.Playing) return null;
-            if (UI.PlayerMenuUI.IsOpen || !UI.GameplayHudUI.IsGameplayHudVisible) return null;
+            if (UI.PlayerMenuUI.IsOpen || !UI.GameplayHudUI.IsEssentialHudVisible) return null;
             var target = local.CurrentInteractableTarget;
             return target != null && target.gameObject.activeInHierarchy ? target : null;
         }

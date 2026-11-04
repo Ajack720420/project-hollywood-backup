@@ -237,7 +237,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                 float tz = -d * .5f - 2.4f;
                 Block(skin, 0f, floorY - 11f, floorY - .05f, tz, w + 1.2f, 4.8f);
                 Block(modern ? whitePaint : skin, 0f, floorY - .05f, floorY + .55f, tz - 2.3f, w + 1.2f, .2f);
-                if (modern) Block(water, w * .12f, floorY - .12f, floorY - .02f, tz + .2f, w * .5f, 2.6f);
+                if (modern) Block(villaWater, w * .12f, floorY - .12f, floorY - .02f, tz + .2f, w * .5f, 2.6f);
                 // Windows and the door on the front, a row per storey.
                 int bays = Mathf.Max(2, Mathf.FloorToInt(w / 3.2f));
                 for (int s = 0; s < storeys; s++)

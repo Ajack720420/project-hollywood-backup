@@ -221,6 +221,27 @@ namespace ProjectHollywood.Editor.Tests
                 Assert.AreEqual(1, heard.Count, string.Join(" | ", heard));
                 StringAssert.Contains("HUNCH", heard[0]);
 
+                // REPORT BUG (for playtests) closes the menu and saves a screenshot and the log, with the match in the header.
+                PlayerMenuUI.Instance.OpenPause();
+                Assert.IsNotNull(GameObject.Find("ReportBugButton"), "the pause menu offers a bug report");
+                string reportBefore = PlaytestReports.LastSaved;
+                UnityEngine.TestTools.LogAssert.Expect(LogType.Error, "[BugReportTest] an error the report should count");
+                Debug.LogError("[BugReportTest] an error the report should count");
+                GameObject.Find("ReportBugButton").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                Assert.IsFalse(PlayerMenuUI.IsOpen, "the menu closes so the screenshot shows the game");
+                yield return Until(() => PlaytestReports.LastSaved != reportBefore && !PlaytestReports.Saving, "the bug report was never saved", 10);
+                string reportFolder = PlaytestReports.LastSaved;
+                try
+                {
+                    Assert.IsTrue(System.IO.File.Exists(System.IO.Path.Combine(reportFolder, "screenshot.jpg")), "screenshot");
+                    string report = System.IO.File.ReadAllText(System.IO.Path.Combine(reportFolder, "report.txt"));
+                    StringAssert.Contains("Build:", report);
+                    StringAssert.Contains("Match: Playing", report);
+                    StringAssert.Contains("solo", report);
+                    StringAssert.Contains("ERROR  [BugReportTest] an error the report should count", report);
+                }
+                finally { if (reportFolder != null && reportFolder.Contains("BugReports")) System.IO.Directory.Delete(reportFolder, true); }
+
                 // RESTART MATCH throws the match away unscored and starts over with the same setup.
                 PlayerMenuUI.Instance.OpenPause();
                 Assert.IsNotNull(GameObject.Find("RestartSoloButton"), "the solo pause menu offers a restart");

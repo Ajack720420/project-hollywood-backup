@@ -43,15 +43,18 @@ namespace ProjectHollywood.Player
         // Owner aim: the point under the crosshair, so the shot goes where the player sees it go (the camera sits behind
         // and over the shoulder, so the camera's angles alone miss to the side and low).
         [Rpc(SendTo.Server,InvokePermission=RpcInvokePermission.Owner)]
-        public void RequestOilGunAtRpc(Vector3 aim,bool wide=false)=>PerformOilGunAtServer(aim,wide);
+        public void RequestOilGunAtRpc(Vector3 aim,bool wide=false,bool padAim=false)=>PerformOilGunAtServer(aim,wide,padAim);
+
+        /// <summary>Owner: aiming with a stick or a finger (the oil gun's near-miss band is a little wider for them).</summary>
+        public static bool PadAim=>GameControls.UsingController||TouchControls.Active;
 
         // The oil gun's own button: a quick shot that puts the axe straight back in his hand once it's fired, so the next
         // click after reeling someone in is a swing, not another squirt.
         [Rpc(SendTo.Server,InvokePermission=RpcInvokePermission.Owner)]
-        public void RequestQuickOilGunAtRpc(Vector3 aim)
+        public void RequestQuickOilGunAtRpc(Vector3 aim,bool padAim=false)
         {
             var before=ActionState.Value.sequence;
-            PerformOilGunAtServer(aim,false);
+            PerformOilGunAtServer(aim,false,padAim);
             if(ActionState.Value.sequence!=before&&ActionState.Value.kind==CharacterAction.Fire)_axeAfterShot=true;
         }
 
@@ -91,11 +94,11 @@ namespace ProjectHollywood.Player
             return best;
         }
 
-        public void PerformOilGunAtServer(Vector3 aim,bool wide)
+        public void PerformOilGunAtServer(Vector3 aim,bool wide,bool padAim=false)
         {
             if(!GameplayPhysics.IsFinite(aim)||IsCarryingGuest)return;
             CombatAimRules.AimAngles(transform.eulerAngles.y,transform.position+Vector3.up*1.35f,aim,out float yawOffset,out float pitch);
-            PerformOilGunServer(pitch,wide,yawOffset);
+            PerformOilGunServer(pitch,wide,yawOffset,padAim);
         }
 
         public bool HasClearOilShotTo(NetworkPlayerCharacter target, out float pitch)
@@ -108,7 +111,20 @@ namespace ProjectHollywood.Player
                 OilArsenalRules.Range, OilArsenalRules.ShotRadius, out _) == target;
         }
 
-        public void PerformOilGunServer(float pitch,bool wide=false,float yawOffset=0)
+        /// <summary>Would a stream reach this guest if he turned square on to them? (HasClearOilShotTo asks about the way he faces now.)</summary>
+        public bool HasOpenOilLineTo(NetworkPlayerCharacter target, out float pitch)
+        {
+            pitch = 0;
+            if (!IsServer || !target) return false;
+            Vector3 delta = target.transform.position + Vector3.up - (transform.position + Vector3.up * 1.35f);
+            float flat = new Vector2(delta.x, delta.z).magnitude;
+            if (flat < .01f) return false;
+            pitch = -Mathf.Atan2(delta.y, flat) * Mathf.Rad2Deg;
+            return CastArsenalRay(transform.position + Vector3.up * 1.35f, Mathf.Atan2(delta.x, delta.z) * Mathf.Rad2Deg, pitch,
+                OilArsenalRules.Range, OilArsenalRules.ShotRadius, out _) == target;
+        }
+
+        public void PerformOilGunServer(float pitch,bool wide=false,float yawOffset=0,bool padAim=false)
         {
             if (IsCarryingGuest) return;
             if (IsServer && SwitchActive.Value && !wide) { QueueSwitchShotServer(pitch); return; }
@@ -118,10 +134,10 @@ namespace ProjectHollywood.Player
             int cost=wide?3:1;if(OilGunPressure.Value<cost || ActionBusy || _vaultTimer > 0)return;
             ActiveHunterEquipment.Value=HunterEquipment.OilGun;
             BeginCharacterActionServer(CharacterAction.Fire,CombatTimeline.FireDuration,CombatTimeline.FireContact,
-                ()=>ResolveOilGunServer(pitch,wide,Mathf.Clamp(yawOffset,-CombatAimRules.MaxAimYawOffset,CombatAimRules.MaxAimYawOffset)));
+                ()=>ResolveOilGunServer(pitch,wide,Mathf.Clamp(yawOffset,-CombatAimRules.MaxAimYawOffset,CombatAimRules.MaxAimYawOffset),padAim));
         }
 
-        private void ResolveOilGunServer(float pitch,bool wide,float yawOffset)
+        private void ResolveOilGunServer(float pitch,bool wide,float yawOffset,bool padAim=false)
         {
             int cost=wide?3:1;if(OilGunPressure.Value<cost)return;
             OilGunPressure.Value-=cost;OilFireCooldown.Value=OilArsenalRules.FireCooldown;
@@ -145,7 +161,7 @@ namespace ProjectHollywood.Player
                 // A near miss on a guest in the open still lands (CombatAimRules.OilAssistRadius), never through a wall.
                 if(target==null||target.Role.Value!=PlayerRole.Survivor)
                 {
-                    var assisted=OilAssistTarget(origin,direction,Vector3.Distance(origin,point),struck);
+                    var assisted=OilAssistTarget(origin,direction,Vector3.Distance(origin,point),struck,padAim);
                     if(assisted!=null){target=assisted;point=assisted.transform.position+Vector3.up;}
                 }
                 bool caught=target!=null&&struck.Add(target.NetworkObjectId)&&target.BeginOilSlideServer(this);
@@ -153,14 +169,14 @@ namespace ProjectHollywood.Player
             }
         }
 
-        private NetworkPlayerCharacter OilAssistTarget(Vector3 origin,Vector3 direction,float maxAlong,HashSet<ulong> struck)
+        private NetworkPlayerCharacter OilAssistTarget(Vector3 origin,Vector3 direction,float maxAlong,HashSet<ulong> struck,bool padAim=false)
         {
             NetworkPlayerCharacter best=null;float bestLateral=float.MaxValue;
             foreach(var other in MechanicsActors)
             {
                 if(other==null||other==this||!other.IsSpawned||!other.IsAlive.Value||other.IsHidden.Value||other.IsDealt||other.Role.Value!=PlayerRole.Survivor||struck.Contains(other.NetworkObjectId))continue;
                 Vector3 chest=other.transform.position+Vector3.up;
-                if(!CombatAimRules.WithinOilAssist(origin,direction,chest,maxAlong+.5f,out float lateral)||lateral>=bestLateral)continue;
+                if(!CombatAimRules.WithinOilAssist(origin,direction,chest,maxAlong+.5f,padAim,out float lateral)||lateral>=bestLateral)continue;
                 if(!GameplayPhysics.HasLineOfSight(origin,chest,transform,other.transform))continue;
                 best=other;bestLateral=lateral;
             }

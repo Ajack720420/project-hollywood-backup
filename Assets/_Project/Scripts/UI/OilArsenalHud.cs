@@ -62,7 +62,7 @@ namespace ProjectHollywood.UI
                 else if(_player.ActiveHunterEquipment.Value==HunterEquipment.OilGun&&cam)
                 {
                     Vector3 origin=_player.transform.position+Vector3.up*1.35f,direction=_player.CrosshairAimPoint()-origin;
-                    if(CombatAimRules.WithinOilAssist(origin,direction,other.transform.position+Vector3.up,OilArsenalRules.Range,out _))return true;
+                    if(CombatAimRules.WithinOilAssist(origin,direction,other.transform.position+Vector3.up,OilArsenalRules.Range,NetworkPlayerCharacter.PadAim,out _))return true;
                 }
             }
             return false;
@@ -86,7 +86,7 @@ namespace ProjectHollywood.UI
             if((_lastPressure>=0&&oil!=_lastPressure)||(_lastBottles>=0&&bottles!=_lastBottles))_supplyUsedAt=Time.unscaledTime;
             _lastPressure=oil;_lastBottles=bottles;
             // Touch screens show his oil on the summary card (GameplayHudUI.Phone); the mid-screen bar was clutter there.
-            bool showSupply=hunter&&!PhoneHudLayout.MatchHud&&GameplayHudUI.IsGameplayHudVisible&&!PlayerMenuUI.IsOpen&&
+            bool showSupply=hunter&&!PhoneHudLayout.MatchHud&&GameplayHudUI.IsEssentialHudVisible&&!PlayerMenuUI.IsOpen&&
                 (_player.ActiveHunterEquipment.Value!=HunterEquipment.Axe||_player.OilRushRemaining.Value>0||Time.unscaledTime-_supplyUsedAt<1.8f);
             _supply.gameObject.SetActive(showSupply);
             if(showSupply)
@@ -96,15 +96,15 @@ namespace ProjectHollywood.UI
                 _supplyFill.color=oil>0?new Color(.66f,.88f,1,.95f):new Color(1,.65f,.3f,.95f);
             }
             _panel.gameObject.SetActive(false);
-            _reticle.enabled=hunter&&GameplayHudUI.IsGameplayHudVisible&&!PlayerMenuUI.IsOpen;
+            _reticle.enabled=hunter&&GameplayHudUI.IsEssentialHudVisible&&!PlayerMenuUI.IsOpen;
             if(_reticle.enabled)
             {
                 bool onTarget=OnTarget();
                 _reticle.color=onTarget?new Color(1f,.32f,.22f):new Color(1,.9f,.5f);
                 _reticle.fontSize=onTarget?28:22;
             }
-            ShowTouchLock(hunter&&GameplayHudUI.IsGameplayHudVisible&&!PlayerMenuUI.IsOpen);
-            if(!playing||!GameplayHudUI.IsGameplayHudVisible||Time.unscaledTime>=_noticeUntil)_notice.text="";
+            ShowTouchLock(hunter&&GameplayHudUI.IsEssentialHudVisible&&!PlayerMenuUI.IsOpen);
+            if(!playing||!GameplayHudUI.IsEssentialHudVisible||Time.unscaledTime>=_noticeUntil)_notice.text="";
             if(sliding){_text.text=$"OIL SLIDE  {_player.OilSlideRemaining.Value:0.0}s\nSteer sideways into cover.\nStun the hunter with your bat to break free.";return;}
             if(!hunter)return;
             int kills=_player.OilEliminations.Value;

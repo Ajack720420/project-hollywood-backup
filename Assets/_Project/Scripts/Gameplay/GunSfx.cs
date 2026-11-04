@@ -5,9 +5,10 @@ using UnityEngine;
 namespace ProjectHollywood.Gameplay
 {
     /// <summary>
-    /// Gunshots, the car horn and the engine loop for the hangout. Synthesised on first use (noise bursts, a low thump and a
-    /// slap-back echo for the guns; stacked partials for the horn and the engine), so there is nothing to import and nothing
-    /// to download. Each gun has a few variants so a burst of fire does not sound like one sample repeated.
+    /// Gunshots, the car horn and the engine loop for the hangout. They play authored files when present: isolated shots from the
+    /// Free Firearm library (CC0) in Resources/Audio/Guns, and the horn and a V8 idle loop in Resources/Audio/Vehicles (built by
+    /// build_redesign_sfx.py). The synthesised versions (noise bursts, a low thump and a slap-back echo; stacked partials) stay as
+    /// the fallback. Each gun has a few takes so a burst of fire does not sound like one sample repeated.
     /// </summary>
     public static class GunSfx
     {
@@ -21,7 +22,8 @@ namespace ProjectHollywood.Gameplay
         {
             if (!Application.isPlaying || gun == HangoutGun.Fists) return;
             int variant = _variant++ % Variants;
-            var clip = Cached($"shot_{gun}_{variant}", () => BuildShot(gun, variant));
+            var takes = Recorded(gun);
+            var clip = takes.Length > 0 && takes[variant % takes.Length] ? takes[variant % takes.Length] : Cached($"shot_{gun}_{variant}", () => BuildShot(gun, variant));
             float far = gun == HangoutGun.Shotgun ? 70f : gun == HangoutGun.Pistol ? 55f : 45f;
             Play(clip, position, volume * (gun == HangoutGun.Smg ? .85f : 1f), 3f, far, Random.Range(.96f, 1.04f));
         }
@@ -29,11 +31,34 @@ namespace ProjectHollywood.Gameplay
         public static void Horn(Vector3 position, float volume = 1f)
         {
             if (!Application.isPlaying) return;
-            Play(Cached("horn", BuildHorn), position, volume, 4f, 60f, 1f);
+            var recorded = Resources.Load<AudioClip>("Audio/Vehicles/CarHorn");
+            Play(recorded ? recorded : Cached("horn", BuildHorn), position, volume, 4f, 60f, 1f);
+        }
+
+        private static Dictionary<HangoutGun, AudioClip[]> _recorded;
+
+        /// <summary>The authored takes for a gun (Resources/Audio/Guns/&lt;Gun&gt;_&lt;n&gt;), empty when none are shipped.</summary>
+        public static AudioClip[] Recorded(HangoutGun gun)
+        {
+            if (_recorded == null)
+            {
+                _recorded = new Dictionary<HangoutGun, AudioClip[]>();
+                foreach (var kind in new[] { HangoutGun.Pistol, HangoutGun.Smg, HangoutGun.Shotgun })
+                {
+                    var takes = new List<AudioClip>();
+                    for (int i = 0; i < 8; i++) { var take = Resources.Load<AudioClip>($"Audio/Guns/{kind}_{i}"); if (take) takes.Add(take); }
+                    _recorded[kind] = takes.ToArray();
+                }
+            }
+            return _recorded.TryGetValue(gun, out var found) ? found : System.Array.Empty<AudioClip>();
         }
 
         /// <summary>One second of idle-to-rev engine; played looped, its pitch follows the car's speed.</summary>
-        public static AudioClip EngineClip() => Cached("engine", BuildEngine);
+        public static AudioClip EngineClip()
+        {
+            var recorded = Resources.Load<AudioClip>("Audio/Vehicles/EngineLoop");
+            return recorded ? recorded : Cached("engine", BuildEngine);
+        }
 
         private static AudioClip Cached(string key, System.Func<AudioClip> build)
         {

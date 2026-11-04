@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
+using ProjectHollywood.Gameplay;
 using ProjectHollywood.Player;
 
 namespace ProjectHollywood.Headless.Tests
@@ -79,6 +80,62 @@ namespace ProjectHollywood.Headless.Tests
         }
 
         // ------------------------------------------------------------------ trigger fallbacks
+
+        [TestCase(0f)] [TestCase(45f)] [TestCase(90f)] [TestCase(135f)]
+        [TestCase(180f)] [TestCase(225f)] [TestCase(270f)] [TestCase(315f)]
+        public void ANormalStickPushReachesFullMovementInEveryDirection(float degrees)
+        {
+            float radians = degrees * UnityEngine.Mathf.Deg2Rad;
+            var direction = new UnityEngine.Vector2(UnityEngine.Mathf.Sin(radians), UnityEngine.Mathf.Cos(radians));
+            var move = ControllerRules.MoveStick(direction * .75f, .15f);
+            Assert.That(move.magnitude, Is.EqualTo(1f).Within(.0001f));
+            Assert.Less(UnityEngine.Vector2.Distance(direction, move), .0001f);
+        }
+
+        [Test]
+        public void ComfortableMovementSurvivesSmallPressureChangesAndStopsOnRelease()
+        {
+            for (int i = 0; i < 3600; i++)
+            {
+                float pressure = .75f + .025f * UnityEngine.Mathf.Sin(i * .3f);
+                var move = ControllerRules.MoveStick(new UnityEngine.Vector2(0f, pressure), .15f);
+                Assert.Greater(move.y, .95f, "a relaxed held stick keeps you moving at running speed");
+                Assert.LessOrEqual(move.magnitude, 1.0001f);
+            }
+            Assert.AreEqual(UnityEngine.Vector2.zero, ControllerRules.MoveStick(UnityEngine.Vector2.zero, .15f));
+            Assert.AreEqual(UnityEngine.Vector2.zero, ControllerRules.MoveStick(new UnityEngine.Vector2(.05f, .05f), .15f));
+        }
+
+        [Test]
+        public void AnalogWalkingAndLookPrecisionRemainAvailable()
+        {
+            var walk = ControllerRules.MoveStick(new UnityEngine.Vector2(0f, .3f), .15f);
+            Assert.Greater(walk.y, 0f); Assert.Less(walk.y, .5f);
+            Assert.That(ControllerRules.Stick(new UnityEngine.Vector2(0f, .575f), .15f).y, Is.EqualTo(.5f).Within(.0001f));
+            Assert.Less(ControllerRules.Stick(new UnityEngine.Vector2(0f, .575f), .15f, precision: true).y, .5f);
+            Assert.AreEqual(UnityEngine.Vector2.zero, ControllerRules.MoveStick(new UnityEngine.Vector2(float.NaN, 1f), .15f));
+        }
+
+        [Test]
+        public void ControllerSprintDefaultsToTapAndSavesIndependentlyOfKeyboard()
+        {
+            string key = GameplayAssistPreferences.ControllerSprintKey;
+            int? saved = UnityEngine.PlayerPrefs.HasKey(key) ? UnityEngine.PlayerPrefs.GetInt(key) : (int?)null;
+            bool keyboard = GameplayAssistPreferences.ToggleSprint;
+            try
+            {
+                UnityEngine.PlayerPrefs.DeleteKey(key); GameplayAssistPreferences.Reload();
+                Assert.IsTrue(GameplayAssistPreferences.ToggleControllerSprint);
+                GameplayAssistPreferences.ToggleControllerSprint = false; GameplayAssistPreferences.Reload();
+                Assert.IsFalse(GameplayAssistPreferences.ToggleControllerSprint);
+                Assert.AreEqual(keyboard, GameplayAssistPreferences.ToggleSprint);
+            }
+            finally
+            {
+                if (saved.HasValue) UnityEngine.PlayerPrefs.SetInt(key, saved.Value); else UnityEngine.PlayerPrefs.DeleteKey(key);
+                GameplayAssistPreferences.Reload();
+            }
+        }
 
         [Test]
         public void AxisOffsetsMatchUnitysOwnTriggers()

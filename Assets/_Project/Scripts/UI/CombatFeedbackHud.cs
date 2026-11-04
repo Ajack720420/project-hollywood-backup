@@ -149,7 +149,7 @@ namespace ProjectHollywood.UI
             _flashAge += dt;
             _noticeLife = Mathf.Max(0, _noticeLife - dt);
             _threatLife = Mathf.Max(0, _threatLife - dt);
-            if (!GameplayHudUI.IsGameplayHudVisible || PlayerMenuUI.IsOpen)
+            if (!GameplayHudUI.IsEssentialHudVisible || PlayerMenuUI.IsOpen)
             {
                 _markerLife = _noticeLife = _threatLife = 0;
                 Fade(_marker, 0);

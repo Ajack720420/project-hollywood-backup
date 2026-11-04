@@ -3,11 +3,13 @@ using System.Collections;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
+using ProjectHollywood.Audio;
 using ProjectHollywood.Config;
 using ProjectHollywood.Gameplay;
 using ProjectHollywood.Networking;
 using ProjectHollywood.Player;
 using ProjectHollywood.UI;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.TestTools;
@@ -64,6 +66,35 @@ namespace ProjectHollywood.Editor.Tests
         }
 
         [Test]
+        public void ChaseThemePicksUpWhereTheLastChaseLeftOff()
+        {
+            const float length = 193.17f;
+            Assert.AreEqual(0f, ChaseRules.ThemeStart(0f, length), "the first chase starts at the top");
+            Assert.AreEqual(0f, ChaseRules.ThemeStart(1f, length), "never before the start");
+            Assert.AreEqual(28.5f, ChaseRules.ThemeStart(30f, length), .001f, "a beat or two back, so the entry has something under it");
+            Assert.AreEqual(0f, ChaseRules.ThemeStart(length - 5f, length), "past the fade-out it starts over");
+            Assert.AreEqual(0f, ChaseRules.ThemeStart(float.NaN, length));
+            Assert.AreEqual(0f, ChaseRules.ThemeStart(30f, 10f), "a clip too short to have a middle always starts at the top");
+        }
+
+        [Test]
+        public void TheMenuAndChaseThemesShipWithTheirLoopPoints()
+        {
+            var menu = Resources.Load<AudioClip>("Audio/Music/MenuTheme");
+            Assert.IsNotNull(menu, "Bouncy Trap Run is the menu music"); Assert.AreEqual(2, menu.channels);
+            Assert.AreEqual(ProjectHollywood.Audio.PartyMusicDirector.MenuLoopSeconds, menu.length, .01f, "cut at its loop point");
+            Assert.AreEqual(64f, ProjectHollywood.Audio.PartyMusicDirector.MenuBpm * menu.length / 60f, .01f, "64 beats, so the menu stage pulses on them");
+            Assert.AreEqual(AudioClipLoadType.CompressedInMemory, ((AudioImporter)AssetImporter.GetAtPath("Assets/_Project/Resources/Audio/Music/MenuTheme.ogg")).defaultSampleSettings.loadType);
+
+            var chase = Resources.Load<AudioClip>("Audio/Music/ChaseTheme");
+            Assert.IsNotNull(chase, "Sombras que caminhan is the chase music"); Assert.AreEqual(2, chase.channels);
+            Assert.AreEqual(193.17f, chase.length, .05f);
+            var importer = (AudioImporter)AssetImporter.GetAtPath("Assets/_Project/Resources/Audio/Music/ChaseTheme.ogg");
+            Assert.AreEqual(AudioClipLoadType.CompressedInMemory, importer.defaultSampleSettings.loadType, "3 minutes of PCM would be 37 MB");
+            Assert.IsTrue(importer.defaultSampleSettings.preloadAudioData, "loaded with the match, so the first chase never waits for it");
+        }
+
+        [Test]
         public void ChaseMusicShipsAsASeamlessStereoLoopWithItsCues()
         {
             var loop = Resources.Load<AudioClip>("Audio/Music/ChaseLoop");
@@ -106,6 +137,8 @@ namespace ProjectHollywood.Editor.Tests
             Assert.AreEqual(1, chase.StingersPlayed);
             Assert.AreEqual("TARGET SPOTTED", chase.Banner);
             yield return Until(() => chase.MusicLevel > .2f, "Chase music should come up", 3);
+            yield return Until(() => chase.MusicPlaying, "The chase theme should be playing", 5);
+            Assert.AreEqual("ChaseTheme", chase.MusicClipName, "The chase plays Sombras que caminhan");
 
             // Breaking sight: the heat cools and the chase is lost.
             yield return new WaitForSecondsRealtime(2.1f);
@@ -133,6 +166,47 @@ namespace ProjectHollywood.Editor.Tests
             typeof(NetworkPlayerCharacter).GetField("_spectatedId", flags).SetValue(hunter, survivor.NetworkObjectId);
             typeof(NetworkPlayerCharacter).GetField("_nextSpectateScan", flags).SetValue(hunter, 0f);
             Assert.AreSame(survivor, hunter.SpectatorTarget(), "The seeded spectator target should be kept");
+        }
+
+        [UnityTest]
+        public IEnumerator DiddyHearsAGuestWalkingJustBeyondTheGuestsOwnHearingRange()
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) Assert.Ignore("Needs a graphics device.");
+            yield return StartCloudValidationMatch(1);
+            var hunter = NetworkPlayerCharacter.LocalPlayer;
+            var survivor = Object.FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None)
+                .Single(p => p.IsSpawned && p.Role.Value == PlayerRole.Survivor);
+            var director = StealthAudioDirector.Instance;
+            Assert.IsNotNull(director, "Diddy's footstep ears are up");
+            if (hunter.GetComponent<HunterBotController>() != null) hunter.GetComponent<HunterBotController>().enabled = false;
+            if (survivor.GetComponent<SurvivorTactics>() != null) survivor.GetComponent<SurvivorTactics>().enabled = false;
+
+            // A guest walking away, starting a little beyond the 14 m a guest would hear a walker.
+            var walk = StealthAudioRules.StepProfile(PlayerRole.Survivor, false, false, false);
+            float start = walk.Range + 1.5f;
+            Vector3 open = FindOpenSpot(hunter.transform.position, out _);
+            bool Floor(Vector3 at, out Vector3 point)
+            {
+                bool hit = Physics.Raycast(new Vector3(at.x, open.y + .6f, at.z), Vector3.down, out var floor, 1.5f, ~0, QueryTriggerInteraction.Ignore);
+                point = hit ? floor.point : at; return hit;
+            }
+            Vector3 from = default, away = default; bool found = false;
+            for (int angle = 0; angle < 360 && !found; angle += 15)
+            {
+                Vector3 direction = Quaternion.Euler(0, angle, 0) * Vector3.forward;
+                if (Floor(open + direction * start, out from) && Floor(open + direction * (start + 3f), out _)) { away = direction; found = true; }
+            }
+            Assert.IsTrue(found, "The validation map needs a straight run of floor 17 m from an open spot");
+            float yaw = Quaternion.LookRotation(away).eulerAngles.y;
+            hunter.TeleportServer(open + Vector3.up * .05f, 0f);
+            survivor.TeleportServer(from + Vector3.up * .05f, yaw);
+            yield return Frames(30);
+            Assert.Greater(Vector3.Distance(hunter.transform.position, survivor.transform.position), walk.Range, "beyond what a guest's ears reach");
+            int before = director.RemoteFootstepDecisions;
+            survivor.SetBotInputServer(Vector2.up, yaw, false);
+            yield return Until(() => director.RemoteFootstepDecisions > before, "Diddy should hear a guest walking past the guests' own range", 4);
+            survivor.SetBotInputServer(Vector2.zero, yaw, false);
+            Assert.AreEqual(walk.Range * StealthAudioRules.HunterEarsRange, director.LastStepRange, .01f, "the step carries 30% further to Diddy");
         }
     }
 }

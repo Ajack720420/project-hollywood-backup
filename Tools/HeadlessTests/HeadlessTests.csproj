@@ -30,6 +30,8 @@
     <Compile Include="$(ScriptsRoot)Config/AutoResolutionRules.cs" />
     <Compile Include="$(ScriptsRoot)Config/GameConfig.cs" />
     <Compile Include="$(ScriptsRoot)Config/PlayerSettingsData.cs" />
+    <Compile Include="$(ScriptsRoot)Config/HardwareDefaultsRules.cs" />
+    <Compile Include="$(ScriptsRoot)UI/PlaytestReportRules.cs" />
     <Compile Include="$(ScriptsRoot)Editor/OcclusionBakeRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/BarricadeRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/AutoDoorRules.cs" />
@@ -58,6 +60,7 @@
     <Compile Include="$(ScriptsRoot)Gameplay/OilArsenalRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/BotKitRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/HangoutGunRules.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/HangoutRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/DiddyPowerSetRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/DiddyRotationRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/XRayRules.cs" />
@@ -69,6 +72,7 @@
     <Compile Include="$(ScriptsRoot)Gameplay/MeleeAssistRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/RemoteMotionRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/SnowRules.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/SunShowerRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/PartyEvents.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/ReceiptRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/StartPlanner.cs" />
@@ -111,6 +115,7 @@
   <ItemGroup>
     <Compile Include="$(ScriptsRoot)Editor/NetBuildStampEditModeTests.cs" />
     <Compile Include="$(ScriptsRoot)Editor/OnlineFoundationTests.cs" />
+    <Compile Include="$(ScriptsRoot)Editor/HangoutSocialRulesTests.cs" />
     <Compile Include="$(ScriptsRoot)Editor/UniqueItemTests.cs" />
   </ItemGroup>
 </Project>

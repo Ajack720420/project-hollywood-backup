@@ -10,7 +10,9 @@ namespace ProjectHollywood.UI
     public partial class GameplayHudUI
     {
         private const string HudPreferenceKey = "ProjectHollywood.GameplayHudVisible";
+        private const string ControllerHudDetailsKey = "ProjectHollywood.ControllerHudDetails";
         private static bool? _hudVisibilityCache;
+        private static bool? _controllerHudDetailsCache;
 
         private RectTransform _roleHudRoot;
         private RectTransform _identityPanel;
@@ -65,6 +67,28 @@ namespace ProjectHollywood.UI
 
         public static void ToggleGameplayHud() => SetGameplayHudVisible(!IsGameplayHudVisible);
 
+        // A pad replaces the touch buttons, never the inventory, vitals or resource meters. Old HUD-OFF saves
+        // still keep these essentials on controller. The optional top cards have their own controller preference.
+        public static bool IsEssentialHudVisible => GameControls.UsingController || IsGameplayHudVisible;
+        public static bool IsHudDetailsVisible
+        {
+            get
+            {
+                if (!GameControls.UsingController) return IsGameplayHudVisible;
+                if (!_controllerHudDetailsCache.HasValue)
+                    _controllerHudDetailsCache = PlayerPrefs.GetInt(ControllerHudDetailsKey, 0) != 0;
+                return _controllerHudDetailsCache.Value;
+            }
+        }
+
+        public static void ToggleHudDetails()
+        {
+            if (!GameControls.UsingController) { ToggleGameplayHud(); return; }
+            _controllerHudDetailsCache = !IsHudDetailsVisible;
+            PlayerPrefs.SetInt(ControllerHudDetailsKey, _controllerHudDetailsCache.Value ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+
         /// <summary>
         /// True while the HUD is hidden on a touch screen during play: only the vitals and the ability tray stay up (with no
         /// keys, the tray's cells are the way to use abilities, the flashlight among them).
@@ -101,7 +125,7 @@ namespace ProjectHollywood.UI
                 if (PhoneHudLayout.Compact) PhoneHudLayout.ActionsExpanded = false;
                 _showRoster = !_showRoster;
             });
-            _roundLabel = Label(matchPanel, "RoundLabel", "ROUND 1 · MANSION",
+            _roundLabel = Label(matchPanel, "RoundLabel", "ROUND 1 · FREAKWOOD HILLS",
                 10, FontStyle.Bold, new Color(.85f, .82f, .75f), new Vector2(.04f, .59f), new Vector2(.96f, .98f));
             _timerLabel = Label(matchPanel, "RoundTimer", "03:00",
                 25, FontStyle.Bold, Color.white, new Vector2(.04f, .02f), new Vector2(.96f, .69f));
@@ -190,7 +214,7 @@ namespace ProjectHollywood.UI
             if (_roleHudRoot == null) return;
             bool playing = match != null && match.IsSpawned && match.Phase.Value == MatchPhase.Playing;
             bool hasPlayer = local != null && local.IsSpawned;
-            bool visible = playing && hasPlayer && IsGameplayHudVisible && !PlayerMenuUI.IsOpen;
+            bool visible = playing && hasPlayer && IsEssentialHudVisible && !PlayerMenuUI.IsOpen;
 
             if (_topBar != null) _topBar.gameObject.SetActive(!playing || !hasPlayer);
             if (_roleBar != null) _roleBar.gameObject.SetActive(!playing || !hasPlayer);
@@ -200,10 +224,10 @@ namespace ProjectHollywood.UI
             // Touch screens have no keys: the ability tray is how abilities are used, so hiding the HUD there keeps the
             // vitals and the tray and only clears the rest (TouchEssentialsOnly).
             _roleHudRoot.gameObject.SetActive(visible || TouchEssentialsOnly(playing && hasPlayer));
-            bool trimmed = !visible;
+            bool trimmed = !visible || !IsHudDetailsVisible;
             _identityPanel.gameObject.SetActive(!trimmed);
-            _roundLabel.transform.parent.gameObject.SetActive(!trimmed);
-            _hudTogglePanel.gameObject.SetActive(playing && hasPlayer && !PlayerMenuUI.IsOpen);
+            _roundLabel.transform.parent.gameObject.SetActive(visible);
+            _hudTogglePanel.gameObject.SetActive(playing && hasPlayer && IsHudDetailsVisible && !PlayerMenuUI.IsOpen);
 
             if (!playing || !hasPlayer) { UpdateCompactRolePresentation(local, false); return; }
 

@@ -32,6 +32,40 @@ namespace ProjectHollywood.Headless.Tests
         }
 
         [Test]
+        public void APourAimedAtAWallOrTheSkyStillGoesWhereHeIsLooking()
+        {
+            Vector3 feet = new Vector3(10, 2, 10), forward = Vector3.right;
+            // The crosshair on floor within reach: right there, first.
+            var onFloor = OilTrapRules.PourSpots(feet, feet + new Vector3(0, -.1f, 3f), forward);
+            Assert.AreEqual(feet + new Vector3(0, -.1f, 3f), onFloor[0]);
+            // On a wall 20 m off, head high: the candidates run along that way at his feet's height, reach first.
+            var wall = OilTrapRules.PourSpots(feet, feet + new Vector3(0, 1.8f, 20f), forward);
+            Assert.AreEqual(3, wall.Count);
+            for (int i = 0; i < wall.Count; i++)
+            {
+                Assert.AreEqual(feet.y, wall[i].y, 1e-4f, "searched from his own floor, not the wall's height");
+                Assert.AreEqual(0f, wall[i].x - feet.x, 1e-4f, "along where he aims");
+            }
+            Assert.AreEqual(OilTrapRules.PlaceReach, wall[0].z - feet.z, 1e-3f);
+            Assert.AreEqual(1.5f, wall[2].z - feet.z, 1e-3f, "and finally just in front of him");
+            // Aimed straight down at his own feet: in front of him, along his facing.
+            var down = OilTrapRules.PourSpots(feet, feet + Vector3.down * .2f, forward);
+            Assert.Greater(down[down.Count - 1].x, feet.x);
+            // A floor far above or below the aim (another storey) is never the first choice.
+            var upstairs = OilTrapRules.PourSpots(feet, feet + new Vector3(0, 3f, 2f), forward);
+            Assert.AreEqual(feet.y, upstairs[0].y, 1e-4f);
+        }
+
+        [Test]
+        public void TrapsLastThreeSlipsAndAreAWiderPuddle()
+        {
+            Assert.AreEqual(3, OilTrapRules.UsesPerTrap);
+            Assert.GreaterOrEqual(OilTrapRules.Radius, 1.5f);
+            Assert.Greater(OilTrapRules.MinSpacing, OilTrapRules.Radius * 2f, "two puddles never overlap");
+            Assert.Less(OilTrapRules.Radius, OilTrapRules.PlaceReach / 2f, "still a puddle, not a moat");
+        }
+
+        [Test]
         public void TheOldestTrapDriesFirstAndTheBudgetIsSmall()
         {
             Assert.AreEqual(1, OilTrapRules.Oldest(new double[] { 30, 12, 40 }));

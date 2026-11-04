@@ -140,6 +140,9 @@ namespace ProjectHollywood.Audio
                 if (track.epoch != actor.MovementEpoch.Value)
                 { track.epoch = actor.MovementEpoch.Value; track.cadence.Reset(feet, now); track.landing.Reset(); continue; }
                 var profile = StealthAudioRules.StepProfile(actor.Role.Value, actor.IsCrouching.Value, actor.IsSprinting.Value, actor.IsCloaked.Value);
+                // A human Diddy hears everyone else's steps with sharper ears (his own are not boosted).
+                bool hunterEars = viewer.Role.Value == PlayerRole.Hunter && actor != viewer;
+                profile = StealthAudioRules.HeardBy(profile, hunterEars);
                 bool active = actor.IsAlive.Value && !actor.IsHidden.Value && !actor.IsRecoveryProxy.Value && !actor.IsStunned.Value && !actor.IsSwimming &&
                     (actor.Role.Value == PlayerRole.Hunter || actor.Role.Value == PlayerRole.Survivor);
                 bool inRange = (feet - body).sqrMagnitude <= profile.Range * profile.Range;
@@ -151,7 +154,7 @@ namespace ProjectHollywood.Audio
                 else if (!track.cadence.Sample(feet, now, active, grounded, profile.Stride)) continue;
                 bool clear = actor == viewer || ClearSoundPath(body + Vector3.up * 1.2f,
                     feet + Vector3.up * .8f, viewer.transform, actor.transform);
-                float gain = profile.Gain * (clear ? 1f : .28f) * (actor == viewer ? .4f : 1f);
+                float gain = profile.Gain * (clear ? 1f : StealthAudioRules.WallGain(hunterEars)) * (actor == viewer ? .4f : 1f);
                 Vector3 point = feet + Vector3.up * .05f + listenerOffset;
                 var surface = SurfaceOf(ground);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD

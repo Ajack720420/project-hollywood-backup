@@ -13,7 +13,12 @@ namespace ProjectHollywood.Editor
         public const string SfxFolder = "Assets/_Project/Resources/Audio/Sfx/";
         public const string VfxFolder = "Assets/_Project/Resources/Vfx/";
         public const string FootstepFolder = "Assets/_Project/Resources/Audio/Footsteps/";
+        // Hangout guns, the cars' horn and engine loop, the D train's horn and chime: mono PCM like the other one-shots.
+        public const string GunFolder = "Assets/_Project/Resources/Audio/Guns/";
+        public const string VehicleFolder = "Assets/_Project/Resources/Audio/Vehicles/";
+        public const string TrainFolder = "Assets/_Project/Resources/Audio/Train/";
         public const string MusicFolder = "Assets/_Project/Resources/Audio/Music/";
+        public const string MenuTheme = MusicFolder + "MenuTheme.ogg", ChaseTheme = MusicFolder + "ChaseTheme.ogg";
 
         private void OnPreprocessAudio()
         {
@@ -24,13 +29,29 @@ namespace ProjectHollywood.Editor
                 music.forceToMono = false;
                 music.loadInBackground = false;
                 var musicSettings = music.defaultSampleSettings;
+                if (assetPath == MenuTheme || assetPath == ChaseTheme)
+                {
+                    // The full-length tracks (menu, chase) run to minutes: as PCM they would hold 10 and 37 MB, so they stay
+                    // Vorbis in memory and decode as they play (a looping Vorbis clip still loops sample-exact). They load in
+                    // the background so nothing stalls; the chase theme loads with the match so the first chase never waits.
+                    music.loadInBackground = true;
+                    musicSettings.loadType = AudioClipLoadType.CompressedInMemory;
+                    musicSettings.compressionFormat = AudioCompressionFormat.Vorbis;
+                    musicSettings.quality = .7f;
+                    musicSettings.sampleRateSetting = AudioSampleRateSetting.PreserveSampleRate;
+                    musicSettings.preloadAudioData = assetPath == ChaseTheme;
+                    music.defaultSampleSettings = musicSettings;
+                    return;
+                }
                 musicSettings.loadType = AudioClipLoadType.DecompressOnLoad;
                 musicSettings.compressionFormat = AudioCompressionFormat.PCM;
                 musicSettings.sampleRateSetting = AudioSampleRateSetting.PreserveSampleRate;
                 music.defaultSampleSettings = musicSettings;
                 return;
             }
-            if (!assetPath.StartsWith(SfxFolder, StringComparison.Ordinal) && !assetPath.StartsWith(FootstepFolder, StringComparison.Ordinal)) return;
+            if (!assetPath.StartsWith(SfxFolder, StringComparison.Ordinal) && !assetPath.StartsWith(FootstepFolder, StringComparison.Ordinal) &&
+                !assetPath.StartsWith(GunFolder, StringComparison.Ordinal) && !assetPath.StartsWith(VehicleFolder, StringComparison.Ordinal) &&
+                !assetPath.StartsWith(TrainFolder, StringComparison.Ordinal)) return;
             var importer = (AudioImporter)assetImporter;
             importer.forceToMono = true;
             importer.loadInBackground = false;

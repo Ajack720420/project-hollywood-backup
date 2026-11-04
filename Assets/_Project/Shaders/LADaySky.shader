@@ -4,7 +4,8 @@ Shader "ProjectHollywood/LA day sky"
     // horizon that meets the scene's fog colour (so the hills and the draw distance never show a seam), a hot sun disc lined
     // up with the scene's sun (bright enough to bloom), and fair-weather cumulus on a flat plane overhead, bunching toward
     // the horizon, lit on the sun's side and greyer underneath. About as cheap as the night sky: one fbm for the cloud
-    // shape and a short one for their shading.
+    // shape and a short one for their shading. For a sun shower: a dark storm building on the far side from the sun, a rainbow
+    // against it, and lightning lighting up the clouds (the last two set from SunShowerPresenter through globals).
     Properties
     {
         _Zenith("Sky overhead", Color) = (.2,.45,.86,1)
@@ -22,6 +23,8 @@ Shader "ProjectHollywood/LA day sky"
         _CloudScale("Cloud size (bigger = smaller clouds)", Float) = .55
         _CloudSpeed("Cloud drift", Float) = .004
         _Ground("Below the horizon", Color) = (.56,.6,.58,1)
+        _StormSky("Storm side of the sky", Color) = (.3,.37,.47,1)
+        _StormAmount("How much storm", Range(0,1)) = 0
     }
     SubShader
     {
@@ -37,6 +40,11 @@ Shader "ProjectHollywood/LA day sky"
             struct v2f { float4 position : SV_POSITION; float3 direction : TEXCOORD0; };
             float4 _Zenith, _Horizon, _Haze, _SunDirection, _SunColor, _CloudColor, _CloudShade, _Ground;
             float _HazeHeight, _SunSize, _SunBrightness, _SunGlow, _CloudCover, _CloudScale, _CloudSpeed;
+            float4 _StormSky;
+            float _StormAmount;
+            // Globals, not properties: the weather sets them.
+            float _SunShowerBow, _SunShowerFlash;
+            float4 _SunShowerStrike;
 
             float hash2(float2 p) { p = frac(p * float2(123.34, 456.21)); p += dot(p, p + 45.32); return frac(p.x * p.y); }
             float noise2(float2 p)
@@ -66,6 +74,12 @@ Shader "ProjectHollywood/LA day sky"
                 sky = lerp(sky, _Haze.rgb, haze * .85);
                 if (up < 0) sky = lerp(_Haze.rgb, _Ground.rgb, saturate(-up * 6));
 
+                // The storm: the sky darkens opposite the sun, and only well above the haze, so the bright day stays bright.
+                float2 toward = normalize(d.xz + 1e-4);
+                float storm = saturate(.5 - dot(toward, normalize(sun.xz + 1e-4)) * .5);
+                storm = storm * storm * _StormAmount;
+                sky = lerp(sky, _StormSky.rgb, storm * smoothstep(.02, .3, up));
+
                 // The sun and its glow (the glow brightens the sky round it, and the haze toward it).
                 float cosSun = dot(d, sun);
                 float radius = radians(_SunSize * .5);
@@ -82,12 +96,13 @@ Shader "ProjectHollywood/LA day sky"
                     // Puffy: a soft threshold on the shape, with billows from a finer layer.
                     float billow = fbm(plane * 2.3 + drift * 1.7 + 4.7, 3);
                     // The mix sits round 0.5: the cover moves the threshold so about that share of the sky is cloud.
-                    float thr = lerp(.66, .36, _CloudCover);
+                    float thr = lerp(.66, .36, saturate(_CloudCover + storm * .4));
                     float density = smoothstep(thr - .05, thr + .13, shape * .72 + billow * .28);
                     // Lit from the sun's side: sample the shape a little toward the sun; denser there = in shadow.
                     float2 toSun = normalize(sun.xz + 1e-4) * .18;
                     float shadow = saturate((fbm(plane + drift + toSun, 3) - shape) * 2.6 + .5);
                     float3 cloud = lerp(_CloudColor.rgb, _CloudShade.rgb, shadow * .8 + (1 - smoothstep(0, .4, density)) * .15);
+                    cloud *= 1 - storm * .5;
                     // Silver lining toward the sun.
                     cloud += _SunColor.rgb * pow(saturate(cosSun), 12) * (1 - density) * .6;
                     float fade = smoothstep(.015, .16, up);
@@ -96,6 +111,17 @@ Shader "ProjectHollywood/LA day sky"
                     disc *= 1 - density * fade;
                 }
                 sky += _SunColor.rgb * disc * _SunBrightness;
+
+                // The rainbow: an arc opposite the sun, red outside, violet inside. Its centre is held just under the horizon
+                // whatever the sun's height (a real one would sit below the ground in this high a sun).
+                if (_SunShowerBow > .001 && up > 0)
+                {
+                    float x = (dot(d, normalize(float3(-sun.x, -.2, -sun.z))) - .7373) / .0208;
+                    float3 hue = saturate(1.6 - abs(float3(x - .1, x - .48, x - .85)) * 5);
+                    sky += hue * saturate(x * 5) * saturate((1 - x) * 5) * smoothstep(0, .1, up) * _SunShowerBow * .5;
+                }
+                // Lightning: the whole sky lifts a little, far more round the strike.
+                sky += float3(.85, .9, 1) * _SunShowerFlash * (.16 + .9 * pow(saturate(dot(d, _SunShowerStrike.xyz)), 6));
                 return half4(sky, 1);
             }
             ENDCG

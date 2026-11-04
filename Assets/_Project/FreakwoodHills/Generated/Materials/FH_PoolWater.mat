@@ -21,21 +21,16 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: FH_PoolWater
-  m_Shader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+  m_Shader: {fileID: 4800000, guid: 7b24d2b541f5ee34883dcd587cdd8720, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords:
-  - _ALPHAPREMULTIPLY_ON
-  - _EMISSION
-  - _NORMALMAP
-  - _SURFACE_TYPE_TRANSPARENT
+  m_ValidKeywords: []
   m_InvalidKeywords: []
   m_LightmapFlags: 1
   m_EnableInstancingVariants: 1
   m_DoubleSidedGI: 0
-  m_CustomRenderQueue: 3000
-  stringTagMap:
-    RenderType: Transparent
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
   disabledShaderPasses:
   - MOTIONVECTORS
   - SHADOWCASTER
@@ -84,6 +79,10 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _Ripples:
+        m_Texture: {fileID: 2800000, guid: 2e4a5209fc5da18488d0c92b4c365a49, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _SpecGlossMap:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
@@ -103,11 +102,13 @@ Material:
     m_Ints: []
     m_Floats:
     - _AddPrecomputedVelocity: 0
+    - _Alpha: 0.55
     - _AlphaClip: 0
     - _AlphaToMask: 0
     - _Blend: 0
     - _BlendModePreserveSpecular: 1
     - _BumpScale: 0.8
+    - _Caustics: 0.22
     - _ClearCoatMask: 0
     - _ClearCoatSmoothness: 0
     - _Cull: 2
@@ -117,15 +118,19 @@ Material:
     - _DstBlend: 10
     - _DstBlendAlpha: 10
     - _EnvironmentReflections: 1
+    - _Glint: 14
     - _GlossMapScale: 0
     - _Glossiness: 0
     - _GlossyReflections: 0
     - _Metallic: 0
+    - _Murk: 0.24
     - _OcclusionStrength: 1
     - _Parallax: 0.005
     - _QueueOffset: 0
     - _ReceiveShadows: 1
-    - _Smoothness: 0.9
+    - _RippleScale: 0.25
+    - _RippleStrength: 0.55
+    - _Smoothness: 0.93
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1
     - _SrcBlend: 1
@@ -135,9 +140,14 @@ Material:
     - _XRMotionVectorsPass: 1
     - _ZWrite: 0
     m_Colors:
-    - _BaseColor: {r: 0, g: 0.36, b: 0.5, a: 0.76}
-    - _Color: {r: 0, g: 0.36, b: 0.5, a: 0.76}
-    - _EmissionColor: {r: 0, g: 0.09, b: 0.12, a: 1}
+    - _BaseColor: {r: 0, g: 0.17, b: 0.25, a: 0.58}
+    - _Body: {r: 0.015, g: 0.13, b: 0.26, a: 1}
+    - _Color: {r: 0, g: 0.17, b: 0.25, a: 0.58}
+    - _DepthPlane: {r: 0, g: 0.08333334, b: 1.2966666, a: 0}
+    - _EmissionColor: {r: 0, g: 0.015, b: 0.02, a: 1}
+    - _Horizon: {r: 0.66, g: 0.77, b: 0.88, a: 1}
+    - _Shallow: {r: 0.08, g: 0.5, b: 0.58, a: 1}
     - _SpecColor: {r: 0.2, g: 0.2, b: 0.2, a: 1}
+    - _Zenith: {r: 0.24, g: 0.47, b: 0.82, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

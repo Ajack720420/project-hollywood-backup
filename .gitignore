@@ -58,10 +58,6 @@ sysinfo.txt
 *.unitypackage
 *.app
 
-# Files exceeding GitHub's 100 MiB per-file limit
-/Assets/DetroitSuperstore2026/Models/Wal_Debt_Reusable_Library.fbx
-/Assets/DetroitSuperstore2026/ReferenceModels/Wal_Debt_Supercenter.fbx
-
 # Offline compile check (Tools/CompileCheck): keep the tool project, ignore its cache and build output
 !/Tools/CompileCheck/Refizer/Refizer.csproj
 /Tools/CompileCheck/.cache/

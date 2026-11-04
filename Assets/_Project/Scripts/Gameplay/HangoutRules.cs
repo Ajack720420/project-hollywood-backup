@@ -18,6 +18,8 @@ namespace ProjectHollywood.Gameplay
         public const float SlapRange = 1.9f, SlapCooldown = .55f;
         /// <summary>Warping to a friend puts you this far from them, trying behind, then beside, then in front.</summary>
         public const float WarpDistance = 1.6f;
+        public const float WarpFloorTolerance = .75f, WarpMinGroundNormal = .7f;
+        public const float TeleportCooldown = 1f;
         public const string SlapNotice = "GOT SLAPPED", BatNotice = "GOT BATTED";
 
         /// <summary>Hangouts are friends-only: they never show in the public lobby list or catch FIND A MATCH players.</summary>
@@ -62,15 +64,18 @@ namespace ProjectHollywood.Gameplay
 
         /// <summary>
         /// The spots tried when warping next to a friend, in order: behind them, to their right, to their left, in front.
-        /// The first one with room and a clear line from the friend wins (the friend's own spot is the last resort).
+        /// The first grounded spot with room and a clear line from the friend wins. A blocked destination refuses the warp.
         /// </summary>
         public static Vector3 WarpSpot(Vector3 friend, float friendYaw, int attempt)
         {
-            float yaw = friendYaw + attempt switch { 0 => 180f, 1 => 90f, 2 => -90f, _ => 0f };
+            float yaw = friendYaw + (attempt switch { 0 => 180f, 1 => 90f, 2 => -90f, _ => 0f });
             return friend + Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * WarpDistance;
         }
 
         public const int WarpAttempts = 4;
+
+        /// <summary>Pranks are mutual: a chilling guest neither throws others nor gets thrown by them.</summary>
+        public static bool PranksAllowed(bool actorChilling, bool targetChilling) => !actorChilling && !targetChilling;
 
         /// <summary>The next friend in the cycle after the one warped to last (ids in join order), skipping yourself.</summary>
         public static int NextFriend(ulong[] friends, ulong me, ulong last)

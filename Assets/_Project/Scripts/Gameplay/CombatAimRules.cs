@@ -33,7 +33,14 @@ namespace ProjectHollywood.Gameplay
         // Aim may lead the body by this much: the body turns with the camera, the muzzle turns a little further.
         public const float MaxAimYawOffset = 25f, MinPitch = -25f, MaxPitch = 60f;
 
+        // On a controller or a touch screen (2026-11-04: the user, on a pad and on the tablet, struggled to land it; asked for
+        // only a slight help): the band is a little wider, about 15 cm more at 10 m. The mouse keeps the old one.
+        public const float PadAssistBase = .34f, PadAssistPerMetre = .028f, PadAssistMax = .75f;
+
         public static float OilAssistRadius(float along) => Mathf.Min(OilAssistMax, OilAssistBase + OilAssistPerMetre * Mathf.Max(0f, along));
+
+        public static float OilAssistRadius(float along, bool padAim) => !padAim ? OilAssistRadius(along) :
+            Mathf.Min(PadAssistMax, PadAssistBase + PadAssistPerMetre * Mathf.Max(0f, along));
 
         /// <summary>
         /// How far <paramref name="point"/> sits to the side of a shot (and how far along it), when it is in front of the
@@ -49,7 +56,10 @@ namespace ProjectHollywood.Gameplay
         }
 
         public static bool WithinOilAssist(Vector3 origin, Vector3 direction, Vector3 point, float maxAlong, out float lateral) =>
-            AlongShot(origin, direction, point, maxAlong, out float along, out lateral) && lateral <= OilAssistRadius(along);
+            WithinOilAssist(origin, direction, point, maxAlong, false, out lateral);
+
+        public static bool WithinOilAssist(Vector3 origin, Vector3 direction, Vector3 point, float maxAlong, bool padAim, out float lateral) =>
+            AlongShot(origin, direction, point, maxAlong, out float along, out lateral) && lateral <= OilAssistRadius(along, padAim);
 
         // Touch screens: the oil gun locks onto a guest anywhere the muzzle can turn to (a little inside MaxAimYawOffset,
         // since the body may still be turning when the shot leaves), so a tablet player only points roughly at them.

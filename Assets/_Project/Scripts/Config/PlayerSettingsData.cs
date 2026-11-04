@@ -148,6 +148,17 @@ namespace ProjectHollywood.Config
         public bool FastAmbientOcclusion(bool phone) => !phone && shadows < 2;
 
         /// <summary>
+        /// The anisotropic filtering every texture is forced to, or 0 to leave it per texture. Most textures here never asked
+        /// for any, so the ground and walls blurred out at the low glancing angles of the over-the-shoulder camera. Desktop
+        /// only: phones keep the cost, and it barely shows on a small screen.
+        /// </summary>
+        public int ForcedAnisotropy(bool phone) => phone ? 0 : (preset == 3 ? shadows : preset) switch { 0 => 0, 1 => 4, _ => 8 };
+
+        /// <summary>Desktop TAA softens the picture on its own: a touch of its contrast-adaptive sharpening, and a lower texture
+        /// mip so the blur doesn't eat texture detail.</summary>
+        public const float TaaSharpening = .5f, TaaMipBias = -.4f;
+
+        /// <summary>
         /// The fast form's share of the authored ambient occlusion strength. It shades lamp light at full strength (the full
         /// form only at a quarter), so at the authored strength lit corners went black; 0.4 matched the full form's
         /// brightness within a few percent on indoor and street views drawn both ways in the same frame.

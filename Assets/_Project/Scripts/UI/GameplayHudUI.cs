@@ -11,7 +11,7 @@ namespace ProjectHollywood.UI
 {
     /// <summary>
     /// Builds lobby and results UI plus a compact, role-specific HUD during active play.
-    /// The gameplay HUD can be shown or hidden with F3 or from the pause menu.
+    /// F3 or the pause menu toggles the HUD. Controllers always retain essentials and can toggle extra top cards separately.
     /// </summary>
     public partial class GameplayHudUI : MonoBehaviour
     {

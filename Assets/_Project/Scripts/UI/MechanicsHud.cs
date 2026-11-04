@@ -63,7 +63,7 @@ namespace ProjectHollywood.UI
         {
             if (!_player) return;
             bool playing = MatchStateNetwork.Instance != null && (MatchStateNetwork.Instance.Phase.Value == MatchPhase.Playing || MatchStateNetwork.Instance.Phase.Value == MatchPhase.Results);
-            bool visible = playing && _player.IsAlive.Value && GameplayHudUI.IsGameplayHudVisible && !PlayerMenuUI.IsOpen;
+            bool visible = playing && _player.IsAlive.Value && GameplayHudUI.IsEssentialHudVisible && !PlayerMenuUI.IsOpen;
 
             bool wheel = visible && _player.EmoteWheelOpen;
             if (_wheel.gameObject.activeSelf != wheel) _wheel.gameObject.SetActive(wheel);

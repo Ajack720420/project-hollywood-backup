@@ -130,7 +130,7 @@ namespace ProjectHollywood.Editor.Tests
         public IEnumerator FootageDiddyMatch()
         {
             var players = new Players();
-            yield return SoloStart(SoloRole.Hunter, 18841, players);
+            yield return SoloStart("DetroitNeighborhood", SoloRole.Hunter, 18841, players);
             var match = players.Match; var diddy = players.Me;
             Assert.AreEqual(PlayerRole.Hunter, diddy.Role.Value, "the player is Diddy");
             diddy.SelectHunterEquipmentServer(HunterEquipment.Axe);
@@ -146,13 +146,115 @@ namespace ProjectHollywood.Editor.Tests
         public IEnumerator FootageSurvivorMatch()
         {
             var players = new Players();
-            yield return SoloStart(SoloRole.Survivor, 18842, players);
+            yield return SoloStart("DetroitNeighborhood", SoloRole.Survivor, 18842, players);
             var match = players.Match; var survivor = players.Me;
             Assert.AreEqual(PlayerRole.Survivor, survivor.Role.Value, "the player is a survivor");
             // The survivor runs from Diddy, sidesteps his swings and explores while he is out of reach.
             var pilot = new GameplayVideoPilot { Me = survivor, Hunter = false };
             yield return WaitGame(2f);
             yield return RecordMatch("survivor_match", match, survivor, () => pilot.Step(), 2400f);
+        }
+
+        // The Freakwood Hills match on the PC tier at High and 900p, with the Game view locked to 1600x900 by the recorder, so the
+        // clip is the game's own 900p render, pixel for pixel. Graphics and the resolution are put back when the clip ends.
+        [UnityTest, Explicit, Timeout(3600000)]
+        public IEnumerator FootageFreakwoodHillsMatchHigh900()
+        {
+            var restore = HighAt900();
+            try
+            {
+                yield return WaitGame(1f);
+                var players = new Players();
+                yield return SoloStart(FreakwoodHillsLayout.Scene, SoloRole.Survivor, 18843, players);
+                var match = players.Match; var survivor = players.Me;
+                Assert.AreEqual(PlayerRole.Survivor, survivor.Role.Value, "the player is a survivor");
+                Assert.AreEqual(FreakwoodHillsLayout.Scene, SceneManager.GetActiveScene().name, "on Freakwood Hills");
+                yield return WaitGame(2f);
+                var pilot = new GameplayVideoPilot { Me = survivor, Hunter = false };
+                yield return RecordMatch("freakwood_match_high_900p", match, survivor, () => pilot.Step(), FootageLimitSeconds, 1600, 900);
+            }
+            finally { restore(); }
+        }
+
+        // The same Freakwood Hills match played as Diddy by the benchmark's pilot (guests are bots), at High and 900p.
+        [UnityTest, Explicit, Timeout(3600000)]
+        public IEnumerator FootageFreakwoodHillsDiddyHigh900()
+        {
+            var restore = HighAt900();
+            try
+            {
+                yield return WaitGame(1f);
+                var players = new Players();
+                yield return SoloStart(FreakwoodHillsLayout.Scene, SoloRole.Hunter, 18844, players);
+                var match = players.Match; var diddy = players.Me;
+                Assert.AreEqual(PlayerRole.Hunter, diddy.Role.Value, "the player is Diddy");
+                diddy.SelectHunterEquipmentServer(HunterEquipment.Axe);
+                var pilot = new BenchHunterPilot { Me = diddy };
+                pilot.Listen(true);
+                yield return WaitGame(2f);
+                yield return RecordMatch("freakwood_diddy_high_900p", match, diddy, () => pilot.Step(), FootageLimitSeconds, 1600, 900);
+                pilot.Listen(false);
+            }
+            finally { restore(); }
+        }
+
+        // What an eliminated guest sees: the spectator camera on the hunter who got them, on Freakwood Hills.
+        [UnityTest, Explicit, Timeout(600000)]
+        public IEnumerator FootageFreakwoodHillsSpectate()
+        {
+            var restore = HighAt900();
+            try
+            {
+                yield return WaitGame(1f);
+                var players = new Players();
+                yield return SoloStart(FreakwoodHillsLayout.Scene, SoloRole.Survivor, 18845, players);
+                yield return WaitGame(4f);
+                players.Me.IsAlive.Value = false;
+                yield return RecordMatch("freakwood_spectate_high_900p", players.Match, players.Me, () => { }, 40f, 1600, 900);
+            }
+            finally { restore(); }
+        }
+
+        // 900p at CRF 16 runs near 100 MB a minute, and this PC's C: drive is close to full.
+        const float FootageLimitSeconds = 900f;
+
+        // The High preset and the Resolution row's 1600x900, full render scale. Returns what puts the player's own back.
+        static System.Action HighAt900()
+        {
+            var settings = ProjectHollywood.Config.RuntimePlayerSettings.Data;
+            string widthKey = ProjectHollywood.Config.RuntimePlayerSettings.DisplayWidthKey, heightKey = ProjectHollywood.Config.RuntimePlayerSettings.DisplayHeightKey;
+            string settingsWere = JsonUtility.ToJson(settings);
+            bool hadWidth = PlayerPrefs.HasKey(widthKey), hadHeight = PlayerPrefs.HasKey(heightKey);
+            int widthWas = PlayerPrefs.GetInt(widthKey, 0), heightWas = PlayerPrefs.GetInt(heightKey, 0);
+            settings.SetPreset(2, false);
+            settings.renderScale = 1f;
+            PlayerPrefs.SetInt(widthKey, 1600);
+            PlayerPrefs.SetInt(heightKey, 900);
+            ProjectHollywood.Config.RuntimePlayerSettings.Apply();
+            return () =>
+            {
+                JsonUtility.FromJsonOverwrite(settingsWere, settings);
+                if (hadWidth) PlayerPrefs.SetInt(widthKey, widthWas); else PlayerPrefs.DeleteKey(widthKey);
+                if (hadHeight) PlayerPrefs.SetInt(heightKey, heightWas); else PlayerPrefs.DeleteKey(heightKey);
+                ProjectHollywood.Config.RuntimePlayerSettings.Apply();
+            };
+        }
+
+        // What the game is really rendering, read back from the engine as the clip starts: nothing here is what a test asked for.
+        static string GraphicsReport()
+        {
+            var settings = ProjectHollywood.Config.RuntimePlayerSettings.Data;
+            var pipeline = UnityEngine.Rendering.Universal.UniversalRenderPipeline.asset;
+            var camera = Camera.main;
+            var data = camera != null ? camera.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>() : null;
+            string antialiasing = data == null ? "no main camera" : data.antialiasing == UnityEngine.Rendering.Universal.AntialiasingMode.TemporalAntiAliasing
+                ? $"TAA sharpen={data.taaSettings.contrastAdaptiveSharpening:F2} mipBias={data.taaSettings.mipBias:F2}" : data.antialiasing.ToString();
+            return $"settings preset={settings.preset} shadows={settings.shadows} aa={settings.antiAliasing} textureLimit={settings.textureLimit} renderScale={settings.renderScale:F2}\n" +
+                $"saved resolution={ProjectHollywood.Config.RuntimePlayerSettings.SavedResolution}\n" +
+                $"unity quality={QualitySettings.names[QualitySettings.GetQualityLevel()]} anisotropic={QualitySettings.anisotropicFiltering} mipLimit={QualitySettings.globalTextureMipmapLimit}\n" +
+                $"game view={Screen.width}x{Screen.height} camera pixels={(camera != null ? camera.pixelWidth : -1)}x{(camera != null ? camera.pixelHeight : -1)}\n" +
+                (pipeline == null ? "no pipeline\n" : $"pipeline renderScale={pipeline.renderScale:F2} upscaling={pipeline.upscalingFilter} shadowDistance={pipeline.shadowDistance:F0} cascades={pipeline.shadowCascadeCount} msaa={pipeline.msaaSampleCount} hdr={pipeline.supportsHDR}\n") +
+                $"camera antialiasing={antialiasing}\ngraphics api={SystemInfo.graphicsDeviceType}\n";
         }
 
         // ---------------------------------------------------------------- set-up shared by the clips
@@ -171,13 +273,14 @@ namespace ProjectHollywood.Editor.Tests
             yield return Until(() => into.Match.Phase.Value == MatchPhase.Playing, "the hangout never opened", 60);
         }
 
-        static IEnumerator SoloStart(SoloRole role, ushort port, Players into)
+        static IEnumerator SoloStart(string scene, SoloRole role, ushort port, Players into)
         {
             SceneManager.sceneLoaded += PrepareSceneIdsForEditor;
-            var start = SessionController.Instance.StartSoloAsync("DetroitNeighborhood", role, SoloDifficulty.Normal, 4, port);
+            var start = SessionController.Instance.StartSoloAsync(scene, role, SoloDifficulty.Normal, 4, port);
             yield return Until(() => start.IsCompleted, "Solo host did not start");
             Assert.IsTrue(start.Result.success, start.Result.errorMessage);
-            yield return UntilNeighborhoodLoaded();
+            if (scene == "DetroitNeighborhood") yield return UntilNeighborhoodLoaded();
+            else yield return Until(() => MatchStateNetwork.Instance && MatchStateNetwork.Instance.IsSpawned && NetworkPlayerCharacter.LocalPlayer, $"{scene} did not load", NeighborhoodLoadSeconds);
             into.Match = MatchStateNetwork.Instance; into.Me = NetworkPlayerCharacter.LocalPlayer;
             yield return Until(() => into.Match.Phase.Value == MatchPhase.Playing, "Solo match did not start on its own", 150);
         }
@@ -233,9 +336,10 @@ namespace ProjectHollywood.Editor.Tests
         }
 
         // Plays one match to its end (or the time limit) with `step` run every frame, then holds the results screen.
-        static IEnumerator RecordMatch(string clip, MatchStateNetwork match, NetworkPlayerCharacter me, System.Action step, float maxSeconds)
+        static IEnumerator RecordMatch(string clip, MatchStateNetwork match, NetworkPlayerCharacter me, System.Action step, float maxSeconds,
+            int width = FootageWidth, int height = FootageHeight)
         {
-            var footage = new FootageRecorder(clip);
+            var footage = new FootageRecorder(clip, width, height);
             try
             {
                 yield return footage.Begin();
@@ -258,15 +362,23 @@ namespace ProjectHollywood.Editor.Tests
         {
             [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool ShowWindow(IntPtr window, int command);
             [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
+            [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr window, IntPtr insertAfter, int x, int y, int cx, int cy, uint flags);
             const int ShowMaximized = 3, ShowRestored = 9;
+            // While a clip records the editor stays on top: an editor window covered by another app stops repainting its Game view,
+            // and the picture of the game stops with it (a 254 s match came out as 6 s of video that way).
+            static readonly IntPtr TopMost = new IntPtr(-1), NotTopMost = new IntPtr(-2);
+            const uint NoMoveNoSize = 0x0002 | 0x0001;
 
             readonly string _folder, _name, _picture, _audio, _final;
+            readonly int _width, _height;
             IntPtr _window;
+            EditorWindow _gameView;
+            int _sizeWas = -1;
             FootageDriver _driver;
 
-            public FootageRecorder(string name)
+            public FootageRecorder(string name, int width = FootageWidth, int height = FootageHeight)
             {
-                _name = name;
+                _name = name; _width = width; _height = height;
                 _folder = Path.GetFullPath(Path.Combine(Application.dataPath, "..", FootageFolder));
                 _picture = Path.Combine(_folder, name + "_picture.mp4");
                 _audio = Path.Combine(_folder, name + "_audio.wav");
@@ -279,16 +391,21 @@ namespace ProjectHollywood.Editor.Tests
                 foreach (var old in new[] { _picture, _audio, _final }) if (File.Exists(old)) File.Delete(old);
                 Application.runInBackground = true;
                 _window = Process.GetCurrentProcess().MainWindowHandle;
-                if (_window != IntPtr.Zero) { ShowWindow(_window, ShowMaximized); SetForegroundWindow(_window); }
+                if (_window != IntPtr.Zero) { ShowWindow(_window, ShowMaximized); SetForegroundWindow(_window); SetWindowPos(_window, TopMost, 0, 0, 0, 0, NoMoveNoSize); }
                 var gameView = typeof(EditorWindow).Assembly.GetType("UnityEditor.GameView");
                 var window = EditorWindow.GetWindow(gameView); window.maximized = true; window.Focus();
+                yield return WaitGame(1f);
+                _gameView = window; _sizeWas = GameViewSize.Lock(window, _width, _height);
                 yield return WaitGame(2f);   // let the layout settle at the new size before the first picture
+                if (Screen.width * _height != Screen.height * _width)
+                    Debug.LogWarning($"[Footage] {_name}: the Game view is {Screen.width}x{Screen.height}, not {_width}x{_height}: the clip is cropped and scaled");
 
                 var go = new GameObject("Footage driver");
                 Object.DontDestroyOnLoad(go);
                 _driver = go.AddComponent<FootageDriver>();
-                _driver.Begin(_picture, _audio, FootageWidth, FootageHeight, FootageFps);
-                Debug.Log($"[Footage] {_name}: recording to {_picture}");
+                _driver.Begin(_picture, _audio, _width, _height, FootageFps);
+                File.WriteAllText(Path.Combine(_folder, _name + "_graphics.txt"), GraphicsReport());
+                Debug.Log($"[Footage] {_name}: recording to {_picture}. {GraphicsReport().Replace('\n', ' ')}");
             }
 
             public void Summary(string text)
@@ -307,7 +424,8 @@ namespace ProjectHollywood.Editor.Tests
                     Object.Destroy(_driver.gameObject); _driver = null;
                     Mux(hasSound);
                 }
-                if (_window != IntPtr.Zero) ShowWindow(_window, ShowRestored);
+                if (_gameView != null && _sizeWas >= 0) GameViewSize.Select(_gameView, _sizeWas);
+                if (_window != IntPtr.Zero) { SetWindowPos(_window, NotTopMost, 0, 0, 0, 0, NoMoveNoSize); ShowWindow(_window, ShowRestored); }
             }
 
             // The picture and the sound become one MP4 with the sound in it.
@@ -326,6 +444,57 @@ namespace ProjectHollywood.Editor.Tests
                 }
                 File.Delete(_picture); File.Delete(_audio);
                 Debug.Log($"[Footage] {_name}: wrote {_final} ({new FileInfo(_final).Length / 1048576.0:F1} MB, sound: {hasSound})");
+            }
+        }
+
+        // Locks the Game view to a fixed size through the editor's own size list (there is no public API). Left to itself a
+        // maximized Game view is whatever the monitor leaves, 1920x898 on this PC: the crop to 16:9 cut the HUD off at both edges.
+        static class GameViewSize
+        {
+            const System.Reflection.BindingFlags Any = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+
+            // Returns the size selected before, or -1 if the editor's internals have moved and nothing changed.
+            public static int Lock(EditorWindow gameView, int width, int height)
+            {
+                try
+                {
+                    var editor = typeof(EditorWindow).Assembly;
+                    var sizesType = editor.GetType("UnityEditor.GameViewSizes");
+                    var sizes = typeof(ScriptableSingleton<>).MakeGenericType(sizesType).GetProperty("instance").GetValue(null);
+                    var group = sizesType.GetProperty("currentGroup", Any).GetValue(sizes);
+                    var groupType = group.GetType();
+                    var get = groupType.GetMethod("GetGameViewSize", Any);
+                    int count = (int)groupType.GetMethod("GetTotalCount", Any).Invoke(group, null), index = -1;
+                    var kinds = editor.GetType("UnityEditor.GameViewSizeType");
+                    object fixedSize = Enum.Parse(kinds, "FixedResolution");
+                    for (int i = 0; i < count && index < 0; i++)
+                    {
+                        var size = get.Invoke(group, new object[] { i });
+                        var type = size.GetType();
+                        if ((int)type.GetProperty("width", Any).GetValue(size) == width && (int)type.GetProperty("height", Any).GetValue(size) == height
+                            && Equals(type.GetProperty("sizeType", Any).GetValue(size), fixedSize)) index = i;
+                    }
+                    if (index < 0)
+                    {
+                        var custom = Activator.CreateInstance(editor.GetType("UnityEditor.GameViewSize"), fixedSize, width, height, $"Footage {height}p");
+                        groupType.GetMethod("AddCustomSize", Any).Invoke(group, new[] { custom });
+                        index = count;
+                    }
+                    int was = (int)gameView.GetType().GetProperty("selectedSizeIndex", Any).GetValue(gameView);
+                    Select(gameView, index);
+                    return was;
+                }
+                catch (Exception e) when (e is NullReferenceException || e is System.Reflection.TargetInvocationException || e is ArgumentException || e is MissingMethodException)
+                {
+                    Debug.LogWarning($"[Footage] could not lock the Game view to {width}x{height}: {e.Message}");
+                    return -1;
+                }
+            }
+
+            public static void Select(EditorWindow gameView, int index)
+            {
+                gameView.GetType().GetMethod("SizeSelectionCallback", Any).Invoke(gameView, new object[] { index, null });
+                gameView.Repaint();
             }
         }
 
@@ -349,7 +518,10 @@ namespace ProjectHollywood.Editor.Tests
             bool _running;
             int _captured, _written;
             double _captureMs;
-            float _reportAt;
+            float _reportAt, _nextReference;
+            string _referenceBase;
+            int _references;
+            const int MaxReferences = 5;
 
             public bool HasSound => _samples > 0;
 
@@ -358,7 +530,10 @@ namespace ProjectHollywood.Editor.Tests
                 _width = width; _height = height; _fps = fps;
                 var info = new ProcessStartInfo(ShowcaseEncoder.Ffmpeg,
                     $"-y -loglevel error -f rawvideo -pix_fmt rgba -s {width}x{height} -r {fps} -i - " +
-                    $"-c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p -movflags +faststart \"{Path.GetFullPath(picturePath)}\"")
+                    // A master to trim and re-encode from, so light on compression. The RGB to YUV matrix is named outright: left to
+                    // itself ffmpeg writes BT.601 and players read 720p and up as BT.709, which shifts the game's colours.
+                    "-vf \"scale=out_color_matrix=bt709:out_range=tv,format=yuv420p\" -colorspace bt709 -color_primaries bt709 -color_trc bt709 " +
+                    $"-c:v libx264 -preset veryfast -crf 16 -movflags +faststart \"{Path.GetFullPath(picturePath)}\"")
                 { UseShellExecute = false, RedirectStandardInput = true, CreateNoWindow = true };
                 _ffmpeg = Process.Start(info);
                 _pictures = _ffmpeg.StandardInput.BaseStream;
@@ -374,6 +549,8 @@ namespace ProjectHollywood.Editor.Tests
                 _wav = new BinaryWriter(File.Create(audioPath));
                 _wav.Write(new byte[44]);
 
+                _referenceBase = Path.ChangeExtension(picturePath, null).Replace("_picture", "_reference");
+                _nextReference = Time.realtimeSinceStartup + 30f;
                 _running = true;
                 _reportAt = Time.realtimeSinceStartup + 5f;
                 _writer = new Thread(WritePictures) { IsBackground = true, Name = "Footage pictures" };
@@ -396,6 +573,12 @@ namespace ProjectHollywood.Editor.Tests
                     Graphics.Blit(_screen, _target, scale, (Vector2.one - scale) * .5f);
                     if (_readbacksInFlight < 3) { _readbacksInFlight++; AsyncGPUReadback.Request(_target, 0, TextureFormat.RGBA32, OnPicture); }
                     _captureMs += (Time.realtimeSinceStartup - start) * 1000.0;
+                    // The odd lossless picture, to compare the clip's colour and sharpness against what the game put on screen.
+                    if (_references < MaxReferences && Time.realtimeSinceStartup > _nextReference)
+                    {
+                        _nextReference += 60f;
+                        ScreenCapture.CaptureScreenshot($"{_referenceBase}_{++_references}.png");
+                    }
                     if (Time.realtimeSinceStartup > _reportAt)
                     {
                         _reportAt += 5f;

@@ -44,6 +44,16 @@ namespace ProjectHollywood.Headless.Tests
         }
 
         [Test]
+        public void LightAnalogSteeringKeepsSprintLatched()
+        {
+            var latch = new SprintLatch();
+            Assert.IsTrue(SprintToggleRules.Step(ref latch, true, true, true, Forward, Frame));
+            for (int i = 0; i < 600; i++)
+                Assert.IsTrue(SprintToggleRules.Step(ref latch, true, false, false, new Vector2(.08f, .1f), Frame),
+                    "a direction still held beyond the hardware deadzone must not cancel a clicked sprint");
+        }
+
+        [Test]
         public void TappingWhileStandingStillWaitsForYouToMoveOff()
         {
             var latch = new SprintLatch();

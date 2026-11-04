@@ -62,6 +62,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             EmitHouse(wallSet, Group(Group(lots, "FH_Lot_Chateau"), "HOUSE"), "Chateau walls");
             Mouldings(shell);
             GardenFront(shell, boxes);
+            TerraceDressing(shell, boxes);
             EntranceFront(shell, boxes);
             EndFaces(shell, boxes);
             var stone = Emit(shell, chateauRoot, "Chateau shell");

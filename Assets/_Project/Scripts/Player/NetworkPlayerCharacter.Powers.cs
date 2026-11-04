@@ -38,7 +38,7 @@ namespace ProjectHollywood.Player
         {
             if (!IsServer || Role.Value != PlayerRole.Hunter || DiddyPowerSetRules.Has(DiddyPowers.Value, power)) return false;
             DiddyPowers.Value |= power;
-            PlaySoundClientRpc(SoundCue.ItemPickup, transform.position);
+            PlaySoundClientRpc(SoundCue.PowerCaseOpen, transform.position);
             string key = power == DiddyPower.Switch ? "X / LT+Y" : power == DiddyPower.Spray ? "R / D-PAD LEFT" : "T / D-PAD RIGHT";
             ItemNoticeRpc(new Unity.Collections.FixedString128Bytes($"POWER CASE — {DiddyPowerSetRules.Name(power)} UNLOCKED [{key}]"));
             return true;
@@ -65,7 +65,7 @@ namespace ProjectHollywood.Player
             if (match == null || !match.PinkOpen) { MechanicsNoticeServer("NOT YET — THE PINK OPENS UP AT HALFTIME"); return false; }
             PinkUsed.Value = true;
             PinkRemaining.Value = DiddyPowerRules.PinkSeconds;
-            PlaySoundClientRpc(SoundCue.AbilityActivate, transform.position);
+            PlaySoundClientRpc(SoundCue.PinkRush, transform.position);
             match.OnPinkServer(this);
             return true;
         }
@@ -98,11 +98,11 @@ namespace ProjectHollywood.Player
         {
             if (!CanActServer || SwitchActive.Value || SwitchBursting || IsHidden.Value || Role.Value != PlayerRole.Hunter) return;
             if (!HasShades.Value) { MechanicsNoticeServer("FIND THE BLACKOUT SHADES TO GO INVISIBLE"); return; }
-            if (IsCloaked.Value) { IsCloaked.Value = false; PlaySoundClientRpc(SoundCue.AbilityActivate, transform.position); return; }
+            if (IsCloaked.Value) { IsCloaked.Value = false; PlaySoundClientRpc(SoundCue.CloakOff, transform.position); return; }
             if (IsCarryingGuest) { MechanicsNoticeServer("NOT WITH SOMEONE IN YOUR ARMS"); return; }
             if (CloakRemaining.Value < DiddyPowerRules.CloakMinimumCharge) { MechanicsNoticeServer($"SHADES RECHARGING ({CloakRemaining.Value:0}/{DiddyPowerRules.CloakMaxSeconds:0}s)"); return; }
             IsCloaked.Value = true;
-            PlaySoundClientRpc(SoundCue.AbilityActivate, transform.position);
+            PlaySoundClientRpc(SoundCue.CloakOn, transform.position);
         }
 
         private void TickPowersServer(float dt)

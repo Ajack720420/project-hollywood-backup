@@ -1,3 +1,6 @@
+# SUPERSEDED on 2026-11-04 by build_redesign_sfx.py (grounded horns, medkit, cloak, camera, shredder, breach). Running this file
+# would put the old synth-sounding takes back, so it refuses unless you pass --force-legacy. Kept for the record.
+#
 # Replaces the last plain generated tones with designed one-shots in Resources/Audio/Sfx (original, synthesized; no
 # third-party audio). AudioManager picks up "<SoundCue>_<n>.wav" by itself and keeps the generated tone as a fallback.
 # Needs numpy + scipy. Usage: python build_cue_sfx.py
@@ -107,6 +110,9 @@ def explosion(rng, pitch):
     return sub + blast + crack + debris
 
 if __name__ == "__main__":
+    import sys
+    if "--force-legacy" not in sys.argv:
+        sys.exit("build_cue_sfx.py is superseded by build_redesign_sfx.py; pass --force-legacy to regenerate the old takes.")
     for name, make in (("RoundHorn", round_horn), ("CountdownBeep", countdown), ("HealUse", heal), ("AbilityActivate", ability),
                        ("Leak", leak), ("Shred", shred), ("CameraFlash", camera_flash), ("Explosion", explosion)):
         for take, pitch in enumerate((1.0, 1.06)):

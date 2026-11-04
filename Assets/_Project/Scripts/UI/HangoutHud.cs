@@ -13,9 +13,10 @@ namespace ProjectHollywood.UI
     public sealed class HangoutHud : MonoBehaviour
     {
         private NetworkPlayerCharacter _player;
-        private Text _hint, _reticle, _speed;
+        private Text _hint, _reticle, _speed, _chill;
         private string _hintShown = "", _speedShown = "";
         private bool _reticleOn;
+        private bool _chillOn;
         private bool? _touchLayout;
 
         public static void Attach(NetworkPlayerCharacter player)
@@ -39,10 +40,13 @@ namespace ProjectHollywood.UI
             _speed = UiFactory.CreateText(transform, "Speedometer", "", 34, TextAnchor.MiddleRight, new Color(1f, .93f, .7f),
                 new Vector2(.74f, .07f), new Vector2(.975f, .17f), Vector2.zero, Vector2.zero);
             HollywoodUiTheme.ApplyDisplayFont(_speed, true);
+            _chill = UiFactory.CreateText(transform, "Chill mode status", "CHILL MODE · PRANKS OFF", 13, TextAnchor.MiddleCenter, new Color(.54f, .91f, .82f),
+                new Vector2(.34f, .845f), new Vector2(.66f, .88f), Vector2.zero, Vector2.zero);
             // Over a dark street or a bright window alike.
-            foreach (var text in new[] { _hint, _speed, _reticle }) text.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, .9f);
+            foreach (var text in new[] { _hint, _speed, _reticle, _chill }) text.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, .9f);
             foreach (var graphic in GetComponentsInChildren<Graphic>()) graphic.raycastTarget = false;
             _reticle.enabled = false;
+            _chill.enabled = false;
         }
 
         // The speedometer sits bottom right on a desktop; a touch screen's thumb cluster is there, so it goes under the round timer.
@@ -56,13 +60,15 @@ namespace ProjectHollywood.UI
         private void Update()
         {
             if (!_player) return;
-            bool live = MatchStateNetwork.HangoutLive && _player.IsSpawned && _player.IsAlive.Value && GameplayHudUI.IsGameplayHudVisible &&
+            bool live = MatchStateNetwork.HangoutLive && _player.IsSpawned && _player.IsAlive.Value && GameplayHudUI.IsEssentialHudVisible &&
                 !PlayerMenuUI.IsOpen && _player.Role.Value == PlayerRole.Survivor;
             var car = live ? _player.RidingVehicle : null;
             var gun = live && car == null && !_player.IsHidden.Value ? _player.HangoutGunHeld : HangoutGun.Fists;
 
             bool reticle = gun != HangoutGun.Fists;
             if (reticle != _reticleOn) { _reticleOn = reticle; _reticle.enabled = reticle; }
+            bool chill = live && _player.HangoutChill.Value;
+            if (chill != _chillOn) { _chillOn = chill; _chill.enabled = chill; }
 
             // On a touch screen the buttons say it all (GUN, GAS, REVERSE, DRIFT, HORN, GET OUT): no hint line to clutter it.
             bool touch = TouchControls.Active;

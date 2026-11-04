@@ -16,7 +16,7 @@ namespace ProjectHollywood.UI
 
         /// <summary>
         /// The in-match HUD's touch layout: a touch screen with no controller in use. Pick up a controller and the match
-        /// plays like the PC version (the full HUD, no on-screen buttons); touch the screen and the touch layout is back.
+        /// keeps inventory and vitals visible with no on-screen buttons; touch the screen and the touch layout is back.
         /// </summary>
         public static bool MatchHud => TouchControls.Active;
     }

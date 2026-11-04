@@ -329,6 +329,82 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                 }
         }
 
+        /// <summary>
+        /// A flat wobbly pool facing up. uv.x is 1 over most of it and 0 at the rim, for a shader to feather its edge.
+        /// </summary>
+        public void Puddle(Vector3 centre, float radiusX, float radiusZ, float yaw, int seed)
+        {
+            const int sides = 14;
+            int first = v.Count;
+            Vert(centre, Vector3.up, new Vector2(1f, 0f));
+            var random = new System.Random(seed);
+            var turn = Quaternion.Euler(0f, yaw, 0f);
+            for (int i = 0; i < sides; i++)
+            {
+                float a = i * Mathf.PI * 2f / sides, wobble = .72f + (float)random.NextDouble() * .46f;
+                var rim = new Vector3(Mathf.Cos(a) * radiusX * wobble, 0f, Mathf.Sin(a) * radiusZ * wobble);
+                Vert(centre + turn * (rim * .68f), Vector3.up, new Vector2(1f, 0f));
+                Vert(centre + turn * rim, Vector3.up, new Vector2(0f, 0f));
+            }
+            for (int i = 0; i < sides; i++)
+            {
+                int inner = first + 1 + i * 2, outer = inner + 1, nextInner = first + 1 + (i + 1) % sides * 2, nextOuter = nextInner + 1;
+                t.Add(first); t.Add(nextInner); t.Add(inner);
+                t.Add(inner); t.Add(nextInner); t.Add(nextOuter);
+                t.Add(inner); t.Add(nextOuter); t.Add(outer);
+            }
+        }
+
+        /// <summary>
+        /// A profile (across, up, running from one foot over the top to the other) swept along the ground line a-b, and pushed in
+        /// and out along its surface by <paramref name="displace"/> (metres, faded out at both ends so the flat end caps still
+        /// fit). Normals are smooth over the whole surface, and the texture is drifted by the same amount, so a repeating
+        /// texture stops lining up in rows. Hedges and the like: <paramref name="step"/> is the spacing of the rows along it.
+        /// </summary>
+        public void Sweep(Vector3 a, Vector3 b, IList<Vector2> profile, float step, System.Func<Vector3, float> displace)
+        {
+            var along = b - a; float length = along.magnitude; if (length < .05f) return;
+            along /= length;
+            var across = Vector3.Cross(Vector3.up, along).normalized;
+            int rows = Mathf.Max(1, Mathf.RoundToInt(length / step)), count = profile.Count;
+            var arc = new float[count]; var outward = new Vector3[count];
+            for (int i = 0; i < count; i++)
+            {
+                var slope = profile[Mathf.Min(i + 1, count - 1)] - profile[Mathf.Max(i - 1, 0)];
+                outward[i] = (across * -slope.y + Vector3.up * slope.x).normalized;
+                if (i > 0) arc[i] = arc[i - 1] + (profile[i] - profile[i - 1]).magnitude;
+            }
+            var points = new Vector3[rows + 1, count]; var drift = new float[rows + 1, count];
+            for (int r = 0; r <= rows; r++)
+            {
+                float s = length * r / rows, fade = Mathf.Clamp01(Mathf.Min(s, length - s) / step);
+                for (int i = 0; i < count; i++)
+                {
+                    var p = a + along * s + across * profile[i].x + Vector3.up * profile[i].y;
+                    drift[r, i] = displace(p);
+                    points[r, i] = p + outward[i] * (drift[r, i] * fade);
+                }
+            }
+            int start = v.Count;
+            for (int r = 0; r <= rows; r++)
+                for (int i = 0; i < count; i++)
+                {
+                    var alongSurface = points[Mathf.Min(r + 1, rows), i] - points[Mathf.Max(r - 1, 0), i];
+                    var aroundSurface = points[r, Mathf.Min(i + 1, count - 1)] - points[r, Mathf.Max(i - 1, 0)];
+                    var normal = Vector3.Cross(alongSurface, aroundSurface).normalized;
+                    float s = length * r / rows;
+                    Vert(points[r, i], normal, new Vector2(s + a.x + a.z + drift[r, i] * .6f, arc[i] - drift[r, i] * .6f) / tile);
+                }
+            for (int r = 0; r < rows; r++)
+                for (int i = 0; i < count - 1; i++)
+                {
+                    int p = start + r * count + i, q = p + count;
+                    t.Add(p); t.Add(q); t.Add(q + 1); t.Add(p); t.Add(q + 1); t.Add(p + 1);
+                }
+            Shape(a, across, Vector3.up, profile, -along);
+            Shape(b, across, Vector3.up, profile, along);
+        }
+
         // ---------------------------------------------------------------- roofs
 
         /// <summary>

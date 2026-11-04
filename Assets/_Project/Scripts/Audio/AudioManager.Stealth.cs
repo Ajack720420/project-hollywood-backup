@@ -144,7 +144,11 @@ namespace ProjectHollywood.Audio
         public bool PlayStealthHeartbeat(float threat)
         {
             if (masterVolume <= 0f || heartbeatVolume <= 0f || threat <= .03f) return false;
-            if (!_clips.TryGetValue(SoundCue.Heartbeat, out var clip))
+            // Authored heartbeats (Heartbeat_0 = resting, Heartbeat_1 = pounding) when present: the faster the threat, the harder the take.
+            AudioClip clip = null;
+            if (_samples.TryGetValue(SoundCue.Heartbeat, out var takes) && takes.Length > 0)
+                clip = takes[Mathf.Clamp(Mathf.FloorToInt(threat * takes.Length), 0, takes.Length - 1)];
+            if (clip == null && !_clips.TryGetValue(SoundCue.Heartbeat, out clip))
             { _clips[SoundCue.Heartbeat] = clip = CreateHeartbeatClip(); _generatedClips.Add(clip); }
             if (_heartbeatVoice == null) _heartbeatVoice = CreateStealthVoice("PrivateHeartbeatVoice", false);
             _heartbeatVoice.clip = clip; _heartbeatVoice.pitch = 1f;

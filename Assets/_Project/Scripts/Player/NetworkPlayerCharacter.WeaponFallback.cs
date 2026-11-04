@@ -57,7 +57,7 @@ namespace ProjectHollywood.Player
                 var equipment = ActiveHunterEquipment.Value;
                 if (FallbackOn && HunterFallbackApplies) equipment = WeaponFallbackRules.Hunter(equipment, OilGunPressure.Value, BabyOilCount.Value);
                 // The swing hands Diddy the axe itself (PerformPrimaryAttackServer).
-                if (equipment == HunterEquipment.OilGun) RequestOilGunAtRpc(OilAimPoint());
+                if (equipment == HunterEquipment.OilGun) RequestOilGunAtRpc(OilAimPoint(), false, PadAim);
                 else if (equipment == HunterEquipment.Throwable) RequestThrowBabyOilAtServerRpc(CrosshairAimPoint());
                 else RequestPrimaryAttackServerRpc();
                 return;

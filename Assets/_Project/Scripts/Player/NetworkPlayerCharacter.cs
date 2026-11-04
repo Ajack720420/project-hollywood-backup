@@ -457,10 +457,10 @@ namespace ProjectHollywood.Player
             // Oil gun and match-unlocked moves; B retains the original oil bottle.
             if (input.oilGun)
             {
-                if (Role.Value == PlayerRole.Hunter) RequestQuickOilGunAtRpc(OilAimPoint());
+                if (Role.Value == PlayerRole.Hunter) RequestQuickOilGunAtRpc(OilAimPoint(), PadAim);
                 else RequestSurvivorRayAtRpc(false, CrosshairAimPoint());
             }
-            if (input.spray) RequestOilGunAtRpc(OilAimPoint(), true);
+            if (input.spray) RequestOilGunAtRpc(OilAimPoint(), true, PadAim);
             if (input.rush) RequestOilRushRpc();
             if (Role.Value == PlayerRole.Hunter) HandleHunterBottleInput(input);
             if (input.heal) RequestHealServerRpc();
@@ -484,10 +484,17 @@ namespace ProjectHollywood.Player
         }
 
         public void StopLocalInputForMenu()
+            => StopLocalInput(true);
+
+        /// <summary>Clear old touch commands when a controller takes over, without cancelling its clicked sprint.</summary>
+        public void StopLocalInputForControllerHandoff()
+            => StopLocalInput(false);
+
+        private void StopLocalInput(bool resetSprint)
         {
             // Cancelling a hold for a menu/interruption is not a release-to-throw when play resumes.
             CancelHeldBottleInput();
-            GameControls.ResetSprintToggle();
+            if (resetSprint) GameControls.ResetSprintToggle();
             QueueLocalMovement(Vector2.zero, _localCameraYaw, false, false);
             _queuedJump = false;
             _capturedJumpCancelled = true; _predictedJumpWindow = default;

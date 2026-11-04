@@ -236,7 +236,7 @@ namespace ProjectHollywood.UI
                     _introUntil = Mathf.Min(_introUntil, Time.time + IntroLeaveSeconds);
             }
             // A phone starts with the short objective in its essentials card; the full guide lives in Pause.
-            bool show = !PhoneHudLayout.MatchHud && IsGameplayHudVisible && Time.time < _introUntil && local != null && local.IsSpawned &&
+            bool show = !PhoneHudLayout.MatchHud && IsHudDetailsVisible && Time.time < _introUntil && local != null && local.IsSpawned &&
                 local.IsAlive.Value && !local.HasEscaped.Value && !PlayerMenuUI.IsOpen && !match.IsHangout;   // a hangout has no Diddy to brief
             _introCard.gameObject.SetActive(show);
             if (!show) return;
@@ -309,7 +309,7 @@ namespace ProjectHollywood.UI
             if (_receiptRoot == null) return;
             bool playing = match != null && match.IsSpawned && match.Phase.Value == MatchPhase.Playing;
             bool active = playing && match.ReceiptMode.Value && local != null && local.IsSpawned;
-            bool visible = active && IsGameplayHudVisible && !PlayerMenuUI.IsOpen;
+            bool visible = active && IsEssentialHudVisible && !PlayerMenuUI.IsOpen;
             _receiptRoot.gameObject.SetActive(playing && !PlayerMenuUI.IsOpen);
             if (!playing)
             {
@@ -331,7 +331,7 @@ namespace ProjectHollywood.UI
                 _bannerShownAt = Time.time;
             }
             float bannerLeft = _bannerUntil - Time.time;
-            bool showMessages = IsGameplayHudVisible && !PlayerMenuUI.IsOpen;
+            bool showMessages = IsEssentialHudVisible && !PlayerMenuUI.IsOpen;
             _bannerText.gameObject.SetActive(showMessages && bannerLeft > 0f);
             if (showMessages && bannerLeft > 0f)
             {
@@ -368,7 +368,7 @@ namespace ProjectHollywood.UI
             _rings.RemoveAll(r => Time.time - r.at > ReceiptRules.RingPingSeconds);
             _snitches.RemoveAll(s => Time.time - s.at > 5f);
 
-            _objectiveStrip.gameObject.SetActive(visible);
+            _objectiveStrip.gameObject.SetActive(visible && IsHudDetailsVisible);
             _shookText.gameObject.SetActive(visible && local.ShookRemaining.Value > 0f);
             if (_shookText.gameObject.activeSelf)
                 _shookText.rectTransform.anchoredPosition = new Vector2(Mathf.Sin(Time.time * 40f) * 8f, 0f);
@@ -392,7 +392,7 @@ namespace ProjectHollywood.UI
 
             if (local == null || !local.IsSpawned) { HideMarkers(0); return; }
             if (active) UpdateObjectiveStrip(match, local);
-            UpdateWorldMarkers(match, local, IsGameplayHudVisible && !PlayerMenuUI.IsOpen);
+            UpdateWorldMarkers(match, local, IsEssentialHudVisible && !PlayerMenuUI.IsOpen);
         }
 
         // NERVES: shown while there are unsent photos on the phone, one lit pip each, the whole meter trembling harder as it

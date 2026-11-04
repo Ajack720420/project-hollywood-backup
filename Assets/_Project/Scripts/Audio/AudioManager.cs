@@ -42,7 +42,18 @@ namespace ProjectHollywood.Audio
         TeamPing = 33,
         TeamPingDanger = 34,
         // Diddy's X-ray (XRayRules): a falling sonar sweep, heard around him.
-        XRay = 35
+        XRay = 35,
+        // Power-up and pickup cues (2026-11-04 redesign): each has its own recorded-style sound under Resources/Audio/Sfx.
+        CloakOn = 36,
+        CloakOff = 37,
+        PinkRush = 38,
+        EnergyDrink = 39,
+        PowerCaseOpen = 40,
+        SwitchEngage = 41,
+        MonitorsOn = 42,
+        HelmetEquip = 43,
+        JugSlosh = 44,
+        SpatulaGrab = 45
     }
 
     /// <summary>
@@ -114,6 +125,22 @@ namespace ProjectHollywood.Audio
             _clips[SoundCue.TeamPingDanger] = CreateChimeClip("TeamPingDanger", .07f, 1397f, 1047f, 1397f, 1047f);
             _clips[SoundCue.XRay] = CreateChimeClip("XRay", .11f, 1760f, 1319f, 988f, 740f);
             BuildReceiptClips();
+            BuildPowerFallbacks();
+        }
+
+        // Only a safety net: the power-up cues ship as recorded-style files; if one is ever missing it borrows a plain cue.
+        private void BuildPowerFallbacks()
+        {
+            _clips[SoundCue.CloakOn] = _clips[SoundCue.AbilityActivate];
+            _clips[SoundCue.CloakOff] = _clips[SoundCue.AbilityActivate];
+            _clips[SoundCue.PinkRush] = _clips[SoundCue.AbilityActivate];
+            _clips[SoundCue.EnergyDrink] = _clips[SoundCue.AbilityActivate];
+            _clips[SoundCue.SwitchEngage] = _clips[SoundCue.AbilityActivate];
+            _clips[SoundCue.MonitorsOn] = _clips[SoundCue.AbilityActivate];
+            _clips[SoundCue.PowerCaseOpen] = _clips[SoundCue.ItemPickup];
+            _clips[SoundCue.HelmetEquip] = _clips[SoundCue.ItemPickup];
+            _clips[SoundCue.JugSlosh] = _clips[SoundCue.ItemPickup];
+            _clips[SoundCue.SpatulaGrab] = _clips[SoundCue.ItemPickup];
         }
 
         private static AudioClip CreateToneClip(string name, float duration, float startFreq, float endFreq, bool addNoise)

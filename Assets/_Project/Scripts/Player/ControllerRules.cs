@@ -60,6 +60,25 @@ namespace ProjectHollywood.Player
         /// </summary>
         public static bool StickMovedFrom(Vector2 value, Vector2 rest) => (value - rest).sqrMagnitude > StickPickUp * StickPickUp;
 
+        /// <summary>Full movement at a comfortable three-quarter push, with analog walking below it.</summary>
+        public const float FullMoveTilt = .75f;
+
+        public static Vector2 MoveStick(Vector2 raw, float deadzone) => Stick(raw, deadzone, FullMoveTilt);
+
+        /// <summary>One radial deadzone. Looking keeps the full stick range and its optional precision curve.</summary>
+        public static Vector2 Stick(Vector2 raw, float deadzone, float fullTilt = 1f, bool precision = false)
+        {
+            if (float.IsNaN(raw.x) || float.IsNaN(raw.y) || float.IsInfinity(raw.x) || float.IsInfinity(raw.y)) return Vector2.zero;
+            if (float.IsNaN(deadzone) || float.IsInfinity(deadzone)) deadzone = .15f;
+            deadzone = Mathf.Clamp(deadzone, .05f, .35f);
+            fullTilt = Mathf.Clamp(fullTilt, deadzone + .05f, 1f);
+            float magnitude = raw.magnitude;
+            if (float.IsInfinity(magnitude) || magnitude <= deadzone) return Vector2.zero;
+            float scaled = Mathf.Clamp01((magnitude - deadzone) / (fullTilt - deadzone));
+            if (precision) scaled = Mathf.Pow(scaled, 1.5f);
+            return raw / magnitude * scaled;
+        }
+
         public const string LeftTriggerAxis = "leftTriggerAxis", RightTriggerAxis = "rightTriggerAxis";
         public const string LeftTriggerButton = "leftTriggerButton", RightTriggerButton = "rightTriggerButton";
 

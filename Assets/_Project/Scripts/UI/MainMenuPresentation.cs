@@ -49,7 +49,7 @@ namespace ProjectHollywood.UI
             Nav(shade, "STATS", .25f, () => PlayerMenuUI.Instance?.OpenStats());
             Nav(shade, "CREDITS", .197f, () => ShowPage("credits"));
             Nav(shade, "EXIT", .144f, ExitMenu);
-            _frontFooter = Label(shade,"",.12f,.04f,.96f,.09f,10,new Color(.45f,.48f,.49f));
+            _frontFooter = Label(shade,$"Build {NetBuildIdentity.DisplayLabel}  ·  found a bug? Pause > REPORT BUG (F8)",.12f,.04f,.96f,.09f,10,new Color(.45f,.48f,.49f));
             _page = UiFactory.CreatePanel(content,"MenuPage",new Vector2(.385f,.13f),new Vector2(.91f,.86f),Vector2.zero,Vector2.zero,_panel);
             _page.gameObject.SetActive(false);
             _statusLabel = Label(content,"Ready.",.40f,.03f,.97f,.095f,14,_paper);
@@ -170,8 +170,10 @@ namespace ProjectHollywood.UI
             var button=UiFactory.CreateButton(parent,"Nav_"+text,text,21,new Color(1,1,1,.015f),_paper,new Vector2(.10f,y),new Vector2(.95f,y+.05f),Vector2.zero,Vector2.zero,()=>{ AudioManager.Instance?.Play2D(SoundCue.UiClick);action(); });
             _frontButtons.Add((RectTransform)button.transform);
             var label=button.GetComponentInChildren<Text>();label.alignment=TextAnchor.MiddleLeft;
+            label.rectTransform.offsetMin = new Vector2(22f, 2f);
             HollywoodUiTheme.ApplyDisplayFont(label, true);
-            var colors=button.colors;colors.highlightedColor=new Color(.91f,.34f,.22f,.38f);colors.selectedColor=colors.highlightedColor;colors.pressedColor=new Color(.65f,.22f,.16f,.62f);button.colors=colors;
+            var colors=button.colors;colors.highlightedColor=new Color(.91f,.34f,.22f,.8f);colors.selectedColor=HollywoodUiTheme.Gold;colors.pressedColor=new Color(.65f,.22f,.16f,1f);colors.fadeDuration=.06f;button.colors=colors;
+            button.transition = Selectable.Transition.ColorTint;
         }
 
         private Button ActionButton(string name,string text,float x0,float y0,float x1,float y1,UnityEngine.Events.UnityAction action)
@@ -245,7 +247,7 @@ namespace ProjectHollywood.UI
             else if(page=="solo") BuildSoloPage();
             else if(page=="hangout") BuildHangoutPage();
             else Label(_page,"FREAK OFF: THE GAME\n\nCharacter meshes, environments, textures and fonts\nrecovered from the supplied project.\nUnity gameplay and presentation adapted for this port.",.07f,.12f,.92f,.78f,18);
-            UiNavigation.Wire(_page, page=="host"?"HostLocalBtn":page=="join"?"JoinLocalBtn":page=="solo"?"StartSoloBtn":page=="hangout"?"HostHangoutBtn":"ClosePage");
+            UiNavigation.Wire(_page, page=="host"?"QuickMatchBtn":page=="join"?"JoinRelayBtn":page=="solo"?"StartSoloBtn":page=="hangout"?"HostHangoutBtn":"ClosePage");
         }
 
         private void PasteJoinCode()

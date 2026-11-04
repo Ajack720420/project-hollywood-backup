@@ -65,8 +65,10 @@ namespace ProjectHollywood.Networking
                 return false;
             }
             Vector3 feet = diddy.transform.position;
-            if (!FindTrapFloor(OilTrapRules.ClampReach(feet, aim), feet, out var at) && !FindTrapFloor(feet + diddy.transform.forward * 1.2f, feet, out at))
-            { notice = "CAN'T POUR IT THERE"; return false; }
+            bool found = false; Vector3 at = feet;
+            foreach (var spot in OilTrapRules.PourSpots(feet, aim, diddy.transform.forward))
+                if (FindTrapFloor(spot, feet, out at)) { found = true; break; }
+            if (!found) { notice = "CAN'T POUR IT THERE"; return false; }
             var others = new List<Vector3>();
             for (int i = 0; i < OilTraps.Count; i++) others.Add(OilTraps[i].position);
             if (OilTrapRules.TooClose(at, others)) { notice = "TOO CLOSE TO ANOTHER TRAP"; return false; }
@@ -86,13 +88,17 @@ namespace ProjectHollywood.Networking
             return true;
         }
 
-        // Walkable floor at (or under) a point, about level with Diddy.
+        // Walkable floor at (or under) a point, about level with Diddy. The navmesh has to be right there too, at that
+        // height: a table or a counter top under the cast is flat and near enough to the floor's navmesh to pass a loose
+        // check, and a trap up there would never be stepped in.
         private static bool FindTrapFloor(Vector3 point, Vector3 feet, out Vector3 at)
         {
             at = point;
             if (!Physics.Raycast(point + Vector3.up * 1.6f, Vector3.down, out var hit, 4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ||
-                hit.normal.y < .7f || Mathf.Abs(hit.point.y - feet.y) > 1.5f) return false;
+                hit.normal.y < .7f || Mathf.Abs(hit.point.y - feet.y) > OilTrapRules.MaxPourRise) return false;
+            if (hit.collider.GetComponentInParent<NetworkPlayerCharacter>() != null) return false;
             if (!UnityEngine.AI.NavMesh.SamplePosition(hit.point, out var nav, .8f, UnityEngine.AI.NavMesh.AllAreas)) return false;
+            if (Mathf.Abs(nav.position.y - hit.point.y) > .4f) return false;
             at = new Vector3(hit.point.x, hit.point.y + .02f, hit.point.z);
             return true;
         }

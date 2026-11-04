@@ -95,7 +95,8 @@ namespace ProjectHollywood.Audio
             float level = Mathf.Clamp01(_manager.masterVolume) * ambienceVolume * _fade * _duck;
             // A winter map: the wind is up and nothing sings in the snow. By day the crickets give way to the birds.
             bool winter = MapLandmarks.Current.winter, day = MapLandmarks.Current.daylight;
-            float bed = winter ? 0f : day ? (_birdClip != null ? .5f : 0f) : .65f;
+            // A sun shower quiets the birds without silencing them.
+            float bed = winter ? 0f : day ? (_birdClip != null ? (SunShowerPresenter.Active ? .2f : .5f) : 0f) : .65f;
             _wind.volume = level * (winter ? .55f : .42f) * Mathf.Lerp(1f, .22f, _shelter);
             _filters[0].cutoffFrequency = Mathf.Lerp(10500f, 850f, _shelter);
             for (int i = 0; i < _insects.Length; i++)

@@ -3,6 +3,7 @@ using ProjectHollywood.Gameplay;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
+using UnityEngine.InputSystem.LowLevel;
 
 namespace ProjectHollywood.Player
 {
@@ -38,9 +39,15 @@ namespace ProjectHollywood.Player
         public static string LT => PlayStation ? "L2" : "LT";
         public static string RT => PlayStation ? "R2" : "RT";
         public static string PauseLabel => PlayStation ? "Options" : "Menu";
+        /// <summary>
+        /// In a match a pad swings (Diddy's axe, a guest's bat, the traitor's dirty work) on Square / X and interacts on the
+        /// right trigger: the user's call (2026-11-04), the trigger felt wrong for the axe. A hangout keeps the old way round,
+        /// since its right trigger is the guns' and the cars' gas and Square gets you in and out.
+        /// </summary>
+        public static bool SquareAttacks => !ProjectHollywood.Networking.MatchStateNetwork.HangoutLive;
         // On touch screens the prompts name the on-screen button (TouchControlsHud) instead of a key.
-        public static string InteractLabel => UsingController ? West : TouchControls.Active ? "USE" : "F";
-        public static string AttackLabel => UsingController ? RT : TouchControls.Active ? "ATTACK" : "Click";
+        public static string InteractLabel => UsingController ? (SquareAttacks ? RT : West) : TouchControls.Active ? "USE" : "F";
+        public static string AttackLabel => UsingController ? (SquareAttacks ? West : RT) : TouchControls.Active ? "ATTACK" : "Click";
         public static string OilLabel => UsingController ? RB : "B";
         public static string DecoyLabel => UsingController ? "D-pad up" : TouchControls.Active ? "DECOY" : "X";
         public static string BoostLabel => UsingController ? (PlayStation ? "Triangle" : "Y") : TouchControls.Active ? "PINK" : "H";
@@ -51,7 +58,11 @@ namespace ProjectHollywood.Player
         public static bool Pressed(ButtonControl button) => button != null && button.wasPressedThisFrame;
         public static bool Held(ButtonControl button) => button != null && button.isPressed;
 
-        public static void ResetDevice() { UsingController = false; }
+        public static void ResetDevice()
+        {
+            UsingController = false;
+            _restPad = null; _leftRest = _rightRest = Vector2.zero;
+        }
         /// <summary>A controller was plugged in or paired on a touch screen: it takes the game at once (TouchControlsHud).</summary>
         public static void TakeController() { if (TouchControls.Enabled) UsingController = true; }
 
@@ -59,12 +70,17 @@ namespace ProjectHollywood.Player
         // pad current once it does) the first one connected, so a pad that was just plugged in counts straight away.
         private static Gamepad CurrentPad => Gamepad.current ?? (Gamepad.all.Count > 0 ? Gamepad.all[0] : null);
 
-        private static SprintLatch _sprintLatch;
-        private static int _sprintFrame = -1;
-        private static bool _sprinting;
+        private static SprintLatch _sprintLatch, _controllerSprintLatch;
+        private static uint _sprintUpdate = uint.MaxValue, _controllerSprintUpdate = uint.MaxValue;
+        private static bool _sprinting, _controllerSprinting;
 
         /// <summary>Ends a toggled sprint (a menu opened, the player died, the round ended).</summary>
-        public static void ResetSprintToggle() { _sprintLatch = default; _sprinting = false; }
+        public static void ResetSprintToggle()
+        {
+            _sprintLatch = _controllerSprintLatch = default;
+            _sprinting = _controllerSprinting = false;
+            _sprintUpdate = _controllerSprintUpdate = uint.MaxValue;
+        }
 
         public static void UpdateDevice()
         {
@@ -78,8 +94,13 @@ namespace ProjectHollywood.Player
             {
                 // On a phone or tablet, plugging in or pairing a controller hands it the game straight away: the on-screen
                 // buttons go and the match HUD becomes the PC one (PhoneHudLayout.MatchHud). A touch takes it back.
-                if (ControllerRules.TakeOverOnConnect(TouchControls.Enabled, _restPad != null, pad != null)) UsingController = true;
-                _restPad = pad; _leftRest = left; _rightRest = right;
+                bool adopting = ControllerRules.TakeOverOnConnect(TouchControls.Enabled, _restPad != null && _restPad.added, pad != null);
+                if (adopting) UsingController = true;
+                _restPad = pad;
+                // A phone's newly connected pad may already be held forward. That is deliberate input, not its centre;
+                // it must keep priority over mouse events from a PlayStation touchpad until the stick is released.
+                _leftRest = adopting ? Vector2.zero : left;
+                _rightRest = adopting ? Vector2.zero : right;
             }
             bool padUsed = pad != null && (ControllerRules.StickMovedFrom(left, _leftRest) || ControllerRules.StickMovedFrom(right, _rightRest)
                 || pad.dpad.ReadValue() != Vector2.zero || Pressed(pad.buttonSouth) || Pressed(pad.buttonEast)
@@ -176,14 +197,7 @@ namespace ProjectHollywood.Player
 #endif
 
         public static Vector2 Deadzone(Vector2 raw, float deadzone, bool precision = false)
-        {
-            if (float.IsNaN(raw.x) || float.IsNaN(raw.y) || float.IsInfinity(raw.x) || float.IsInfinity(raw.y)) return Vector2.zero;
-            float magnitude = raw.magnitude;
-            if (magnitude <= deadzone) return Vector2.zero;
-            float scaled = Mathf.Clamp01((magnitude - deadzone) / (1f - deadzone));
-            if (precision) scaled = Mathf.Pow(scaled, 1.5f);
-            return raw / magnitude * scaled;
-        }
+            => ControllerRules.Stick(raw, deadzone, precision: precision);
 
         public static GameplayInput Read(PlayerSettingsData settings, float deltaTime, bool mouseLook)
         {
@@ -193,15 +207,16 @@ namespace ProjectHollywood.Player
             var input = new GameplayInput();
             if (pad != null)
             {
-                input.move = Deadzone(pad.leftStick.ReadUnprocessedValue(), settings.stickDeadzone);
+                input.move = ControllerRules.MoveStick(pad.leftStick.ReadUnprocessedValue(), settings.stickDeadzone);
                 Vector2 stick = Deadzone(pad.rightStick.ReadUnprocessedValue(), settings.stickDeadzone, true);
                 input.look = stick * settings.lookSensitivity * deltaTime;
                 input.look.y *= settings.invertLookY ? -1 : 1;
                 input.sprint = Held(pad.leftStickButton);
                 input.jump = Pressed(pad.buttonSouth);
                 input.crouch = Pressed(pad.buttonEast);
-                input.interact = Pressed(pad.buttonWest);
-                input.attack = TriggerPressed(pad, true);
+                bool squareAttacks = SquareAttacks;
+                input.interact = squareAttacks ? TriggerPressed(pad, true) : Pressed(pad.buttonWest);
+                input.attack = squareAttacks ? Pressed(pad.buttonWest) : TriggerPressed(pad, true);
                 input.oilGun = TriggerPressed(pad, false);
                 input.oilBottle = Pressed(pad.rightShoulder);
                 input.oilBottleHeld = Held(pad.rightShoulder);
@@ -262,17 +277,26 @@ namespace ProjectHollywood.Player
                 // A mouse's thumb buttons dodge too: easier mid-fight than reaching for Alt.
                 input.dodge |= Pressed(mouse.backButton) || Pressed(mouse.forwardButton);
             }
-            // Toggle sprint latches the keyboard's and pad's button; the touch stick's rim sprint (added next) stays as it is.
-            // Once a frame: a second read in the same frame must not see the same press and toggle it back off. A held
-            // sprint (toggle off) is just the button, so it's read fresh every time rather than reusing an earlier read.
-            bool toggleSprint = GameplayAssistPreferences.ToggleSprint;
-            if (!toggleSprint || _sprintFrame != Time.frameCount)
+            // Keyboard and L3 have independent modes and latches. Prompt-device changes (including a PS touchpad's mouse
+            // events) must never turn a clicked controller sprint into keyboard hold mode and cancel it.
+            // ButtonControl's press flags use InputState.updateCount, so consume a press once per input update as well.
+            uint update = InputState.updateCount;
+            bool keyboardToggle = GameplayAssistPreferences.ToggleSprint;
+            if (!keyboardToggle || _sprintUpdate != update)
             {
-                _sprintFrame = Time.frameCount;
-                _sprinting = SprintToggleRules.Step(ref _sprintLatch, toggleSprint, input.sprintPressed,
-                    input.sprint, input.move, deltaTime);
+                _sprintUpdate = update;
+                _sprinting = SprintToggleRules.Step(ref _sprintLatch, keyboardToggle, Pressed(kb?.leftShiftKey),
+                    Held(kb?.leftShiftKey), input.move, deltaTime);
             }
-            input.sprint = _sprinting;
+            bool controllerToggle = GameplayAssistPreferences.ToggleControllerSprint;
+            if (pad == null) { _controllerSprintLatch = default; _controllerSprinting = false; _controllerSprintUpdate = uint.MaxValue; }
+            else if (!controllerToggle || _controllerSprintUpdate != update)
+            {
+                _controllerSprintUpdate = update;
+                _controllerSprinting = SprintToggleRules.Step(ref _controllerSprintLatch, controllerToggle, Pressed(pad.leftStickButton),
+                    Held(pad.leftStickButton), input.move, deltaTime);
+            }
+            input.sprint = _sprinting || _controllerSprinting;
             TouchControls.Apply(ref input, settings);
             input.move = Vector2.ClampMagnitude(input.move, 1);
             return input;

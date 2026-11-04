@@ -21,11 +21,12 @@ namespace ProjectHollywood.Editor.FreakwoodHills
         static void DecorMaterials()
         {
             artMat = Mat("GalleryArt", Color.white, .3f, 0f, Sheet("GalleryArt", 1024, 512, ArtAtlas, false));
-            bookMat = Mat("BookSpines", Color.white, .25f, 0f, Sheet("BookSpines", 1024, 256, () => BookTexture(1024, 256), true));
+            bookMat = Mat("BookSpines", Color.white, .25f, 0f, Sheet("BookSpines_v2", 2048, 512, () => BookTexture(2048, 512), true));
             rugBurgundy = Mat("RugBurgundy", new Color(.42f, .07f, .1f), .05f);
             rugCream = Mat("RugCream", new Color(.86f, .8f, .68f), .05f);
             rugNavy = Mat("RugNavy", new Color(.08f, .12f, .26f), .05f);
-            mirrorGlass = Mat("MirrorGlass", new Color(.55f, .6f, .65f), .98f, 1f);
+            // Not chrome: indoors a metal mirror shows the reflection probe's sky. A drawn soft room, smooth, with a dielectric sheen.
+            mirrorGlass = Mat("MirrorGlass", new Color(.96f, .96f, .96f), .88f, 0f, Sheet("MirrorRoom_v1", 256, 512, MirrorRoom, false));
             discoBall = Mat("DiscoBall", new Color(.92f, .94f, .98f), .97f, 1f, null, null, new Color(.3f, .3f, .36f));
             gemGlint = Mat("DiamondGlint", new Color(.9f, .96f, 1f), .95f, .2f, null, null, new Color(.7f, .8f, .9f));
             pendantGlow = Mat("PendantGlow", new Color(1f, .9f, .7f), .3f, 0f, null, null, new Color(1.5f, 1.15f, .7f));
@@ -55,9 +56,9 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             if (AssetImporter.GetAtPath(path) is TextureImporter ti)
             {
                 var wrap = repeat ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
-                if (ti.wrapMode != wrap || ti.maxTextureSize != 2048 || ti.anisoLevel != 4 || ti.textureCompression != TextureImporterCompression.CompressedHQ)
+                if (ti.wrapMode != wrap || ti.maxTextureSize != 2048 || ti.anisoLevel != 4 || ti.filterMode != FilterMode.Trilinear || ti.textureCompression != TextureImporterCompression.CompressedHQ)
                 {
-                    ti.wrapMode = wrap; ti.maxTextureSize = 2048; ti.anisoLevel = 4; ti.mipmapEnabled = true;
+                    ti.wrapMode = wrap; ti.maxTextureSize = 2048; ti.anisoLevel = 4; ti.mipmapEnabled = true; ti.filterMode = FilterMode.Trilinear;
                     ti.textureCompression = TextureImporterCompression.CompressedHQ;
                     ti.SaveAndReimport();
                 }
@@ -185,7 +186,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                 new Color(.45f, .08f, .1f), new Color(.1f, .18f, .36f), new Color(.08f, .28f, .16f), new Color(.55f, .42f, .24f),
                 new Color(.82f, .76f, .6f), new Color(.08f, .08f, .09f), new Color(.7f, .5f, .12f), new Color(.35f, .18f, .3f),
             };
-            int rows = 4, rowH = h / rows, board = 6;
+            int rows = 4, rowH = h / rows, board = 12;
             for (int row = 0; row < rows; row++)
             {
                 int y0 = row * rowH;
@@ -194,17 +195,19 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                 int x0 = 0;
                 while (x0 < w)
                 {
-                    int bw = Mathf.Min(8 + rnd.Next(15), w - x0);
-                    int bh = (int)((rowH - board - 4) * (.72f + .28f * (float)rnd.NextDouble()));
-                    var c = palette[rnd.Next(palette.Length)] * (.85f + .3f * (float)rnd.NextDouble());
-                    bool gap = rnd.NextDouble() < .06;
+                    int bw = Mathf.Min(14 + rnd.Next(26), w - x0);
+                    int bh = (int)((rowH - board - 8) * (.72f + .28f * (float)rnd.NextDouble()));
+                    var c = palette[rnd.Next(palette.Length)] * (.7f + .3f * (float)rnd.NextDouble());
+                    bool gap = rnd.NextDouble() < .06, tooled = rnd.NextDouble() < .45;
                     if (!gap)
                         for (int y = y0 + board; y < y0 + board + bh; y++)
                             for (int x = x0; x < x0 + bw; x++)
                             {
-                                var col = (x == x0 || x == x0 + bw - 1) ? c * .6f : c;
+                                // A rounded spine: dark at its edges, catching the light down the middle.
+                                float across = (x - x0 + .5f) / bw, round = Mathf.Sin(across * Mathf.PI);
+                                var col = c * (.45f + .65f * round);
                                 float rel = (y - y0 - board) / (float)bh;
-                                if (Mathf.Abs(rel - .18f) < .03f || Mathf.Abs(rel - .82f) < .03f) col = new Color(.85f, .68f, .3f);
+                                if (tooled && (Mathf.Abs(rel - .16f) < .012f || Mathf.Abs(rel - .84f) < .012f)) col = new Color(.66f, .52f, .24f) * (.6f + .5f * round);
                                 col.a = 1f;
                                 px[y * w + x] = col;
                             }
@@ -231,7 +234,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
         {
             var rot = Quaternion.LookRotation(facing);
             set[gold].Bevel(c + facing * .03f, new Vector3(w + .16f, h + .16f, .06f), rot, .02f);
-            set[mirrorGlass].Box(c + facing * .062f, new Vector3(w, h, .01f), rot);
+            MirrorGlassFace(set, c + facing * .062f, facing, w, h);
         }
 
         /// <summary>Shelves of books drawn over a plain shelf unit's face: from a to b along the wall, y0 to y1 up it.</summary>
@@ -299,7 +302,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
         {
             var velvet = Mat("RoseVelvet", new Color(.62f, .16f, .22f), .3f);
             var ivory = Mat("IvoryUpholstery", new Color(.9f, .87f, .8f), .25f);
-            var blackLacquer = Mat("BlackLacquer", new Color(.02f, .02f, .025f), .85f, .1f);
+            var blackLacquer = Mat("BlackLacquer", new Color(.02f, .02f, .025f), .65f, .1f);
             void Solid(Material m, Vector3 c, Vector3 size, float chamfer = .03f) { set[m].Bevel(c, size, Quaternion.identity, chamfer); boxes.Add((c, size, Quaternion.identity)); }
 
             // The grand hall: a canvas the size of a cinema screen on each side wall above the stairs, a round rug under the table,
@@ -344,14 +347,24 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             Painting(set, C(7.5f, Ffl + 2.4f, 16.6f), Vector3.right, 2.4f, 1.5f, 3);
             Painting(set, C(18f, Ffl + 2.4f, 16.6f), Vector3.left, 2.4f, 1.5f, 6);
 
-            // The library: books over both shelf units, a rug, a canvas.
+            // The library: the desk's two pedestals, leather top and CCTV screens; books over both shelf units, a rug, a canvas.
+            foreach (int s in new[] { -1, 1 }) set[doorWood].Bevel(C(-15.5f + s * .7f, Ffl + .37f, 16.8f), new Vector3(.58f, .74f, .92f), Quaternion.identity, .02f);
+            set[doorWood].Bevel(C(-15.5f, Ffl + .77f, 16.8f), new Vector3(2.1f, .06f, 1.06f), Quaternion.identity, .012f);
+            set[Mat("DeskLeather", new Color(.06f, .17f, .11f), .3f)].Box(C(-15.5f, Ffl + .802f, 16.75f), new Vector3(1.5f, .006f, .66f));
+            foreach (float dx in new[] { -.42f, .42f })
+            {
+                set[blackPaint].Bevel(C(-15.5f + dx, Ffl + 1.08f, 17.05f), new Vector3(.76f, .46f, .05f), Quaternion.identity, .01f);
+                set[screenGlow].Box(C(-15.5f + dx, Ffl + 1.08f, 17.02f), new Vector3(.68f, .38f, .01f));
+                set[blackPaint].Box(C(-15.5f + dx, Ffl + .84f, 17.07f), new Vector3(.2f, .06f, .14f));
+            }
+            // The library: a canvas and a rug.
             Books(set, C(-17.5f, Ffl + .15f, 18.945f), C(-8f, Ffl + .15f, 18.945f), Ffl + .15f, Ffl + 3.05f, Vector3.back);
             Books(set, C(-17.445f, Ffl + .15f, 14.2f), C(-17.445f, Ffl + .15f, 19f), Ffl + .15f, Ffl + 3.05f, Vector3.right);
             Rug(set, C(-13f, Ffl + .03f, 16f), 5.4f, 3.8f, rugNavy, rugBurgundy, gold);
             Painting(set, C(-7.5f, Ffl + 1.9f, 15f), Vector3.left, 1.1f, 1.5f, 7);
 
             // The bar: a mirror and two ledges of bottles over the back bar.
-            set[mirrorGlass].Box(C(-21.5f, Ffl + 1.5f, 9.34f), new Vector3(4.6f, 1.3f, .02f));
+            MirrorGlassFace(set, C(-21.5f, Ffl + 1.5f, 9.335f), Vector3.back, 4.6f, 1.3f);
             var bottles = new[] { bottleAmber, bottleGreen, bottleClear, bottleBlue, bottleAmber, bottleClear };
             foreach (float ly in new[] { 1.1f, 1.75f })
             {
@@ -363,6 +376,31 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                         new[] { new Vector2(.04f, 0f), new Vector2(.045f, bh * .6f), new Vector2(.02f, bh * .78f), new Vector2(.02f, bh), new Vector2(0f, bh) }, 8, false, false);
                 }
             }
+
+            // Pendants over the bar on long cords, and its name in pink on the wall over the back bar.
+            foreach (float dx in new[] { -1.6f, 0f, 1.6f })
+            {
+                set[blackPaint].Box(C(-21.5f + dx, (Ffl + 2.5f + Upper - .22f) * .5f, 6f), new Vector3(.012f, Upper - .22f - Ffl - 2.5f, .012f));
+                set[pendantGlow].Lathe(C(-21.5f + dx, Ffl + 2.25f, 6f), new[] { new Vector2(.22f, 0f), new Vector2(.18f, .1f), new Vector2(.04f, .26f), new Vector2(0f, .26f) }, 12, false, true);
+            }
+            SignText(root, "AFTER HOURS", C(-21.5f, Ffl + 3.55f, 10.82f), 0f, .1f, new Color(1f, .35f, .78f));
+
+            // The kitchen: the cooktop and hood, wall cupboards either side, a steel fridge, the island's sink and pendants.
+            var kitchenBlue = Mat("KitchenBlue", new Color(.09f, .13f, .2f), .45f);
+            set[blackPaint].Box(C(24.2f, Ffl + .935f, 5f), new Vector3(.54f, .02f, .9f));
+            set[chrome].Bevel(C(24.3f, Ffl + 2.25f, 5f), new Vector3(.46f, .5f, 1.1f), Quaternion.identity, .03f);
+            foreach (float z in new[] { 2.6f, 7.4f }) set[kitchenBlue].Bevel(C(24.3f, Ffl + 2.1f, z), new Vector3(.36f, .8f, 3.5f), Quaternion.identity, .012f);
+            Solid(chrome, C(24.05f, Ffl + 1.05f, 9.35f), new Vector3(.82f, 2.1f, .9f), .02f);
+            set[chrome].Box(C(21.5f, Ffl + .925f, 6.2f), new Vector3(.56f, .012f, .76f));
+            set[chrome].Lathe(C(20.98f, Ffl + .92f, 6.2f), new[] { new Vector2(.022f, 0f), new Vector2(.016f, .02f), new Vector2(.016f, .3f), new Vector2(0f, .3f) }, 6, false, false);
+            foreach (float z in new[] { 3.8f, 6.2f })
+            {
+                set[blackPaint].Box(C(21.5f, (Ffl + 2.5f + Upper - .22f) * .5f, z), new Vector3(.012f, Upper - .22f - Ffl - 2.5f, .012f));
+                set[pendantGlow].Lathe(C(21.5f, Ffl + 2.25f, z), new[] { new Vector2(.18f, 0f), new Vector2(.15f, .1f), new Vector2(.04f, .24f), new Vector2(0f, .24f) }, 12, false, true);
+            }
+
+            // The upstairs gallery: a long runner, so the landing isn't a bare floor.
+            Rug(set, C(0f, Upper + .03f, 15.2f), 9f, 3.2f, rugBurgundy, rugNavy, gold);
 
             // The ballroom: a mirror ball on a rod over the dance floor.
             set[chrome].Box(C(-13f, Upper - .55f, 5.5f), new Vector3(.03f, .6f, .03f));
@@ -386,6 +424,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             for (int i = 0; i < 10; i++)
                 foreach (int k in new[] { -1, 1 })
                     set[garments[(i + (k > 0 ? 2 : 0)) % garments.Length]].Bevel(C(-14.5f + i * .36f, Upper + 1.05f, 16.6f + k * .23f), new Vector3(.3f, .95f, .05f), Quaternion.identity, .015f);
+            ChateauPolish(set, boxes);
         }
 
         // A bed at (x, floor y, 3) with its head to the south: pillows, a cover over its lower half, a nightstand and a lamp each side.

@@ -266,7 +266,8 @@ namespace ProjectHollywood.Editor.Tests
                 // GAS held drives the car through the owner's real input; JUMP held (the handbrake) stops it.
                 Vector3 from = car.transform.position;
                 TouchControls.SetHeld(TouchButton.Gas, true);
-                yield return Until(() => car.SpeedMetresPerSecond > 5f, "holding GAS should have got the car moving", 6);
+                yield return Until(() => car.SpeedMetresPerSecond > 5f && Vector3.Distance(car.transform.position, from) > 2f,
+                    "holding GAS should move the car more than two metres and get it up to speed", 6);
                 TouchControls.SetHeld(TouchButton.Gas, false);
                 Assert.Greater(Vector3.Distance(car.transform.position, from), 2f);
                 TouchControls.SetHeld(TouchButton.Jump, true);

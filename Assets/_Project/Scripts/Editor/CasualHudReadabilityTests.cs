@@ -3,6 +3,7 @@ using System;
 using System.IO;
 using System.Reflection;
 using NUnit.Framework;
+using ProjectHollywood.Config;
 using ProjectHollywood.Gameplay;
 using ProjectHollywood.Networking;
 using ProjectHollywood.Player;
@@ -71,6 +72,154 @@ namespace ProjectHollywood.Editor.Tests
             typeof(NetworkBehaviour).GetProperty("IsSpawned").SetValue(_match, true);
             typeof(NetworkBehaviour).GetProperty("IsSpawned").SetValue(_guest, true);
             _match.Phase.Value = MatchPhase.Playing;
+        }
+
+        [Test]
+        public void FreakwoodIsTheDefaultInTheConfigBootstrapAndMenus()
+        {
+            Assert.AreEqual(FreakwoodHillsLayout.Scene, GameConfig.DefaultGameplayScene);
+            var config = ScriptableObject.CreateInstance<GameConfig>();
+            try { Assert.AreEqual(FreakwoodHillsLayout.Scene, config.defaultGameplayScene); }
+            finally { Object.DestroyImmediate(config); }
+            Assert.AreEqual(FreakwoodHillsLayout.Scene,
+                UnityEditor.AssetDatabase.LoadAssetAtPath<GameConfig>("Assets/_Project/Config/GameConfig.asset").defaultGameplayScene);
+            StringAssert.Contains("selectedGameplayScene: " + FreakwoodHillsLayout.Scene,
+                File.ReadAllText("Assets/_Project/Scenes/Bootstrap.unity"));
+            Assert.AreEqual(FreakwoodHillsLayout.Scene, SoloRules.Maps[0], "solo and hangout use the first map when no selection is saved");
+            var menu = new GameObject("Default arena menu").AddComponent<MainMenuUI>();
+            Assert.AreEqual(FreakwoodHillsLayout.Scene, Field<string>(menu, "_selectedScene"));
+            Assert.AreEqual(FreakwoodHillsLayout.Scene, Field<string>(menu, "_soloMap"));
+        }
+
+        [TestCase(false, PlayerRole.Survivor)]
+        [TestCase(true, PlayerRole.Survivor)]
+        [TestCase(false, PlayerRole.Hunter)]
+        [TestCase(true, PlayerRole.Hunter)]
+        public void ControllerRetainsInventoryVitalsAndNervesWithTheOldHudPreferenceOff(bool touchScreen, PlayerRole role)
+        {
+            using var scope = new ControllerHudScope(touchScreen);
+            var hud = MakeHud();
+            EnableReviewMatch();
+            using var players = new NetworkList<PlayerSessionData>();
+            _match.Players = players;
+            _guest.Role.Value = role;
+            _guest.IsAlive.Value = true;
+            _guest.Health.Value = 73;
+            _guest.MedkitCount.Value = 2;
+            _guest.FreezeCharges.Value = 4;
+            _guest.Photos.Value = 3;
+            _guest.UploadProgress.Value = .5f;
+            TouchControlsHud.Attach(_guest);
+            var touchHud = _guest.GetComponentInChildren<TouchControlsHud>(true);
+
+            // Begin with the expanded touch tray, including its nested Canvas. Switching to a controller must keep it rendered.
+            PhoneHudLayout.ActionsExpanded = true;
+            RefreshHud(hud);
+            scope.UseController(true);
+            RefreshHud(hud);
+            if (touchHud != null)
+            {
+                Call(touchHud, "Update");
+                Assert.IsFalse(Field<RectTransform>(touchHud, "_safeArea").gameObject.activeInHierarchy,
+                    "controller mode must hide the touch buttons and drag zones");
+            }
+
+            Assert.IsTrue(GameplayHudUI.IsEssentialHudVisible);
+            Assert.IsFalse(GameplayHudUI.IsHudDetailsVisible, "controllers default to the trimmed top HUD");
+            Assert.IsFalse(PhoneHudLayout.MatchHud, "the controller must remove the touch layout");
+            Assert.IsTrue(Field<RectTransform>(hud, "_statusPanel").gameObject.activeInHierarchy);
+            Assert.IsTrue(Field<RectTransform>(hud, "_abilityTray").gameObject.activeInHierarchy);
+            Assert.IsTrue(Field<Text>(hud, "_timerLabel").gameObject.activeInHierarchy);
+            Assert.IsFalse(Field<RectTransform>(hud, "_identityPanel").gameObject.activeInHierarchy);
+            Assert.IsFalse(Field<RectTransform>(hud, "_hudTogglePanel").gameObject.activeInHierarchy);
+            Assert.IsFalse(Field<RectTransform>(hud, "_objectiveStrip").gameObject.activeInHierarchy);
+            Assert.IsTrue(Field<RectTransform>(hud, "_uploadPanel").gameObject.activeInHierarchy);
+            if (role == PlayerRole.Survivor)
+            {
+                StringAssert.Contains("MEDKIT", Field<Text>(hud, "_statusPrimary").text);
+                StringAssert.Contains("FREEZE 4", Field<Text>(hud, "_statusSecondary").text);
+                Assert.IsTrue(Field<RectTransform>(hud, "_survivorTray").gameObject.activeInHierarchy);
+                Assert.IsTrue(Field<RectTransform>(hud, "_nervesPanel").gameObject.activeInHierarchy);
+                Assert.AreEqual("NERVES · FULL", Field<Text>(hud, "_nervesLabel").text);
+                _guest.StaminaPercent.Value = 50; _guest.SodaCount.Value = 1;
+                MechanicsHud.Attach(_guest);
+                var mechanics = _guest.GetComponentInChildren<MechanicsHud>();
+                Call(mechanics, "Update");
+                Assert.IsTrue(Field<RectTransform>(mechanics, "_stamina").gameObject.activeInHierarchy);
+                StringAssert.Contains("SODA IN HAND", Field<Text>(mechanics, "_soda").text);
+            }
+            else Assert.IsTrue(Field<RectTransform>(hud, "_hunterTray").gameObject.activeInHierarchy);
+            var trayCanvas = Field<Canvas>(hud, "_phoneAbilitiesCanvas");
+            if (trayCanvas != null) Assert.IsTrue(trayCanvas.enabled, "disabling this Canvas would hide inventory after a touch-to-controller switch");
+            Capture(GameObject.Find("GameplayHudCanvas").GetComponent<Canvas>(), $"controller_{role}_{(touchScreen ? "phone" : "desktop")}");
+            typeof(NetworkPlayerCharacter).GetProperty("CurrentInteractionPrompt").SetValue(_guest, "[X] PHOTOGRAPH EVIDENCE");
+            Call(hud, "UpdateCompactInteractionPrompt", _guest);
+            Assert.IsTrue(Field<RectTransform>(hud, "_promptPanel").gameObject.activeInHierarchy,
+                "interaction prompts are essential on controller too");
+            typeof(NetworkPlayerCharacter).GetProperty("CurrentInteractionPrompt").SetValue(_guest, string.Empty);
+
+            GameplayHudUI.ToggleHudDetails(); RefreshHud(hud);
+            Assert.IsTrue(Field<RectTransform>(hud, "_identityPanel").gameObject.activeInHierarchy);
+            Assert.IsTrue(Field<RectTransform>(hud, "_objectiveStrip").gameObject.activeInHierarchy);
+            GameplayHudUI.ToggleHudDetails(); RefreshHud(hud);
+            Assert.IsTrue(Field<RectTransform>(hud, "_abilityTray").gameObject.activeInHierarchy);
+
+            scope.UseController(false); RefreshHud(hud);
+            Assert.IsFalse(GameplayHudUI.IsGameplayHudVisible, "changing input devices must not rewrite the saved HUD choice");
+            if (touchScreen)
+            {
+                Assert.IsTrue(PhoneHudLayout.MatchHud);
+                Assert.IsTrue(Field<RectTransform>(hud, "_phoneSummary").gameObject.activeInHierarchy);
+            }
+            else Assert.IsFalse(Field<RectTransform>(hud, "_roleHudRoot").gameObject.activeInHierarchy);
+        }
+
+        [Test]
+        public void ControllerDetailsDefaultOffEvenWhenTheKeyboardHudIsOnAndRememberTheirOwnChoice()
+        {
+            using var scope = new ControllerHudScope(false);
+            typeof(GameplayHudUI).GetField("_hudVisibilityCache", BindingFlags.NonPublic | BindingFlags.Static).SetValue(null, true);
+            scope.UseController(true);
+            Assert.IsFalse(GameplayHudUI.IsHudDetailsVisible);
+            Assert.IsTrue(GameplayHudUI.IsEssentialHudVisible);
+            GameplayHudUI.ToggleHudDetails();
+            scope.UseController(false);
+            Assert.IsTrue(GameplayHudUI.IsGameplayHudVisible, "controller settings must not change the keyboard HUD");
+            scope.UseController(true);
+            Assert.IsTrue(GameplayHudUI.IsHudDetailsVisible, "switching back to the controller keeps the explicit details choice");
+        }
+
+        private void RefreshHud(GameplayHudUI hud)
+        {
+            typeof(MatchStateNetwork).GetProperty("Instance").SetValue(null, _match);
+            Call(hud, "UpdatePresentationHud", _match);
+            Call(hud, "UpdateOnlineHud", _match);
+            Call(hud, "UpdateRoleHud", _match, _guest);
+            Call(hud, "UpdateReceiptHud", _match, _guest);
+            Call(hud, "UpdatePhoneHud", _match, _guest);
+            Call(hud, "UpdateCompactInteractionPrompt", _guest);
+        }
+
+        private sealed class ControllerHudScope : IDisposable
+        {
+            private const string DetailsKey = "ProjectHollywood.ControllerHudDetails";
+            private static readonly FieldInfo Details = typeof(GameplayHudUI).GetField("_controllerHudDetailsCache", BindingFlags.NonPublic | BindingFlags.Static);
+            private static readonly FieldInfo Visibility = typeof(GameplayHudUI).GetField("_hudVisibilityCache", BindingFlags.NonPublic | BindingFlags.Static);
+            private readonly object _details = Details.GetValue(null), _visibility = Visibility.GetValue(null);
+            private readonly bool _controller = GameControls.UsingController, _touch = TouchControls.EditorForce, _expanded = PhoneHudLayout.ActionsExpanded;
+            private readonly int? _saved = PlayerPrefs.HasKey(DetailsKey) ? PlayerPrefs.GetInt(DetailsKey) : (int?)null;
+            public ControllerHudScope(bool touchScreen)
+            {
+                PlayerPrefs.DeleteKey(DetailsKey); Details.SetValue(null, null); Visibility.SetValue(null, false);
+                TouchControls.EditorForce = touchScreen; UseController(false);
+            }
+            public void UseController(bool controller) => typeof(GameControls).GetProperty("UsingController").SetValue(null, controller);
+            public void Dispose()
+            {
+                if (_saved.HasValue) PlayerPrefs.SetInt(DetailsKey, _saved.Value); else PlayerPrefs.DeleteKey(DetailsKey);
+                PlayerPrefs.Save(); Details.SetValue(null, _details); Visibility.SetValue(null, _visibility);
+                TouchControls.EditorForce = _touch; PhoneHudLayout.ActionsExpanded = _expanded; UseController(_controller);
+            }
         }
 
         [Test]

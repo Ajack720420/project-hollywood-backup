@@ -20,6 +20,16 @@ namespace ProjectHollywood.Headless.Tests
             if (renderHeight > 0) Assert.LessOrEqual(screenHeight * PlayerSettingsData.HeightScale(renderHeight, screenHeight), renderHeight + 1e-3f);
         }
 
+        [TestCase(0, false, 0)]
+        [TestCase(1, false, 4)]
+        [TestCase(2, false, 8)]
+        [TestCase(2, true, 0)]   // phones keep each texture's own setting
+        public void HigherPresetsForceSharperTexturesAtGlancingAngles(int preset, bool phone, int anisotropy)
+        {
+            var settings = new PlayerSettingsData(); settings.SetPreset(preset, phone);
+            Assert.AreEqual(anisotropy, settings.ForcedAnisotropy(phone));
+        }
+
         [TestCase(0, false)]
         [TestCase(1, true)]
         [TestCase(2, false)]

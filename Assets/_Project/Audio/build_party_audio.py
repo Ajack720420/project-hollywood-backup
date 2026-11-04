@@ -292,8 +292,16 @@ def result_lose():
     L, R = fanfare(notes, 3.2, .9, True)
     write("Result_Lose", lowpass(L, 2400), lowpass(R, 2400), .78)
 
+# 2026-11-04: Event_HypeMan, Event_Sweep, Event_SweepPass, Result_Win and Result_Lose were beeps and synth brass; build_redesign_sfx.py
+# (group "stingers") now makes them with its horn and brass models. The functions above are kept for reference only; pass
+# --force-legacy to regenerate the old versions (--results / --hype / the full set).
 if __name__ == "__main__":
     import sys
-    if "--results" in sys.argv: result_win(); result_lose(); sys.exit()
-    if "--hype" in sys.argv: hype_man(); sys.exit()
-    party_loop(); blackout(); power_back(); bass_drop(); paparazzi(); sweep(); sweep_pass(); result_win(); result_lose(); hype_man()
+    legacy = "--force-legacy" in sys.argv
+    if "--results" in sys.argv or "--hype" in sys.argv:
+        if not legacy: sys.exit("Those stingers now come from build_redesign_sfx.py (pass --force-legacy for the old ones).")
+        if "--results" in sys.argv: result_win(); result_lose()
+        if "--hype" in sys.argv: hype_man()
+        sys.exit()
+    party_loop(); blackout(); power_back(); bass_drop(); paparazzi()
+    if legacy: sweep(); sweep_pass(); result_win(); result_lose(); hype_man()

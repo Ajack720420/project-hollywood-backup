@@ -40,6 +40,19 @@ namespace ProjectHollywood.Gameplay
         public static float MusicLevel(float heat, bool chasing) =>
             chasing ? Mathf.SmoothStep(.35f, 1f, Mathf.InverseLerp(EndHeat, 1f, heat)) : 0f;
 
+        /// <summary>
+        /// Where the chase theme (Resources/Audio/Music/ChaseTheme, a 3-minute track) picks up. Each chase carries on from
+        /// where the last one left it, a beat or two back so the entry has something under it, so a match's chases walk
+        /// through the whole track instead of replaying its first seconds. Past the last stretch (the fade-out) it starts over.
+        /// </summary>
+        public static float ThemeStart(float savedSeconds, float lengthSeconds)
+        {
+            const float rewind = 1.5f, fadeOut = 12f;
+            if (float.IsNaN(savedSeconds) || float.IsNaN(lengthSeconds) || lengthSeconds <= fadeOut * 2f) return 0f;
+            float start = savedSeconds - rewind;
+            return start <= 0f || start >= lengthSeconds - fadeOut ? 0f : start;
+        }
+
         /// <summary>An axe that hit nothing but passed close to this survivor, in front of the hunter.</summary>
         public static bool NearMiss(Vector3 hunter, Vector3 hunterForward, Vector3 survivor, float reach)
         {

@@ -11,7 +11,7 @@ namespace ProjectHollywood.UI
     /// <summary>
     /// Main Menu controller ported from W_MainMenu, W_CreateGame, W_Matches, and W_Options.
     /// Provides Local Direct IP/Port Host & Join, MPS Relay Join-Code Host & Join,
-    /// Role Preference selection (Any / P. Diddy Hunter / Survivor), and Scene selection (Mansion / NetworkTest).
+    /// Role Preference selection (Any / P. Diddy Hunter / Survivor), and arena selection (Freakwood Hills by default).
     /// </summary>
     public partial class MainMenuUI : MonoBehaviour
     {
@@ -24,7 +24,7 @@ namespace ProjectHollywood.UI
         private Text _statusLabel;
 
         private PlayerRole _selectedRolePref = PlayerRole.None;
-        private string _selectedScene = "Mansion";
+        private string _selectedScene = GameConfig.DefaultGameplayScene;
 
         private void Start()
         {

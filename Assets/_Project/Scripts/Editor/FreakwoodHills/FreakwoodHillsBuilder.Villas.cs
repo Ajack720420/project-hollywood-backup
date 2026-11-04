@@ -65,6 +65,21 @@ namespace ProjectHollywood.Editor.FreakwoodHills
 
         // ---------------------------------------------------------------- the villas
 
+        // How deep the villa's back garden runs behind the house, and its pool in the lot's own frame (x along the house, z
+        // away from it); the same rectangle in the world, for the hole in the ground (the lots turn by 0 or 180 degrees only).
+        static float VillaBack(bool modern) => modern ? (L.SouthVilla.minZ - L.SouthVillaLot.minZ) : (L.NorthVillaLot.maxZ - L.NorthVilla.maxZ);
+
+        static (float px0, float px1, float pz0, float pz1) VillaPoolLocal(bool modern) =>
+            (3f, modern ? 17f : 13f, VillaD + 3f, VillaD + Mathf.Min(VillaBack(modern) - 4f, 11f));
+
+        static L.Patch VillaPoolWorld(bool modern)
+        {
+            var (px0, px1, pz0, pz1) = VillaPoolLocal(modern);
+            var foot = modern ? L.SouthVilla : L.NorthVilla;
+            return modern ? new L.Patch(foot.maxX - px1, foot.maxZ - pz1, foot.maxX - px0, foot.maxZ - pz0)
+                          : new L.Patch(foot.minX + px0, foot.minZ + pz0, foot.minX + px1, foot.minZ + pz1);
+        }
+
         static void Villa(bool modern)
         {
             var foot = modern ? L.SouthVilla : L.NorthVilla;
@@ -131,7 +146,9 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             Geo.Wall(set[plaster], set[plaster], new Vector3(12f, 0, 0f), new Vector3(12f, 0, 8f), f, h + f, .15f, new[] { Geo.Opening.Arch(2f, 4.4f, f, f + 2f) }, boxes, 8);
             Geo.Wall(set[plaster], set[plaster], new Vector3(8f, 0, 10f), new Vector3(8f, 0, VillaD - t), f, h + f, .15f, new Geo.Opening[0], boxes, 8);
             Geo.Wall(set[plaster], set[plaster], new Vector3(14f, 0, 10f), new Vector3(14f, 0, VillaD - t), f, h + f, .15f, new Geo.Opening[0], boxes, 8);
-            Surface(set, modern ? marbleFloor : Mat("Saltillo", new Color(.82f, .5f, .34f), .3f, 0f, Tex(WpTex + "Terracotta001", "_Color"), Tex(WpTex + "Terracotta001", "_NormalGL")), t, t, VillaW - t, VillaD - t, f + .012f);
+            // Casa's floor: square Saltillo tiles (the marble's tile pattern in terracotta; Terracotta001 is a roof-tile texture and
+            // made the floor look like a roof).
+            Surface(set, modern ? marbleFloor : Mat("SaltilloFloor", new Color(.86f, .52f, .36f), .3f, 0f, marbleFloor.GetTexture("_BaseMap"), marbleFloor.GetTexture("_BumpMap")), t, t, VillaW - t, VillaD - t, f + .012f);
             set[ceiling].Quad(new Vector3(0, h + f - .02f, 0), new Vector3(VillaW, h + f - .02f, 0), new Vector3(VillaW, h + f - .02f, VillaD), new Vector3(0, h + f - .02f, VillaD), Vector3.down);
             boxes.Add((new Vector3(VillaW * .5f, h + f + .1f, VillaD * .5f), new Vector3(VillaW, .2f, VillaD), Quaternion.identity));
 
@@ -175,17 +192,13 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             Door((modern ? "Glass house" : "Casa Freakwood") + " back door", W(11.6f, f, VillaD - .2f), Dir(Vector3.left), 1.4f, 2.25f, Dir(Vector3.back), true, modern ? "glass_back" : "casa_back", Dir(Vector3.forward));
             Door((modern ? "Glass house" : "Casa Freakwood") + " bedroom door", W(2.6f, f, 10f), Dir(Vector3.right), 1.4f, 2.2f, Dir(Vector3.forward), false);
 
-            // Furniture (cover) and the wardrobe in the bedroom.
-            var sofaMat = Mat(modern ? "CharcoalBoucle" : "TerracottaLinen", modern ? new Color(.22f, .22f, .24f) : new Color(.72f, .4f, .26f), .25f);
+            // Furniture (cover; modelled in FreakwoodHillsBuilder.Interiors, same collision as the old blocks) and the wardrobe.
+            VillaInterior(set, boxes, modern, f, h);
             void Solid(Material m, Vector3 c, Vector3 size, float ch = .04f) { set[m].Bevel(c, size, Quaternion.identity, ch); boxes.Add((c, size, Quaternion.identity)); }
-            Solid(sofaMat, new Vector3(5.5f, f + .35f, 5.6f), new Vector3(3.2f, .7f, .95f), .07f);
-            Solid(doorWood, new Vector3(5.5f, f + .22f, 3.9f), new Vector3(1.6f, .44f, .8f), .02f);
-            Solid(modern ? marbleFloor : whitePaint, new Vector3(16f, f + .46f, 4f), new Vector3(3f, .92f, 1.1f), .02f);
-            Solid(modern ? blackPaint : doorWood, new Vector3(19.25f, f + .46f, 4f), new Vector3(.6f, .92f, 5f), .02f);
-            Solid(Mat("Linen", new Color(.93f, .91f, .86f), .2f), new Vector3(4f, f + .3f, 12.3f), new Vector3(2f, .6f, 2f), .06f);
             var wardrobe = Hide((modern ? "Glass house" : "Casa Freakwood") + " wardrobe", W(7.55f, f, 12.2f), lot.eulerAngles.y + 270f, 1.05f, new Vector3(1.3f, 2.1f, 1.1f));
             Solid(modern ? whitePaint : doorWood, new Vector3(7.55f, f + 1.1f, 12.2f), new Vector3(.6f, 2.2f, 1.4f), .02f);
-            Solid(whitePaint, new Vector3(18.6f, f + .3f, 12.6f), new Vector3(1.6f, .6f, .8f), .05f);
+            set[blackPaint].Box(new Vector3(7.24f, f + 1.1f, 12.2f), new Vector3(.01f, 2.1f, .008f));
+            foreach (float dz in new[] { -.08f, .08f }) set[gold].Box(new Vector3(7.22f, f + 1.15f, 12.2f + dz), new Vector3(.03f, .32f, .025f));
 
             // Roof and dressing in the style of each house.
             if (modern) GlassHouseDressing(set, boxes, u1, uz0, uz1);
@@ -295,15 +308,42 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             // A car on the drive (cover).
             Car(lot, modern ? "benz" : "jeep", lot.TransformPoint(new Vector3(16.5f, 0, frontEnd + 3.5f)), lot.eulerAngles.y + 180f, 4.6f);
             foreach (float x in new[] { -2f, 22f }) Cypress(lot, lot.TransformPoint(new Vector3(x, 0, -1.5f)), Rand(6.5f, 8f));
-            // The garden: a pool (a raised edge, not swum in) with loungers, a hedge round the lot's sides and back.
-            float back = modern ? (L.SouthVilla.minZ - L.SouthVillaLot.minZ) : (L.NorthVillaLot.maxZ - L.NorthVilla.maxZ);
-            float pz0 = VillaD + 3f, pz1 = VillaD + Mathf.Min(back - 4f, 11f);
-            float px0 = 3f, px1 = modern ? 17f : 13f;
-            Surface(set, modern ? concrete : travertine, px0 - 1.5f, VillaD + .3f, px1 + 1.5f, pz1 + 1.5f, .012f);
-            set[trim].Span(new Vector3(px0, 0, pz0), new Vector3(px1, .35f, pz1), false, false);
-            set[water].Quad(new Vector3(px0 + .2f, .3f, pz0 + .2f), new Vector3(px1 - .2f, .3f, pz0 + .2f), new Vector3(px1 - .2f, .3f, pz1 - .2f), new Vector3(px0 + .2f, .3f, pz1 - .2f), Vector3.up);
-            set[poolFloor].Quad(new Vector3(px0 + .2f, -.6f, pz0 + .2f), new Vector3(px1 - .2f, -.6f, pz0 + .2f), new Vector3(px1 - .2f, -.6f, pz1 - .2f), new Vector3(px0 + .2f, -.6f, pz1 - .2f), Vector3.up);
-            boxes.Add((new Vector3((px0 + px1) * .5f, .4f, (pz0 + pz1) * .5f), new Vector3(px1 - px0, .8f, pz1 - pz0), Quaternion.identity));
+            // The garden: an in-ground pool you can swim in (it was a 25 cm raised tray that read as an inch of water), a deck
+            // round it, loungers, a hedge round the lot's sides and back. The ground has a hole under it (Ground, VillaPoolWorld).
+            float back = VillaBack(modern);
+            var (px0, px1, pz0, pz1) = VillaPoolLocal(modern);
+            var deck = modern ? concrete : travertine;
+            Surface(set, deck, px0 - 1.5f, VillaD + .3f, px1 + 1.5f, pz0, .012f);
+            Surface(set, deck, px0 - 1.5f, pz1, px1 + 1.5f, pz1 + 1.5f, .012f);
+            Surface(set, deck, px0 - 1.5f, pz0, px0, pz1, .012f);
+            Surface(set, deck, px1, pz0, px1 + 1.5f, pz1, .012f);
+            {
+                float floor = VillaPoolFloor;
+                var corners = new[] { new Vector3(px0, 0, pz0), new Vector3(px1, 0, pz0), new Vector3(px1, 0, pz1), new Vector3(px0, 0, pz1) };
+                for (int i = 0; i < 4; i++)
+                {
+                    var a = corners[i]; var b = corners[(i + 1) % 4];
+                    var inward = Vector3.Cross(Vector3.up, (b - a).normalized) * -1f;
+                    set[poolTile].Quad(a + Vector3.up * -.3f, b + Vector3.up * -.3f, new Vector3(b.x, floor, b.z), new Vector3(a.x, floor, a.z), inward);
+                    set[waterline].Quad(a + inward * .005f, b + inward * .005f, b + inward * .005f + Vector3.up * -.3f, a + inward * .005f + Vector3.up * -.3f, inward);
+                }
+                set[poolFloor].Quad(new Vector3(px0, floor, pz0), new Vector3(px1, floor, pz0), new Vector3(px1, floor, pz1), new Vector3(px0, floor, pz1), Vector3.up);
+                // Steps down at the house end, a bench along the far end.
+                for (int i = 0; i < 3; i++)
+                    set[poolTile].Box(new Vector3((px0 + px1) * .5f, floor + (3 - i) * .32f * .5f, pz0 + .4f + i * .4f), new Vector3(3.2f - i * .5f, (3 - i) * .32f, .4f));
+                set[poolTile].Box(new Vector3((px0 + px1) * .5f, floor + .5f, pz1 - .25f), new Vector3(px1 - px0 - 1f, 1f, .5f));
+                set[villaWater].Quad(new Vector3(px0, -.07f, pz0), new Vector3(px1, -.07f, pz0), new Vector3(px1, -.07f, pz1), new Vector3(px0, -.07f, pz1), Vector3.up);
+                // Coping, lipped over the water, as round the main pool.
+                set[modern ? whitePaint : travertine].Extrude(corners.Select(c => c + Vector3.up * -.02f).ToArray(),
+                    new[] { new Vector2(.45f, 0f), new Vector2(.45f, .06f), new Vector2(-.05f, .06f), new Vector2(-.07f, .03f), new Vector2(-.05f, 0f), new Vector2(-.05f, -.22f) }, true);
+                for (int i = 0; i < 2; i++) set[lanternGlow].Box(new Vector3(px0 + (px1 - px0) * (i + 1) / 3f, -.65f, pz1 - .02f), new Vector3(.25f, .25f, .03f));
+                // Swum on a solid surface a quarter metre under the drawn water, like the main pool (SwimWater).
+                var surface = new GameObject("Pool swim surface"); surface.transform.SetParent(lot, false);
+                surface.transform.localPosition = new Vector3((px0 + px1) * .5f, L.WaterTop - .5f, (pz0 + pz1) * .5f);
+                surface.AddComponent<BoxCollider>().size = new Vector3(px1 - px0, 1f, pz1 - pz0);
+                var swim = surface.AddComponent<SwimWater>(); swim.waterline = -.07f; swim.shallowFloor = floor; swim.deepFloor = floor;
+                surface.isStatic = true;
+            }
             var cushion = Mat("LoungerCushion", new Color(.97f, .96f, .93f), .15f);
             for (int i = 0; i < 3; i++)
             {

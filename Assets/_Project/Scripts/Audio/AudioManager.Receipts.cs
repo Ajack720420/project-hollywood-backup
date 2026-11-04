@@ -5,7 +5,12 @@ namespace ProjectHollywood.Audio
     // Procedural cues for "Leak the Receipts". Same deterministic approach as the base cues.
     public partial class AudioManager
     {
-        public AudioClip ClipFor(SoundCue cue) => _clips.TryGetValue(cue, out var clip) ? clip : null;
+        /// <summary>The clip a looping or held voice should use: the first authored take when there is one, else the generated clip.</summary>
+        public AudioClip ClipFor(SoundCue cue)
+        {
+            if (_samples.TryGetValue(cue, out var takes) && takes.Length > 0 && takes[0] != null) return takes[0];
+            return _clips.TryGetValue(cue, out var clip) ? clip : null;
+        }
 
         private void BuildReceiptClips()
         {

@@ -48,11 +48,28 @@ namespace ProjectHollywood.Editor.Tests
                 // No shout: it shakes the guest to a crawl and changes every distance below.
                 hunter.TimeSlowRemaining.Value = 0f; hunter.ShoutCooldown.Value = 120f;
                 guest.Health.Value = maxHealth; guest.IsOilSlowed.Value = false; guest.OilSlowRemaining.Value = 0f;
-                // Each case is its own moment: clear the pause between kit moves (BotTuning.hunterKitRest).
+                // Each case is its own moment: clear the pause between kit moves (BotTuning.hunterKitRest) and the one
+                // between oil-gun shots (hunterOilRest: the stream case's shot otherwise holds the spray case back).
                 typeof(HunterBotController).GetField("_kitAt", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(brain, -100f);
+                typeof(HunterBotController).GetField("_streamAt", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(brain, -100f);
+                // ...and the guest's moment of immunity after the last pull (OilArsenalRules.SlideImmunity).
+                typeof(NetworkPlayerCharacter).GetField("_oilImmunity", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(guest, 0f);
                 Physics.SyncTransforms(); yield return null;
                 brain.enabled = true;
             }
+
+            // ---- The plain stream at a guest well off his aim: he turns, fires and pulls them in. (Tested along his facing, the
+            // line was only ever clear with the guest dead ahead, and he hardly fired at all.)
+            yield return Place(8f, DiddyPower.None);
+            brain.enabled = false;
+            guest.TeleportServer(spot + Vector3.back * 4f + Quaternion.Euler(0f, 35f, 0f) * Vector3.forward * 7f + Vector3.up * .06f, 0f);
+            Physics.SyncTransforms(); yield return null;
+            int streamsWere = brain.Streams;
+            brain.enabled = true;
+            yield return Until(() => brain.Streams > streamsWere, "He never fired on a guest 35 degrees off his aim", 6);
+            brain.enabled = false;
+            yield return Until(() => guest.IsOilSliding.Value, "The stream didn't pull the guest in", 2);
+            log.Add($"stream 35 degrees off aim: pulled in (pressure left {hunter.OilGunPressure.Value})");
 
             // ---- The wide spray at 10 m (a single stream would likely miss that far out): the guest is pulled in.
             yield return Place(10f, DiddyPower.Spray);

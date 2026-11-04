@@ -17,8 +17,8 @@ namespace ProjectHollywood.Gameplay
     /// </summary>
     public static class SprintToggleRules
     {
-        /// <summary>Stick push under which you count as standing still, and how long standing still ends a sprint.</summary>
-        public const float StillPush = .2f, StopGrace = .3f;
+        /// <summary>Movement is already deadzoned: only an almost-centred stick counts as stopping, with turn-around grace.</summary>
+        public const float StillPush = .05f, StopGrace = .3f;
 
         /// <summary>
         /// Whether to sprint this frame. With the toggle off it's simply the button held, and the latch is cleared so

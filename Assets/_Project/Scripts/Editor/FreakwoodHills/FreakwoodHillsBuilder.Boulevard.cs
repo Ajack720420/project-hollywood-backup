@@ -62,12 +62,19 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                 if (lz < 74f && Mathf.Abs(lz) > 7f)
                 {
                     DoubleLamp(set, new Vector3(xm, 0, lz), boxes);
+                    if (Mathf.RoundToInt(lz) % 2 == 0) TrashBin(set, boxes, new Vector3(xm, 0, lz + 1f));
                     foreach (int s in new[] { -1, 1 })
                     {
                         var bench = new Vector3(xm + s * 1.6f, 0, lz + s * 2.4f);
-                        set[blackPaint].Box(bench + Vector3.up * .23f, new Vector3(.5f, .06f, 1.8f));
-                        set[teakOrWood()].Box(bench + Vector3.up * .45f, new Vector3(.5f, .05f, 1.8f));
-                        set[teakOrWood()].Box(bench + new Vector3(s * -.22f, .75f, 0), new Vector3(.05f, .45f, 1.8f));
+                        // Teak slats on cast-iron ends.
+                        for (int k = -2; k <= 2; k++) set[teakOrWood()].Bevel(bench + new Vector3(k * .1f, .45f, 0f), new Vector3(.085f, .035f, 1.8f), Quaternion.identity, .008f);
+                        for (int k = 0; k < 3; k++) set[teakOrWood()].Bevel(bench + new Vector3(s * -(.25f + k * .012f), .58f + k * .12f, 0f), new Vector3(.03f, .085f, 1.8f), Quaternion.identity, .008f);
+                        foreach (int e in new[] { -1, 1 })
+                        {
+                            set[iron].Box(bench + new Vector3(0f, .22f, e * .82f), new Vector3(.46f, .44f, .05f));
+                            set[iron].Box(bench + new Vector3(s * -.26f, .62f, e * .82f), new Vector3(.05f, .52f, .05f));
+                            set[iron].Box(bench + new Vector3(0f, .68f, e * .82f), new Vector3(.5f, .04f, .05f));
+                        }
                         boxes.Add((bench + Vector3.up * .4f, new Vector3(.55f, .8f, 1.8f), Quaternion.identity));
                     }
                 }
@@ -206,6 +213,9 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             foreach (int i in shops.Skip(1))
                 Geo.Wall(set[plaster], set[plaster], new Vector3(x0 + t, 0, L.Shops[i].z0), new Vector3(x1 - t, 0, L.Shops[i].z0), 0f, ShopGround, .3f, new Geo.Opening[0], boxes, 8);
             set[ceiling].Quad(new Vector3(x0, ShopGround - .2f, z0), new Vector3(x1, ShopGround - .2f, z0), new Vector3(x1, ShopGround - .2f, z1), new Vector3(x0, ShopGround - .2f, z1), Vector3.down);
+            // Its top too: from the sun's side a downward face isn't in the shadow map, and the sun came in at the upstairs windows
+            // and burned patches on the shop walls straight through the ceiling.
+            set[ceiling].Quad(new Vector3(x0, ShopGround - .19f, z0), new Vector3(x1, ShopGround - .19f, z0), new Vector3(x1, ShopGround - .19f, z1), new Vector3(x0, ShopGround - .19f, z1), Vector3.up);
             boxes.Add((new Vector3((x0 + x1) * .5f, ShopGround - .1f, (z0 + z1) * .5f), new Vector3(x1 - x0, .2f, z1 - z0), Quaternion.identity));
 
             // Dressing the front: pilasters at the bay ends, a frieze with each shop's name, arches with keystones and joinery,
@@ -229,8 +239,10 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                 {
                     Joinery(set, front, u - hw, u + hw, .55f, 3.6f + hw, true, .18f, 1);
                     WindowBlock(front, u, hw * 2f, .55f, 3.6f + hw, boxes);
-                    // A lit display behind the glass: a plinth and a backdrop.
-                    set[Mat("DisplayBackdrop", new Color(.92f, .88f, .82f), .2f, 0f, null, null, new Color(.35f, .32f, .28f))].Box(front.At(u, 2.4f, -1.4f), new Vector3(hw * 2f + .4f, 3.6f, .05f), front.Rot);
+                    // A lit display behind the glass: a plinth, and a backdrop where the shop is shut (in an open shop the back
+                    // of it would be a blank panel standing on the sales floor).
+                    if (!L.Shops[shop].open)
+                        set[Mat("DisplayBackdrop", new Color(.92f, .88f, .82f), .2f, 0f, null, null, new Color(.35f, .32f, .28f))].Box(front.At(u, 2.4f, -1.4f), new Vector3(hw * 2f + .4f, 3.6f, .05f), front.Rot);
                     set[blackPaint].Box(front.At(u, .3f, -.9f), new Vector3(hw * 2f, .6f, .8f), front.Rot);
                     WindowDisplay(set, front, u, hw, shop, bay);
                 }
@@ -252,7 +264,14 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             set[trim].Extrude(cornice.Select(c => c + Vector3.down * (ShopTop - ShopGround - .05f)).ToArray(), StringCourse, true);
             foreach (var tops in new[] { Balustrade(set, new Vector3(x0 + .3f, 0, z1), new Vector3(x0 + .3f, 0, z0), ShopTop, .9f, null, 4f) })
                 foreach (var p in tops.Where((_, k) => k % 3 == 0)) Urn(set[trim], p, .55f);
-            set[Mat("RoofMembrane", new Color(.55f, .55f, .53f), .2f)].Quad(new Vector3(x0, ShopTop, z0), new Vector3(x1, ShopTop, z0), new Vector3(x1, ShopTop, z1), new Vector3(x0, ShopTop, z1), Vector3.up);
+            set[Mat("RoofMembrane", new Color(.42f, .42f, .41f), .5f)].Quad(new Vector3(x0, ShopTop, z0), new Vector3(x1, ShopTop, z0), new Vector3(x1, ShopTop, z1), new Vector3(x0, ShopTop, z1), Vector3.up);
+            // Air handlers and their ducts on the flat roof, in a row down its middle.
+            for (float z = z0 + 9f; z < z1 - 6f; z += 14f)
+            {
+                set[lead].Bevel(new Vector3(x0 + 13f, ShopTop + .5f, z), new Vector3(2.4f, 1f, 1.8f), Quaternion.identity, .04f);
+                set[iron].Box(new Vector3(x0 + 13f, ShopTop + 1.03f, z), new Vector3(1.1f, .06f, 1.1f));
+                set[lead].Box(new Vector3(x0 + 7f, ShopTop + .2f, z), new Vector3(10f, .34f, .34f));
+            }
             foreach (var z in new[] { z0, z1 })
                 Quoins(set, new Vector3(x0, 0, z), Vector3.left, z == z0 ? Vector3.back : Vector3.forward, .2f, ShopTop - .6f);
 
@@ -315,10 +334,10 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             switch (i)
             {
                 case 0:   // The Poison Ivy: café tables, the pastry counter, the patio out front behind a white picket fence.
-                    Solid(whitePaint, new Vector3(45.5f, .55f, zc + 3f), new Vector3(1f, 1.1f, 6f));
+                    Counter(set, boxes, new Vector3(45.5f, 0f, zc + 3f), new Vector3(1f, 1.1f, 6f), Mat("CafeCounter", new Color(.3f, .4f, .33f), .4f), trim, brass);
                     set[glassCase].Box(new Vector3(45.5f, 1.35f, zc + 3f), new Vector3(.9f, .5f, 5.8f));
                     foreach (var (x, z) in new[] { (37.5f, sz0 + 2.5f), (41f, sz0 + 2.5f), (37.5f, sz1 - 2.5f), (41f, sz1 - 2.5f), (39.3f, zc) })
-                        Solid(whitePaint, new Vector3(x, .38f, z), new Vector3(.9f, .76f, .9f), .02f);
+                        BistroTable(set, boxes, new Vector3(x, 0f, z));
                     var picket = Mat("PicketWhite", new Color(.96f, .96f, .95f), .4f);
                     // The patio: a narrow strip against the front behind a picket fence, clear of the promenade's palms.
                     float fx = L.WalkEast - 2.4f;
@@ -327,7 +346,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                         boxes.Add((new Vector3(fx, .45f, zc + s * (1.4f + (w * .5f - 2.9f) * .5f)), new Vector3(.1f, .9f, w * .5f - 2.9f), Quaternion.identity));
                     foreach (float z in new[] { sz0 + 4f, sz1 - 4f })
                     {
-                        Solid(whitePaint, new Vector3(L.WalkEast - 1.2f, .38f, z), new Vector3(.8f, .76f, .8f), .02f);
+                        BistroTable(set, boxes, new Vector3(L.WalkEast - 1.2f, 0f, z));
                         set[canvas].Lathe(new Vector3(L.WalkEast - 1.2f, 2.2f, z), new[] { new Vector2(1.2f, 0f), new Vector2(1.2f, .02f), new Vector2(.05f, .5f), new Vector2(0f, .52f) }, 8, false, true);
                         set[whitePaint].Cylinder(new Vector3(L.WalkEast - 1.2f, 0, z), .035f, 2.7f, 6);
                     }
@@ -340,19 +359,24 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                 case 4:   // Louis Vuittone Deaf: clothing racks across the floor, fitting rooms (a hiding spot), the cash desk.
                     foreach (float z in new[] { sz0 + 3.5f, zc, sz1 - 3.5f })
                     {
-                        set[gold].Box(new Vector3(40.5f, 1.55f, z), new Vector3(3.2f, .04f, .04f));
-                        set[Mat("GarmentBlack", new Color(.05f, .05f, .06f), .2f)].Bevel(new Vector3(40.5f, 1.05f, z), new Vector3(3f, .95f, .45f), Quaternion.identity, .1f);
+                        // A brass rail on two uprights and feet (ShopDecor hangs the garments on it).
+                        set[gold].Box(new Vector3(40.5f, 1.55f, z), new Vector3(3.2f, .03f, .03f));
+                        foreach (int s in new[] { -1, 1 })
+                        {
+                            set[gold].Box(new Vector3(40.5f + s * 1.58f, .78f, z), new Vector3(.03f, 1.56f, .03f));
+                            set[gold].Box(new Vector3(40.5f + s * 1.58f, .015f, z), new Vector3(.05f, .03f, .5f));
+                        }
                         boxes.Add((new Vector3(40.5f, .8f, z), new Vector3(3.2f, 1.6f, .5f), Quaternion.identity));
                     }
-                    Solid(whitePaint, new Vector3(46f, .55f, zc + 2.5f), new Vector3(.8f, 1.1f, 3f));
+                    Counter(set, boxes, new Vector3(46f, 0f, zc + 2.5f), new Vector3(.8f, 1.1f, 3f), Mat("TrunkLeather", new Color(.36f, .2f, .1f), .35f), blackPaint, gold);
                     var fitting = Hide(name + " fitting room", new Vector3(47.2f, 0f, sz0 + 1.3f), 270f, 1.05f, new Vector3(1.3f, 2.1f, 1.1f));
                     set[Mat("CurtainBlack", new Color(.04f, .04f, .045f), .25f)].Bevel(new Vector3(47.3f, 1.15f, sz0 + 1.3f), new Vector3(.9f, 2.3f, 1.4f), Quaternion.identity, .05f);
                     boxes.Add((new Vector3(47.4f, 1.15f, sz0 + 1.3f), new Vector3(.8f, 2.3f, 1.4f), Quaternion.identity));
                     break;
                 case 6:   // Star Maps & More: shelves of souvenirs in aisles, the counter, cardboard cut-outs.
                     foreach (float z in new[] { sz0 + 4f, zc, sz1 - 4f })
-                        Solid(Mat("SouvenirShelf", new Color(.85f, .7f, .25f), .35f), new Vector3(40.5f, .8f, z), new Vector3(4.5f, 1.6f, .7f));
-                    Solid(Mat("StarMapsRed", new Color(.75f, .1f, .12f), .45f), new Vector3(46f, .55f, zc - 3f), new Vector3(.8f, 1.1f, 3f));
+                        Gondola(set, boxes, new Vector3(40.5f, 0f, z), new Vector3(4.5f, 1.6f, .7f), Mat("StarMapsRed", new Color(.75f, .1f, .12f), .45f));
+                    Counter(set, boxes, new Vector3(46f, 0f, zc - 3f), new Vector3(.8f, 1.1f, 3f), Mat("StarMapsRed", new Color(.75f, .1f, .12f), .45f), blackPaint, gold);
                     break;
             }
             // The back room: a desk, shelving, and a cupboard to hide in (the jeweller's safe room instead).
@@ -363,8 +387,9 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             InteriorMarker(new Vector3(41f, .02f, zc - (i == 4 ? 5.5f : 2f)));
             if (i == 6 || i == 4) guestSpawns.Add(new Vector3(51f, .1f, zc + 2f));
             Pickup(key + "_Supply", i == 2 ? PickupItemType.Helmet : i == 0 ? PickupItemType.EnergyDrink : PickupItemType.Medkit, new Vector3(53.2f, .95f, zc - 1.5f));
-            PointLight(root, name + " shop light", new Vector3(41f, ShopGround - .6f, zc), new Color(1f, .93f, .8f), 1.8f, 12f);
-            PointLight(root, name + " back room light", new Vector3(52f, ShopGround - .6f, zc), new Color(.95f, .97f, 1f), 1.1f, 8f);
+            // Well under the ceiling: any closer, and each burns a white circle into it.
+            PointLight(root, name + " shop light", new Vector3(41f, ShopGround - 2.1f, zc), new Color(1f, .93f, .8f), 2.1f, 13f);
+            PointLight(root, name + " back room light", new Vector3(52f, ShopGround - 1.9f, zc), new Color(.95f, .97f, 1f), 1.1f, 8f);
             ShopDecor(set, boxes, root, i);
         }
     }

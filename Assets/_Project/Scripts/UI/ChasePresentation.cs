@@ -10,21 +10,29 @@ namespace ProjectHollywood.UI
     /// <summary>
     /// Owner-only chase presentation from the host's replicated ChaseHeat: a stinger and "SPOTTED" banner when a chase
     /// starts, chase music that rises with the heat, and a relief cue with "LOST HIM" when the survivor gets away.
-    /// The hunter gets the mirrored version. Reads replicated state only; never writes gameplay or network state.
+    /// The music is ChaseTheme ("Sombras que caminhan", a slasher-film beat): it only plays during a chase, never as
+    /// a bed over normal play, so its arrival means he has seen you (and it never competes with footsteps and the
+    /// heartbeat while you are still hidden). The hunter gets the mirrored version, a little lower so it never covers
+    /// the footsteps he is listening for. Reads replicated state only; never writes gameplay or network state.
     /// </summary>
     public sealed class ChasePresentation : MonoBehaviour
     {
-        private const float MusicVolume = .8f;
+        // The generated loop it replaced was mastered about 5 dB quieter than the theme, hence .46 against .8.
+        private const float MusicVolume = .8f, ThemeVolume = .46f, HunterThemeFactor = .75f;
         private NetworkPlayerCharacter _player;
         private Text _banner, _subline;
         private HudShape _stamp, _chip;
         private AudioSource _music, _cue;
         private AudioClip _loop, _stinger, _escape;
+        private bool _theme;
+        private float _resume;
         private float _bannerAge = 100f, _bannerLife, _level, _lastStinger = -100f, _chaseStarted, _lastElimination = -100f;
         private bool _chasing;
 
         public bool Chasing => _chasing;
         public float MusicLevel => _level;
+        public bool MusicPlaying => _music != null && _music.isPlaying;
+        public string MusicClipName => _music != null && _music.clip != null ? _music.clip.name : "";
         public string Banner => _banner != null ? _banner.text : "";
         public int StingersPlayed { get; private set; }
         public int EscapesPlayed { get; private set; }
@@ -59,7 +67,11 @@ namespace ProjectHollywood.UI
             _chip.transform.SetSiblingIndex(_subline.transform.GetSiblingIndex());
             _chip.Slant(10, 0, 10, 0).Set(HudKit.InkTop, HudKit.InkBottom);
             var chip = _chip.rectTransform; chip.anchorMin = chip.anchorMax = new Vector2(.5f, .5775f); chip.pivot = new Vector2(.5f, .5f);
-            _loop = Resources.Load<AudioClip>("Audio/Music/ChaseLoop");
+            // The theme; the generated loop stands in if it is ever missing.
+            _loop = Resources.Load<AudioClip>("Audio/Music/ChaseTheme");
+            _theme = _loop != null;
+            if (!_theme) _loop = Resources.Load<AudioClip>("Audio/Music/ChaseLoop");
+            if (_loop != null && _loop.loadState == AudioDataLoadState.Unloaded) _loop.LoadAudioData();
             _stinger = Resources.Load<AudioClip>("Audio/Music/ChaseStinger");
             _escape = Resources.Load<AudioClip>("Audio/Music/ChaseEscape");
             _music = Source("ChaseMusic", true); _music.clip = _loop;
@@ -145,13 +157,23 @@ namespace ProjectHollywood.UI
             float master = audioManager != null ? audioManager.masterVolume : 0f;
             if (_level > .005f && _loop != null)
             {
-                if (!_music.isPlaying) _music.Play();
-                _music.volume = Mathf.Clamp01(master * MusicVolume * _level);
+                // Waits for the track's data (it loads in the background) rather than starting on silence.
+                if (!_music.isPlaying && _loop.loadState == AudioDataLoadState.Loaded)
+                {
+                    if (_theme) _music.timeSamples = Mathf.Clamp(Mathf.RoundToInt(ChaseRules.ThemeStart(_resume, _loop.length) * _loop.frequency), 0, _loop.samples - 1);
+                    _music.Play();
+                }
+                float volume = _theme ? ThemeVolume * (hunter ? HunterThemeFactor : 1f) : MusicVolume;
+                _music.volume = Mathf.Clamp01(master * volume * _level);
             }
-            else if (_music.isPlaying) _music.Stop();
+            else if (_music.isPlaying)
+            {
+                if (_theme) _resume = _music.time;
+                _music.Stop();
+            }
 
             _bannerAge += dt;
-            bool visible = GameplayHudUI.IsGameplayHudVisible && !PlayerMenuUI.IsOpen && _bannerAge < _bannerLife;
+            bool visible = GameplayHudUI.IsEssentialHudVisible && !PlayerMenuUI.IsOpen && _bannerAge < _bannerLife;
             float alpha = visible ? Mathf.Clamp01((_bannerLife - _bannerAge) * 3f) : 0f;
             Fade(_banner, alpha); Fade(_subline, alpha * .9f);
             _stamp.outlineColor = _banner.color; _stamp.SetVerticesDirty();

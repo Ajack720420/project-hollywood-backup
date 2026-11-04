@@ -27,15 +27,15 @@ namespace ProjectHollywood.UI
             if (phone != _feedWasPhone) { _feedChanged = true; _feedWasPhone = phone; }
             bool expanded = phone && TouchControls.Active && PhoneHudLayout.ActionsExpanded;
             bool playing = match.Phase.Value == MatchPhase.Playing;
-            bool visible = playing && local != null && local.IsSpawned && IsGameplayHudVisible && !PlayerMenuUI.IsOpen;
+            bool visible = playing && local != null && local.IsSpawned && IsEssentialHudVisible && !PlayerMenuUI.IsOpen;
             // HUD hidden on a touch screen: the vitals (phone summary or status card) and the tray stay; the rest goes.
             bool essentials = TouchEssentialsOnly(playing && local != null && local.IsSpawned);
-            _identityPanel.gameObject.SetActive(!phone && !essentials);
+            _identityPanel.gameObject.SetActive(!phone && !essentials && IsHudDetailsVisible);
             if (essentials) _conditionPanel.gameObject.SetActive(false);
             _statusPanel.gameObject.SetActive(!phone);
             _abilityTray.gameObject.SetActive(!phone || expanded);
             if (phone) _hudTogglePanel.gameObject.SetActive(false);
-            LayoutNoticeFeed(phone, visible);
+            LayoutNoticeFeed(phone, visible && IsHudDetailsVisible);
             if (phone) _objectiveStrip.gameObject.SetActive(visible && match.ReceiptMode.Value && expanded);
             // The expanded actions and roster take turns using the left side of a phone.
             if (expanded) { _showRoster = false; _rosterPanel.gameObject.SetActive(false); }

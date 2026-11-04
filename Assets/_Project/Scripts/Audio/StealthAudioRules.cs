@@ -18,6 +18,10 @@ namespace ProjectHollywood.Audio
         // rumble on each beat, so they know to freeze, hide or slip past even when they can't see him.
         public const float FeltRadius = 15f, FeltThreatFloor = .55f, FeltPulseSeconds = .22f;
         public const float MinimumStepInterval = .20f;
+        // Diddy's ears. He hunts by sound, and on a real speaker the guests' steps were too easy to lose, so what a human
+        // Diddy hears of everyone else's footsteps reaches 30% further, plays 20% louder and is muffled less by walls.
+        // Presentation only (the director applies it to the local hunter); StepProfile, and so the bots' hearing, is untouched.
+        public const float HunterEarsRange = 1.3f, HunterEarsGain = 1.2f, MuffledGain = .28f, HunterEarsMuffledGain = .4f;
 
         public static StealthStepProfile StepProfile(PlayerRole role, bool crouching, bool sprinting, bool cloaked)
         {
@@ -28,6 +32,13 @@ namespace ProjectHollywood.Audio
                 : new StealthStepProfile(1.65f, 14f, .65f);
             return hunter && cloaked ? new StealthStepProfile(profile.Stride, profile.Range * .65f, profile.Gain * .35f) : profile;
         }
+
+        /// <summary>A step as the listener hears it: the hunter's ears carry it further and louder.</summary>
+        public static StealthStepProfile HeardBy(StealthStepProfile step, bool listenerIsHunter) =>
+            listenerIsHunter ? new StealthStepProfile(step.Stride, step.Range * HunterEarsRange, step.Gain * HunterEarsGain) : step;
+
+        /// <summary>How much of a step gets through when a wall is in the way.</summary>
+        public static float WallGain(bool listenerIsHunter) => listenerIsHunter ? HunterEarsMuffledGain : MuffledGain;
 
         public static float HeartbeatThreat(float distance, bool unobstructed)
         {

@@ -35,12 +35,12 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             // The fountain: a wide basin with a moulded rim, three tiers rising from a pedestal, water in each.
             var f = L.Fountain; float r = L.FountainRadius;
             set[trim].Lathe(f, new[] { new Vector2(r, 0f), new Vector2(r, .5f), new Vector2(r + .18f, .56f), new Vector2(r + .18f, .66f), new Vector2(r - .4f, .66f), new Vector2(r - .4f, .35f) }, 40, false, false);
-            set[water].Disc(f + Vector3.up * .46f, r - .38f, 40, Vector3.up);
+            set[fountainWater].Disc(f + Vector3.up * .46f, r - .38f, 40, Vector3.up);
             set[trim].Lathe(f + Vector3.up * .35f, new[] { new Vector2(.9f, 0f), new Vector2(.55f, .4f), new Vector2(.45f, 1.5f), new Vector2(2.3f, 1.75f), new Vector2(2.3f, 1.88f), new Vector2(.35f, 1.95f),
                 new Vector2(.3f, 2.9f), new Vector2(1.3f, 3.1f), new Vector2(1.3f, 3.2f), new Vector2(.22f, 3.25f), new Vector2(.2f, 3.9f), new Vector2(.6f, 4.05f), new Vector2(.6f, 4.12f),
                 new Vector2(.12f, 4.15f), new Vector2(.1f, 4.6f), new Vector2(0f, 4.75f) }, 24, false, false);
-            set[water].Disc(f + Vector3.up * 2.12f, 2.25f, 24, Vector3.up);
-            set[water].Disc(f + Vector3.up * 3.47f, 1.25f, 20, Vector3.up);
+            set[fountainWater].Disc(f + Vector3.up * 2.12f, 2.25f, 24, Vector3.up);
+            set[fountainWater].Disc(f + Vector3.up * 3.47f, 1.25f, 20, Vector3.up);
             set[gold].Lathe(f + Vector3.up * 5.05f, new[] { new Vector2(.15f, 0f), new Vector2(.24f, .25f), new Vector2(.1f, .55f), new Vector2(0f, .7f) }, 10, false, false);
             boxes.Add((f + Vector3.up * .6f, new Vector3(r * 1.8f, 1.2f, r * 1.8f), Quaternion.identity));
             boxes.Add((f + Vector3.up * .6f, new Vector3(r * 1.8f, 1.2f, r * 1.8f), Quaternion.Euler(0, 45f, 0)));
@@ -275,16 +275,19 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             set[ceiling].Quad(new Vector3(x0, wallTop - .02f, z0), new Vector3(x1, wallTop - .02f, z0), new Vector3(x1, wallTop - .02f, z1), new Vector3(x0, wallTop - .02f, z1), Vector3.down);
             boxes.Add((new Vector3((x0 + x1) * .5f, wallTop + .1f, (z0 + z1) * .5f), new Vector3(x1 - x0, .2f, z1 - z0), Quaternion.identity));
             var ivory = Mat("IvoryUpholstery", new Color(.9f, .87f, .8f), .25f);
-            set[ivory].Bevel(new Vector3(-34f, floor + .3f, 69.5f), new Vector3(2.6f, .6f, .9f), Quaternion.identity, .06f);
-            boxes.Add((new Vector3(-34f, floor + .3f, 69.5f), new Vector3(2.6f, .6f, .9f), Quaternion.identity));
-            set[ivory].Bevel(new Vector3(-40f, floor + .3f, 69.2f), new Vector3(2f, .6f, 2.2f), Quaternion.identity, .08f);
-            boxes.Add((new Vector3(-40f, floor + .3f, 69.2f), new Vector3(2f, .6f, 2.2f), Quaternion.identity));
+            var sage = Fabric("SageLinen", new Color(.5f, .58f, .46f));
+            Rug(set, new Vector3(-34f, floor + .013f, 68.2f), 3.4f, 2.6f, rugCream, sage, gold);
+            Sofa(set, boxes, new Vector3(-34f, floor, 69.5f), Vector3.back, 2.6f, .9f, ivory, sage, Walnut);
+            CoffeeTable(set, boxes, new Vector3(-34f, floor, 68.05f), new Vector2(1.3f, .65f), marbleFloor);
+            Bed(set, boxes, new Vector3(-40f, floor, 69.2f), Vector3.forward, 1.92f, 2.1f, ivory, sage, Fabric("OatThrow", new Color(.8f, .72f, .58f)));
             var wardrobe = Hide("Guest house wardrobe", new Vector3(-37.4f, floor, 70.2f), 270f, 1.05f, new Vector3(1.3f, 2.1f, 1.1f));
             set[whitePaint].Bevel(new Vector3(-37.4f, floor + 1.1f, 70.2f), new Vector3(.6f, 2.2f, 1.3f), Quaternion.identity, .02f);
             boxes.Add((new Vector3(-37.4f, floor + 1.1f, 70.2f), new Vector3(.6f, 2.2f, 1.3f), Quaternion.identity));
+            GuestHouseExtras(set, boxes, floor);
             InteriorMarker(new Vector3(-34f, floor, 63.5f));
             guestSpawns.Add(new Vector3(-34.2f, floor + .08f, 65.5f));
-            Pickup("GuestHouse_Medkit", PickupItemType.Medkit, new Vector3(-40f, floor + .9f, 62f));
+            // On the bathroom's vanity (it used to hang over the bare floor), at the end away from the basin.
+            Pickup("GuestHouse_Medkit", PickupItemType.Medkit, new Vector3(-40.55f, floor + .92f, 65.62f));
             PointLight(house, "Guest house light", new Vector3(-35f, wallTop - .5f, 66f), new Color(1f, .88f, .7f), 1.4f, 9f);
             EmitHouse(walls, house, "Guest house walls");
             Emit(set, house, "Guest house");

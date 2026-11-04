@@ -23,9 +23,9 @@ namespace ProjectHollywood.Gameplay
         /// with almost no haze (authored values, before Brightness). Near-neutral: a warmer bounce turned cream plaster brown.</summary>
         public static readonly IndoorAmbient DayIndoor = new IndoorAmbient
         {
-            sky = new Color(.235f, .228f, .214f),
-            equator = new Color(.21f, .203f, .19f),
-            ground = new Color(.145f, .138f, .125f),
+            sky = new Color(.32f, .31f, .29f),
+            equator = new Color(.29f, .28f, .26f),
+            ground = new Color(.27f, .258f, .235f),   // the floor throws most of a room's light back up at its ceiling
             fogColor = new Color(.62f, .6f, .56f),
             fogDensity = .0012f,
         };

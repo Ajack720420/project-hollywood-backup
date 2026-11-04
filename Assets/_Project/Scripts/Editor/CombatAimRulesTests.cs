@@ -40,6 +40,15 @@ namespace ProjectHollywood.Editor.Tests
             Assert.IsFalse(CombatAimRules.WithinOilAssist(origin, direction, new Vector3(0, 0, 10), 6f, out _), "never past the wall the shot hit");
             Assert.Greater(CombatAimRules.OilAssistRadius(15f), CombatAimRules.OilAssistRadius(3f), "more forgiving at range");
             Assert.LessOrEqual(CombatAimRules.OilAssistRadius(100f), CombatAimRules.OilAssistMax);
+            // Pads and touch screens get a slightly wider band: wider, but by less than a third (only slight help).
+            foreach (float along in new[] { 2f, 6f, 10f, 16f, 30f })
+            {
+                float mouse = CombatAimRules.OilAssistRadius(along), pad = CombatAimRules.OilAssistRadius(along, true);
+                Assert.Greater(pad, mouse, "a stick is helped a little at " + along);
+                Assert.LessOrEqual(pad, mouse * 1.4f, "only a little at " + along);
+            }
+            Assert.IsTrue(CombatAimRules.WithinOilAssist(origin, direction, new Vector3(.6f, 0, 10), 16f, true, out _), "a pad's near miss at 10 m");
+            Assert.IsFalse(CombatAimRules.WithinOilAssist(origin, direction, new Vector3(.6f, 0, 10), 16f, false, out _), "the mouse's band is unchanged");
         }
 
         [Test]

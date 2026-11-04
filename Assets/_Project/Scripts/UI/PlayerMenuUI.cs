@@ -19,7 +19,7 @@ namespace ProjectHollywood.UI
     [DefaultExecutionOrder(-200)]
     public sealed partial class PlayerMenuUI : MonoBehaviour
     {
-        private enum Page { Closed, Pause, Video, Controls, DisplayConfirmation, LeaveConfirmation, Keyboard, Voice, Stats, HowToPlay, Gameplay, Map, RestartConfirmation, Hangout }
+        private enum Page { Closed, Pause, Video, Controls, DisplayConfirmation, LeaveConfirmation, Keyboard, Voice, Stats, HowToPlay, Gameplay, Map, RestartConfirmation, Hangout, HangoutFriends }
         public static PlayerMenuUI Instance { get; private set; }
         public static bool IsOpen => Instance != null && Instance._page != Page.Closed;
         public static bool BlocksGameplay => IsOpen || PhotoMode.Active || Time.frameCount <= _blockThroughFrame;
@@ -94,7 +94,7 @@ namespace ProjectHollywood.UI
         {
             bool wasTouch = TouchControls.Active;
             GameControls.UpdateDevice();
-            if (wasTouch && !TouchControls.Active) CancelTouchInput();
+            if (wasTouch && !TouchControls.Active) CancelTouchInput(preserveControllerSprint: true);
             RuntimePlayerSettings.FollowScreen();
             AutoResolution.Tick(NetworkPlayerCharacter.LocalPlayer != null, !IsOpen && HasInputFocus);
             if (IsOpen)
@@ -114,6 +114,7 @@ namespace ProjectHollywood.UI
                 if (_panel != null) UiNavigation.RestoreFocus(_panel);
                 UpdateGameplayHint();
                 UpdateMap();
+                UpdateHangoutPage();
             }
             else if (PhotoMode.Active) { }   // photo mode reads its own keys (Esc / B go back to this menu)
             else if (HasInputFocus && TouchControls.Enabled && GameControls.SystemBackPressed && PhoneHudLayout.ActionsExpanded)
@@ -162,11 +163,12 @@ namespace ProjectHollywood.UI
             ShowPause();
         }
 
-        private static void CancelTouchInput()
+        private static void CancelTouchInput(bool preserveControllerSprint = false)
         {
             TouchControls.Reset();
             PhoneHudLayout.ActionsExpanded = false;
-            NetworkPlayerCharacter.LocalPlayer?.StopLocalInputForMenu();
+            if (preserveControllerSprint) NetworkPlayerCharacter.LocalPlayer?.StopLocalInputForControllerHandoff();
+            else NetworkPlayerCharacter.LocalPlayer?.StopLocalInputForMenu();
         }
 
         public void OpenSettings()
@@ -254,16 +256,23 @@ namespace ProjectHollywood.UI
             Button("StatsButton", "STATS & ACHIEVEMENTS", map ? .51f : .15f, .42f, .85f, .51f, ShowStats);
             Button hudButton = null;
             bool photo = PhotoMode.Available;
-            hudButton = Button("GameplayHudButton", $"GAMEPLAY HUD: {(GameplayHudUI.IsGameplayHudVisible ? "ON" : "OFF")}", .15f, .29f, photo ? .37f : .49f, .38f, () =>
+            string HudButtonLabel() => GameControls.UsingController
+                ? $"HUD DETAILS: {(GameplayHudUI.IsHudDetailsVisible ? "ON" : "OFF")}"
+                : $"GAMEPLAY HUD: {(GameplayHudUI.IsGameplayHudVisible ? "ON" : "OFF")}";
+            hudButton = Button("GameplayHudButton", HudButtonLabel(), .15f, .29f, photo ? .37f : .49f, .38f, () =>
             {
-                GameplayHudUI.ToggleGameplayHud();
-                hudButton.GetComponentInChildren<Text>().text = $"GAMEPLAY HUD: {(GameplayHudUI.IsGameplayHudVisible ? "ON" : "OFF")}";
+                GameplayHudUI.ToggleHudDetails();
+                hudButton.GetComponentInChildren<Text>().text = HudButtonLabel();
             });
             if (photo) Button("PhotoModeButton", "PHOTO MODE", .39f, .29f, .61f, .38f, () => { Close(); PhotoMode.Instance?.Enter(); });
             Button("HowToPlayButton", "HOW TO PLAY", photo ? .63f : .51f, .29f, .85f, .38f, ShowHowToPlay);
-            if (soloMatch) Button("RestartSoloButton", "RESTART MATCH", .15f, .16f, .49f, .25f, () => { if (TouchControls.Enabled) ShowRestartConfirmation(); else RestartSolo(); });
-            if (hangout) Button("HangoutButton", "HANGOUT: INVITE · WARP", .15f, .16f, .49f, .25f, ShowHangout);
-            Button("LeaveSessionButton", hangout ? "LEAVE HANGOUT" : "LEAVE MATCH", soloMatch || hangout ? .51f : .15f, .16f, .85f, .25f, ShowLeaveConfirmation);
+            // Bottom row: restart (solo) or the hangout's menu, REPORT BUG (playtests: a screenshot and the log, saved
+            // locally, PlaytestReports), then leave.
+            bool three = soloMatch || hangout;
+            if (soloMatch) Button("RestartSoloButton", "RESTART MATCH", .15f, .16f, .37f, .25f, () => { if (TouchControls.Enabled) ShowRestartConfirmation(); else RestartSolo(); });
+            if (hangout) Button("HangoutButton", "INVITE · WARP", .15f, .16f, .37f, .25f, ShowHangout);
+            Button("ReportBugButton", "REPORT BUG", three ? .39f : .15f, .16f, three ? .61f : .49f, .25f, () => { Close(); PlaytestReports.Request(); });
+            Button("LeaveSessionButton", hangout ? "LEAVE HANGOUT" : "LEAVE MATCH", three ? .63f : .51f, .16f, .85f, .25f, ShowLeaveConfirmation);
             // Touch screens have none of those keys: they tap, and PAUSE or Back resumes.
             Label(TouchControls.Active ? "Tap an option    ·    PAUSE or Back resumes"
                 : $"[{GameControls.PauseLabel} / Esc] Resume    ·    [D-pad / ↑↓] Navigate    ·    [{GameControls.South} / Enter] Select", .08f, .055f, .96f, .12f, 15);
@@ -641,6 +650,7 @@ namespace ProjectHollywood.UI
         {
             if (_page == Page.Gameplay && _gameplayAssistPage) { ShowGameplay(); return; }
             if (_displayPending) { RevertDisplay(); return; }
+            if (_page == Page.HangoutFriends) { ShowHangout(); return; }
             if (_page == Page.LeaveConfirmation || _page == Page.RestartConfirmation || _page == Page.Hangout) { ShowPause(); return; }
             if (_page == Page.Voice) { ShowControls(); return; }
             // The map M opened shuts back into the match; the one from the pause menu returns to it.

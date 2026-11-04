@@ -98,12 +98,19 @@ namespace ProjectHollywood.Editor.Tests
             Assert.Less(closest, OilTrapRules.Radius * .6f, "they really crossed the middle of it");
             creeper.SetCrouchServer(false);
 
-            // Its last use dries it.
-            creeper.TeleportServer(at, yaw); yield return null; yield return null;
-            t0 = Time.time;
-            while (Time.time - t0 < 3f && !creeper.IsKnockedDown) { creeper.SetBotInputServer(Vector2.up, yaw, true); yield return null; }
-            Assert.IsTrue(creeper.IsKnockedDown, "the second runner slips too");
-            Assert.IsFalse(Enumerable.Range(0, match.OilTraps.Count).Any(i => match.OilTraps[i].position == trap), "a trap dries after its uses");
+            // Every run spends a use; the last one dries it (fresh runners: a guest who just slipped is briefly immune).
+            var others = new[] { creeper }.Concat(guests.Where(c => c.IsBot.Value && c != runner && c != creeper)).ToList();
+            Assert.GreaterOrEqual(others.Count, OilTrapRules.UsesPerTrap - 1, "enough bot guests to spend every use");
+            for (int use = 2; use <= OilTrapRules.UsesPerTrap; use++)
+            {
+                var next = others[use - 2];
+                next.TeleportServer(at, yaw); yield return null; yield return null;
+                t0 = Time.time;
+                while (Time.time - t0 < 3f && !next.IsKnockedDown) { next.SetBotInputServer(Vector2.up, yaw, true); yield return null; }
+                Assert.IsTrue(next.IsKnockedDown, $"runner {use} slips too");
+                bool left = Enumerable.Range(0, match.OilTraps.Count).Any(i => match.OilTraps[i].position == trap);
+                Assert.AreEqual(use < OilTrapRules.UsesPerTrap, left, use < OilTrapRules.UsesPerTrap ? "still oily after " + use : "a trap dries after its uses");
+            }
             MatchStateNetwork.OilTrapSprung -= onSprung;
 
             // The AI Diddy plants his own where guests have to go.
@@ -113,7 +120,8 @@ namespace ProjectHollywood.Editor.Tests
             diddy.TeleportServer(match.TipLineFront(0) + Vector3.back * 12f, 0f); yield return null;
             brain.enabled = true;
             t0 = Time.time;
-            while (Time.time - t0 < 120f && match.OilTraps.Count == 0) yield return null;
+            // He walks there first (72 s on 2026-11-04; one run took over 120 s), so give him three minutes.
+            while (Time.time - t0 < 180f && match.OilTraps.Count == 0) yield return null;
             Assert.Greater(match.OilTraps.Count, 0, "the bot Diddy plants a trap");
             foreach (var g in guests) g.IsHidden.Value = false;
             Debug.Log($"[OilTraps] bot planted at {match.OilTraps[0].position} (tip lines {match.TipLineFront(0)} / {match.TipLineFront(1)}) after {Time.time - t0:F1}s");

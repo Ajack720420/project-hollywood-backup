@@ -29,9 +29,15 @@ namespace ProjectHollywood.Editor.Tests
             { SoundCue.GoreImpact, 4 },
             // build_barricade_sfx.py: a barricade crashing down or splitting under the axe.
             { SoundCue.BarricadeCrash, 3 },
-            // build_cue_sfx.py: the last plain tones, redesigned.
+            // build_redesign_sfx.py (2026-11-04): every former beep, blip and cartoon sweep, rebuilt as a grounded sound.
             { SoundCue.RoundHorn, 2 }, { SoundCue.CountdownBeep, 2 }, { SoundCue.HealUse, 2 }, { SoundCue.AbilityActivate, 2 },
             { SoundCue.Leak, 2 }, { SoundCue.Shred, 2 }, { SoundCue.CameraFlash, 2 }, { SoundCue.Explosion, 2 },
+            { SoundCue.AirHorn, 2 }, { SoundCue.Siren, 1 }, { SoundCue.Ringtone, 2 }, { SoundCue.Dial, 2 }, { SoundCue.Shout, 3 },
+            { SoundCue.Launch, 3 }, { SoundCue.BodySlam, 3 }, { SoundCue.HidingSpotPing, 3 }, { SoundCue.Heartbeat, 2 },
+            { SoundCue.AbilityReady, 2 }, { SoundCue.TeamPing, 2 }, { SoundCue.TeamPingDanger, 2 }, { SoundCue.XRay, 2 },
+            { SoundCue.CloakOn, 2 }, { SoundCue.CloakOff, 2 }, { SoundCue.PinkRush, 2 }, { SoundCue.EnergyDrink, 2 },
+            { SoundCue.PowerCaseOpen, 2 }, { SoundCue.SwitchEngage, 2 }, { SoundCue.MonitorsOn, 2 },
+            { SoundCue.HelmetEquip, 2 }, { SoundCue.JugSlosh, 2 }, { SoundCue.SpatulaGrab, 2 },
         };
 
         private bool _enteredPlayMode;
@@ -76,7 +82,6 @@ namespace ProjectHollywood.Editor.Tests
             {
                 var manager = go.AddComponent<AudioManager>();
                 foreach (var cue in RecordedCues.Keys) Assert.IsTrue(manager.HasRecordedVariants(cue), cue + " should have recorded variants");
-                Assert.IsFalse(manager.HasRecordedVariants(SoundCue.Dial), "Cues without files keep their generated clip");
 
                 string last = null; var seen = new HashSet<string>();
                 for (int i = 0; i < 40; i++)
@@ -89,6 +94,10 @@ namespace ProjectHollywood.Editor.Tests
                 }
                 Assert.GreaterOrEqual(seen.Count, 3, "All three hit takes should come up");
 
+                // Every cue now ships files, so take the dial's away to see the fallback: a cue with no files plays its generated clip.
+                var samples = (Dictionary<SoundCue, AudioClip[]>)typeof(AudioManager).GetField("_samples", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(manager);
+                samples.Remove(SoundCue.Dial);
+                Assert.IsFalse(manager.HasRecordedVariants(SoundCue.Dial), "Cues without files keep their generated clip");
                 manager.Play2D(SoundCue.Dial);
                 Assert.AreEqual("TipLineDial", manager.LastClip.name, "A cue with no files falls back to its generated clip");
 
