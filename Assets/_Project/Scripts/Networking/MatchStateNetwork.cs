@@ -85,6 +85,7 @@ namespace ProjectHollywood.Networking
             CurrentRound.OnValueChanged += OnRoundChanged;
             Players.OnListChanged += OnRosterChanged;
             EnsureReceiptPresenter();
+            EnsureHangoutTvPresenter();
 
             if (IsServer)
             {

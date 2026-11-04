@@ -7,8 +7,9 @@ using UnityEngine.UI;
 namespace ProjectHollywood.UI
 {
     /// <summary>
-    /// Pause > HANGOUT > PARTY GAMES (HangoutRules): start a game of TAG (anyone; the host can end it early), and the
-    /// host's tools to call everyone over and to bring back a fresh set of cars. Updates live while open.
+    /// Pause > HANGOUT > PARTY GAMES (HangoutRules): start a game of TAG (anyone; the host can end it early), the HANGOUT
+    /// TV's remote (PlayerMenuUI.HangoutTv), and the host's tools to call everyone over and to bring back a fresh set of
+    /// cars. Updates live while open.
     /// </summary>
     public sealed partial class PlayerMenuUI
     {
@@ -18,24 +19,25 @@ namespace ProjectHollywood.UI
         private void ShowHangoutGames()
         {
             Build("PARTY GAMES", Page.HangoutGames);
-            _gamesTagStatus = Label("", .075f, .79f, .925f, .88f, 18);
+            _gamesTagStatus = Label("", .075f, .8f, .925f, .88f, 18);
             _gamesTagStatus.supportRichText = false;
-            _gamesTag = Button("HangoutTagButton", "", .075f, .675f, .925f, .765f, PressTag);
+            _gamesTag = Button("HangoutTagButton", "", .075f, .7f, .925f, .785f, PressTag);
             _gamesTagLabel = _gamesTag.GetComponentInChildren<Text>();
-            _gamesTagHelp = Label("", .075f, .585f, .925f, .665f, 14);
-            var heading = Label("HOST TOOLS", .075f, .505f, .925f, .56f, 15);
+            _gamesTagHelp = Label("", .075f, .62f, .925f, .695f, 14);
+            Button("HangoutTvButton", "HANGOUT TV · REMOTE", .075f, .525f, .925f, .61f, ShowHangoutTv);
+            var heading = Label("HOST TOOLS", .075f, .46f, .925f, .51f, 15);
             heading.color = _accent;
             if (HangoutHost)
             {
-                _gamesGather = Button("GatherEveryoneButton", "GATHER EVERYONE HERE", .075f, .405f, .49f, .495f, GatherEveryone);
-                _gamesCars = Button("BringBackCarsButton", "BRING BACK THE CARS", .51f, .405f, .925f, .495f, BringBackCars);
+                _gamesGather = Button("GatherEveryoneButton", "GATHER EVERYONE HERE", .075f, .365f, .49f, .45f, GatherEveryone);
+                _gamesCars = Button("BringBackCarsButton", "BRING BACK THE CARS", .51f, .365f, .925f, .45f, BringBackCars);
                 Label("GATHER pulls everyone who's free to you (not anyone chilling, hiding, swimming or in a car). " +
-                    "Fresh cars park by the spawns; anyone in a car is put on their feet.", .075f, .3f, .925f, .395f, 13);
+                    "Fresh cars park by the spawns; anyone in a car is put on their feet.", .075f, .27f, .925f, .36f, 13);
             }
             else
             {
                 _gamesGather = _gamesCars = null;
-                Label("Only the host can call everyone over or bring the cars back.", .075f, .405f, .925f, .495f, 15);
+                Label("Only the host can call everyone over or bring the cars back.", .075f, .365f, .925f, .45f, 15);
             }
             _hangoutNote = Label("", .075f, .17f, .925f, .23f, 14);
             Button("HangoutGamesBackButton", "BACK TO HANGOUT", .075f, .07f, .925f, .16f, ShowHangout);

@@ -320,6 +320,79 @@ namespace ProjectHollywood.Editor.Tests
             }
             finally { Object.Destroy(floor); }
         }
+
+        // HANGOUT TV: the TV goes up switched off, the remote (from the menu) puts a site on for the room, unsafe addresses
+        // and other people's browsing are refused, a playback press syncs the room and takes the remote, the host moves
+        // the TV, and a real match takes it down. The picture itself is Android only; everything here runs on any peer.
+        [UnityTest, Timeout(300000)]
+        public IEnumerator HangoutTvRemoteIsSharedSafeAndClearedForARealMatch()
+        {
+            yield return StartHangoutForTest(18823);
+            var match = MatchStateNetwork.Instance;
+            var local = NetworkPlayerCharacter.LocalPlayer;
+            var friend = match.SpawnBotSurvivorServer();
+            Assert.IsNotNull(friend); Still(friend);
+            var floor = SocialFloor();
+            float cooldown = HangoutTvRules.RemoteCooldown + .05f;
+            try
+            {
+                Assert.IsTrue(match.HangoutTv.Value.placed, "the TV goes up when the hangout opens");
+                Assert.IsTrue(match.HangoutTvUrl.Value.IsEmpty, "switched off");
+                yield return Until(() => GameObject.Find(HangoutTvPresenter.TvName) != null, "no TV in the world", 3);
+
+                PlayerMenuUI.Instance.OpenPause();
+                GameObject.Find("HangoutButton").GetComponent<Button>().onClick.Invoke();
+                GameObject.Find("HangoutGamesButton").GetComponent<Button>().onClick.Invoke();
+                GameObject.Find("HangoutTvButton").GetComponent<Button>().onClick.Invoke();
+                yield return WaitGame(.35f);
+                CheckHangoutMenuText();
+                if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+                    CaptureMenu("hangout_tv_remote" + (PhoneHudLayout.Compact ? "_phone" : ""));
+                Assert.IsFalse(GameObject.Find("HangoutTvPlayButton").GetComponent<Button>().interactable, "nothing to play yet");
+                GameObject.Find("HangoutTvSite0").GetComponent<Button>().onClick.Invoke();
+                yield return Until(() => match.HangoutTvUrl.Value.ToString() == HangoutTvRules.QuickSites[0], "YOUTUBE never reached the host", 4);
+                Assert.AreEqual(local.SessionClientId, match.HangoutTv.Value.driver, "the remote is with whoever put it on");
+                Assert.IsFalse(match.HangoutTv.Value.synced, "a new page just plays");
+                yield return Until(() => GameObject.Find("HangoutTvPlayButton").GetComponent<Button>().interactable, "PLAY / PAUSE stayed off", 3);
+                CheckHangoutMenuText();
+                PlayerMenuUI.Instance.Close();
+
+                yield return WaitGame(cooldown);
+                Assert.IsFalse(match.SetHangoutTvUrlServer(friend, "javascript:alert(1)", false));
+                yield return WaitGame(cooldown);
+                Assert.IsFalse(match.SetHangoutTvUrlServer(friend, "https://192.168.1.1/", false), "nothing on anyone's home network");
+                yield return WaitGame(cooldown);
+                Assert.IsFalse(match.SetHangoutTvUrlServer(friend, "https://example.com/next", true), "only the remote holder's browsing moves the room");
+                Assert.AreEqual(HangoutTvRules.QuickSites[0], match.HangoutTvUrl.Value.ToString());
+                Assert.IsTrue(match.SetHangoutTvUrlServer(local, "https://m.youtube.com/watch?v=abc", true));
+                Assert.AreEqual("https://m.youtube.com/watch?v=abc", match.HangoutTvUrl.Value.ToString());
+
+                yield return WaitGame(cooldown);
+                Assert.IsTrue(match.HangoutTvCommandServer(friend, HangoutTvCommand.PlayPause, 42f));
+                var state = match.HangoutTv.Value;
+                Assert.IsTrue(state.synced && state.paused);
+                Assert.AreEqual(42f, state.mediaTime, .01f, "the first press starts from the presser's own video");
+                Assert.AreEqual(friend.SessionClientId, state.driver, "pressing a button takes the remote");
+                Assert.IsFalse(match.HangoutTvCommandServer(friend, HangoutTvCommand.Forward, -1f), "a double press inside the cooldown is ignored");
+
+                local.TeleportServer(SocialSpot(0f, -6f), 0f);
+                yield return WaitGame(.2f);
+                Assert.IsTrue(match.MoveHangoutTvServer(local));
+                Vector3 expected = HangoutTvRules.PlaceAhead(local.transform.position, local.transform.eulerAngles.y, HangoutTvRules.MoveDistance);
+                Assert.Less(Vector3.Distance(match.HangoutTv.Value.position, expected), .6f, "the TV stands on the floor ahead of the host");
+                yield return Until(() => Vector3.Distance(GameObject.Find(HangoutTvPresenter.TvName).transform.position, match.HangoutTv.Value.position) < .01f,
+                    "the TV in the world didn't move", 3);
+
+                yield return WaitGame(cooldown);
+                Assert.IsTrue(match.TurnOffHangoutTvServer(local));
+                Assert.IsTrue(match.HangoutTvUrl.Value.IsEmpty);
+                match.StartMatchFromHangoutServer();
+                Assert.IsFalse(match.HangoutTv.Value.placed);
+                Assert.IsTrue(match.HangoutTvUrl.Value.IsEmpty, "a real match has no TV");
+                yield return Until(() => GameObject.Find(HangoutTvPresenter.TvName) == null, "the TV stayed up in a real match", 3);
+            }
+            finally { Object.Destroy(floor); }
+        }
     }
 }
 #endif
