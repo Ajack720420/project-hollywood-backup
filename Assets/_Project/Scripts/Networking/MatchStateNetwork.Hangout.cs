@@ -45,6 +45,8 @@ namespace ProjectHollywood.Networking
             HunterClientId.Value = ulong.MaxValue;
             NextDiddy.Value = ulong.MaxValue;
             _hangoutDownSince.Clear(); _hangoutSpawnSlot = 0;
+            ResetTagServer();
+            BeginHangoutTvServer();
             foreach (var character in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
                 if (character.IsSpawned && !character.IsRecoveryProxy.Value) SpawnForHangoutServer(character);
             CurrentRound.Value = RoundStage.None;
@@ -80,6 +82,7 @@ namespace ProjectHollywood.Networking
                 if (Time.time - since >= HangoutRules.RespawnSeconds) _hangoutRespawns.Add(character);
             }
             foreach (var character in _hangoutRespawns) { _hangoutDownSince.Remove(character); SpawnForHangoutServer(character); }
+            TickHangoutTagServer(dt);
         }
 
         /// <summary>Server: BACK TO SPAWN from the pause menu, for anyone stuck or lost.</summary>
@@ -98,6 +101,8 @@ namespace ProjectHollywood.Networking
             if (!IsServer || !HangoutMode.Value) return;
             HangoutMode.Value = false;
             _hangoutDownSince.Clear();
+            ResetTagServer();   // a real match has no game of tag
+            ResetHangoutTvServer();   // or TV
             HangoutVehicles.DespawnAllServer();   // a real match has no cars (riders are put on their feet first)
             ResetWorldInteractablesServer();
             int slot = 0;

@@ -10,8 +10,8 @@ using UnityEngine.UI;
 namespace ProjectHollywood.UI
 {
     /// <summary>
-    /// Pause > HANGOUT (HangoutRules): the code friends join with, copy and invite, warp to a friend, back to a spawn, and
-    /// for the host, turning the hangout into a real match with everyone in it.
+    /// Pause > HANGOUT (HangoutRules): the code friends join with, copy and invite, warp to a friend, back to a spawn, party
+    /// games (PlayerMenuUI.HangoutGames), and for the host, turning the hangout into a real match with everyone in it.
     /// </summary>
     public sealed partial class PlayerMenuUI
     {
@@ -25,6 +25,7 @@ namespace ProjectHollywood.UI
         private readonly Button[] _hangoutFriendButtons = new Button[HangoutFriendsPerPage];
 
         private static bool HangoutLive => MatchStateNetwork.HangoutLive;
+        private static bool HangoutHost => NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer;
 
         private void ShowHangout()
         {
@@ -46,9 +47,9 @@ namespace ProjectHollywood.UI
             });
             _hangoutChillLabel = chill.GetComponentInChildren<Text>();
             _hangoutChillHelp = Label("", .075f, .345f, .925f, .415f, 14);
-            bool host = NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer;
-            if (host) Button("StartMatchFromHangoutButton", "START A REAL MATCH WITH EVERYONE", .075f, .235f, .925f, .325f, StartMatchFromHangout);
-            else Label("Only the host can turn this into a real match.", .075f, .235f, .925f, .325f, 15);
+            Button("HangoutGamesButton", HangoutHost ? "PARTY GAMES · HOST TOOLS" : "PARTY GAMES", .075f, .235f, .49f, .325f, () => ShowHangoutGames());
+            if (HangoutHost) Button("StartMatchFromHangoutButton", "START A REAL MATCH", .51f, .235f, .925f, .325f, StartMatchFromHangout);
+            else Label("Only the host can start a real match.", .51f, .235f, .925f, .325f, 14).alignment = TextAnchor.MiddleCenter;
             _hangoutNote = Label("", .075f, .17f, .925f, .23f, 14);
             Button("HangoutBackButton", "BACK", .075f, .07f, .925f, .16f, ShowPause);
             Label("Friends can drop in any time. Share your code, then choose JOIN GAME.", .075f, .015f, .925f, .06f, 12);
@@ -96,7 +97,7 @@ namespace ProjectHollywood.UI
 
         private void UpdateHangoutPage(bool force = false)
         {
-            if (_page != Page.Hangout && _page != Page.HangoutFriends) return;
+            if (_page != Page.Hangout && _page != Page.HangoutFriends && _page != Page.HangoutGames && _page != Page.HangoutTv && _page != Page.HangoutTvScreen && _page != Page.HangoutTvSettings) return;
             if (!HangoutLive) { ShowPause(); return; }
             if (!force && Time.unscaledTime < _nextHangoutMenuUpdateAt) return;
             _nextHangoutMenuUpdateAt = Time.unscaledTime + .25f;
@@ -116,6 +117,8 @@ namespace ProjectHollywood.UI
                     : "Slap, shoot and send friends flying. Turn chill mode on whenever you want to relax.";
                 return;
             }
+            if (_page == Page.HangoutGames) { UpdateHangoutGames(local); return; }
+            if (_page == Page.HangoutTv || _page == Page.HangoutTvScreen || _page == Page.HangoutTvSettings) { UpdateHangoutTv(local); return; }
             _hangoutFriends.Clear();
             foreach (var other in NetworkPlayerCharacter.MechanicsActors)
                 if (other != null && other != local && other.IsSpawned && !other.IsRecoveryProxy.Value && other.Role.Value == PlayerRole.Survivor)

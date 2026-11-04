@@ -79,6 +79,7 @@ namespace ProjectHollywood.Player
                     armed ? HangoutRules.BatNotice : HangoutRules.SlapNotice);
                 PlaySoundClientRpc(armed ? SoundCue.BatStunHit : SoundCue.MeleeHit, target.transform.position);
                 PlayImpactEffectClientRpc(armed ? ImpactEffectKind.BatStun : ImpactEffectKind.SpatulaSmack, ImpactPoint(target, away), away, target.NetworkObjectId);
+                MatchStateNetwork.Instance?.HangoutSlapLandedServer(this, target);   // TAG: IT's slap passes it on
                 return;
             }
         }
@@ -100,6 +101,14 @@ namespace ProjectHollywood.Player
             _gunStack = 0; _gunWindowStart = -100;
             MechanicsNoticeServer(chilling ? "CHILL MODE ON · PRANKS OFF" : "CHILL MODE OFF · PRANKS ON");
             return true;
+        }
+
+        /// <summary>PARTY GAMES > START A GAME OF TAG, from any guest.</summary>
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        public void RequestHangoutTagRpc()
+        {
+            if (!IsServer || !IsSpawned || !HangoutOn || IsRecoveryProxy.Value) return;
+            MatchStateNetwork.Instance?.StartHangoutTagServer(this);
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
@@ -148,19 +157,51 @@ namespace ProjectHollywood.Player
             spot = default;
             if (friend == null || friend == this || !friend.CanMeetUpInHangout) return false;
             Vector3 at = friend.transform.position;
-            float height = _cc != null ? _cc.height : 1.8f, radius = _cc != null ? _cc.radius : .35f;
             for (int attempt = 0; attempt < HangoutRules.WarpAttempts; attempt++)
+                if (TryHangoutLanding(HangoutRules.WarpSpot(at, friend.transform.eulerAngles.y, attempt), friend, out spot)) return true;
+            return false;
+        }
+
+        // A landing beside someone: supporting ground (not a person or a car) within a step of the spot, standing room,
+        // and a clear view from them, so a warp never lands on a ledge, through a wall or on the floor below.
+        private bool TryHangoutLanding(Vector3 candidate, NetworkPlayerCharacter beside, out Vector3 spot)
+        {
+            spot = default;
+            float height = _cc != null ? _cc.height : 1.8f, radius = _cc != null ? _cc.radius : .35f;
+            float tolerance = HangoutRules.WarpFloorTolerance;
+            if (!Physics.Raycast(candidate + Vector3.up * tolerance, Vector3.down, out var floor, tolerance * 2f,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) || floor.normal.y < HangoutRules.WarpMinGroundNormal ||
+                floor.collider.GetComponentInParent<NetworkPlayerCharacter>() != null ||
+                floor.collider.GetComponentInParent<HangoutVehicle>() != null) return false;
+            candidate = floor.point + Vector3.up * .04f;
+            if (!GameplayPhysics.CanOccupy(candidate, height, radius, transform) ||
+                !GameplayPhysics.HasLineOfSight(beside.transform.position + Vector3.up, candidate + Vector3.up, beside.transform, transform)) return false;
+            spot = candidate;
+            return true;
+        }
+
+        /// <summary>
+        /// Server (the host's GATHER EVERYONE HERE): land in the first free ring spot around the host, facing them. Spots
+        /// already handed out (<paramref name="taken"/>) are skipped, so guests never land on each other. False leaves
+        /// the guest where they were.
+        /// </summary>
+        public bool GatherToServer(NetworkPlayerCharacter host, List<Vector3> taken)
+        {
+            if (!IsServer || host == null || host == this || !CanMeetUpInHangout || !CanActServer) return false;
+            Vector3 at = host.transform.position;
+            for (int slot = 0; slot < HangoutRules.GatherSlots; slot++)
             {
-                Vector3 candidate = HangoutRules.WarpSpot(at, friend.transform.eulerAngles.y, attempt);
-                float tolerance = HangoutRules.WarpFloorTolerance;
-                if (!Physics.Raycast(candidate + Vector3.up * tolerance, Vector3.down, out var floor, tolerance * 2f,
-                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) || floor.normal.y < HangoutRules.WarpMinGroundNormal ||
-                    floor.collider.GetComponentInParent<NetworkPlayerCharacter>() != null ||
-                    floor.collider.GetComponentInParent<HangoutVehicle>() != null) continue;
-                candidate = floor.point + Vector3.up * .04f;
-                if (!GameplayPhysics.CanOccupy(candidate, height, radius, transform) ||
-                    !GameplayPhysics.HasLineOfSight(at + Vector3.up, candidate + Vector3.up, friend.transform, transform)) continue;
-                spot = candidate;
+                if (!TryHangoutLanding(HangoutRules.GatherSpot(at, host.transform.eulerAngles.y, slot), host, out Vector3 spot)) continue;
+                bool crowded = false;
+                foreach (var other in taken)
+                    if ((other - spot).sqrMagnitude < HangoutRules.GatherSpacing * HangoutRules.GatherSpacing) { crowded = true; break; }
+                if (crowded) continue;
+                taken.Add(spot);
+                InterruptMechanicsServer(MechanicsInterrupt.Reset);
+                Vector3 face = at - spot; face.y = 0;
+                TeleportServer(spot, face.sqrMagnitude > .01f ? Quaternion.LookRotation(face).eulerAngles.y : transform.eulerAngles.y);
+                _nextHangoutTeleportAt = Time.unscaledTime + HangoutRules.TeleportCooldown;
+                MechanicsNoticeServer("THE HOST CALLED YOU OVER");
                 return true;
             }
             return false;
