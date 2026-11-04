@@ -8,13 +8,16 @@ namespace ProjectHollywood.UI
 {
     /// <summary>
     /// Owner-only readout at a hangout: a crosshair while a gun is out, which gun it is and how to change it, and a small
-    /// speedometer with the controls while sitting in a car. Built once and only touched when what it says changes.
+    /// speedometer with the controls while sitting in a car, and who's IT while a game of tag runs. Built once and only
+    /// touched when what it says changes.
     /// </summary>
     public sealed class HangoutHud : MonoBehaviour
     {
         private NetworkPlayerCharacter _player;
-        private Text _hint, _reticle, _speed, _chill;
-        private string _hintShown = "", _speedShown = "";
+        private Text _hint, _reticle, _speed, _chill, _tag;
+        private string _hintShown = "", _speedShown = "", _tagShown = "";
+        private float _nextTagAt;
+        private static readonly Color TagItColor = new Color(1f, .45f, .62f), TagColor = new Color(.97f, .93f, .82f);
         private bool _reticleOn;
         private bool _chillOn;
         private bool? _touchLayout;
@@ -42,8 +45,12 @@ namespace ProjectHollywood.UI
             HollywoodUiTheme.ApplyDisplayFont(_speed, true);
             _chill = UiFactory.CreateText(transform, "Chill mode status", "CHILL MODE · PRANKS OFF", 13, TextAnchor.MiddleCenter, new Color(.54f, .91f, .82f),
                 new Vector2(.34f, .845f), new Vector2(.66f, .88f), Vector2.zero, Vector2.zero);
+            _tag = UiFactory.CreateText(transform, "Tag status", "", 17, TextAnchor.MiddleCenter, TagColor,
+                new Vector2(.2f, .795f), new Vector2(.8f, .84f), Vector2.zero, Vector2.zero);
+            _tag.supportRichText = false;
+            HollywoodUiTheme.ApplyDisplayFont(_tag, true);
             // Over a dark street or a bright window alike.
-            foreach (var text in new[] { _hint, _speed, _reticle, _chill }) text.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, .9f);
+            foreach (var text in new[] { _hint, _speed, _reticle, _chill, _tag }) text.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, .9f);
             foreach (var graphic in GetComponentsInChildren<Graphic>()) graphic.raycastTarget = false;
             _reticle.enabled = false;
             _chill.enabled = false;
@@ -52,6 +59,8 @@ namespace ProjectHollywood.UI
         // The speedometer sits bottom right on a desktop; a touch screen's thumb cluster is there, so it goes under the round timer.
         private void LayoutFor(bool touch)
         {
+            var tag = _tag.rectTransform;
+            tag.anchorMin = new Vector2(.2f, touch ? .70f : .795f); tag.anchorMax = new Vector2(.8f, touch ? .745f : .84f);
             var rect = _speed.rectTransform;
             if (touch) { rect.anchorMin = new Vector2(.38f, .76f); rect.anchorMax = new Vector2(.62f, .84f); _speed.alignment = TextAnchor.MiddleCenter; _speed.fontSize = 28; }
             else { rect.anchorMin = new Vector2(.74f, .07f); rect.anchorMax = new Vector2(.975f, .17f); _speed.alignment = TextAnchor.MiddleRight; _speed.fontSize = 34; }
@@ -83,8 +92,34 @@ namespace ProjectHollywood.UI
                 hint = HangoutGunRules.Hint(gun, GameControls.UsingController, false);
             if (hint != _hintShown) { _hintShown = hint; _hint.text = hint; }
 
+            UpdateTag(live);
+
             string speed = car != null && car.SeatOf(_player) == 0 ? Mathf.RoundToInt(Mathf.Abs(car.SpeedMetresPerSecond) * 3.6f) + " km/h" : "";
             if (speed != _speedShown) { _speedShown = speed; _speed.text = speed; }
+        }
+
+        // TAG: "YOU'RE IT" in pink for the one who is, and who's IT with how far away for everyone else. A few times a second.
+        private void UpdateTag(bool live)
+        {
+            var match = MatchStateNetwork.Instance;
+            bool running = live && match != null && match.HangoutTagRunning;
+            if (running && Time.unscaledTime < _nextTagAt) return;
+            _nextTagAt = Time.unscaledTime + .2f;
+            string text = "";
+            bool mine = false;
+            if (running)
+            {
+                NetworkPlayerCharacter it = null;
+                foreach (var character in NetworkPlayerCharacter.MechanicsActors)
+                    if (character != null && character.IsSpawned && !character.IsRecoveryProxy.Value && character.SessionClientId == match.HangoutTagIt.Value) { it = character; break; }
+                mine = it == _player;
+                float metres = it != null && !mine ? Vector3.Distance(_player.transform.position, it.transform.position) : -1f;
+                text = HangoutRules.TagStatus(mine, it != null ? it.PlayerNameNet.Value.ToString() : "", metres, match.HangoutTagLeft.Value);
+            }
+            if (text == _tagShown) return;
+            _tagShown = text;
+            _tag.text = text;
+            _tag.color = mine ? TagItColor : TagColor;
         }
     }
 }

@@ -19,7 +19,7 @@ namespace ProjectHollywood.UI
     [DefaultExecutionOrder(-200)]
     public sealed partial class PlayerMenuUI : MonoBehaviour
     {
-        private enum Page { Closed, Pause, Video, Controls, DisplayConfirmation, LeaveConfirmation, Keyboard, Voice, Stats, HowToPlay, Gameplay, Map, RestartConfirmation, Hangout, HangoutFriends }
+        private enum Page { Closed, Pause, Video, Controls, DisplayConfirmation, LeaveConfirmation, Keyboard, Voice, Stats, HowToPlay, Gameplay, Map, RestartConfirmation, Hangout, HangoutFriends, HangoutGames }
         public static PlayerMenuUI Instance { get; private set; }
         public static bool IsOpen => Instance != null && Instance._page != Page.Closed;
         public static bool BlocksGameplay => IsOpen || PhotoMode.Active || Time.frameCount <= _blockThroughFrame;
@@ -270,7 +270,7 @@ namespace ProjectHollywood.UI
             // locally, PlaytestReports), then leave.
             bool three = soloMatch || hangout;
             if (soloMatch) Button("RestartSoloButton", "RESTART MATCH", .15f, .16f, .37f, .25f, () => { if (TouchControls.Enabled) ShowRestartConfirmation(); else RestartSolo(); });
-            if (hangout) Button("HangoutButton", "INVITE · WARP", .15f, .16f, .37f, .25f, ShowHangout);
+            if (hangout) Button("HangoutButton", "HANGOUT", .15f, .16f, .37f, .25f, ShowHangout);
             Button("ReportBugButton", "REPORT BUG", three ? .39f : .15f, .16f, three ? .61f : .49f, .25f, () => { Close(); PlaytestReports.Request(); });
             Button("LeaveSessionButton", hangout ? "LEAVE HANGOUT" : "LEAVE MATCH", three ? .63f : .51f, .16f, .85f, .25f, ShowLeaveConfirmation);
             // Touch screens have none of those keys: they tap, and PAUSE or Back resumes.
@@ -650,7 +650,7 @@ namespace ProjectHollywood.UI
         {
             if (_page == Page.Gameplay && _gameplayAssistPage) { ShowGameplay(); return; }
             if (_displayPending) { RevertDisplay(); return; }
-            if (_page == Page.HangoutFriends) { ShowHangout(); return; }
+            if (_page == Page.HangoutFriends || _page == Page.HangoutGames) { ShowHangout(); return; }
             if (_page == Page.LeaveConfirmation || _page == Page.RestartConfirmation || _page == Page.Hangout) { ShowPause(); return; }
             if (_page == Page.Voice) { ShowControls(); return; }
             // The map M opened shuts back into the match; the one from the pause menu returns to it.

@@ -89,6 +89,90 @@ namespace ProjectHollywood.Gameplay
             }
             return -1;
         }
+
+        // ---------------------------------------------------------------- TAG
+        // A party game anyone can start from Pause > HANGOUT > PARTY GAMES. One guest is IT; IT's slap that lands passes it
+        // on. Whoever spent the least time IT when the clock runs out wins. Chilling guests sit it out (a slap can't reach
+        // them anyway), and someone who just passed it on can't be tagged straight back.
+
+        /// <summary>No game of tag is running (HangoutTagIt holds this).</summary>
+        public const ulong NoTag = ulong.MaxValue;
+        public const float TagSeconds = 180f, TagBackSeconds = 3f;
+        public const int TagMinPlayers = 2;
+
+        public static bool CanStartTag(bool running, int players) => !running && players >= TagMinPlayers;
+
+        /// <summary>Who starts IT, from a random roll: any index in range, even for a negative roll.</summary>
+        public static int PickIt(int players, int roll) => players <= 0 ? -1 : (roll % players + players) % players;
+
+        /// <summary>
+        /// A landed slap passes IT when the slapper is IT and the friend isn't the one who just handed it over.
+        /// </summary>
+        public static bool PassesTag(ulong it, ulong slapper, ulong target, ulong lastIt, float now, float tagBackUntil) =>
+            it != NoTag && slapper == it && target != slapper && target != NoTag && !(target == lastIt && now < tagBackUntil);
+
+        /// <summary>The line under the chill indicator while tag runs, for the one who's IT and for everyone else.</summary>
+        public static string TagStatus(bool youreIt, string itName, float metres, float secondsLeft)
+        {
+            string clock = Elapsed(Mathf.Ceil(Mathf.Max(0f, secondsLeft)));
+            if (youreIt) return $"YOU'RE IT · SLAP SOMEONE · {clock}";
+            string distance = metres >= 0f ? $" · {Mathf.RoundToInt(metres)} m" : "";
+            return $"TAG · {Clean(itName)} IS IT{distance} · {clock}";
+        }
+
+        public static string TagStarted(string itName) => $"TAG! {Clean(itName)} IS IT · LEAST TIME IT IN {Elapsed(TagSeconds)} WINS";
+        public static string Tagged(string itName) => $"{Clean(itName)} IS IT";
+
+        /// <summary>
+        /// Who won tag: the least time IT; a tie goes to whoever was in the game first (the earlier index). -1 for nobody.
+        /// </summary>
+        public static int TagWinner(float[] secondsIt)
+        {
+            if (secondsIt == null) return -1;
+            int best = -1;
+            for (int i = 0; i < secondsIt.Length; i++)
+                if (best < 0 || secondsIt[i] < secondsIt[best]) best = i;
+            return best;
+        }
+
+        /// <summary>The announcement when the clock runs out: the winner, and who was stuck being IT the longest.</summary>
+        public static string TagResults(string[] names, float[] secondsIt)
+        {
+            int winner = TagWinner(secondsIt);
+            if (winner < 0 || names == null || names.Length != secondsIt.Length) return "TAG'S OVER";
+            int longest = winner;
+            for (int i = 0; i < secondsIt.Length; i++) if (secondsIt[i] > secondsIt[longest]) longest = i;
+            string line = $"TAG'S OVER · {Clean(names[winner])} WINS ({Elapsed(secondsIt[winner])} IT)";
+            return longest == winner ? line : line + $" · {Clean(names[longest])} WAS IT {Elapsed(secondsIt[longest])}";
+        }
+
+        // ---------------------------------------------------------------- GATHER (host)
+        /// <summary>Gather rings: guests land in up to this many spots around the host, nearest ring first.</summary>
+        public const int GatherSlots = 24, GatherSlotsPerRing = 8;
+        public const float GatherFirstRing = 2f, GatherRingStep = 1.4f, GatherSpacing = .9f;
+        public const float HostToolCooldown = 3f;
+
+        /// <summary>
+        /// Spot <paramref name="slot"/> around the host: eight to a ring, starting in front of them (a group-photo line-up),
+        /// with each outer ring turned half a step so nobody stands right behind someone else.
+        /// </summary>
+        public static Vector3 GatherSpot(Vector3 host, float hostYaw, int slot)
+        {
+            slot = Mathf.Clamp(slot, 0, GatherSlots - 1);
+            int ring = slot / GatherSlotsPerRing, index = slot % GatherSlotsPerRing;
+            // In front first, then alternating right and left around toward the back.
+            int side = (index + 1) / 2;
+            float step = 360f / GatherSlotsPerRing;
+            float angle = (index % 2 == 1 ? side : -side) * step + (ring % 2 == 1 ? step * .5f : 0f);
+            return host + Quaternion.Euler(0f, hostYaw + angle, 0f) * Vector3.forward * (GatherFirstRing + ring * GatherRingStep);
+        }
+
+        public static string Gathered(string host, int moved, int stayed)
+        {
+            string who = Clean(host);
+            if (moved == 0) return $"{who} CALLED EVERYONE OVER · NOBODY COULD MAKE IT";
+            return stayed > 0 ? $"{who} CALLED EVERYONE OVER · {stayed} COULDN'T MAKE IT" : $"{who} CALLED EVERYONE OVER";
+        }
     }
 
     /// <summary>The hangout this PC is about to host (set by SessionController before it starts listening).</summary>

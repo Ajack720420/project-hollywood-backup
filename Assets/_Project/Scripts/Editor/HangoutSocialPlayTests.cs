@@ -239,6 +239,87 @@ namespace ProjectHollywood.Editor.Tests
             }
             finally { Object.Destroy(floor); }
         }
+
+        // PARTY GAMES: tag starts from the menu without chilling guests, IT's real slap passes it on (never straight back),
+        // IT chilling out ends a two-player game, the host's GATHER brings free guests (not chilling ones) into a ring
+        // around them, BRING BACK THE CARS respawns the set, and a real match clears tag.
+        [UnityTest, Timeout(300000)]
+        public IEnumerator HangoutTagAndHostToolsWorkFromThePartyGamesMenu()
+        {
+            yield return StartHangoutForTest(18822);
+            var match = MatchStateNetwork.Instance;
+            var local = NetworkPlayerCharacter.LocalPlayer;
+            var friend = match.SpawnBotSurvivorServer();
+            var chiller = match.SpawnBotSurvivorServer();
+            Assert.IsNotNull(friend); Assert.IsNotNull(chiller);
+            Still(friend); Still(chiller);
+            var floor = SocialFloor();
+            try
+            {
+                local.TeleportServer(SocialSpot(0f, -4f), 0f);
+                friend.TeleportServer(SocialSpot(), 180f);
+                chiller.TeleportServer(SocialSpot(9f, 9f), 0f);
+                Assert.IsTrue(chiller.SetHangoutChillServer(true));
+                local.SelectHangoutGunServer((int)HangoutGun.Fists);
+
+                PlayerMenuUI.Instance.OpenPause();
+                GameObject.Find("HangoutButton").GetComponent<Button>().onClick.Invoke();
+                GameObject.Find("HangoutGamesButton").GetComponent<Button>().onClick.Invoke();
+                yield return WaitGame(.35f);
+                CheckHangoutMenuText();
+                if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+                    CaptureMenu("hangout_party_games" + (PhoneHudLayout.Compact ? "_phone" : ""));
+                var tagButton = GameObject.Find("HangoutTagButton").GetComponent<Button>();
+                Assert.IsTrue(tagButton.interactable, "two guests out of chill mode can play");
+                tagButton.onClick.Invoke();
+                yield return Until(() => match.HangoutTagRunning, "START A GAME OF TAG never started tag on the host", 4);
+                Assert.IsFalse(PlayerMenuUI.IsOpen, "starting tag sends you back to the game");
+                Assert.AreNotEqual(chiller.SessionClientId, match.HangoutTagIt.Value, "chilling guests sit tag out");
+                Assert.AreEqual(HangoutRules.TagSeconds, match.HangoutTagLeft.Value, .5f);
+                Assert.IsFalse(match.StartHangoutTagServer(local), "one game at a time");
+
+                // Make the owner IT, then land a real slap: the friend is IT now and can't tag straight back.
+                match.HangoutTagIt.Value = local.SessionClientId;
+                friend.TeleportServer(local.transform.position + local.transform.forward * 1.1f, 180f);
+                yield return WaitGame(.1f);
+                local.PerformPrimaryAttackServer();
+                yield return Until(() => match.HangoutTagIt.Value == friend.SessionClientId, "IT's slap didn't pass tag on", 3);
+                Assert.IsTrue(friend.IsKnockedDown, "a tag is still a slap");
+                Assert.IsFalse(match.HangoutSlapLandedServer(friend, local), "no tag-backs");
+                Assert.IsFalse(match.HangoutSlapLandedServer(chiller, local), "only IT tags");
+                yield return Until(() => !friend.IsKnockedDown, "the friend never got back up", 12);
+
+                // IT going chill leaves one player: the game ends instead of handing IT to somebody who can't play.
+                Assert.IsTrue(friend.SetHangoutChillServer(true));
+                yield return Until(() => !match.HangoutTagRunning, "tag kept running with one player", 3);
+                Assert.IsTrue(friend.SetHangoutChillServer(false));
+
+                // GATHER: the free friend lands in the ring in front of the host, facing them; the chilling guest stays put.
+                friend.TeleportServer(SocialSpot(-10f, 10f), 0f);
+                Vector3 chillerAt = chiller.transform.position;
+                yield return WaitGame(.2f);
+                Assert.AreEqual(1, match.GatherHangoutServer(local));
+                Assert.Less(Vector3.Distance(friend.transform.position, local.transform.position), HangoutRules.GatherFirstRing + .3f);
+                Assert.Greater(Vector3.Distance(friend.transform.position, local.transform.position), 1f, "guests need standing room");
+                Assert.Less(Vector3.Distance(chillerAt, chiller.transform.position), .01f, "chilling guests are left alone");
+                Assert.IsFalse(match.HangoutHostToolReady, "a double press can't gather twice");
+
+                // BRING BACK THE CARS: the set is replaced and anyone driving is put on their feet first.
+                yield return WaitGame(HangoutRules.HostToolCooldown + .1f);
+                int before = HangoutVehicle.All.Count;
+                int cars = match.BringBackHangoutCarsServer();
+                Assert.Greater(cars, 0, "fresh cars park by the spawns");
+                yield return WaitGame(.3f);
+                Assert.AreEqual(cars, HangoutVehicle.All.Count(c => c != null && c.IsSpawned), $"the old set ({before}) was replaced, not added to");
+
+                // A real match has no tag.
+                Assert.IsTrue(match.StartHangoutTagServer(local));
+                match.StartMatchFromHangoutServer();
+                Assert.AreEqual(HangoutRules.NoTag, match.HangoutTagIt.Value);
+                Assert.IsFalse(match.HangoutTagRunning);
+            }
+            finally { Object.Destroy(floor); }
+        }
     }
 }
 #endif
