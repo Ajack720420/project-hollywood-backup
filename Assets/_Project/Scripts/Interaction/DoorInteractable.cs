@@ -279,6 +279,13 @@ namespace ProjectHollywood.Interaction
         }
 
         private static CapsuleCollider _closeProbe;
+        private readonly DoorLeafPassThrough _passThrough = new DoorLeafPassThrough();
+
+        private Collider[] Leaves()
+        {
+            if (_swingColliders == null || _swingColliders.Length == 0) _swingColliders = hingePivot.GetComponentsInChildren<Collider>(true);
+            return _swingColliders;
+        }
 
         // A door can't be slammed through someone else standing in its swing (e.g. a hunter shutting it on a survivor).
         // The player closing it is ignored: opening already swings through them, and closing should mirror that.
@@ -333,6 +340,7 @@ namespace ProjectHollywood.Interaction
 
         public override void OnNetworkDespawn()
         {
+            if (hingePivot != null) _passThrough.Release(Leaves());
             IsOpen.OnValueChanged -= OnDoorStateChanged;
             base.OnNetworkDespawn();
         }
@@ -351,6 +359,13 @@ namespace ProjectHollywood.Interaction
             if (IsServer && IsSpawned) TickKick();
             if (hingePivot == null) return;
             float target = IsSpawned && IsOpen.Value ? 1f : 0f, arc = Mathf.Abs(openAngleYaw);
+            // The leaf passes through whoever is in its way instead of shoving them aside (DoorLeafPassThrough).
+            bool moving = target != _swingTarget || _swing != target || _reboundElapsed >= 0f;
+            if (moving || _passThrough.Active)
+            {
+                if (_closeProbe == null) _closeProbe = BotCollisionSteering.CreateProbe(null);
+                _passThrough.Tick(Leaves(), hingePivot.position, moving, _closeProbe);
+            }
             if (target != _swingTarget)
             {
                 _swingFrom = _swing; _swingTarget = target; _swingElapsed = 0f; _reboundElapsed = -1f;
