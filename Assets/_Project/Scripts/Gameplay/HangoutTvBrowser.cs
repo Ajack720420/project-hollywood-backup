@@ -85,6 +85,12 @@ namespace ProjectHollywood.Gameplay
 
         /// <summary>A touch on the screen page, <paramref name="uv"/> across and down from the top left (0..1).</summary>
         public void Touch(int action, Vector2 uv) => Send("touch", action, uv.x, uv.y);
+        /// <summary>The mouse wheel over a point on the page: notches right / down (a controller's stick, the D-pad).</summary>
+        public void Scroll(Vector2 uv, float notchesRight, float notchesDown) => Send("scroll", uv.x, uv.y, notchesRight, notchesDown);
+        /// <summary>The mouse pointer over a point (hover effects).</summary>
+        public void Hover(Vector2 uv) => Send("hover", uv.x, uv.y);
+        public void Reload() => Send("reload");
+        public void Forward() => Send("goForward");
 
         public string Url => Get("currentUrl", "");
         public string Title => Get("title", "");

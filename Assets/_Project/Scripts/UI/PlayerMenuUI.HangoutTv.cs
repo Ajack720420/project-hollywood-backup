@@ -3,6 +3,7 @@ using ProjectHollywood.Networking;
 using ProjectHollywood.Player;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace ProjectHollywood.UI
@@ -92,14 +93,24 @@ namespace ProjectHollywood.UI
             Finish("HangoutTvSite0");
         }
 
-        // The page itself, big: taps and swipes go to this phone's TV browser, and whatever it opens plays for everyone.
+        // The page itself, big: a finger (or the mouse) on the picture is a touch on this phone's TV browser, a controller's left
+        // stick is a mouse (TvScreenPad), and whatever the page opens plays for everyone. A toolbar under it has the browser's own
+        // controls, so nothing needs the keyboard: back, forward, reload, zoom, type, and the room's play, pause and skips.
+        private RectTransform _tvCursor;
+        private Vector2 _tvCursorUv = new Vector2(.5f, .5f);
+        private bool _tvPadDown;
+        private float _tvNextHoverAt;
+        private string _tvToastMessage = "";
+        private Text _tvLegend;
+        private string _tvLegendShown;
+
         private void ShowHangoutTvScreen()
         {
             var presenter = HangoutTvPresenter.Instance;
             if (presenter == null || presenter.Browser == null) { ShowHangoutTv(); return; }
             NetworkPlayerCharacter.LocalPlayer?.HangoutTvTakeRemoteRpc();
             Build("HANGOUT TV", Page.HangoutTvScreen);
-            var area = UiFactory.CreatePanel(_panel, "HangoutTvScreenArea", new Vector2(.03f, .18f), new Vector2(.97f, .89f),
+            var area = UiFactory.CreatePanel(_panel, "HangoutTvScreenArea", new Vector2(.03f, .36f), new Vector2(.97f, .89f),
                 Vector2.zero, Vector2.zero, Color.black);
             var picture = new GameObject("HangoutTvScreenPicture", typeof(RectTransform), typeof(RawImage), typeof(AspectRatioFitter), typeof(HangoutTvTouchSurface));
             picture.transform.SetParent(area, false);
@@ -109,19 +120,107 @@ namespace ProjectHollywood.UI
             var raw = picture.GetComponent<RawImage>();
             raw.texture = presenter.Browser.Texture;
             raw.uvRect = new Rect(0f, 1f, 1f, -1f);
+            _tvCursor = HangoutTvCursor.Create(picture.transform);
+            _tvCursorUv = new Vector2(.5f, .5f); _tvPadDown = false;
             _tvBlockedToast = Label("", .45f, .91f, .955f, .99f, 15);
             _tvBlockedToast.alignment = TextAnchor.MiddleRight;
             _tvBlockedToast.color = new Color(.54f, .91f, .82f);
             _tvBlockedSeen = presenter.Browser.BlockedCount;
-            _tvToastUntil = 0f;
+            _tvToastUntil = 0f; _tvToastMessage = "";
             _tvEditSeen = presenter.Browser.EditSerial;
-            Button("HangoutTvPageBackButton", "PAGE BACK", .075f, .07f, .27f, .16f, () => HangoutTvPresenter.Instance?.Browser?.Back());
-            // TYPE: the phone's keyboard can't reach the hidden browser, so the game's own keyboard types into the page's text box
-            // (it also opens by itself when a text box on the page is tapped).
-            Button("HangoutTvTypeButton", "TYPE", .28f, .07f, .47f, .16f, () => OpenTvPageKeyboard("", ""));
-            Button("HangoutTvRemoteButton", "REMOTE", .48f, .07f, .67f, .16f, ShowHangoutTv);
-            Button("HangoutTvDoneButton", "DONE", .68f, .07f, .925f, .16f, () => Close());
-            Finish("HangoutTvDoneButton");
+            _tvLegend = Label("", .04f, .285f, .96f, .355f, 12);
+            _tvLegend.supportRichText = false;
+            _tvLegendShown = null;
+            // The toolbar: the browser's own buttons, then the room's playback and the way out.
+            string[] names = { "PAGE BACK", "FORWARD", "RELOAD", "ZOOM -", "ZOOM +", "TYPE" };
+            System.Action[] acts =
+            {
+                () => HangoutTvPresenter.Instance?.Browser?.Back(), () => HangoutTvPresenter.Instance?.Browser?.Forward(),
+                () => HangoutTvPresenter.Instance?.Browser?.Reload(), () => ChangeTvZoom(-1), () => ChangeTvZoom(1), () => OpenTvPageKeyboard("", ""),
+            };
+            for (int i = 0; i < names.Length; i++)
+            {
+                var act = acts[i]; float x0 = .03f + i * .1583f;
+                Button("HangoutTvTool" + i, names[i], x0, .185f, x0 + .1483f, .27f, () => act());
+            }
+            string[] names2 = { "PLAY / PAUSE", "BACK 10S", "FORWARD 10S", "REMOTE", "DONE" };
+            System.Action[] acts2 =
+            {
+                () => TvCommand(HangoutTvCommand.PlayPause), () => TvCommand(HangoutTvCommand.Back), () => TvCommand(HangoutTvCommand.Forward),
+                ShowHangoutTv, () => Close(),
+            };
+            for (int i = 0; i < names2.Length; i++)
+            {
+                var act = acts2[i]; float x0 = .03f + i * .19f;
+                string id = i == 4 ? "HangoutTvDoneButton" : i == 3 ? "HangoutTvRemoteButton" : "HangoutTvPlayTool" + i;
+                Button(id, names2[i], x0, .07f, x0 + .18f, .165f, () => act());
+            }
+            // The stick is the mouse here: the menu's own focus movement and "submit" would fight it, so they are off on this page.
+            if (EventSystem.current != null) { EventSystem.current.sendNavigationEvents = false; EventSystem.current.SetSelectedGameObject(null); }
+        }
+
+        private void ChangeTvZoom(int step)
+        {
+            HangoutTvPresenter.ZoomStep += step;
+            _tvToastMessage = "ZOOM " + HangoutTvRules.ZoomName(HangoutTvPresenter.ZoomStep);
+            _tvToastUntil = Time.unscaledTime + 1.6f;
+            if (_tvBlockedToast != null) _tvBlockedToast.text = _tvToastMessage;
+        }
+
+        // Every frame on the screen page: a controller drives the page like a mouse. The left stick moves the cursor (hold the left
+        // trigger to slow it), the confirm button clicks (hold to drag), the right stick and the D-pad's up / down wheel the page,
+        // and a few buttons are the toolbar's.
+        private void TvScreenPad()
+        {
+            var presenter = HangoutTvPresenter.Instance; var browser = presenter != null ? presenter.Browser : null;
+            var pad = UnityEngine.InputSystem.Gamepad.current;
+            if (browser == null || _tvCursor == null) return;
+            bool show = GameControls.UsingController && pad != null;
+            if (_tvCursor.gameObject.activeSelf != show) _tvCursor.gameObject.SetActive(show);
+            if (!show) return;
+            float dt = Mathf.Min(Time.unscaledDeltaTime, .05f);
+            var before = _tvCursorUv;
+            _tvCursorUv = HangoutTvRules.MoveCursor(_tvCursorUv, pad.leftStick.ReadUnprocessedValue(), dt, GameControls.TriggerHeld(pad, false));
+            if (GameControls.Pressed(pad.leftStickButton)) _tvCursorUv = new Vector2(.5f, .5f);
+            _tvCursor.anchorMin = _tvCursor.anchorMax = new Vector2(_tvCursorUv.x, 1f - _tvCursorUv.y);
+            bool moved = (_tvCursorUv - before).sqrMagnitude > 1e-8f;
+            // Click or drag with the confirm button (A / Cross): down, moves while held, up. It also counts as "the player touched
+            // the page", which is what opens the keyboard for a text box.
+            if (GameControls.Pressed(pad.buttonSouth))
+            {
+                _tvPadDown = true; HangoutTvTouchSurface.LastTouchAt = Time.unscaledTime;
+                browser.Touch(HangoutTvBrowser.TouchDown, _tvCursorUv);
+            }
+            else if (_tvPadDown && moved) browser.Touch(HangoutTvBrowser.TouchMove, _tvCursorUv);
+            if (_tvPadDown && pad.buttonSouth.wasReleasedThisFrame)
+            {
+                _tvPadDown = false; HangoutTvTouchSurface.LastTouchAt = Time.unscaledTime;
+                browser.Touch(HangoutTvBrowser.TouchUp, _tvCursorUv);
+            }
+            else if (!_tvPadDown && moved && Time.unscaledTime >= _tvNextHoverAt) { _tvNextHoverAt = Time.unscaledTime + .05f; browser.Hover(_tvCursorUv); }
+            // The wheel: the right stick, and the D-pad's up and down in bigger steps.
+            var wheel = HangoutTvRules.WheelNotches(pad.rightStick.ReadUnprocessedValue(), dt);
+            if (wheel.sqrMagnitude > 0f) browser.Scroll(_tvCursorUv, wheel.x, wheel.y);
+            if (GameControls.Pressed(pad.dpad.up)) browser.Scroll(_tvCursorUv, 0f, -5f);
+            if (GameControls.Pressed(pad.dpad.down)) browser.Scroll(_tvCursorUv, 0f, 5f);
+            // The toolbar on the buttons.
+            if (GameControls.Pressed(pad.dpad.left)) TvCommand(HangoutTvCommand.Back);
+            if (GameControls.Pressed(pad.dpad.right)) TvCommand(HangoutTvCommand.Forward);
+            if (GameControls.Pressed(pad.rightStickButton)) TvCommand(HangoutTvCommand.PlayPause);
+            if (GameControls.Pressed(pad.buttonWest)) browser.Back();
+            if (GameControls.Pressed(pad.buttonNorth)) { OpenTvPageKeyboard("", ""); return; }
+            if (GameControls.Pressed(pad.leftShoulder)) ChangeTvZoom(-1);
+            if (GameControls.Pressed(pad.rightShoulder)) ChangeTvZoom(1);
+            if (GameControls.Pressed(pad.selectButton)) browser.Reload();
+        }
+
+        // What the controller's buttons do here (and, for a touch screen or mouse, how to use the page).
+        private string TvLegendText()
+        {
+            if (!GameControls.UsingController) return "Touch or click the picture to use the page. Drag to scroll. TYPE opens a keyboard for a text box.";
+            string north = GameControls.PlayStation ? "Triangle" : "Y";
+            return $"L-stick: mouse (hold {GameControls.LT} to slow)   {GameControls.South}: click   R-stick: scroll   {GameControls.West}: page back   {north}: type   " +
+                   $"{GameControls.LB}/{GameControls.RB}: zoom   D-pad: skip 10s, scroll   R3: play/pause   L3: centre   B: remote";
         }
 
         // The page's own text box (YouTube's or Twitch's search bar, a form): type on the game keyboard, then GO presses Enter in it.
@@ -286,9 +385,11 @@ namespace ProjectHollywood.UI
                 // The TV went off (or this phone's browser stopped) while the screen was up.
                 if (string.IsNullOrEmpty(url) || browser == null) { ShowHangoutTv(); return; }
                 int blocked = browser.BlockedCount;
-                if (blocked > _tvBlockedSeen && _tvBlockedSeen >= 0) _tvToastUntil = Time.unscaledTime + 2.5f;
+                if (blocked > _tvBlockedSeen && _tvBlockedSeen >= 0) { _tvToastUntil = Time.unscaledTime + 2.5f; _tvToastMessage = $"POP-UP BLOCKED · {blocked}"; }
                 _tvBlockedSeen = blocked;
-                _tvBlockedToast.text = Time.unscaledTime < _tvToastUntil ? $"POP-UP BLOCKED · {blocked}" : "";
+                _tvBlockedToast.text = Time.unscaledTime < _tvToastUntil ? _tvToastMessage : "";
+                string legend = TvLegendText();
+                if (legend != _tvLegendShown) { _tvLegendShown = legend; _tvLegend.text = legend; }
                 // A text box on the page was tapped: our keyboard types into it (the hidden browser can't open the phone's).
                 int edit = browser.EditSerial;
                 if (edit != _tvEditSeen)

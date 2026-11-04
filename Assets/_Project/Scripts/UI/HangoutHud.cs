@@ -14,7 +14,10 @@ namespace ProjectHollywood.UI
     public sealed class HangoutHud : MonoBehaviour
     {
         private NetworkPlayerCharacter _player;
-        private Text _hint, _reticle, _speed, _chill, _tag;
+        private Text _hint, _reticle, _speed, _chill, _tag, _scores;
+        private string _scoresShown = "";
+        private float _nextScoresAt;
+        private static readonly Color ScoreAhead = new Color(.54f, .91f, .62f), ScoreBehind = new Color(1f, .55f, .48f), ScoreEven = new Color(.97f, .93f, .82f);
         private string _hintShown = "", _speedShown = "", _tagShown = "";
         private float _nextTagAt;
         private static readonly Color TagItColor = new Color(1f, .45f, .62f), TagColor = new Color(.97f, .93f, .82f);
@@ -48,6 +51,13 @@ namespace ProjectHollywood.UI
             _tag = UiFactory.CreateText(transform, "Tag status", "", 17, TextAnchor.MiddleCenter, TagColor,
                 new Vector2(.2f, .795f), new Vector2(.8f, .84f), Vector2.zero, Vector2.zero);
             _tag.supportRichText = false;
+            // The NBA score line (SCORES page), just under the tag and chill lines below the marquee: only when it's turned on and
+            // the favourite team has a game around now.
+            _scores = UiFactory.CreateText(transform, "NBA score chip", "", 17, TextAnchor.MiddleCenter, ScoreEven,
+                new Vector2(.28f, .745f), new Vector2(.72f, .79f), Vector2.zero, Vector2.zero);
+            _scores.supportRichText = false;
+            HollywoodUiTheme.ApplyDisplayFont(_scores, true);
+            _scores.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, .9f);
             HollywoodUiTheme.ApplyDisplayFont(_tag, true);
             // Over a dark street or a bright window alike.
             foreach (var text in new[] { _hint, _speed, _reticle, _chill, _tag }) text.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, .9f);
@@ -100,9 +110,33 @@ namespace ProjectHollywood.UI
             if (hint != _hintShown) { _hintShown = hint; _hint.text = hint; }
 
             UpdateTag(live);
+            UpdateScores(live);
 
             string speed = car != null && car.SeatOf(_player) == 0 ? Mathf.RoundToInt(Mathf.Abs(car.SpeedMetresPerSecond) * 3.6f) + " km/h" : "";
             if (speed != _speedShown) { _speedShown = speed; _speed.text = speed; }
+        }
+
+        // The NBA score chip: the favourite team's game as one line, coloured by who's ahead. A few times a second.
+        private void UpdateScores(bool live)
+        {
+            if (Time.unscaledTime < _nextScoresAt) return;
+            _nextScoresAt = Time.unscaledTime + .5f;
+            string text = "";
+            var colour = ScoreEven;
+            if (live && NbaScoreboard.ChipOn)
+            {
+                var board = NbaScoreboard.Ensure();
+                string team = NbaScoreboard.Favorite;
+                var game = NbaScoreRules.Pick(board.Games, team);
+                if (NbaScoreRules.ChipVisible(game, System.DateTime.UtcNow))
+                {
+                    text = NbaScoreRules.ChipLine(game, team, NbaScoreboard.LocalOffset);
+                    int mood = NbaScoreRules.Mood(game, team);
+                    colour = mood > 0 ? ScoreAhead : mood < 0 ? ScoreBehind : ScoreEven;
+                }
+            }
+            if (text != _scoresShown) { _scoresShown = text; _scores.text = text; }
+            if (_scores.color != colour) _scores.color = colour;
         }
 
         // TAG: "YOU'RE IT" in pink for the one who is, and who's IT with how far away for everyone else. A few times a second.

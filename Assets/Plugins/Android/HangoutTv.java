@@ -578,6 +578,57 @@ public final class HangoutTv {
         });
     }
 
+    /**
+     * The mouse wheel over a point on the page (u, v as in touch). dx and dy are in wheel notches, positive for right / down. The
+     * page element under the point scrolls (so inner scrollers work, not only the whole page); a page that ignores wheel events
+     * is scrolled as a whole instead.
+     */
+    public void scroll(final float u, final float v, final float dx, final float dy) {
+        ui.post(() -> {
+            if (destroyed || webView == null) return;
+            long now = SystemClock.uptimeMillis();
+            MotionEvent.PointerProperties props = new MotionEvent.PointerProperties();
+            props.id = 0;
+            props.toolType = MotionEvent.TOOL_TYPE_MOUSE;
+            MotionEvent.PointerCoords coords = new MotionEvent.PointerCoords();
+            coords.x = Math.max(0f, Math.min(1f, u)) * width;
+            coords.y = Math.max(0f, Math.min(1f, v)) * height;
+            coords.setAxisValue(MotionEvent.AXIS_VSCROLL, -dy);   // a positive wheel value scrolls up
+            coords.setAxisValue(MotionEvent.AXIS_HSCROLL, dx);
+            MotionEvent event = MotionEvent.obtain(now, now, MotionEvent.ACTION_SCROLL, 1,
+                new MotionEvent.PointerProperties[] { props }, new MotionEvent.PointerCoords[] { coords },
+                0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_MOUSE, 0);
+            boolean handled = webView.dispatchGenericMotionEvent(event);
+            event.recycle();
+            if (!handled) webView.scrollBy(Math.round(dx * 80f), Math.round(dy * 80f));
+        });
+    }
+
+    /** The mouse pointer moving over the page (hover effects, menus that open on hover). */
+    public void hover(final float u, final float v) {
+        ui.post(() -> {
+            if (destroyed || webView == null) return;
+            long now = SystemClock.uptimeMillis();
+            float x = Math.max(0f, Math.min(1f, u)) * width, y = Math.max(0f, Math.min(1f, v)) * height;
+            MotionEvent event = MotionEvent.obtain(now, now, MotionEvent.ACTION_HOVER_MOVE, x, y, 0);
+            event.setSource(InputDevice.SOURCE_MOUSE);
+            webView.dispatchGenericMotionEvent(event);
+            event.recycle();
+        });
+    }
+
+    public void reload() {
+        ui.post(() -> {
+            if (!destroyed && webView != null) webView.reload();
+        });
+    }
+
+    public void goForward() {
+        ui.post(() -> {
+            if (!destroyed && webView != null && webView.canGoForward()) webView.goForward();
+        });
+    }
+
     /** Frames drawn per second (1 to 60): the game asks for more while a video plays and fewer on a still page. */
     public void setFrameRate(int fps) {
         frameIntervalNanos = 1_000_000_000L / Math.max(1, Math.min(60, fps));

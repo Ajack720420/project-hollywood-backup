@@ -25,21 +25,22 @@ namespace ProjectHollywood.UI
             _gamesTagLabel = _gamesTag.GetComponentInChildren<Text>();
             _gamesTagHelp = Label("", .075f, .62f, .925f, .695f, 14);
             Button("HangoutTvButton", "HANGOUT TV · REMOTE", .075f, .525f, .925f, .61f, ShowHangoutTv);
-            var heading = Label("HOST TOOLS", .075f, .46f, .925f, .51f, 15);
+            Button("HangoutScoresButton", "NBA SCORES · FOLLOW YOUR TEAM", .075f, .44f, .925f, .515f, ShowHangoutScores);
+            var heading = Label("HOST TOOLS", .075f, .385f, .925f, .43f, 15);
             heading.color = _accent;
             if (HangoutHost)
             {
-                _gamesGather = Button("GatherEveryoneButton", "GATHER EVERYONE HERE", .075f, .365f, .49f, .45f, GatherEveryone);
-                _gamesCars = Button("BringBackCarsButton", "BRING BACK THE CARS", .51f, .365f, .925f, .45f, BringBackCars);
+                _gamesGather = Button("GatherEveryoneButton", "GATHER EVERYONE HERE", .075f, .3f, .49f, .38f, GatherEveryone);
+                _gamesCars = Button("BringBackCarsButton", "BRING BACK THE CARS", .51f, .3f, .925f, .38f, BringBackCars);
                 Label("GATHER pulls everyone who's free to you (not anyone chilling, hiding, swimming or in a car). " +
-                    "Fresh cars park by the spawns; anyone in a car is put on their feet.", .075f, .27f, .925f, .36f, 13);
+                    "Fresh cars park by the spawns; anyone in a car is put on their feet.", .075f, .205f, .925f, .295f, 13);
             }
             else
             {
                 _gamesGather = _gamesCars = null;
-                Label("Only the host can call everyone over or bring the cars back.", .075f, .365f, .925f, .45f, 15);
+                Label("Only the host can call everyone over or bring the cars back.", .075f, .3f, .925f, .38f, 15);
             }
-            _hangoutNote = Label("", .075f, .17f, .925f, .23f, 14);
+            _hangoutNote = Label("", .075f, .165f, .925f, .205f, 14);
             Button("HangoutGamesBackButton", "BACK TO HANGOUT", .075f, .07f, .925f, .16f, ShowHangout);
             UpdateHangoutPage(true);
             Finish("HangoutTagButton");

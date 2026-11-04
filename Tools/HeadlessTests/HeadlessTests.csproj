@@ -61,6 +61,8 @@
     <Compile Include="$(ScriptsRoot)Gameplay/BotKitRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/HangoutGunRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/HangoutAimRules.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/MiniJson.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/NbaScoreRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/HangoutNpcRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/HangoutRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/HangoutTvRules.cs" />
@@ -121,6 +123,7 @@
     <Compile Include="$(ScriptsRoot)Editor/HangoutSocialRulesTests.cs" />
     <Compile Include="$(ScriptsRoot)Editor/HangoutTvRulesTests.cs" />
     <Compile Include="$(ScriptsRoot)Editor/HangoutAimNpcTvRulesTests.cs" />
+    <Compile Include="$(ScriptsRoot)Editor/NbaScoreRulesTests.cs" />
     <Compile Include="$(ScriptsRoot)Editor/UniqueItemTests.cs" />
   </ItemGroup>
 </Project>

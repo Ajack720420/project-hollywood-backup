@@ -19,7 +19,7 @@ namespace ProjectHollywood.UI
     [DefaultExecutionOrder(-200)]
     public sealed partial class PlayerMenuUI : MonoBehaviour
     {
-        private enum Page { Closed, Pause, Video, Controls, DisplayConfirmation, LeaveConfirmation, Keyboard, Voice, Stats, HowToPlay, Gameplay, Map, RestartConfirmation, Hangout, HangoutFriends, HangoutGames, HangoutTv, HangoutTvScreen, HangoutTvSettings, HangoutTvKeyboard }
+        private enum Page { Closed, Pause, Video, Controls, DisplayConfirmation, LeaveConfirmation, Keyboard, Voice, Stats, HowToPlay, Gameplay, Map, RestartConfirmation, Hangout, HangoutFriends, HangoutGames, HangoutTv, HangoutTvScreen, HangoutTvSettings, HangoutTvKeyboard, HangoutScores }
         public static PlayerMenuUI Instance { get; private set; }
         public static bool IsOpen => Instance != null && Instance._page != Page.Closed;
         /// <summary>The HANGOUT TV screen page is up: the TV keeps drawing wherever you stand (HangoutTvPresenter).</summary>
@@ -113,7 +113,8 @@ namespace ProjectHollywood.UI
                 if (GameControls.BackPressed || GameControls.Pressed(UnityEngine.InputSystem.Gamepad.current?.startButton)) { Back(); return; }
                 // M shuts the map it opened (from the pause menu's MAP button it goes back there, like Back).
                 if (_page == Page.Map && GameControls.MapPressed) { Back(); return; }
-                if (_panel != null) UiNavigation.RestoreFocus(_panel);
+                if (_page == Page.HangoutTvScreen) TvScreenPad();   // a controller drives this page like a mouse
+                else if (_panel != null) UiNavigation.RestoreFocus(_panel);
                 UpdateGameplayHint();
                 UpdateMap();
                 UpdateHangoutPage();
@@ -190,6 +191,7 @@ namespace ProjectHollywood.UI
         {
             _page = page;
             _rows.Clear();
+            if (EventSystem.current != null) EventSystem.current.sendNavigationEvents = true;   // (the TV screen page turns it off)
             if (_canvas == null)
             {
                 _canvas = UiFactory.EnsureCanvasAndEventSystem("PlayerMenuCanvas");
@@ -655,6 +657,7 @@ namespace ProjectHollywood.UI
             if (_page == Page.HangoutFriends || _page == Page.HangoutGames) { ShowHangout(); return; }
             if (_page == Page.HangoutTv) { ShowHangoutGames(); return; }
             if (_page == Page.HangoutTvScreen || _page == Page.HangoutTvSettings) { ShowHangoutTv(); return; }
+            if (_page == Page.HangoutScores) { ShowHangoutGames(); return; }
             if (_page == Page.HangoutTvKeyboard) { LeaveTvKeyboard(); if (_tvKeyBack != null) _tvKeyBack(); else ShowHangoutTv(); return; }
             if (_page == Page.LeaveConfirmation || _page == Page.RestartConfirmation || _page == Page.Hangout) { ShowPause(); return; }
             if (_page == Page.Voice) { ShowControls(); return; }
@@ -670,6 +673,7 @@ namespace ProjectHollywood.UI
             if (_displayPending) RevertDisplay(false);
             if (_page == Page.Closed) return;
             _page = Page.Closed;
+            if (EventSystem.current != null) EventSystem.current.sendNavigationEvents = true;
             _blockThroughFrame = Time.frameCount + 1;
             if (_canvas != null) _canvas.gameObject.SetActive(false);
             if (restoreInput)

@@ -97,7 +97,7 @@ namespace ProjectHollywood.UI
 
         private void UpdateHangoutPage(bool force = false)
         {
-            if (_page != Page.Hangout && _page != Page.HangoutFriends && _page != Page.HangoutGames && _page != Page.HangoutTv && _page != Page.HangoutTvScreen && _page != Page.HangoutTvSettings) return;
+            if (_page != Page.Hangout && _page != Page.HangoutFriends && _page != Page.HangoutGames && _page != Page.HangoutTv && _page != Page.HangoutTvScreen && _page != Page.HangoutTvSettings && _page != Page.HangoutScores) return;
             if (!HangoutLive) { ShowPause(); return; }
             if (!force && Time.unscaledTime < _nextHangoutMenuUpdateAt) return;
             _nextHangoutMenuUpdateAt = Time.unscaledTime + .25f;
@@ -118,6 +118,7 @@ namespace ProjectHollywood.UI
                 return;
             }
             if (_page == Page.HangoutGames) { UpdateHangoutGames(local); return; }
+            if (_page == Page.HangoutScores) { UpdateHangoutScores(); return; }
             if (_page == Page.HangoutTv || _page == Page.HangoutTvScreen || _page == Page.HangoutTvSettings) { UpdateHangoutTv(local); return; }
             _hangoutFriends.Clear();
             foreach (var other in NetworkPlayerCharacter.MechanicsActors)

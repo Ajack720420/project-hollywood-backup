@@ -165,6 +165,70 @@ namespace ProjectHollywood.Editor.Tests
             Assert.Less(HangoutAimRules.ReticleScale(1f), HangoutAimRules.ReticleScale(0f), "the crosshair tightens when aimed");
         }
 
+        // ------------------------------------------------------------------ the TV browser with a controller
+        [Test]
+        public void ADeadZoneAndACurveShapeTheStick()
+        {
+            Assert.AreEqual(Vector2.zero, HangoutTvRules.ShapeStick(new Vector2(.1f, .1f)), "inside the dead zone nothing moves");
+            Assert.AreEqual(Vector2.zero, HangoutTvRules.ShapeStick(Vector2.zero));
+            var full = HangoutTvRules.ShapeStick(new Vector2(1f, 0f));
+            Assert.AreEqual(1f, full.x, 1e-4f, "full tilt is full speed");
+            var half = HangoutTvRules.ShapeStick(new Vector2(.6f, 0f));
+            Assert.Greater(half.x, 0f); Assert.Less(half.x, .4f, "the curve keeps small tilts gentle");
+            var diagonal = HangoutTvRules.ShapeStick(new Vector2(.7f, .7f));
+            Assert.AreEqual(diagonal.x, diagonal.y, 1e-4f, "the direction is kept");
+        }
+
+        [Test]
+        public void TheStickMovesTheCursorAcrossThePictureAndStopsAtTheEdges()
+        {
+            var uv = new Vector2(.5f, .5f);
+            var right = HangoutTvRules.MoveCursor(uv, new Vector2(1f, 0f), .1f, false);
+            Assert.Greater(right.x, uv.x); Assert.AreEqual(uv.y, right.y, 1e-5f);
+            var up = HangoutTvRules.MoveCursor(uv, new Vector2(0f, 1f), .1f, false);
+            Assert.Less(up.y, uv.y, "stick up moves up the picture (v counts down from the top)");
+            Assert.Greater(uv.y - up.y, right.x - uv.x, "a vertical unit is faster than a horizontal one, so the pixel speed is even");
+            var slow = HangoutTvRules.MoveCursor(uv, new Vector2(1f, 0f), .1f, true);
+            Assert.Less(slow.x - uv.x, right.x - uv.x, "the trigger slows it for precision");
+            var edge = new Vector2(.99f, .01f);
+            for (int i = 0; i < 100; i++) edge = HangoutTvRules.MoveCursor(edge, new Vector2(1f, 1f), .05f, false);
+            Assert.AreEqual(1f, edge.x); Assert.AreEqual(0f, edge.y, "it never leaves the picture");
+            Assert.AreEqual(uv, HangoutTvRules.MoveCursor(uv, new Vector2(1f, 1f), 0f, false), "no time, no movement");
+        }
+
+        [Test]
+        public void TheRightStickWheelsThePageTheWayAMouseWheelDoes()
+        {
+            Assert.Less(HangoutTvRules.WheelNotches(new Vector2(0f, 1f), .1f).y, 0f, "stick up scrolls the page up (negative notches down)");
+            Assert.Greater(HangoutTvRules.WheelNotches(new Vector2(0f, -1f), .1f).y, 0f);
+            Assert.Greater(HangoutTvRules.WheelNotches(new Vector2(1f, 0f), .1f).x, 0f);
+            Assert.AreEqual(Vector2.zero, HangoutTvRules.WheelNotches(new Vector2(.05f, .05f), .1f));
+            Assert.AreEqual(HangoutTvRules.WheelNotchesPerSecond * .1f, -HangoutTvRules.WheelNotches(new Vector2(0f, 1f), .1f).y, 1e-3f);
+        }
+
+        [Test]
+        public void ThePageZoomHasStepsThatClampAndShowAsPercentages()
+        {
+            Assert.AreEqual(1f, HangoutTvRules.ZoomFor(HangoutTvRules.DefaultZoom), "100% by default");
+            Assert.AreEqual(0, HangoutTvRules.ClampZoom(-3));
+            Assert.AreEqual(HangoutTvRules.ZoomSteps.Length - 1, HangoutTvRules.ClampZoom(99), "a junk saved value can't index past the end");
+            Assert.AreEqual("100%", HangoutTvRules.ZoomName(1));
+            Assert.AreEqual("125%", HangoutTvRules.ZoomName(2));
+            for (int i = 1; i < HangoutTvRules.ZoomSteps.Length; i++) Assert.Greater(HangoutTvRules.ZoomSteps[i], HangoutTvRules.ZoomSteps[i - 1]);
+        }
+
+        [Test]
+        public void TheSyncScriptAppliesAndUndoesThePageZoom()
+        {
+            string zoomed = HangoutTvRules.SyncScript(false, 0f, false, 1f, false, false, 1.5f);
+            StringAssert.Contains("style.zoom='1.5'", zoomed);
+            StringAssert.Contains("data-hz", zoomed);
+            string normal = HangoutTvRules.SyncScript(false, 0f, false, 1f, false, false, 1f);
+            StringAssert.DoesNotContain("style.zoom='1'", normal, "at 100% the script only undoes an earlier zoom");
+            StringAssert.Contains("removeAttribute('data-hz')", normal);
+            StringAssert.Contains("style.zoom='1.25'", HangoutTvRules.SyncScript(false, 0f, false, 1f, false, false, 1.25f), "numbers are written with a dot whatever the phone's language");
+        }
+
         [Test]
         public void TheGunHintTellsPadPlayersHowToAim()
         {

@@ -93,6 +93,44 @@ namespace ProjectHollywood.Gameplay
         public static int ClampSize(int size) => size < 0 ? 0 : size >= SizeScales.Length ? SizeScales.Length - 1 : size;
         public static float SizeScale(int size) => SizeScales[ClampSize(size)];
         public static string SizeName(int size) => SizeNames[ClampSize(size)];
+        /// <summary>The page zoom steps (per phone): the default is 100%.</summary>
+        public static readonly float[] ZoomSteps = { .75f, 1f, 1.25f, 1.5f, 2f };
+        public const int DefaultZoom = 1;
+        public static int ClampZoom(int step) => step < 0 ? 0 : step >= ZoomSteps.Length ? ZoomSteps.Length - 1 : step;
+        public static float ZoomFor(int step) => ZoomSteps[ClampZoom(step)];
+        public static string ZoomName(int step) => Mathf.RoundToInt(ZoomFor(step) * 100f) + "%";
+
+        // The stick as a mouse: the cursor crosses the picture in about 1.6 s at full tilt, a quarter of that speed while the
+        // left trigger is held (precision), and the right stick wheels the page. The picture is 16:9, so a vertical unit is
+        // faster than a horizontal one to keep the cursor's pixel speed even.
+        public const float CursorSpeed = .62f, CursorPreciseScale = .28f, StickDead = .2f, WheelNotchesPerSecond = 14f;
+
+        /// <summary>A stick's reading with a dead zone removed and a gentle curve, so small tilts are fine and full tilt is fast.</summary>
+        public static Vector2 ShapeStick(Vector2 raw)
+        {
+            float magnitude = raw.magnitude;
+            if (!(magnitude > StickDead)) return Vector2.zero;
+            float t = Mathf.Clamp01((magnitude - StickDead) / (1f - StickDead));
+            return raw / magnitude * Mathf.Pow(t, 1.6f);
+        }
+
+        /// <summary>The cursor (0..1 across and down the picture) after a frame of the stick (x right, y up).</summary>
+        public static Vector2 MoveCursor(Vector2 uv, Vector2 stick, float dt, bool precise)
+        {
+            var s = ShapeStick(stick);
+            float speed = CursorSpeed * (precise ? CursorPreciseScale : 1f) * Mathf.Max(0f, dt);
+            uv.x = Mathf.Clamp01(uv.x + s.x * speed);
+            uv.y = Mathf.Clamp01(uv.y - s.y * speed * (Width / (float)Height));
+            return uv;
+        }
+
+        /// <summary>Wheel notches (right, down) for a frame of the right stick: pushing up scrolls the page up.</summary>
+        public static Vector2 WheelNotches(Vector2 stick, float dt)
+        {
+            var s = ShapeStick(stick);
+            return new Vector2(s.x, -s.y) * (WheelNotchesPerSecond * Mathf.Max(0f, dt));
+        }
+
         /// <summary>The next step on the SIZE button, wrapping from the biggest back to normal.</summary>
         public static int NextSize(int size) => (ClampSize(size) + 1) % SizeScales.Length;
         /// <summary>MOVE THE TV HERE puts a bigger screen further off, so the whole picture fits in view.</summary>
@@ -282,7 +320,7 @@ namespace ProjectHollywood.Gameplay
         /// The script each phone runs every SyncInterval: set the video's volume (or mute it), follow the room when synced,
         /// and report the video's position (or -1 with no video on the page).
         /// </summary>
-        public static string SyncScript(bool synced, float seconds, bool paused, float volume, bool muted, bool theater = false)
+        public static string SyncScript(bool synced, float seconds, bool paused, float volume, bool muted, bool theater = false, float zoom = 1f)
         {
             string number(float v) => v.ToString("0.###", CultureInfo.InvariantCulture);
             string flag(bool v) => v ? "true" : "false";
@@ -291,7 +329,7 @@ namespace ProjectHollywood.Gameplay
                    // The main video: a playing one before a paused one, then the biggest (ads and previews are usually small).
                    "var vs=document.querySelectorAll('video'),m=null,best=-1;" +
                    "for(var i=0;i<vs.length;i++){var r=vs[i].getBoundingClientRect(),a=r.width*r.height+(vs[i].paused?0:1e9);if(a>best){best=a;m=vs[i];}}" +
-                   TheaterScript(theater) +
+                   TheaterScript(theater) + ZoomScript(zoom) +
                    $"if(!m)return document.querySelector('iframe')?{number(EmbeddedPlayer)}:{number(NoVideo)};" +
                    $"m.muted={flag(muted)};m.volume={number(Mathf.Clamp01(volume))};" +
                    // A live stream has no fixed length: never seek it to the room's clock, keep it near its newest part instead.
@@ -304,6 +342,16 @@ namespace ProjectHollywood.Gameplay
                        ? $"if(Math.abs(m.currentTime-{number(seconds)})>{number(SyncTolerance)})m.currentTime={number(seconds)};" + pauseOrPlay
                        : "") +
                    "return m.currentTime;})()";
+        }
+
+        // PAGE ZOOM: the page's CSS zoom (a 1280 x 720 picture is small for a phone-sized site). Marked with an attribute so going
+        // back to 100% undoes it, and never applied while a player fills the TV (theater uses viewport units).
+        private static string ZoomScript(float zoom)
+        {
+            if (zoom > .99f && zoom < 1.01f)
+                return "var de=document.documentElement;if(de.hasAttribute('data-hz')){de.style.zoom='';de.removeAttribute('data-hz');}";
+            string z = zoom.ToString("0.###", CultureInfo.InvariantCulture);
+            return "var de=document.documentElement;if(!document.querySelector('[data-hangout-tv]')&&de.style.zoom!=='" + z + "'){de.style.zoom='" + z + "';de.setAttribute('data-hz','1');}";
         }
 
         // THEATER: the page's player (its main video, or else its biggest embedded frame) fills the TV, over the page's

@@ -15,7 +15,7 @@ namespace ProjectHollywood.Gameplay
     public sealed class HangoutTvPresenter : MonoBehaviour
     {
         private const string MuteKey = "ph.hangout.tv.muted", FollowKey = "ph.hangout.tv.follow",
-            PopupKey = "ph.hangout.tv.popups", PictureKey = "ph.hangout.tv.compatible", TheaterKey = "ph.hangout.tv.theater";
+            PopupKey = "ph.hangout.tv.popups", PictureKey = "ph.hangout.tv.compatible", TheaterKey = "ph.hangout.tv.theater", ZoomKey = "ph.hangout.tv.zoom";
         public static HangoutTvPresenter Instance { get; private set; }
         public const string TvName = "Hangout TV";
 
@@ -27,6 +27,13 @@ namespace ProjectHollywood.Gameplay
         {
             get => PlayerPrefs.GetInt(MuteKey, 0) == 1;
             set { PlayerPrefs.SetInt(MuteKey, value ? 1 : 0); PlayerPrefs.Save(); }
+        }
+
+        /// <summary>This phone's page zoom step (HangoutTvRules.ZoomSteps), a size for reading small pages on the TV; 100% by default.</summary>
+        public static int ZoomStep
+        {
+            get => HangoutTvRules.ClampZoom(PlayerPrefs.GetInt(ZoomKey, HangoutTvRules.DefaultZoom));
+            set { PlayerPrefs.SetInt(ZoomKey, HangoutTvRules.ClampZoom(value)); PlayerPrefs.Save(); }
         }
 
         /// <summary>This phone follows the room's play / pause / position (on by default).</summary>
@@ -168,7 +175,7 @@ namespace ProjectHollywood.Gameplay
                 _nextSyncAt = Time.unscaledTime + HangoutTvRules.SyncInterval;
                 double serverNow = NetworkManager.Singleton != null ? NetworkManager.Singleton.ServerTime.Time : 0;
                 _browser.Evaluate(HangoutTvRules.SyncScript(state.synced && FollowRoom, HangoutTvRules.Expected(state, serverNow), state.paused,
-                    HangoutTvRules.VolumeAt(metres), Muted, Theater && !PlayerMenuUI.TvScreenOpen));
+                    HangoutTvRules.VolumeAt(metres), Muted, Theater && !PlayerMenuUI.TvScreenOpen, HangoutTvRules.ZoomFor(ZoomStep)));
                 // Smooth while a video plays, half the work (and battery) on a still page.
                 int fps = HangoutTvRules.FrameRateFor(_browser.MediaTime);
                 if (fps != _fps) { _fps = fps; _browser.SetFrameRate(fps); }
