@@ -54,7 +54,15 @@ namespace ProjectHollywood.Gameplay
     /// </summary>
     public static class HangoutTvRules
     {
-        public const int Width = 1280, Height = 720, PhoneFps = 24;
+        public const int Width = 1280, Height = 720;
+        /// <summary>The TV draws at VideoFps while the page has a video (or an embedded player), and IdleFps otherwise, to save battery.</summary>
+        public const int VideoFps = 30, IdleFps = 15;
+        /// <summary>What the sync script reports instead of a time: no video, a live stream, or a player inside an embedded frame.</summary>
+        public const float NoVideo = -1f, LiveVideo = -2f, EmbeddedPlayer = -3f;
+        /// <summary>A live stream more than LiveLag behind its newest part jumps back to LiveEdge seconds from it.</summary>
+        public const float LiveLag = 10f, LiveEdge = 3f;
+        /// <summary>A player fills the TV (theater) once it covers at least this share of the page's window.</summary>
+        public const float TheaterMinShare = .15f;
         /// <summary>Addresses must fit the replicated FixedString512Bytes (509 bytes of UTF-8) with room to spare.</summary>
         public const int MaxUrlBytes = 500, MaxInputChars = 300;
         public const float ScreenWidth = 4.2f, ScreenCentre = 2.3f, PlaceDistance = 7f, MoveDistance = 5f, MinPlaceDistance = 2.5f;
@@ -211,17 +219,61 @@ namespace ProjectHollywood.Gameplay
         /// The script each phone runs every SyncInterval: set the video's volume (or mute it), follow the room when synced,
         /// and report the video's position (or -1 with no video on the page).
         /// </summary>
-        public static string SyncScript(bool synced, float seconds, bool paused, float volume, bool muted)
+        public static string SyncScript(bool synced, float seconds, bool paused, float volume, bool muted, bool theater = false)
         {
             string number(float v) => v.ToString("0.###", CultureInfo.InvariantCulture);
             string flag(bool v) => v ? "true" : "false";
-            return "(function(){var m=document.querySelector('video');if(!m)return -1;" +
+            string pauseOrPlay = paused ? "if(!m.paused)m.pause();" : "if(m.paused)m.play().catch(function(){});";
+            return "(function(){" +
+                   // The main video: a playing one before a paused one, then the biggest (ads and previews are usually small).
+                   "var vs=document.querySelectorAll('video'),m=null,best=-1;" +
+                   "for(var i=0;i<vs.length;i++){var r=vs[i].getBoundingClientRect(),a=r.width*r.height+(vs[i].paused?0:1e9);if(a>best){best=a;m=vs[i];}}" +
+                   TheaterScript(theater) +
+                   $"if(!m)return document.querySelector('iframe')?{number(EmbeddedPlayer)}:{number(NoVideo)};" +
                    $"m.muted={flag(muted)};m.volume={number(Mathf.Clamp01(volume))};" +
+                   // A live stream has no fixed length: never seek it to the room's clock, keep it near its newest part instead.
+                   "if(!isFinite(m.duration)||m.duration>86400){" +
+                   (synced ? pauseOrPlay : "") +
+                   "if(!m.paused&&m.seekable.length){var e=m.seekable.end(m.seekable.length-1);" +
+                   $"if(e-m.currentTime>{number(LiveLag)})m.currentTime=Math.max(0,e-{number(LiveEdge)});}}" +
+                   $"return {number(LiveVideo)};}}" +
                    (synced
-                       ? $"if(Math.abs(m.currentTime-{number(seconds)})>{number(SyncTolerance)})m.currentTime={number(seconds)};" +
-                         (paused ? "if(!m.paused)m.pause();" : "if(m.paused)m.play().catch(function(){});")
+                       ? $"if(Math.abs(m.currentTime-{number(seconds)})>{number(SyncTolerance)})m.currentTime={number(seconds)};" + pauseOrPlay
                        : "") +
                    "return m.currentTime;})()";
+        }
+
+        // THEATER: the page's player (its main video, or else its biggest embedded frame) fills the TV, over the page's
+        // clutter, with the video letterboxed. Marked with an attribute so it is restyled once and undone when switched off.
+        private static string TheaterScript(bool on)
+        {
+            if (!on)
+                return "var o=document.querySelector('[data-hangout-tv]');if(o)o.removeAttribute('data-hangout-tv');" +
+                       "var st=document.getElementById('hangout-tv-style');if(st)st.remove();";
+            string share = TheaterMinShare.ToString("0.###", CultureInfo.InvariantCulture);
+            return "var t=null,ta=0,win=innerWidth*innerHeight;" +
+                   "if(m&&!m.paused){var mr=m.getBoundingClientRect();if(mr.width*mr.height>=win*" + share + "||m.hasAttribute('data-hangout-tv'))t=m;}" +
+                   "if(!t&&!m){var fs=document.querySelectorAll('iframe');for(var j=0;j<fs.length;j++){var fr=fs[j].getBoundingClientRect(),fa=fr.width*fr.height;" +
+                   "if(fa>ta||fs[j].hasAttribute('data-hangout-tv')){ta=fs[j].hasAttribute('data-hangout-tv')?1e12:fa;t=fs[j];}}" +
+                   "if(t&&ta<win*" + share + ")t=null;}" +
+                   "var o=document.querySelector('[data-hangout-tv]');if(o&&o!==t)o.removeAttribute('data-hangout-tv');" +
+                   "if(t){if(!t.hasAttribute('data-hangout-tv'))t.setAttribute('data-hangout-tv','');" +
+                   "if(!document.getElementById('hangout-tv-style')){var s=document.createElement('style');s.id='hangout-tv-style';" +
+                   "s.textContent='[data-hangout-tv]{position:fixed!important;left:0!important;top:0!important;width:100vw!important;" +
+                   "height:100vh!important;max-width:none!important;max-height:none!important;margin:0!important;border:0!important;" +
+                   "transform:none!important;z-index:2147483647!important;background:#000!important;object-fit:contain!important}';" +
+                   "(document.head||document.documentElement).appendChild(s);}}";
+        }
+
+        /// <summary>How fast the TV should draw for what the page last reported (a time, or one of the codes above).</summary>
+        public static int FrameRateFor(float report) => report == NoVideo ? IdleFps : VideoFps;
+
+        /// <summary>The remote's note about the page's player, or "" when there is nothing special to say.</summary>
+        public static string PlayerNote(float report)
+        {
+            if (report == LiveVideo) return "LIVE · Every phone stays near the newest part of the stream. Skips don't apply.";
+            if (report == EmbeddedPlayer) return "EMBEDDED PLAYER · TV sound and room sync can't reach it. Use its own controls on USE THE SCREEN.";
+            return "";
         }
 
         /// <summary>Where the TV goes for a viewer: <paramref name="distance"/> ahead of them (closer if a wall is in the way).</summary>

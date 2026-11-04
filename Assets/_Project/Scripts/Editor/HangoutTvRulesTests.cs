@@ -129,7 +129,7 @@ namespace ProjectHollywood.Editor.Tests
                 StringAssert.Contains("m.muted=true;", paused);
                 StringAssert.Contains("m.volume=1;", paused, "volume is clamped");
                 string loose = HangoutTvRules.SyncScript(false, 3f, true, .5f, false);
-                StringAssert.DoesNotContain("currentTime=", loose, "an unsynced room never seeks anyone");
+                StringAssert.DoesNotContain("m.currentTime=3", loose, "an unsynced room never seeks anyone to the room's clock");
                 StringAssert.DoesNotContain("pause()", loose);
                 foreach (var script in new[] { synced, paused, loose })
                 {
@@ -139,6 +139,58 @@ namespace ProjectHollywood.Editor.Tests
                 }
             }
             finally { System.Threading.Thread.CurrentThread.CurrentCulture = culture; }
+        }
+
+        [Test]
+        public void LiveStreamsStayNearTheirNewestPartInsteadOfFollowingTheClock()
+        {
+            string script = HangoutTvRules.SyncScript(true, 500f, false, 1f, false);
+            int live = script.IndexOf("if(!isFinite(m.duration)", System.StringComparison.Ordinal);
+            int seek = script.IndexOf("m.currentTime=500", System.StringComparison.Ordinal);
+            Assert.Greater(live, 0, "live streams are recognised");
+            Assert.Greater(seek, live, "the room-clock seek only happens after the live check returned");
+            StringAssert.Contains("return -2;}", script, "a live stream reports itself instead of a time");
+            StringAssert.Contains("m.seekable.end(m.seekable.length-1)", script);
+            StringAssert.Contains($"e-m.currentTime>{HangoutTvRules.LiveLag}", script);
+            StringAssert.Contains($"e-{HangoutTvRules.LiveEdge}", script);
+            StringAssert.Contains("if(m.paused)m.play()", script.Substring(live, seek - live), "the room's play / pause still applies live");
+            string loose = HangoutTvRules.SyncScript(false, 0f, true, 1f, false);
+            int looseLive = loose.IndexOf("if(!isFinite(m.duration)", System.StringComparison.Ordinal);
+            StringAssert.DoesNotContain("m.pause()", loose.Substring(looseLive), "an unsynced room never pauses anyone");
+            StringAssert.Contains("?-3:-1", script, "a page with only an embedded player says so");
+        }
+
+        [Test]
+        public void TheaterFillsTheTvWithThePlayerAndUndoesItself()
+        {
+            string on = HangoutTvRules.SyncScript(false, 0f, false, 1f, false, theater: true);
+            string off = HangoutTvRules.SyncScript(false, 0f, false, 1f, false, theater: false);
+            StringAssert.Contains("data-hangout-tv", on);
+            StringAssert.Contains("position:fixed!important", on);
+            StringAssert.Contains("object-fit:contain", on);
+            StringAssert.Contains("querySelectorAll('iframe')", on, "an embedded player can fill the TV too");
+            StringAssert.Contains("removeAttribute('data-hangout-tv')", off);
+            StringAssert.Contains("st.remove()", off);
+            StringAssert.DoesNotContain("position:fixed", off);
+            foreach (var script in new[] { on, off })
+            {
+                Assert.AreEqual(script.Split('(').Length, script.Split(')').Length, script);
+                Assert.AreEqual(script.Split('{').Length, script.Split('}').Length, script);
+                Assert.AreEqual(0, (script.Split('\'').Length - 1) % 2, "quotes are balanced");
+            }
+        }
+
+        [Test]
+        public void TheTvDrawsFasterWhileAVideoPlays()
+        {
+            Assert.AreEqual(HangoutTvRules.IdleFps, HangoutTvRules.FrameRateFor(HangoutTvRules.NoVideo));
+            Assert.AreEqual(HangoutTvRules.VideoFps, HangoutTvRules.FrameRateFor(12.5f));
+            Assert.AreEqual(HangoutTvRules.VideoFps, HangoutTvRules.FrameRateFor(HangoutTvRules.LiveVideo));
+            Assert.AreEqual(HangoutTvRules.VideoFps, HangoutTvRules.FrameRateFor(HangoutTvRules.EmbeddedPlayer));
+            StringAssert.StartsWith("LIVE", HangoutTvRules.PlayerNote(HangoutTvRules.LiveVideo));
+            StringAssert.StartsWith("EMBEDDED", HangoutTvRules.PlayerNote(HangoutTvRules.EmbeddedPlayer));
+            Assert.AreEqual("", HangoutTvRules.PlayerNote(30f));
+            Assert.AreEqual("", HangoutTvRules.PlayerNote(HangoutTvRules.NoVideo));
         }
 
         [Test]

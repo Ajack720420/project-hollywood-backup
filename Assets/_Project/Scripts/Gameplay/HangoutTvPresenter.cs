@@ -15,7 +15,7 @@ namespace ProjectHollywood.Gameplay
     public sealed class HangoutTvPresenter : MonoBehaviour
     {
         private const string MuteKey = "ph.hangout.tv.muted", FollowKey = "ph.hangout.tv.follow",
-            PopupKey = "ph.hangout.tv.popups", PictureKey = "ph.hangout.tv.compatible";
+            PopupKey = "ph.hangout.tv.popups", PictureKey = "ph.hangout.tv.compatible", TheaterKey = "ph.hangout.tv.theater";
         public static HangoutTvPresenter Instance { get; private set; }
         public const string TvName = "Hangout TV";
 
@@ -50,6 +50,13 @@ namespace ProjectHollywood.Gameplay
             set { PlayerPrefs.SetInt(PictureKey, value ? 1 : 0); PlayerPrefs.Save(); }
         }
 
+        /// <summary>The page's player fills the TV while you watch (on by default; off while USE THE SCREEN is open, so the page can be used).</summary>
+        public static bool Theater
+        {
+            get => PlayerPrefs.GetInt(TheaterKey, 1) == 1;
+            set { PlayerPrefs.SetInt(TheaterKey, value ? 1 : 0); PlayerPrefs.Save(); }
+        }
+
         public HangoutTvBrowser Browser => _browser;
         public string PageTitle { get; private set; } = "";
         /// <summary>This phone's video position (-1 without a picture or a video), sent with remote presses.</summary>
@@ -66,6 +73,7 @@ namespace ProjectHollywood.Gameplay
         private int _navigation = int.MinValue;
         private float _nextSyncAt, _nextNavigationAt;
         private bool _rendering, _appPaused, _blocking, _compatible;
+        private int _fps;
 
         private void Awake() => Instance = this;
 
@@ -115,11 +123,11 @@ namespace ProjectHollywood.Gameplay
             }
             if (_browser == null)
             {
-                _browser = HangoutTvBrowser.Create(HangoutTvRules.Width, HangoutTvRules.Height, HangoutTvRules.PhoneFps);
+                _browser = HangoutTvBrowser.Create(HangoutTvRules.Width, HangoutTvRules.Height, HangoutTvRules.IdleFps);
                 if (_browser == null) { Caption("HANGOUT TV\n<size=34>This phone's browser couldn't start</size>"); return; }
                 _picture.texture = _browser.Texture;
                 _loaded = null; _navigation = int.MinValue; _rendering = true;
-                _blocking = BlockPopups; _compatible = CompatiblePicture;
+                _blocking = BlockPopups; _compatible = CompatiblePicture; _fps = HangoutTvRules.IdleFps;
                 _browser.SetPopupBlocking(_blocking);
                 _browser.SetCompatiblePicture(_compatible);
                 if (_appPaused) _browser.Pause();
@@ -155,7 +163,10 @@ namespace ProjectHollywood.Gameplay
                 _nextSyncAt = Time.unscaledTime + HangoutTvRules.SyncInterval;
                 double serverNow = NetworkManager.Singleton != null ? NetworkManager.Singleton.ServerTime.Time : 0;
                 _browser.Evaluate(HangoutTvRules.SyncScript(state.synced && FollowRoom, HangoutTvRules.Expected(state, serverNow), state.paused,
-                    HangoutTvRules.VolumeAt(metres), Muted));
+                    HangoutTvRules.VolumeAt(metres), Muted, Theater && !PlayerMenuUI.TvScreenOpen));
+                // Smooth while a video plays, half the work (and battery) on a still page.
+                int fps = HangoutTvRules.FrameRateFor(_browser.MediaTime);
+                if (fps != _fps) { _fps = fps; _browser.SetFrameRate(fps); }
             }
         }
 

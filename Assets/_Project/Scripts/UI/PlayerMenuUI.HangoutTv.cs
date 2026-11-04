@@ -15,6 +15,7 @@ namespace ProjectHollywood.UI
     /// </summary>
     public sealed partial class PlayerMenuUI
     {
+        private Text _tvTheaterLabel;
         private Text _tvStatus, _tvHelp, _tvMuteLabel, _tvFollowLabel, _tvPopupLabel, _tvPictureLabel, _tvReport, _tvBlockedToast;
         private InputField _tvInput;
         private Button _tvScreen, _tvPlay, _tvBack, _tvForward, _tvOff;
@@ -106,7 +107,7 @@ namespace ProjectHollywood.UI
                 .075f, .415f, .925f, .495f, 13);
             _tvMuteLabel = TvToggle("HangoutTvMuteButton", .075f, .315f, .49f, .4f, () => HangoutTvPresenter.Muted = !HangoutTvPresenter.Muted);
             _tvFollowLabel = TvToggle("HangoutTvFollowButton", .51f, .315f, .925f, .4f, () => HangoutTvPresenter.FollowRoom = !HangoutTvPresenter.FollowRoom);
-            Label("These are saved on this device and only change your TV.", .075f, .24f, .925f, .3f, 13);
+            _tvTheaterLabel = TvToggle("HangoutTvTheaterButton", .075f, .235f, .925f, .305f, () => HangoutTvPresenter.Theater = !HangoutTvPresenter.Theater);
             _hangoutNote = Label("", .075f, .17f, .925f, .23f, 14);
             Button("HangoutTvSettingsBackButton", "BACK TO THE REMOTE", .075f, .07f, .925f, .16f, ShowHangoutTv);
             UpdateHangoutPage(true);
@@ -143,6 +144,7 @@ namespace ProjectHollywood.UI
                 _tvPictureLabel.text = HangoutTvPresenter.CompatiblePicture ? "PICTURE: COMPATIBLE" : "PICTURE: AUTO";
                 _tvMuteLabel.text = HangoutTvPresenter.Muted ? "TV SOUND: OFF FOR ME" : "TV SOUND: ON";
                 _tvFollowLabel.text = HangoutTvPresenter.FollowRoom ? "FOLLOW THE ROOM: ON" : "FOLLOW THE ROOM: OFF";
+                _tvTheaterLabel.text = HangoutTvPresenter.Theater ? "PLAYER FILLS THE TV: ON" : "PLAYER FILLS THE TV: OFF";
                 return;
             }
             var state = match.HangoutTv.Value;
@@ -150,9 +152,10 @@ namespace ProjectHollywood.UI
             double now = NetworkManager.Singleton != null ? NetworkManager.Singleton.ServerTime.Time : 0;
             _tvStatus.text = HangoutTvRules.Status(url, presenter != null ? presenter.PageTitle : "",
                 driver != null ? driver.PlayerNameNet.Value.ToString() : "", state, now);
+            string note = HangoutTvRules.PlayerNote(presenter != null ? presenter.LocalMediaTime : HangoutTvRules.NoVideo);
             _tvHelp.text = !HangoutTvBrowser.Supported
                 ? "The TV picture plays on Android phones. From here you still choose what's on for everyone."
-                : "USE THE SCREEN to tap and scroll the page. Whatever you open there plays on everyone's TV.";
+                : note.Length > 0 ? note : "USE THE SCREEN to tap and scroll the page. Whatever you open there plays on everyone's TV.";
             bool on = !string.IsNullOrEmpty(url), screen = on && presenter != null && presenter.Browser != null;
             bool rewired = _tvPlay.interactable != on || _tvScreen.interactable != screen;
             _tvPlay.interactable = _tvBack.interactable = _tvForward.interactable = _tvOff.interactable = on;

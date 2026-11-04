@@ -79,12 +79,36 @@ a plain JVM and, with `ANDROID_JAR` set, compile-checks every plugin against the
 **Checking a phone:** TV SETTINGS shows `PICTURE: GPU/COMPATIBLE · N FPS` and the blocked count. Logcat has page loads,
 picture-mode switches and every block: `adb logcat -s HangoutTv`.
 
+## Live video (follow-up)
+
+These are general improvements, not tuned for any particular site.
+
+- **Live streams are no longer broken by the room's sync.** The sync script used to seek every video to the room's
+  clock. A live stream has no fixed length, so that was wrong for every live site. A video whose length is infinite
+  (or over a day) is now treated as live:
+  - it never seeks to the room's time;
+  - the room's play and pause still apply;
+  - while it plays, a phone more than 10 s behind the newest part jumps to 3 s from it, so everyone watches roughly the same moment.
+  - The remote says **LIVE**, and the skip buttons don't apply.
+- **The main video is picked better.** The script used to take the first video on the page, often an ad or a preview.
+  It now picks a playing video before a paused one, then the biggest.
+- **PLAYER FILLS THE TV** (TV SETTINGS, on by default): the page's player fills the TV, letterboxed, over the page's
+  clutter. That is the main video when it is playing and covers at least 15% of the page, or else the biggest embedded
+  frame. This works on cross-site embedded players too, because only the frame element is restyled. It is
+  undone when switched off, and paused while USE THE SCREEN is open so the page can still be used.
+- **Embedded players** inside another site's frame can't be reached by the page's script. The remote says so: TV sound
+  and room sync don't apply to them, so use the player's own controls on USE THE SCREEN.
+- **Adaptive frame rate:** 30 fps while the page has a video or an embedded player, and 15 fps on a still page, to save battery.
+
+Checked: all eight sync-script variants pass `node --check`. Run against a fake page, a playing live stream 40 s behind
+jumps to 3 s from its newest part, a recorded video follows the room clock, and theater marks and styles the player.
+
 ## Validation
 
 - Offline compile check (`--android`): editor 0 errors in 849 files, Android release and development player 0 errors in 407 files each.
 - `Tools/AndroidPluginTests/run.sh` with the Android 14 framework jar: `HangoutTvSitesTest` 26 checks passed, and both plugins
   compile with no warnings or errors of their own (`javac -Xlint:all`).
-- Headless .NET suite: **714 passed, 0 failed, 3 skipped**. This includes `HangoutTvRulesTests`, which covers address safety, playback,
+- Headless .NET suite: **717 passed, 0 failed, 3 skipped**. This includes `HangoutTvRulesTests`, which covers address safety, playback,
   volume, a locale-proof sync script, status text, same-page matching and the phone report, plus the automatic
   replication contract on `HangoutTvState`.
 - Unity play test `HangoutTvRemoteIsSharedSafeAndClearedForARealMatch` now also covers the TV SETTINGS page and both

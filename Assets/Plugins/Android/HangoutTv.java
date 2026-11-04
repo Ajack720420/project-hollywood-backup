@@ -56,7 +56,7 @@ public final class HangoutTv {
 
     private final Activity activity;
     private final int width, height;
-    private final long frameIntervalNanos;
+    private volatile long frameIntervalNanos;
     private final Handler ui = new Handler(Looper.getMainLooper());
 
     private final ByteBuffer frame;
@@ -116,7 +116,7 @@ public final class HangoutTv {
         this.activity = activity;
         this.width = width;
         this.height = height;
-        this.frameIntervalNanos = 1_000_000_000L / Math.max(1, Math.min(60, fps));
+        setFrameRate(fps);
         this.frame = ByteBuffer.allocateDirect(width * height * 4);
         ui.post(this::build);
     }
@@ -473,7 +473,7 @@ public final class HangoutTv {
     public String currentUrl() { return currentUrl; }
     public String title() { return title; }
     public int navigationSerial() { return navigationSerial; }
-    /** The page's video position in seconds, as last reported by evaluate(); -1 when it has no video. */
+    /** What the sync script last reported: the video's position in seconds, or -1 no video, -2 live, -3 embedded player. */
     public double mediaTime() { return mediaTime; }
     /** True while the GPU draws the picture; false once in software (by choice, or after a failed or black GPU picture). */
     public boolean hardwareRendering() { return surfaceHardware; }
@@ -539,6 +539,11 @@ public final class HangoutTv {
             webView.dispatchTouchEvent(event);
             event.recycle();
         });
+    }
+
+    /** Frames drawn per second (1 to 60): the game asks for more while a video plays and fewer on a still page. */
+    public void setFrameRate(int fps) {
+        frameIntervalNanos = 1_000_000_000L / Math.max(1, Math.min(60, fps));
     }
 
     /** Stop drawing (nobody near the TV) without stopping the page, so its sound and video carry on. */

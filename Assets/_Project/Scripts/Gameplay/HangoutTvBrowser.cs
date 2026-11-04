@@ -75,6 +75,7 @@ namespace ProjectHollywood.Gameplay
         public void Pause() => Send("pause");
         public void Resume() => Send("resume");
         public void SetRendering(bool on) => Send("setRendering", on);
+        public void SetFrameRate(int fps) => Send("setFrameRate", fps);
         /// <summary>The pop-up blocker: no new tabs, site jumps, dialog spam, prompts or downloads (HangoutTv.java).</summary>
         public void SetPopupBlocking(bool on) => Send("setPopupBlocking", on);
         /// <summary>False tries the GPU (draws video, falls back by itself); true always draws in software.</summary>
@@ -86,7 +87,7 @@ namespace ProjectHollywood.Gameplay
         public string Url => Get("currentUrl", "");
         public string Title => Get("title", "");
         public int NavigationSerial => Get("navigationSerial", 0);
-        /// <summary>The page's video position in seconds, or -1 without a video.</summary>
+        /// <summary>The page's video position in seconds, or HangoutTvRules.NoVideo / LiveVideo / EmbeddedPlayer.</summary>
         public float MediaTime => (float)Get("mediaTime", -1.0);
         /// <summary>How many pop-ups, new tabs, site jumps, dialogs, app links and downloads were stopped.</summary>
         public int BlockedCount => Get("blockedCount", 0);
