@@ -96,6 +96,8 @@ namespace ProjectHollywood.Gameplay
         /// <summary>True while the phone's GPU draws the picture (video shows); false in software.</summary>
         public bool GpuPicture => Get("hardwareRendering", false);
         public int FramesPerSecond => Get("framesPerSecond", 0);
+        /// <summary>False from loading an address until that page first shows.</summary>
+        public bool PageShown => Get("pageShown", true);
 
         private void Send(string method, params object[] args)
         {

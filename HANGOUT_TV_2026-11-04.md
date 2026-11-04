@@ -103,12 +103,19 @@ These are general improvements, not tuned for any particular site.
 Checked: all eight sync-script variants pass `node --check`. Run against a fake page, a playing live stream 40 s behind
 jumps to 3 s from its newest part, a recorded video follows the room clock, and theater marks and styles the player.
 
+## Polish (follow-up)
+
+- The remote's status says **LIVE** (or **PAUSED · LIVE**) on a live stream, instead of a clock that means nothing there.
+- The play button says what it will do: **PAUSE** while the room plays, **PLAY** while it's paused.
+- **BACK 10S** and **FORWARD 10S** grey out on live streams.
+- While a site the remote asked for is opening, the TV says **LOADING TWITCH.TV…** instead of sitting black.
+
 ## Validation
 
 - Offline compile check (`--android`): editor 0 errors in 849 files, Android release and development player 0 errors in 407 files each.
 - `Tools/AndroidPluginTests/run.sh` with the Android 14 framework jar: `HangoutTvSitesTest` 26 checks passed, and both plugins
   compile with no warnings or errors of their own (`javac -Xlint:all`).
-- Headless .NET suite: **717 passed, 0 failed, 3 skipped**. This includes `HangoutTvRulesTests`, which covers address safety, playback,
+- Headless .NET suite: **718 passed, 0 failed, 3 skipped**. This includes `HangoutTvRulesTests`, which covers address safety, playback,
   volume, a locale-proof sync script, status text, same-page matching and the phone report, plus the automatic
   replication contract on `HangoutTvState`.
 - Unity play test `HangoutTvRemoteIsSharedSafeAndClearedForARealMatch` now also covers the TV SETTINGS page and both

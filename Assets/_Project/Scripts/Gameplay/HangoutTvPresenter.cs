@@ -74,6 +74,7 @@ namespace ProjectHollywood.Gameplay
         private float _nextSyncAt, _nextNavigationAt;
         private bool _rendering, _appPaused, _blocking, _compatible;
         private int _fps;
+        private bool _pageShown;
 
         private void Awake() => Instance = this;
 
@@ -133,10 +134,10 @@ namespace ProjectHollywood.Gameplay
                 if (_appPaused) _browser.Pause();
             }
             _picture.enabled = true;
-            Caption("");
+            Caption(_pageShown ? "" : HangoutTvRules.Loading(url));
             if (BlockPopups != _blocking) { _blocking = !_blocking; _browser.SetPopupBlocking(_blocking); }
             if (CompatiblePicture != _compatible) { _compatible = !_compatible; _browser.SetCompatiblePicture(_compatible); }
-            if (url != _loaded) { _loaded = url; _browser.Load(url); }
+            if (url != _loaded) { _loaded = url; _browser.Load(url); _pageShown = false; }
 
             var local = NetworkPlayerCharacter.LocalPlayer;
             float metres = local != null ? Vector3.Distance(local.transform.position, state.position) : 0f;
@@ -148,6 +149,7 @@ namespace ProjectHollywood.Gameplay
             {
                 _nextNavigationAt = Time.unscaledTime + HangoutTvRules.SyncInterval;
                 PageTitle = _browser.Title;
+                _pageShown = _browser.PageShown;
                 int navigation = _browser.NavigationSerial;
                 if (navigation != _navigation)
                 {

@@ -47,7 +47,7 @@ namespace ProjectHollywood.UI
             });
 
             _tvBack = Button("HangoutTvBackTenButton", $"BACK {HangoutTvRules.SkipSeconds:0}S", .075f, .485f, .34f, .565f, () => TvCommand(HangoutTvCommand.Back));
-            _tvPlay = Button("HangoutTvPlayButton", "PLAY / PAUSE", .355f, .485f, .645f, .565f, () => TvCommand(HangoutTvCommand.PlayPause));
+            _tvPlay = Button("HangoutTvPlayButton", "PAUSE", .355f, .485f, .645f, .565f, () => TvCommand(HangoutTvCommand.PlayPause));
             _tvForward = Button("HangoutTvForwardTenButton", $"FORWARD {HangoutTvRules.SkipSeconds:0}S", .66f, .485f, .925f, .565f, () => TvCommand(HangoutTvCommand.Forward));
 
             _tvScreen = Button("HangoutTvScreenButton", "USE THE SCREEN", .075f, .385f, .49f, .465f, ShowHangoutTvScreen);
@@ -150,15 +150,19 @@ namespace ProjectHollywood.UI
             var state = match.HangoutTv.Value;
             var driver = HangoutTagFind(state.driver);
             double now = NetworkManager.Singleton != null ? NetworkManager.Singleton.ServerTime.Time : 0;
+            float report = presenter != null ? presenter.LocalMediaTime : HangoutTvRules.NoVideo;
             _tvStatus.text = HangoutTvRules.Status(url, presenter != null ? presenter.PageTitle : "",
-                driver != null ? driver.PlayerNameNet.Value.ToString() : "", state, now);
-            string note = HangoutTvRules.PlayerNote(presenter != null ? presenter.LocalMediaTime : HangoutTvRules.NoVideo);
+                driver != null ? driver.PlayerNameNet.Value.ToString() : "", state, now, report);
+            _tvPlay.GetComponentInChildren<Text>().text = HangoutTvRules.PlayLabel(state);
+            string note = HangoutTvRules.PlayerNote(report);
             _tvHelp.text = !HangoutTvBrowser.Supported
                 ? "The TV picture plays on Android phones. From here you still choose what's on for everyone."
                 : note.Length > 0 ? note : "USE THE SCREEN to tap and scroll the page. Whatever you open there plays on everyone's TV.";
             bool on = !string.IsNullOrEmpty(url), screen = on && presenter != null && presenter.Browser != null;
-            bool rewired = _tvPlay.interactable != on || _tvScreen.interactable != screen;
-            _tvPlay.interactable = _tvBack.interactable = _tvForward.interactable = _tvOff.interactable = on;
+            bool skip = on && HangoutTvRules.CanSkip(report);
+            bool rewired = _tvPlay.interactable != on || _tvScreen.interactable != screen || _tvBack.interactable != skip;
+            _tvPlay.interactable = _tvOff.interactable = on;
+            _tvBack.interactable = _tvForward.interactable = skip;
             _tvScreen.interactable = screen;
             if (rewired) UiNavigation.Wire(_panel, focus: false);
         }

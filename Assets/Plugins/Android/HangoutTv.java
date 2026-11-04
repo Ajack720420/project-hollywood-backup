@@ -478,6 +478,8 @@ public final class HangoutTv {
     /** True while the GPU draws the picture; false once in software (by choice, or after a failed or black GPU picture). */
     public boolean hardwareRendering() { return surfaceHardware; }
     public int framesPerSecond() { return framesPerSecond; }
+    /** False from a remote load until that page first shows (the TV says LOADING meanwhile). */
+    public boolean pageShown() { return pageShown; }
     /** How many pop-ups, new tabs, site jumps, dialogs, app links and downloads were stopped, and what the last one was. */
     public int blockedCount() { return blocked; }
     public String lastBlocked() { return lastBlocked; }

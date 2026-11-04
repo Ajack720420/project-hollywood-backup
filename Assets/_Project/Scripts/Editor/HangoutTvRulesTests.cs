@@ -227,6 +227,22 @@ namespace ProjectHollywood.Editor.Tests
         }
 
         [Test]
+        public void TheRemoteSpeaksLiveAndSaysWhatItsButtonsWillDo()
+        {
+            var playing = new HangoutTvState { synced = true, mediaTime = 10f, serverTime = 0 };
+            var paused = new HangoutTvState { synced = true, paused = true, mediaTime = 10f };
+            StringAssert.Contains("\nLIVE", HangoutTvRules.Status("https://twitch.tv/x", "", "", playing, 50, HangoutTvRules.LiveVideo));
+            StringAssert.Contains("PAUSED · LIVE", HangoutTvRules.Status("https://twitch.tv/x", "", "", paused, 50, HangoutTvRules.LiveVideo));
+            StringAssert.Contains("PLAYING · 01:00", HangoutTvRules.Status("https://a.com/v", "", "", playing, 50, 60f), "a recorded video keeps its clock");
+            Assert.AreEqual("PAUSE", HangoutTvRules.PlayLabel(default), "an unsynced page is playing");
+            Assert.AreEqual("PAUSE", HangoutTvRules.PlayLabel(playing));
+            Assert.AreEqual("PLAY", HangoutTvRules.PlayLabel(paused));
+            Assert.IsFalse(HangoutTvRules.CanSkip(HangoutTvRules.LiveVideo));
+            Assert.IsTrue(HangoutTvRules.CanSkip(12f));
+            Assert.AreEqual("LOADING TWITCH.TV…", HangoutTvRules.Loading("https://m.twitch.tv/"));
+        }
+
+        [Test]
         public void TheTvGoesAheadOfWhoeverPlacesIt()
         {
             Vector3 at = HangoutTvRules.PlaceAhead(new Vector3(1f, 0f, 1f), 90f, 5f);

@@ -281,15 +281,25 @@ namespace ProjectHollywood.Gameplay
             viewer + Quaternion.Euler(0f, viewerYaw, 0f) * Vector3.forward * distance;
 
         /// <summary>The remote's status line.</summary>
-        public static string Status(string url, string title, string driver, HangoutTvState state, double now)
+        public static string Status(string url, string title, string driver, HangoutTvState state, double now, float report = NoVideo)
         {
             if (string.IsNullOrEmpty(url)) return "THE TV IS OFF · SEARCH OR PICK A SITE TO PUT SOMETHING ON";
             string site = SiteName(url).ToUpperInvariant();
             string what = string.IsNullOrWhiteSpace(title) ? site : $"{site} · {Trim(title.Trim(), 48)}";
-            string play = !state.synced ? "PLAYING" : state.paused ? $"PAUSED AT {HangoutRules.Elapsed(state.mediaTime)}" : $"PLAYING · {HangoutRules.Elapsed(Expected(state, now))}";
+            string play = report == LiveVideo ? (state.synced && state.paused ? "PAUSED · LIVE" : "LIVE")
+                : !state.synced ? "PLAYING" : state.paused ? $"PAUSED AT {HangoutRules.Elapsed(state.mediaTime)}" : $"PLAYING · {HangoutRules.Elapsed(Expected(state, now))}";
             string who = string.IsNullOrWhiteSpace(driver) ? "" : $" · REMOTE: {driver.Trim().ToUpperInvariant()}";
             return $"ON THE TV: {what}\n{play}{who}";
         }
+
+        /// <summary>The play button says what it will do: PLAY while the room is paused, PAUSE otherwise.</summary>
+        public static string PlayLabel(HangoutTvState state) => state.synced && state.paused ? "PLAY" : "PAUSE";
+
+        /// <summary>Skipping only means something on a recorded video.</summary>
+        public static bool CanSkip(float report) => report != LiveVideo;
+
+        /// <summary>What the TV says while a site it was asked for is still opening.</summary>
+        public static string Loading(string url) => $"LOADING {SiteName(url).ToUpperInvariant()}…";
 
         private static string Trim(string text, int max) => text.Length <= max ? text : text.Substring(0, max - 1) + "…";
     }
