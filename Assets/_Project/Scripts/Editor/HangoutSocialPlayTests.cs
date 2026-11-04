@@ -355,6 +355,29 @@ namespace ProjectHollywood.Editor.Tests
                 Assert.IsFalse(match.HangoutTv.Value.synced, "a new page just plays");
                 yield return Until(() => GameObject.Find("HangoutTvPlayButton").GetComponent<Button>().interactable, "PLAY / PAUSE stayed off", 3);
                 CheckHangoutMenuText();
+
+                // This phone's settings: the pop-up blocker is on by default, and both of its switches flip the same setting.
+                bool blocker = HangoutTvPresenter.BlockPopups, picture = HangoutTvPresenter.CompatiblePicture;
+                try
+                {
+                    HangoutTvPresenter.BlockPopups = true;
+                    GameObject.Find("HangoutTvSettingsButton").GetComponent<Button>().onClick.Invoke();
+                    yield return WaitGame(.35f);
+                    CheckHangoutMenuText();
+                    if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+                        CaptureMenu("hangout_tv_settings" + (PhoneHudLayout.Compact ? "_phone" : ""));
+                    var popup = GameObject.Find("HangoutTvPopupButton").GetComponent<Button>();
+                    StringAssert.Contains("POP-UP BLOCKER: ON", popup.GetComponentInChildren<Text>().text);
+                    popup.onClick.Invoke();
+                    Assert.IsFalse(HangoutTvPresenter.BlockPopups);
+                    StringAssert.Contains("POP-UP BLOCKER: OFF", popup.GetComponentInChildren<Text>().text);
+                    GameObject.Find("HangoutTvPictureButton").GetComponent<Button>().onClick.Invoke();
+                    Assert.AreNotEqual(picture, HangoutTvPresenter.CompatiblePicture);
+                    GameObject.Find("HangoutTvSettingsBackButton").GetComponent<Button>().onClick.Invoke();
+                    GameObject.Find("HangoutTvPopupButton").GetComponent<Button>().onClick.Invoke();
+                    Assert.IsTrue(HangoutTvPresenter.BlockPopups, "the remote's quick switch is the same setting");
+                }
+                finally { HangoutTvPresenter.BlockPopups = blocker; HangoutTvPresenter.CompatiblePicture = picture; }
                 PlayerMenuUI.Instance.Close();
 
                 yield return WaitGame(cooldown);

@@ -152,6 +152,28 @@ namespace ProjectHollywood.Editor.Tests
             Assert.Less(longTitle.Length, 100, "long page titles are trimmed");
         }
 
+        [TestCase("https://twitch.tv", "https://twitch.tv/", true)]
+        [TestCase("HTTPS://m.youtube.com/", "https://m.youtube.com", true)]
+        [TestCase("https://m.youtube.com/watch?v=a", "https://m.youtube.com/watch?v=b", false)]
+        [TestCase("https://Example.com/", "https://example.com/", false)]
+        [TestCase("", "", true)]
+        [TestCase("", "https://a.com", false)]
+        public void ASlashNeverSendsThePageRoundAgain(string a, string b, bool same)
+        {
+            Assert.AreEqual(same, HangoutTvRules.SamePage(a, b));
+            Assert.AreEqual(same, HangoutTvRules.SamePage(b, a));
+        }
+
+        [Test]
+        public void ThePhoneReportSaysHowTheTvIsDrawingAndWhatWasBlocked()
+        {
+            StringAssert.Contains("Android", HangoutTvRules.PhoneReport(false, false, false, 0, 0, ""));
+            StringAssert.StartsWith("PICTURE: WAITING", HangoutTvRules.PhoneReport(true, false, false, 0, 0, ""));
+            Assert.AreEqual("PICTURE: GPU · 24 FPS\nPOP-UPS BLOCKED: 0", HangoutTvRules.PhoneReport(true, true, true, 24, 0, "pop-up"));
+            Assert.AreEqual("PICTURE: COMPATIBLE · 9 FPS\nPOP-UPS BLOCKED: 3 (LAST: JUMP TO ANOTHER SITE)",
+                HangoutTvRules.PhoneReport(true, true, false, 9, 3, "jump to another site"));
+        }
+
         [Test]
         public void TheTvGoesAheadOfWhoeverPlacesIt()
         {

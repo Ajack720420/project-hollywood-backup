@@ -7,17 +7,24 @@ import android.graphics.PixelFormat;
 import android.hardware.HardwareBuffer;
 import android.media.Image;
 import android.media.ImageReader;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
+import android.os.Message;
 import android.os.SystemClock;
+import android.util.Log;
 import android.view.Choreographer;
 import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.Surface;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.GeolocationPermissions;
+import android.webkit.JsPromptResult;
+import android.webkit.JsResult;
+import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -31,12 +38,22 @@ import java.util.concurrent.locks.ReentrantLock;
 /**
  * The hangout TV's browser (HangoutTvBrowser.cs on the Unity side): a real Android WebView that never appears on the
  * phone's screen. It sits behind the game, attached to the window so pages, timers and video run normally, and each
- * frame it is drawn with a hardware canvas into an ImageReader. Those pixels are copied into a direct buffer that Unity
- * uploads into the TV screen's texture. Touches from the TV screen page are sent to the WebView as ordinary touch
- * events. Everything that touches the WebView runs on the UI thread; the game thread only reads the frame buffer and
- * the volatile fields.
+ * frame it is drawn into an ImageReader. Those pixels are copied into a direct buffer that Unity uploads into the TV
+ * screen's texture. Touches from the TV screen page are sent to the WebView as ordinary touch events.
+ *
+ * The pop-up blocker (on by default) keeps the TV on the page you chose: no new tabs or windows, no jumps to another
+ * site, no alert / confirm spam, no notification or location prompts and no downloads. Links that open a new tab on
+ * the same site open in place. The remote can always go anywhere (loadUrl is never blocked).
+ *
+ * Everything that touches the WebView runs on the UI thread; the game thread only reads the frame buffer and the
+ * volatile fields. Logs go to logcat under the tag "HangoutTv" (adb logcat -s HangoutTv).
  */
 public final class HangoutTv {
+    private static final String TAG = "HangoutTv";
+    /** setPictureMode: 0 tries the GPU (draws video) and falls back by itself; 1 always draws in software (pages, maybe not video). */
+    public static final int PICTURE_AUTO = 0, PICTURE_COMPATIBLE = 1;
+    private static final long BLACK_FALLBACK_MILLIS = 4000, POPUP_PROBE_MILLIS = 3000;
+
     private final Activity activity;
     private final int width, height;
     private final long frameIntervalNanos;
@@ -54,18 +71,32 @@ public final class HangoutTv {
     private volatile boolean rendering = true;
     private volatile boolean destroyed;
     private volatile boolean hardware = true;
+    private volatile int pictureMode = PICTURE_AUTO;
+    private volatile boolean blockPopups = true;
+    private volatile int blocked;
+    private volatile String lastBlocked = "";
+    private volatile int framesPerSecond;
+    // Reader thread: the frame-rate count and the all-black watch that switches a blank GPU picture to software.
+    private int framesThisSecond;
+    private long secondStart, blackSince;
+    private volatile boolean pageShown;
+    // UI thread: the remote's load is following its own redirects (to another site, allowed until the page shows).
+    private boolean remoteLoad;
 
     private WebView webView;
     private FrameLayout host;
     private ImageReader reader;
     private Surface surface;
     private HandlerThread readerThread;
+    private Handler readerHandler;
     private long lastDrawNanos, touchDownTime;
 
     private final Choreographer.FrameCallback tick = new Choreographer.FrameCallback() {
         @Override
         public void doFrame(long frameTimeNanos) {
             if (destroyed) return;
+            boolean wantHardware = pictureMode == PICTURE_AUTO && hardware;
+            if (surfaceHardware != wantHardware) rebuildSurface(wantHardware);
             if (rendering && frameTimeNanos - lastDrawNanos >= frameIntervalNanos) {
                 lastDrawNanos = frameTimeNanos;
                 draw();
@@ -73,6 +104,8 @@ public final class HangoutTv {
             Choreographer.getInstance().postFrameCallback(this);
         }
     };
+    // The kind of canvas the current surface was connected with: a surface can't switch, so a change gets a new one.
+    private volatile boolean surfaceHardware = true;
 
     /** Called from Unity (any thread). The WebView itself is built on the UI thread right after. */
     public static HangoutTv create(Activity activity, int width, int height, int fps) {
@@ -97,37 +130,18 @@ public final class HangoutTv {
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
-        settings.setSupportMultipleWindows(false);
+        // New windows are asked for (onCreateWindow) instead of quietly replacing the page, so the blocker can say no.
+        settings.setSupportMultipleWindows(true);
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        settings.setGeolocationEnabled(false);
         webView.setBackgroundColor(Color.BLACK);
-        webView.setWebViewClient(new WebViewClient() {
-            // Only web pages: no app links, intents, store pages, files or phone numbers leave the TV.
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                String scheme = request.getUrl().getScheme();
-                return !"https".equalsIgnoreCase(scheme) && !"http".equalsIgnoreCase(scheme);
-            }
-
-            @Override
-            public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
-                if (isReload || url == null) return;
-                currentUrl = url;
-                navigationSerial++;
-            }
-        });
-        webView.setWebChromeClient(new WebChromeClient() {
-            @Override
-            public void onReceivedTitle(WebView view, String text) {
-                title = text != null ? text : "";
-            }
-
-            // A page's own fullscreen button would take over the phone's screen: the TV is the fullscreen.
-            @Override
-            public void onShowCustomView(View view, CustomViewCallback callback) {
-                callback.onCustomViewHidden();
-            }
-        });
+        // Never focusable: a tapped text box must not pull up the phone's keyboard over the game (type in the remote).
+        webView.setFocusable(false);
+        webView.setFocusableInTouchMode(false);
+        webView.setDownloadListener((url, agent, disposition, mime, length) -> block("download", url));
+        webView.setWebViewClient(new TvClient());
+        webView.setWebChromeClient(new TvChrome());
 
         // Attached to the window behind the game, but it never draws itself there and never takes a real touch.
         host = new FrameLayout(activity) {
@@ -139,37 +153,64 @@ public final class HangoutTv {
         };
         host.setFocusable(false);
         host.setClickable(false);
+        host.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         host.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         host.addView(webView, new FrameLayout.LayoutParams(width, height));
         ViewGroup content = activity.findViewById(android.R.id.content);
         content.addView(host, 0, new FrameLayout.LayoutParams(width, height));
 
-        reader = Build.VERSION.SDK_INT >= 29
-            ? ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2,
-                HardwareBuffer.USAGE_CPU_READ_OFTEN | HardwareBuffer.USAGE_GPU_COLOR_OUTPUT)
-            : ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2);
         readerThread = new HandlerThread("HangoutTvFrames");
         readerThread.start();
-        reader.setOnImageAvailableListener(this::copyFrame, new Handler(readerThread.getLooper()));
-        surface = reader.getSurface();
+        readerHandler = new Handler(readerThread.getLooper());
+        rebuildSurface(pictureMode == PICTURE_AUTO && hardware);
         Choreographer.getInstance().postFrameCallback(tick);
+        Log.i(TAG, "TV browser ready " + width + "x" + height);
     }
 
-    // UI thread: draw the page into the reader's surface. A hardware canvas draws video too; if this phone can't give
-    // one, a software canvas still shows pages (video may stay black).
+    // UI thread: a fresh reader and surface for the kind of canvas wanted.
+    private void rebuildSurface(boolean wantHardware) {
+        retire(reader, surface);
+        reader = Build.VERSION.SDK_INT >= 29
+            ? ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2,
+                HardwareBuffer.USAGE_CPU_READ_OFTEN | (wantHardware ? HardwareBuffer.USAGE_GPU_COLOR_OUTPUT : 0))
+            : ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2);
+        reader.setOnImageAvailableListener(this::copyFrame, readerHandler);
+        surface = reader.getSurface();
+        surfaceHardware = wantHardware;
+        blackSince = 0;
+        Log.i(TAG, "Picture: " + (wantHardware ? "GPU" : "software"));
+    }
+
+    // An old reader is closed on the reader thread, after any frame it is still copying, never under it.
+    private void retire(final ImageReader oldReader, final Surface oldSurface) {
+        if (oldReader == null) return;
+        oldReader.setOnImageAvailableListener(null, null);
+        Runnable close = () -> {
+            oldReader.close();
+            if (oldSurface != null) oldSurface.release();
+        };
+        if (readerHandler == null || !readerHandler.post(close)) close.run();
+    }
+
+    // UI thread: draw the page into the reader's surface. The GPU canvas draws video too; a software canvas shows pages
+    // on phones whose GPU canvas fails or stays black (video may stay black there).
     private void draw() {
         if (webView == null || surface == null || !surface.isValid()) return;
         Canvas canvas = null;
         try {
-            if (hardware) {
+            if (surfaceHardware) {
                 try {
                     canvas = surface.lockHardwareCanvas();
                 } catch (RuntimeException e) {
-                    hardware = false;
+                    Log.w(TAG, "No GPU canvas on this phone, drawing in software", e);
+                    hardware = false;   // the next tick rebuilds the surface for software
+                    return;
                 }
-            }
-            if (canvas == null) canvas = surface.lockCanvas(null);
+            } else canvas = surface.lockCanvas(null);
             canvas.drawColor(Color.BLACK);
+            // A view draws its content at its scroll position; drawn by hand, the canvas has to undo the scroll,
+            // or a scrolled page slides off the TV.
+            canvas.translate(-webView.getScrollX(), -webView.getScrollY());
             webView.draw(canvas);
         } catch (RuntimeException e) {
             // A surface that went away mid-frame: skip this frame.
@@ -192,25 +233,220 @@ public final class HangoutTv {
         }
         if (image == null) return;
         try {
+            countFrame();
             if (!frameLock.tryLock()) return;   // the game is uploading the last one; this frame is dropped
             try {
-                Image.Plane plane = image.getPlanes()[0];
-                ByteBuffer pixels = plane.getBuffer();
-                int rowStride = plane.getRowStride(), rowBytes = width * 4;
-                frame.clear();
-                for (int y = 0; y < height; y++) {
-                    int start = y * rowStride;
-                    if (start + rowBytes > pixels.capacity()) break;
-                    pixels.limit(start + rowBytes);
-                    pixels.position(start);
-                    frame.put(pixels);
-                }
-                frameSerial++;
+                copyPixels(image);
+            } catch (RuntimeException e) {
+                // The reader closed under the image (a picture-mode switch): skip this frame.
             } finally {
                 frameLock.unlock();
             }
         } finally {
             image.close();
+        }
+    }
+
+    private void copyPixels(Image image) {
+        Image.Plane plane = image.getPlanes()[0];
+        ByteBuffer pixels = plane.getBuffer();
+        int rowStride = plane.getRowStride(), rowBytes = width * 4;
+        frame.clear();
+        for (int y = 0; y < height; y++) {
+            int start = y * rowStride;
+            if (start + rowBytes > pixels.capacity()) break;
+            pixels.limit(start + rowBytes);
+            pixels.position(start);
+            frame.put(pixels);
+        }
+        frameSerial++;
+        watchForBlank();
+    }
+
+    private void countFrame() {
+        long now = SystemClock.uptimeMillis();
+        framesThisSecond++;
+        if (now - secondStart >= 1000) {
+            framesPerSecond = framesThisSecond;
+            framesThisSecond = 0;
+            secondStart = now;
+        }
+    }
+
+    // Some phones give a GPU canvas that WebView can't draw into: every frame comes out pure black. Once a page has shown
+    // and a grid of samples has stayed pure black for a few seconds, draw in software instead.
+    private void watchForBlank() {
+        if (!surfaceHardware || pictureMode != PICTURE_AUTO || !pageShown) { blackSince = 0; return; }
+        boolean black = true;
+        for (int gy = 1; gy <= 6 && black; gy++)
+            for (int gx = 1; gx <= 8; gx++) {
+                int at = ((height * gy / 7) * width + (width * gx / 9)) * 4;
+                if (frame.get(at) != 0 || frame.get(at + 1) != 0 || frame.get(at + 2) != 0) { black = false; break; }
+            }
+        long now = SystemClock.uptimeMillis();
+        if (!black) { blackSince = 0; return; }
+        if (blackSince == 0) { blackSince = now; return; }
+        if (now - blackSince >= BLACK_FALLBACK_MILLIS) {
+            Log.w(TAG, "The GPU picture stayed black; drawing in software");
+            hardware = false;
+            blackSince = 0;
+        }
+    }
+
+    // ------------------------------------------------------------------ the pop-up blocker
+
+    private void block(String what, String url) {
+        blocked++;
+        lastBlocked = what;
+        Log.i(TAG, "Blocked " + what + ": " + url);
+    }
+
+    private String pageHost() {
+        String url = webView != null ? webView.getUrl() : null;
+        return url != null ? Uri.parse(url).getHost() : null;
+    }
+
+    private final class TvClient extends WebViewClient {
+        @Override
+        public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+            Uri target = request.getUrl();
+            // Only web pages: no app links, intents, store pages, files or phone numbers leave the TV.
+            if (!HangoutTvSites.webScheme(target.getScheme())) {
+                block("app link", target.toString());
+                return true;
+            }
+            if (!request.isForMainFrame() || !blockPopups) return false;
+            if (remoteLoad && request.isRedirect()) return false;   // the remote's own redirects go wherever they go
+            String here = pageHost();
+            if (here == null || HangoutTvSites.sameSite(here, target.getHost())) return false;
+            block("jump to another site", target.toString());
+            return true;
+        }
+
+        @Override
+        public void onPageCommitVisible(WebView view, String url) {
+            remoteLoad = false;
+            pageShown = true;
+        }
+
+        @Override
+        public void onPageFinished(WebView view, String url) {
+            remoteLoad = false;
+            pageShown = true;
+            Log.i(TAG, "Page shown: " + url + (surfaceHardware ? " (GPU)" : " (software)"));
+        }
+
+        @Override
+        public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
+            if (isReload || url == null) return;
+            currentUrl = url;
+            navigationSerial++;
+        }
+    }
+
+    private final class TvChrome extends WebChromeClient {
+        @Override
+        public void onReceivedTitle(WebView view, String text) {
+            title = text != null ? text : "";
+        }
+
+        // A page's own fullscreen button would take over the phone's screen: the TV is the fullscreen.
+        @Override
+        public void onShowCustomView(View view, CustomViewCallback callback) {
+            callback.onCustomViewHidden();
+        }
+
+        /**
+         * A new tab or window. With the blocker on, one the page opens by itself never opens, and one from a tap opens
+         * in place only when it's on the same site. A throwaway view catches where it was going, then goes away.
+         */
+        @Override
+        public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, Message resultMsg) {
+            if (blockPopups && !isUserGesture) {
+                block("pop-up", "(opened by the page)");
+                return false;
+            }
+            final String from = pageHost();
+            final WebView probe = new WebView(activity);
+            final boolean[] decided = { false };
+            final Runnable giveUp = () -> {
+                if (decided[0]) return;
+                decided[0] = true;
+                block("pop-up", "(no address)");
+                probe.destroy();
+            };
+            probe.setWebViewClient(new WebViewClient() {
+                private void decide(WebView v, Uri target) {
+                    if (decided[0]) return;
+                    decided[0] = true;
+                    ui.removeCallbacks(giveUp);
+                    v.stopLoading();
+                    ui.post(v::destroy);
+                    boolean web = target != null && HangoutTvSites.webScheme(target.getScheme());
+                    if (web && (!blockPopups || HangoutTvSites.sameSite(from, target.getHost()))) {
+                        if (webView != null) webView.loadUrl(target.toString());
+                    } else block("new tab", String.valueOf(target));
+                }
+
+                @Override
+                public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest request) {
+                    decide(v, request.getUrl());
+                    return true;
+                }
+
+                @Override
+                public void onPageStarted(WebView v, String url, android.graphics.Bitmap favicon) {
+                    if (url != null && !"about:blank".equals(url)) decide(v, Uri.parse(url));
+                }
+            });
+            WebView.WebViewTransport transport = (WebView.WebViewTransport) resultMsg.obj;
+            transport.setWebView(probe);
+            resultMsg.sendToTarget();
+            ui.postDelayed(giveUp, POPUP_PROBE_MILLIS);
+            return true;
+        }
+
+        // Alert / confirm / prompt loops are a favourite of pop-up pages; with the blocker on they're answered "no".
+        @Override
+        public boolean onJsAlert(WebView view, String url, String message, JsResult result) {
+            if (!blockPopups) return false;
+            block("alert", url);
+            result.cancel();
+            return true;
+        }
+
+        @Override
+        public boolean onJsConfirm(WebView view, String url, String message, JsResult result) {
+            if (!blockPopups) return false;
+            block("confirm box", url);
+            result.cancel();
+            return true;
+        }
+
+        @Override
+        public boolean onJsPrompt(WebView view, String url, String message, String defaultValue, JsPromptResult result) {
+            if (!blockPopups) return false;
+            block("prompt box", url);
+            result.cancel();
+            return true;
+        }
+
+        // "Are you sure you want to leave?" never traps the TV on a page.
+        @Override
+        public boolean onJsBeforeUnload(WebView view, String url, String message, JsResult result) {
+            result.confirm();
+            return true;
+        }
+
+        // The TV never shares a camera, microphone, location or notifications, whatever a page asks.
+        @Override
+        public void onPermissionRequest(PermissionRequest request) {
+            request.deny();
+        }
+
+        @Override
+        public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
+            callback.invoke(origin, false, false);
         }
     }
 
@@ -239,11 +475,31 @@ public final class HangoutTv {
     public int navigationSerial() { return navigationSerial; }
     /** The page's video position in seconds, as last reported by evaluate(); -1 when it has no video. */
     public double mediaTime() { return mediaTime; }
-    public boolean hardwareRendering() { return hardware; }
+    /** True while the GPU draws the picture; false once in software (by choice, or after a failed or black GPU picture). */
+    public boolean hardwareRendering() { return surfaceHardware; }
+    public int framesPerSecond() { return framesPerSecond; }
+    /** How many pop-ups, new tabs, site jumps, dialogs, app links and downloads were stopped, and what the last one was. */
+    public int blockedCount() { return blocked; }
+    public String lastBlocked() { return lastBlocked; }
+
+    public void setPopupBlocking(boolean on) {
+        if (blockPopups != on) Log.i(TAG, "Pop-up blocker " + (on ? "on" : "off"));
+        blockPopups = on;
+    }
+
+    /** PICTURE_AUTO or PICTURE_COMPATIBLE. Going back to auto gives the GPU another try. */
+    public void setPictureMode(int mode) {
+        int next = mode == PICTURE_COMPATIBLE ? PICTURE_COMPATIBLE : PICTURE_AUTO;
+        if (next == pictureMode) return;
+        pictureMode = next;
+        if (next == PICTURE_AUTO) hardware = true;
+    }
 
     public void loadUrl(final String url) {
         ui.post(() -> {
             if (destroyed || webView == null) return;
+            remoteLoad = true;
+            pageShown = false;
             webView.loadUrl(url);
         });
     }
@@ -314,15 +570,9 @@ public final class HangoutTv {
                 webView.destroy();
                 webView = null;
             }
-            if (reader != null) {
-                reader.setOnImageAvailableListener(null, null);
-                reader.close();
-                reader = null;
-            }
-            if (surface != null) {
-                surface.release();
-                surface = null;
-            }
+            retire(reader, surface);
+            reader = null;
+            surface = null;
             if (readerThread != null) {
                 readerThread.quitSafely();
                 readerThread = null;

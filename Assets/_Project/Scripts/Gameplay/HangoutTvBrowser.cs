@@ -75,6 +75,10 @@ namespace ProjectHollywood.Gameplay
         public void Pause() => Send("pause");
         public void Resume() => Send("resume");
         public void SetRendering(bool on) => Send("setRendering", on);
+        /// <summary>The pop-up blocker: no new tabs, site jumps, dialog spam, prompts or downloads (HangoutTv.java).</summary>
+        public void SetPopupBlocking(bool on) => Send("setPopupBlocking", on);
+        /// <summary>False tries the GPU (draws video, falls back by itself); true always draws in software.</summary>
+        public void SetCompatiblePicture(bool on) => Send("setPictureMode", on ? 1 : 0);
 
         /// <summary>A touch on the screen page, <paramref name="uv"/> across and down from the top left (0..1).</summary>
         public void Touch(int action, Vector2 uv) => Send("touch", action, uv.x, uv.y);
@@ -84,6 +88,13 @@ namespace ProjectHollywood.Gameplay
         public int NavigationSerial => Get("navigationSerial", 0);
         /// <summary>The page's video position in seconds, or -1 without a video.</summary>
         public float MediaTime => (float)Get("mediaTime", -1.0);
+        /// <summary>How many pop-ups, new tabs, site jumps, dialogs, app links and downloads were stopped.</summary>
+        public int BlockedCount => Get("blockedCount", 0);
+        /// <summary>What the last stopped thing was ("pop-up", "jump to another site", ...).</summary>
+        public string LastBlocked => Get("lastBlocked", "");
+        /// <summary>True while the phone's GPU draws the picture (video shows); false in software.</summary>
+        public bool GpuPicture => Get("hardwareRendering", false);
+        public int FramesPerSecond => Get("framesPerSecond", 0);
 
         private void Send(string method, params object[] args)
         {

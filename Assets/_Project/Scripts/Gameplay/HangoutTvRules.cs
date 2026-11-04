@@ -143,6 +143,31 @@ namespace ProjectHollywood.Gameplay
             return host;
         }
 
+        /// <summary>
+        /// The same page, as far as the room cares: a browser reports https://site.com/ for https://site.com, so a trailing
+        /// slash or the scheme's case never sends the page round everyone's phones again.
+        /// </summary>
+        public static bool SamePage(string a, string b)
+        {
+            if (string.IsNullOrEmpty(a) || string.IsNullOrEmpty(b)) return string.IsNullOrEmpty(a) && string.IsNullOrEmpty(b);
+            string Trim(string url)
+            {
+                int scheme = url.IndexOf("://", StringComparison.Ordinal);
+                if (scheme > 0) url = url.Substring(0, scheme).ToLowerInvariant() + url.Substring(scheme);
+                return url.EndsWith("/") ? url.Substring(0, url.Length - 1) : url;
+            }
+            return string.Equals(Trim(a), Trim(b), StringComparison.Ordinal);
+        }
+
+        /// <summary>The settings page's line about this phone's picture and blocker, for checking a phone in the field.</summary>
+        public static string PhoneReport(bool supported, bool running, bool gpu, int fps, int blocked, string lastBlocked)
+        {
+            if (!supported) return "This device shows what's on without the picture (the picture plays on Android phones).";
+            if (!running) return "PICTURE: WAITING FOR SOMETHING TO BE PUT ON";
+            string last = blocked > 0 && !string.IsNullOrWhiteSpace(lastBlocked) ? $" (LAST: {lastBlocked.Trim().ToUpperInvariant()})" : "";
+            return $"PICTURE: {(gpu ? "GPU" : "COMPATIBLE")} · {Math.Max(0, fps)} FPS\nPOP-UPS BLOCKED: {Math.Max(0, blocked)}{last}";
+        }
+
         /// <summary>Where the room's video is now, in seconds.</summary>
         public static float Expected(HangoutTvState state, double now) =>
             state.paused ? state.mediaTime : Mathf.Max(0f, state.mediaTime + (float)Math.Max(0, now - state.serverTime));

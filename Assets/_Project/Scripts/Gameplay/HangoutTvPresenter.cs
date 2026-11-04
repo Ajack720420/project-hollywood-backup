@@ -14,7 +14,8 @@ namespace ProjectHollywood.Gameplay
     /// </summary>
     public sealed class HangoutTvPresenter : MonoBehaviour
     {
-        private const string MuteKey = "ph.hangout.tv.muted", FollowKey = "ph.hangout.tv.follow";
+        private const string MuteKey = "ph.hangout.tv.muted", FollowKey = "ph.hangout.tv.follow",
+            PopupKey = "ph.hangout.tv.popups", PictureKey = "ph.hangout.tv.compatible";
         public static HangoutTvPresenter Instance { get; private set; }
         public const string TvName = "Hangout TV";
 
@@ -35,6 +36,20 @@ namespace ProjectHollywood.Gameplay
             set { PlayerPrefs.SetInt(FollowKey, value ? 1 : 0); PlayerPrefs.Save(); }
         }
 
+        /// <summary>This phone's pop-up blocker (on by default): see HangoutTv.java.</summary>
+        public static bool BlockPopups
+        {
+            get => PlayerPrefs.GetInt(PopupKey, 1) == 1;
+            set { PlayerPrefs.SetInt(PopupKey, value ? 1 : 0); PlayerPrefs.Save(); }
+        }
+
+        /// <summary>This phone always draws the TV in software: for phones whose GPU picture stays black (video may not show).</summary>
+        public static bool CompatiblePicture
+        {
+            get => PlayerPrefs.GetInt(PictureKey, 0) == 1;
+            set { PlayerPrefs.SetInt(PictureKey, value ? 1 : 0); PlayerPrefs.Save(); }
+        }
+
         public HangoutTvBrowser Browser => _browser;
         public string PageTitle { get; private set; } = "";
         /// <summary>This phone's video position (-1 without a picture or a video), sent with remote presses.</summary>
@@ -50,7 +65,7 @@ namespace ProjectHollywood.Gameplay
         private string _loaded;
         private int _navigation = int.MinValue;
         private float _nextSyncAt, _nextNavigationAt;
-        private bool _rendering, _appPaused;
+        private bool _rendering, _appPaused, _blocking, _compatible;
 
         private void Awake() => Instance = this;
 
@@ -104,10 +119,15 @@ namespace ProjectHollywood.Gameplay
                 if (_browser == null) { Caption("HANGOUT TV\n<size=34>This phone's browser couldn't start</size>"); return; }
                 _picture.texture = _browser.Texture;
                 _loaded = null; _navigation = int.MinValue; _rendering = true;
+                _blocking = BlockPopups; _compatible = CompatiblePicture;
+                _browser.SetPopupBlocking(_blocking);
+                _browser.SetCompatiblePicture(_compatible);
                 if (_appPaused) _browser.Pause();
             }
             _picture.enabled = true;
             Caption("");
+            if (BlockPopups != _blocking) { _blocking = !_blocking; _browser.SetPopupBlocking(_blocking); }
+            if (CompatiblePicture != _compatible) { _compatible = !_compatible; _browser.SetCompatiblePicture(_compatible); }
             if (url != _loaded) { _loaded = url; _browser.Load(url); }
 
             var local = NetworkPlayerCharacter.LocalPlayer;
@@ -126,7 +146,7 @@ namespace ProjectHollywood.Gameplay
                     _navigation = navigation;
                     // Only the remote holder's browsing moves the room; a redirect on anyone else's phone stays theirs.
                     if (local != null && state.driver == local.SessionClientId &&
-                        HangoutTvRules.CleanUrl(_browser.Url, out string now) && now != _loaded && local.SendHangoutTvUrl(now, true))
+                        HangoutTvRules.CleanUrl(_browser.Url, out string now) && !HangoutTvRules.SamePage(now, _loaded) && local.SendHangoutTvUrl(now, true))
                         _loaded = now;
                 }
             }

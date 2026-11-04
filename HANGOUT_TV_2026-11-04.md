@@ -45,18 +45,56 @@ though, so it can't stop someone typing in an address.
 - The host replicates the address (`HangoutTvUrl`) and `HangoutTvState`: placement, remote holder and playback. Owner
   RPCs carry the remote buttons, and each guest has a 0.4 s cooldown.
 
+## Pop-up blocker (follow-up)
+
+This is on by default. Each phone has its own switch: **POP-UP BLOCKER** on the remote, also under **TV SETTINGS**. It keeps the TV on the page you chose:
+
+- **New tabs and windows:** a pop-up the page opens by itself never opens. A tapped "new tab" link opens in place only
+  when it goes to the same site (`m.youtube.com` ↔ `www.youtube.com`, `bbc.co.uk`). Anything else is blocked. A throwaway
+  view catches where the pop-up was going, then is destroyed.
+- **Jumps to another site:** any page-started move of the whole page to another site is blocked, whether it comes from a
+  script, a hidden full-page link or an iframe changing the top page. The remote can still go anywhere, and redirects of a
+  remote-chosen address are allowed until that page shows.
+- **Also stopped:** `alert` / `confirm` / `prompt` spam, downloads, app/store/intent links, and camera, microphone,
+  location and notification requests. "Are you sure you want to leave?" never traps the TV.
+- The USE THE SCREEN page flashes **POP-UP BLOCKED** when something is stopped. TV SETTINGS shows the count and what the last one was.
+
+The same-site rule lives in `HangoutTvSites.java`, with no Android types. `Tools/AndroidPluginTests/run.sh` tests it on
+a plain JVM and, with `ANDROID_JAR` set, compile-checks every plugin against the Android framework.
+
+## Fixes from the debugging pass
+
+- **Pop-ups hijacked the page.** With multiple windows off, Android loads every new-tab link and pop-up into the TV
+  itself, which is why clicking sent you to another page. The browser now receives these as new-window requests, so the blocker can refuse them.
+- **Scrolling broke the picture.** `webView.draw()` doesn't undo the page's scroll when drawn by hand, so a scrolled
+  page slid off the TV. The canvas is now translated by the scroll first.
+- **Keyboard and focus stealing.** The hidden WebView could take focus and open the phone's keyboard over the game when
+  a page's text box was tapped. It is now never focusable; type in the remote instead.
+- **A black TV on some phones.** If the GPU picture stays pure black for 4 s after a page has shown, the TV switches to
+  drawing in software by itself. **PICTURE: COMPATIBLE** forces software. A surface can't change canvas type, so each switch gets a fresh reader and surface.
+- **A possible crash on switching.** Old readers are now closed on the reader thread after any frame in progress, and
+  a failed copy skips the frame instead of throwing on that thread.
+- **Duplicate reloads.** A trailing slash (`https://twitch.tv` vs `https://twitch.tv/`) no longer sends the page around everyone's phones again.
+
+**Checking a phone:** TV SETTINGS shows `PICTURE: GPU/COMPATIBLE · N FPS` and the blocked count. Logcat has page loads,
+picture-mode switches and every block: `adb logcat -s HangoutTv`.
+
 ## Validation
 
 - Offline compile check (`--android`): editor 0 errors in 849 files, Android release and development player 0 errors in 407 files each.
-- The Java plugin compiles cleanly against the Android 14 framework (`javac -Xlint:all`, no warnings from the plugin).
-- Headless .NET suite: **707 passed, 0 failed, 3 skipped**. This includes `HangoutTvRulesTests`, which covers address safety, playback,
-  volume, a locale-proof sync script and status text, plus the automatic replication contract on `HangoutTvState`.
-- New Unity play test `HangoutTvRemoteIsSharedSafeAndClearedForARealMatch`. It compiles but has **not run**, because no Unity editor was available.
+- `Tools/AndroidPluginTests/run.sh` with the Android 14 framework jar: `HangoutTvSitesTest` 26 checks passed, and both plugins
+  compile with no warnings or errors of their own (`javac -Xlint:all`).
+- Headless .NET suite: **714 passed, 0 failed, 3 skipped**. This includes `HangoutTvRulesTests`, which covers address safety, playback,
+  volume, a locale-proof sync script, status text, same-page matching and the phone report, plus the automatic
+  replication contract on `HangoutTvState`.
+- Unity play test `HangoutTvRemoteIsSharedSafeAndClearedForARealMatch` now also covers the TV SETTINGS page and both
+  pop-up blocker switches. It compiles but has **not run**, because no Unity editor was available.
 
 **Not yet tested on a phone.** Things to check on a device:
 
-- The page actually shows on the TV. The hardware-canvas capture is the riskiest part.
-- Video frames appear, rather than a black screen with sound.
-- Touch accuracy.
+- The page actually shows on the TV.
+- Video frames appear, or the automatic switch kicks in.
+- Touch accuracy and scrolling.
 - Frame rate and battery with the TV on.
 - Two phones staying in sync.
+- The blocker on pop-up-heavy pages.

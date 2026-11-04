@@ -19,7 +19,7 @@ namespace ProjectHollywood.UI
     [DefaultExecutionOrder(-200)]
     public sealed partial class PlayerMenuUI : MonoBehaviour
     {
-        private enum Page { Closed, Pause, Video, Controls, DisplayConfirmation, LeaveConfirmation, Keyboard, Voice, Stats, HowToPlay, Gameplay, Map, RestartConfirmation, Hangout, HangoutFriends, HangoutGames, HangoutTv, HangoutTvScreen }
+        private enum Page { Closed, Pause, Video, Controls, DisplayConfirmation, LeaveConfirmation, Keyboard, Voice, Stats, HowToPlay, Gameplay, Map, RestartConfirmation, Hangout, HangoutFriends, HangoutGames, HangoutTv, HangoutTvScreen, HangoutTvSettings }
         public static PlayerMenuUI Instance { get; private set; }
         public static bool IsOpen => Instance != null && Instance._page != Page.Closed;
         /// <summary>The HANGOUT TV screen page is up: the TV keeps drawing wherever you stand (HangoutTvPresenter).</summary>
@@ -654,7 +654,7 @@ namespace ProjectHollywood.UI
             if (_displayPending) { RevertDisplay(); return; }
             if (_page == Page.HangoutFriends || _page == Page.HangoutGames) { ShowHangout(); return; }
             if (_page == Page.HangoutTv) { ShowHangoutGames(); return; }
-            if (_page == Page.HangoutTvScreen) { ShowHangoutTv(); return; }
+            if (_page == Page.HangoutTvScreen || _page == Page.HangoutTvSettings) { ShowHangoutTv(); return; }
             if (_page == Page.LeaveConfirmation || _page == Page.RestartConfirmation || _page == Page.Hangout) { ShowPause(); return; }
             if (_page == Page.Voice) { ShowControls(); return; }
             // The map M opened shuts back into the match; the one from the pause menu returns to it.
