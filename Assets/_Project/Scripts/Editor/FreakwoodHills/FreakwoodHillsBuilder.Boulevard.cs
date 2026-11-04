@@ -380,8 +380,8 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                     break;
             }
             // The back room: a desk, shelving, and a cupboard to hide in (the jeweller's safe room instead).
-            Solid(doorWood, new Vector3(53.2f, .4f, zc - 1.5f), new Vector3(1.8f, .8f, .9f));
-            Solid(Mat("StockShelf", new Color(.45f, .45f, .47f), .4f, .3f), new Vector3(55.2f, 1.1f, sz0 + 3f), new Vector3(.6f, 2.2f, 3f));
+            boxes.Add((new Vector3(53.2f, .4f, zc - 1.5f), new Vector3(1.8f, .8f, .9f), Quaternion.identity));   // the desk (StockroomDressing models it)
+            boxes.Add((new Vector3(55.2f, 1.1f, sz0 + 3f), new Vector3(.6f, 2.2f, 3f), Quaternion.identity));   // the first rack (StockroomDressing)
             var cupboard = Hide(name + (i == 2 ? " safe room" : " stock cupboard"), new Vector3(49.1f, 0f, sz1 - 1.1f), 90f, 1.05f, new Vector3(1.3f, 2.1f, 1.1f));
             Solid(i == 2 ? Mat("VaultSteel", new Color(.55f, .57f, .6f), .65f, .8f) : whitePaint, new Vector3(48.85f, 1.1f, sz1 - 1.1f), new Vector3(.6f, 2.2f, 1.4f), .02f);
             InteriorMarker(new Vector3(41f, .02f, zc - (i == 4 ? 5.5f : 2f)));
@@ -390,6 +390,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             // Well under the ceiling: any closer, and each burns a white circle into it.
             PointLight(root, name + " shop light", new Vector3(41f, ShopGround - 2.1f, zc), new Color(1f, .93f, .8f), 2.1f, 13f);
             PointLight(root, name + " back room light", new Vector3(52f, ShopGround - 1.9f, zc), new Color(.95f, .97f, 1f), 1.1f, 8f);
+            StockroomDressing(set, boxes, root, i);
             ShopDecor(set, boxes, root, i);
         }
     }

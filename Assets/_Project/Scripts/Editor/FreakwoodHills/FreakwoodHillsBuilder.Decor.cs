@@ -362,6 +362,26 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             Books(set, C(-17.445f, Ffl + .15f, 14.2f), C(-17.445f, Ffl + .15f, 19f), Ffl + .15f, Ffl + 3.05f, Vector3.right);
             Rug(set, C(-13f, Ffl + .03f, 16f), 5.4f, 3.8f, rugNavy, rugBurgundy, gold);
             Painting(set, C(-7.5f, Ffl + 1.9f, 15f), Vector3.left, 1.1f, 1.5f, 7);
+            // The desk's leather chair and banker's lamp, a reading corner (a green wingback, a round table and its lamp), a globe by
+            // the shelves, and the rolling ladder on its brass rail. The deal table's spot (x -12.5, z 17.5) and the corridor door's swing stay clear.
+            DeskChair(set, C(-15.5f, Ffl, 15.55f), Vector3.forward, Leather);
+            BankersLamp(set, C(-16.35f, Ffl + .8f, 16.95f), Vector3.back);
+            Wingback(set, boxes, C(-16.2f, Ffl, 15.05f), (Vector3.forward + Vector3.right).normalized, Mat("WingbackGreen", new Color(.1f, .27f, .2f), .22f), Walnut);
+            set[Walnut].Lathe(C(-14.6f, Ffl, 14.6f), new[] { new Vector2(.2f, 0f), new Vector2(.04f, .06f), new Vector2(.035f, .5f), new Vector2(.26f, .56f), new Vector2(.26f, .6f), new Vector2(0f, .6f) }, 16, false, false);
+            boxes.Add((C(-14.6f, Ffl + .3f, 14.6f), new Vector3(.5f, .6f, .5f), Quaternion.identity));
+            set[Brass].Cylinder(C(-14.6f, Ffl + .6f, 14.6f), .04f, .04f, 8);
+            set[Brass].Cylinder(C(-14.6f, Ffl + .64f, 14.6f), .012f, .26f, 6);
+            set[pendantGlow].Lathe(C(-14.6f, Ffl + .85f, 14.6f), new[] { new Vector2(.1f, 0f), new Vector2(.15f, .2f) }, 12, false, false);
+            Globe(set, C(-17.0f, Ffl, 18.3f));
+            Rod(set, Brass, C(-17.2f, Ffl + 3.07f, 18.9f), C(-8.4f, Ffl + 3.07f, 18.9f), .014f, 6);
+            LibraryLadder(set, C(-10.4f, Ffl, 18.3f), 0f);
+            // The salon: a floor lamp by the sofa, a palm in the corner.
+            FloorLamp(set, boxes, C(15.1f, Ffl, 2.5f));
+            HousePlant(set, boxes, C(17.3f, Ffl, 10.2f), 1.9f);
+            // Ceiling roses over the dining table, and chandeliers with roses in the salon and the library.
+            CeilingRose(set, C(12.75f, Upper - .22f, 16.6f), 1.2f);
+            Chandelier(set, C(13f, Upper - .25f, 5.5f), .8f, 1.1f); CeilingRose(set, C(13f, Upper - .22f, 5.5f), 1.2f);
+            Chandelier(set, C(-12.75f, Upper - .25f, 16.6f), .65f, 1f); CeilingRose(set, C(-12.75f, Upper - .22f, 16.6f), 1.05f);
 
             // The bar: a mirror and two ledges of bottles over the back bar.
             MirrorGlassFace(set, C(-21.5f, Ffl + 1.5f, 9.335f), Vector3.back, 4.6f, 1.3f);
@@ -408,8 +428,6 @@ namespace ProjectHollywood.Editor.FreakwoodHills
 
             // Upstairs: the beds dressed with pillows, a cover and a nightstand and lamp each side; rugs; the studio's screens and
             // monitors; water in the spa's tub; the dressing room's garments on the racks.
-            BedDressing(set, boxes, 13f, Upper, 2.4f, velvet, ivory);
-            BedDressing(set, boxes, -13f, Upper, 2.2f, rugNavy, ivory);
             Rug(set, C(13f, Upper + .03f, 4.2f), 4.8f, 3.8f, rugCream, rugBurgundy, gold);
             Rug(set, C(-13f, Upper + .03f, 4.2f), 4.8f, 3.8f, rugBurgundy, rugCream, gold);
             foreach (float dx in new[] { -.85f, .85f })
@@ -424,24 +442,10 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             for (int i = 0; i < 10; i++)
                 foreach (int k in new[] { -1, 1 })
                     set[garments[(i + (k > 0 ? 2 : 0)) % garments.Length]].Bevel(C(-14.5f + i * .36f, Upper + 1.05f, 16.6f + k * .23f), new Vector3(.3f, .95f, .05f), Quaternion.identity, .015f);
+            KitchenDressing(set, boxes); StudioDressing(set, boxes, root); SpaDressing(set, boxes); DressingRoomDressing(set, boxes);
             ChateauPolish(set, boxes);
         }
 
-        // A bed at (x, floor y, 3) with its head to the south: pillows, a cover over its lower half, a nightstand and a lamp each side.
-        static void BedDressing(GeoSet set, List<(Vector3, Vector3, Quaternion)> boxes, float x, float y, float width, Material cover, Material pillowMat)
-        {
-            foreach (int s in new[] { -1, 1 })
-            {
-                set[pillowMat].Bevel(C(x + s * .55f, y + .72f, 2.45f), new Vector3(.7f, .16f, .42f), Quaternion.Euler(-12f, 0, 0), .06f);
-                float nx = x + s * (width * .5f + .45f);
-                var stand = C(nx, y + .27f, 2.15f);
-                set[doorWood].Bevel(stand, new Vector3(.5f, .54f, .42f), Quaternion.identity, .015f);
-                boxes.Add((stand, new Vector3(.5f, .54f, .42f), Quaternion.identity));
-                set[gold].Cylinder(C(nx, y + .54f, 2.15f), .06f, .22f, 8);
-                set[pendantGlow].Lathe(C(nx, y + .74f, 2.15f), new[] { new Vector2(.1f, 0f), new Vector2(.15f, .16f) }, 10, false, false);
-            }
-            set[cover].Bevel(C(x, y + .64f, 3.6f), new Vector3(width + .04f, .12f, 1.2f), Quaternion.identity, .04f);
-        }
     }
 }
 #endif

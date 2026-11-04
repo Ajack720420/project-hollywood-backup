@@ -170,15 +170,8 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             set[pendantGlow].Lathe(at, new[] { new Vector2(.25f, 0f), new Vector2(.2f, .12f), new Vector2(.05f, .26f), new Vector2(0f, .26f) }, 12, false, true);
         }
 
-        static void Chair(GeoSet set, List<(Vector3, Vector3, Quaternion)> boxes, Vector3 at, float yaw, Material seat)
-        {
-            var rot = Quaternion.Euler(0, yaw, 0);
-            set[seat].Bevel(at + Vector3.up * .45f, new Vector3(.42f, .05f, .42f) * 1f, rot, .015f);
-            set[seat].Bevel(at + rot * new Vector3(0, .72f, -.19f), new Vector3(.42f, .42f, .04f), rot, .015f);
-            foreach (int a in new[] { -1, 1 }) foreach (int b in new[] { -1, 1 })
-                set[blackPaint].Box(at + rot * new Vector3(a * .18f, .22f, b * .18f), new Vector3(.03f, .44f, .03f), rot);
-            boxes.Add((at + Vector3.up * .45f, new Vector3(.42f, .9f, .42f), rot));
-        }
+        // The café's chair (FreakwoodHillsBuilder.Furniture: a round cushioned seat, splayed legs, a curved bentwood back).
+        static void Chair(GeoSet set, List<(Vector3, Vector3, Quaternion)> boxes, Vector3 at, float yaw, Material seat) => CafeChair(set, boxes, at, yaw, seat);
 
         // A round bistro table: a marble top on an iron column. foot is on the floor.
         static void BistroTable(GeoSet set, List<(Vector3, Vector3, Quaternion)> boxes, Vector3 foot)
@@ -308,6 +301,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                     boxes.Add((new Vector3(47.45f, .5f, zc + 5.3f), new Vector3(.8f, 1f, 2.2f), Quaternion.identity));
                     set[chrome].Bevel(new Vector3(47.45f, 1.25f, zc + 5.3f), new Vector3(.5f, .4f, .6f), Quaternion.identity, .03f);
                     set[blackPaint].Box(new Vector3(47.45f, 1.5f, zc + 5.3f), new Vector3(.4f, .1f, .5f));
+                    EspressoBar(set, new Vector3(47.45f, 1f, zc + 5.3f));
                     Cake(set, new Vector3(45.5f, 1.1f, zc + 3.6f), .22f, Mat("CakeChocolate", new Color(.28f, .14f, .08f), .3f), Mat("CakePink", new Color(.95f, .6f, .7f), .3f));
                     Cake(set, new Vector3(45.5f, 1.1f, zc + 2.2f), .26f, Mat("CakeCream", new Color(.96f, .9f, .75f), .3f), Mat("CakePink", new Color(.95f, .6f, .7f), .3f));
                     // The chalkboard over the counter, canvases and sconces on the party wall, bay trees either side of the door.

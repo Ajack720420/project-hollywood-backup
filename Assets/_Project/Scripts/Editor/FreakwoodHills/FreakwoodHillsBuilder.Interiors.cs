@@ -21,30 +21,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
         /// <summary>A sofa (or, narrow, an armchair) standing at c on the floor, its seat facing `facing`: a base, seat and back
         /// cushions, arms, short legs, two throw pillows. The collision box is the whole sofa, w wide and d deep.</summary>
         static void Sofa(GeoSet set, List<(Vector3, Vector3, Quaternion)> boxes, Vector3 c, Vector3 facing, float w, float d, Material fabric, Material pillow, Material legs, bool collide = true)
-        {
-            var rot = Quaternion.LookRotation(facing); var right = Vector3.Cross(Vector3.up, facing).normalized;
-            Vector3 P(float u, float y, float o) => c + right * u + Vector3.up * y + facing * o;
-            float arm = Mathf.Min(.22f, w * .18f);
-            int n = w > 2.4f ? 3 : w > 1.4f ? 2 : 1;
-            float cw = (w - 2f * arm) / n;
-            set[fabric].Bevel(P(0, .25f, 0), new Vector3(w, .26f, d), rot, .04f);
-            for (int i = 0; i < n; i++)
-            {
-                float u = -w * .5f + arm + cw * (i + .5f);
-                set[fabric].Bevel(P(u, .44f, .07f), new Vector3(cw - .03f, .13f, d - .28f), rot, .05f);
-                set[fabric].Bevel(P(u, .7f, -d * .5f + .27f), new Vector3(cw - .05f, .42f, .17f), rot * Quaternion.Euler(-10f, 0, 0), .07f);
-            }
-            set[fabric].Bevel(P(0, .62f, -d * .5f + .1f), new Vector3(w, .5f, .2f), rot, .06f);
-            foreach (int s in new[] { -1, 1 })
-            {
-                set[fabric].Bevel(P(s * (w * .5f - arm * .5f), .5f, .02f), new Vector3(arm, .3f, d - .02f), rot, .07f);
-                foreach (int o in new[] { -1, 1 }) set[legs].Box(P(s * (w * .5f - .09f), .06f, o * (d * .5f - .09f)), new Vector3(.05f, .12f, .05f), rot);
-            }
-            if (n > 1)
-                foreach (int s in new[] { -1, 1 })
-                    set[pillow].Bevel(P(s * (w * .5f - arm - .28f), .66f, -d * .5f + .43f), new Vector3(.42f, .38f, .12f), rot * Quaternion.Euler(-14f, s * 12f, s * 6f), .06f);
-            if (collide) boxes.Add((P(0, .36f, 0), new Vector3(w, .72f, d), rot));
-        }
+            => PlushSofa(set, boxes, c, facing, w, d, fabric, pillow, legs, collide);   // the modelled sofa (FreakwoodHillsBuilder.Furniture), for every room that has one
 
         /// <summary>A low table: a stone top on a walnut frame with a shelf under it, a stack of books and a bowl on top.</summary>
         static void CoffeeTable(GeoSet set, List<(Vector3, Vector3, Quaternion)> boxes, Vector3 c, Vector2 size, Material top)

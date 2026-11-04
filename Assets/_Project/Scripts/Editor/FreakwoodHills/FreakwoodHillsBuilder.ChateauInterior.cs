@@ -115,6 +115,8 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                     cursor = o.u1;
                 }
             }
+            // Raised panels above the dado and casings round the doors, so a plain plastered wall reads as a panelled one.
+            WallPanels(set, a, b, y0, y1, t, openings);
             // A cove cornice under the ceiling on both faces, each walked so the moulding stands out into its own room.
             foreach (int s in new[] { -1, 1 })
             {
@@ -275,20 +277,6 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                 set[m].Bevel(c, size, Quaternion.Euler(0, yaw, 0), chamfer);
                 boxes.Add((c, size, Quaternion.Euler(0, yaw, 0)));
             }
-            void Sofa(Vector3 c, float length, float yaw, Material m)
-            {
-                var r = Quaternion.Euler(0, yaw, 0);
-                Solid(m, c + Vector3.up * .22f, new Vector3(length, .44f, .95f), .06f, yaw);
-                set[m].Bevel(c + r * new Vector3(0, .62f, .38f), new Vector3(length, .5f, .22f), r, .06f);
-                foreach (int k in new[] { -1, 1 }) set[m].Bevel(c + r * new Vector3(k * (length * .5f - .1f), .52f, 0), new Vector3(.2f, .32f, .95f), r, .05f);
-            }
-            void Table(Vector3 c, Vector3 size, Material top, Material legs, float yaw = 0f)
-            {
-                var r = Quaternion.Euler(0, yaw, 0);
-                Solid(top, c + Vector3.up * (size.y - .03f), new Vector3(size.x, .06f, size.z), .01f, yaw);
-                foreach (int a in new[] { -1, 1 }) foreach (int b in new[] { -1, 1 })
-                    set[legs].Box(c + r * new Vector3(a * (size.x * .5f - .08f), (size.y - .06f) * .5f, b * (size.z * .5f - .08f)), new Vector3(.06f, size.y - .06f, .06f), r);
-            }
 
             // The grand hall: a round marble table under the chandelier, benches by the walls.
             set[marbleTop].Lathe(C(0f, Ffl, 5f), new[] { new Vector2(.5f, 0f), new Vector2(.3f, .15f), new Vector2(.22f, .7f), new Vector2(1.1f, .74f), new Vector2(1.1f, .82f), new Vector2(0f, .82f) }, 20, false, false);
@@ -296,28 +284,21 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             Chandelier(set, C(0f, EaveWall - .6f, 5f), 1.3f, 3.4f);
             Chandelier(set, C(0f, Upper - .25f, 17f), .7f, 1.1f);
 
-            // The salon (east garden room): sofas round a low table, a grand piano by the window.
-            Sofa(C(13f, Ffl, 3.2f), 3f, 0f, ivory); Sofa(C(13f, Ffl, 8.2f), 3f, 180f, ivory);
-            Table(C(13f, Ffl, 5.7f), new Vector3(1.6f, .42f, .9f), marbleTop, gold);
-            set[blackLacquer].Bevel(C(9.6f, Ffl + .85f, 7.6f), new Vector3(1.55f, .3f, 2.1f), Quaternion.identity, .1f);
-            boxes.Add((C(9.6f, Ffl + .5f, 7.6f), new Vector3(1.55f, 1f, 2.1f), Quaternion.identity));
-            foreach (var (a, b) in new[] { (-.6f, -.85f), (.6f, -.85f), (0f, .85f) }) set[blackLacquer].Box(C(9.6f + a, Ffl + .35f, 7.6f + b), new Vector3(.1f, .7f, .1f));
-            // The piano's lid propped open, its keys, and a bench.
-            set[blackLacquer].Bevel(C(9.05f, Ffl + 1.42f, 7.75f), new Vector3(1.5f, .03f, 1.8f), Quaternion.Euler(0f, 0f, 32f), .01f);
-            set[blackLacquer].Box(C(9.95f, Ffl + 1.25f, 7.75f), new Vector3(.02f, .55f, .02f));
-            set[whitePaint].Box(C(9.6f, Ffl + 1.015f, 6.65f), new Vector3(1.3f, .03f, .16f));
-            for (int k = 0; k < 18; k++) if (k % 7 != 2 && k % 7 != 6) set[blackPaint].Box(C(9.6f + (k - 8.5f) * .07f, Ffl + 1.035f, 6.69f), new Vector3(.035f, .02f, .09f));
-            Solid(blackLacquer, C(9.6f, Ffl + .25f, 6f), new Vector3(.8f, .5f, .32f), .02f);
-            // The dining room: a long table with chairs, a sideboard.
-            Table(C(12.75f, Ffl, 16.6f), new Vector3(1.3f, .76f, 5.2f), doorWood, doorWood, 90f);
+            // The salon (east garden room): two deep sofas and a velvet armchair round a stone coffee table, the grand piano by the window.
+            PlushSofa(set, boxes, C(13f, Ffl, 3.2f), Vector3.forward, 3f, 1.05f, ivory, velvet, gold);
+            PlushSofa(set, boxes, C(13f, Ffl, 8.2f), Vector3.back, 3f, 1.05f, ivory, velvet, gold);
+            PlushSofa(set, boxes, C(16.7f, Ffl, 5.7f), Vector3.left, .95f, .95f, velvet, ivory, gold);
+            CoffeeTable(set, boxes, C(13f, Ffl, 5.7f), new Vector2(1.5f, .8f), marbleTop);
+            GrandPiano(set, boxes, C(9.6f, Ffl, 7.6f), 0f);
+            // The dining room: a long table with a runner, place settings and candles, upholstered chairs, a sideboard.
+            DiningTable(set, boxes, C(12.75f, Ffl, 16.6f), 5.2f, 1.3f, doorWood);
             for (int i = -2; i <= 2; i++) foreach (int k in new[] { -1, 1 })
                 {
-                    var c = C(12.75f + i * 1.0f, Ffl, 16.6f + k * .95f);
-                    set[velvet].Bevel(c + Vector3.up * .45f, new Vector3(.48f, .08f, .48f), Quaternion.identity, .02f);
-                    set[doorWood].Box(c + Vector3.up * .78f + new Vector3(0, 0, k * .22f), new Vector3(.46f, .6f, .05f));
-                    boxes.Add((c + Vector3.up * .45f, new Vector3(.48f, .9f, .48f), Quaternion.identity));
+                    DiningChair(set, boxes, C(12.75f + i * 1.0f, Ffl, 16.6f + k * .95f), new Vector3(0, 0, -k), velvet, doorWood);
+                    PlaceSetting(set, C(12.75f + i * 1.0f, Ffl + .766f, 16.6f + k * .44f), new Vector3(0, 0, -k));
                 }
-            Solid(doorWood, C(12.75f, Ffl + .45f, 19.2f), new Vector3(3f, .9f, .5f));
+            Candelabra(set, C(11.2f, Ffl + .766f, 16.6f)); Candelabra(set, C(14.3f, Ffl + .766f, 16.6f));
+            Sideboard(set, boxes, C(12.75f, Ffl, 19.2f), 3f, .5f, doorWood);
             // The kitchen: an island and counters along the walls.
             var kitchenBlue = Mat("KitchenBlue", new Color(.09f, .13f, .2f), .45f);
             Counter(set, boxes, C(21.5f, Ffl, 5f), new Vector3(1.4f, .92f, 4.2f), kitchenBlue, marbleTop, brass);
@@ -329,8 +310,9 @@ namespace ProjectHollywood.Editor.FreakwoodHills
 
             // The ballroom (west garden room): a DJ booth, a sunken dance floor look, speaker stacks.
             set[blackLacquer].Box(C(-13f, Ffl + .02f, 5.5f), new Vector3(6f, .02f, 6f));
-            Solid(blackLacquer, C(-8.4f, Ffl + .55f, 5.5f), new Vector3(.9f, 1.1f, 2.8f), .04f);
-            foreach (int k in new[] { -1, 1 }) Solid(blackLacquer, C(-8.1f, Ffl + .9f, 5.5f + k * 2.4f), new Vector3(.8f, 1.8f, .9f), .04f);
+            DanceFloor(set, C(-13f, Ffl + .034f, 5.5f), 5.8f, 11);
+            DjBooth(set, boxes, C(-8.4f, Ffl, 5.5f), Vector3.left, 2.8f, .9f, 1.1f);
+            foreach (int k in new[] { -1, 1 }) StageSpeaker(set, boxes, C(-8.1f, Ffl, 5.5f + k * 2.4f), Vector3.left, .9f, 1.8f, .8f);
             // The library: shelves along the walls, the desk, the deal table in front of it (MapLandmarks), and the bookcase
             // that swings open (a hiding spot).
             var shelfMat = Mat("LibraryShelves", new Color(.24f, .15f, .09f), .45f);
@@ -343,16 +325,17 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             // The bar (west pavilion): a long counter and stools, a back bar.
             Counter(set, boxes, C(-21.5f, Ffl, 6f), new Vector3(4.5f, 1.1f, .7f), Mat("BarFront", new Color(.16f, .09f, .06f), .45f), blackLacquer, gold);
             Solid(shelfMat, C(-21.5f, Ffl + 1.2f, 9.6f), new Vector3(5f, 2.4f, .5f), .02f);
-            for (int i = -2; i <= 2; i++)
-            {
-                var stool = C(-21.5f + i * .85f, Ffl, 5.2f);
-                set[iron].Lathe(stool, new[] { new Vector2(.2f, 0f), new Vector2(.2f, .02f), new Vector2(.035f, .05f), new Vector2(.035f, .68f) }, 10, false, false);
-                set[velvet].Lathe(stool + Vector3.up * .68f, new[] { new Vector2(.05f, 0f), new Vector2(.19f, .02f), new Vector2(.21f, .06f), new Vector2(.18f, .1f), new Vector2(0f, .12f) }, 12, false, false);
-            }
+            for (int i = -2; i <= 2; i++) ClubStool(set, C(-21.5f + i * .85f, Ffl, 5.2f), velvet);
+            // A brass foot rail along the bar, and a row of tumblers, an ice bucket and a lime dish on the counter.
+            Rod(set, Brass, C(-23.6f, Ffl + .2f, 5.5f), C(-19.4f, Ffl + .2f, 5.5f), .022f, 8);
+            foreach (float x in new[] { -23.6f, -19.4f }) set[Brass].Cylinder(C(x, Ffl, 5.5f), .02f, .22f, 6);
+            for (int i = 0; i < 7; i++)
+                set[bottleClear].Lathe(C(-22.9f + i * .32f, Ffl + 1.1f, 6.18f), new[] { new Vector2(.03f, 0f), new Vector2(.036f, .09f), new Vector2(.031f, .09f) }, 10, false, true);
+            set[chrome].Lathe(C(-20.2f, Ffl + 1.1f, 6.05f), new[] { new Vector2(.09f, 0f), new Vector2(.115f, .22f), new Vector2(.11f, .22f) }, 14, false, true);
+            set[Mat("LimeGreen", new Color(.45f, .65f, .12f), .5f)].Blob(C(-23.3f, Ffl + 1.14f, 5.9f), new Vector3(.05f, .03f, .05f), 4, 8);
 
             // Upstairs. The master suite: the bed, the walk-in wardrobe (hiding spot), a chaise.
-            Solid(ivory, C(13f, Upper + .3f, 3f), new Vector3(2.4f, .6f, 2.3f), .08f);
-            set[velvet].Bevel(C(13f, Upper + 1.1f, 1.95f), new Vector3(2.6f, 1.6f, .2f), Quaternion.identity, .06f);
+            ChateauBed(set, boxes, C(13f, Upper, 3f), 2.4f, ivory, velvet, rugBurgundy);
             var wardrobe = Hide("Chateau master wardrobe", C(17.4f, Upper, 8.8f), 270f, 1.05f, new Vector3(1.3f, 2.1f, 1.1f));
             Solid(whitePaint, C(17.65f, Upper + 1.15f, 8.8f), new Vector3(.6f, 2.3f, 1.5f), .02f);
             set[gold].Box(C(17.33f, Upper + 1.1f, 8.6f), new Vector3(.03f, .4f, .03f)); set[gold].Box(C(17.33f, Upper + 1.1f, 9f), new Vector3(.03f, .4f, .03f));
@@ -361,18 +344,22 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             Solid(Mat("StudioFoam", new Color(.08f, .08f, .1f), .05f), C(16.5f, Upper + 1.2f, 18.2f), new Vector3(2f, 2.4f, .2f), .02f);
             // The spa: a sunken tub look and a vanity.
             Solid(marbleTop, C(21.5f, Upper + .3f, 4f), new Vector3(2.6f, .6f, 1.6f), .1f);
-            Solid(marbleTop, C(24.1f, Upper + .45f, 8f), new Vector3(.7f, .9f, 2.4f), .02f);
+            boxes.Add((C(24.1f, Upper + .45f, 8f), new Vector3(.7f, .9f, 2.4f), Quaternion.identity));   // the vanity (SpaDressing models it)
             // The guest suite: bed and an armoire (hiding spot).
-            Solid(ivory, C(-13f, Upper + .3f, 3f), new Vector3(2.2f, .6f, 2.2f), .08f);
+            ChateauBed(set, boxes, C(-13f, Upper, 3f), 2.2f, rugNavy, ivory, rugCream);
             var armoire = Hide("Chateau guest armoire", C(-8.05f, Upper, 8.6f), 270f, 1.05f, new Vector3(1.3f, 2.1f, 1.1f));
             Solid(doorWood, C(-7.8f, Upper + 1.15f, 8.6f), new Vector3(.6f, 2.3f, 1.4f), .02f);
             // The dressing room: racks down the middle (cover), a trophy cabinet, the helmet's plinth (on the floor, its shell came
             // down through the library's ceiling).
             Solid(blackLacquer, C(-15.5f, Upper + .45f, 18.4f), new Vector3(.6f, .9f, .6f), .02f);
-            Solid(gold, C(-12.75f, Upper + .9f, 16.6f), new Vector3(4f, 1.8f, .4f), .02f);
+            // (the rack unit is modelled, with its own box, in DressingRoomDressing)
             // The cinema: rows of recliners and the screen with its curtain (a hiding spot behind it).
             for (int row = 0; row < 3; row++)
-                Solid(velvet, C(-21.5f, Upper + .35f, 3.2f + row * 2.2f), new Vector3(3.4f, .7f, .9f), .08f);
+            {
+                var rowAt = C(-21.5f, Upper, 3.2f + row * 2.2f);
+                boxes.Add((rowAt + Vector3.up * .35f, new Vector3(3.4f, .7f, .9f), Quaternion.identity));
+                foreach (int s in new[] { -1, 0, 1 }) Recliner(set, rowAt + Vector3.right * (s * 1.12f), Vector3.back, velvet);
+            }
             set[Mat("CinemaScreen", new Color(.9f, .9f, .92f), .1f)].Box(C(-21.5f, Upper + 2f, -.35f), new Vector3(4.8f, 2.6f, .04f));
             var curtain = Hide("Chateau cinema curtain", C(-23.6f, Upper, .4f), 90f, 1.0f, new Vector3(1.3f, 2.1f, 1.1f));
             set[velvet].Bevel(C(-23.9f, Upper + 1.5f, .4f), new Vector3(.25f, 3f, 1.4f), Quaternion.identity, .05f);
