@@ -72,6 +72,8 @@ namespace ProjectHollywood.Gameplay
         public void Load(string url) => Send("loadUrl", url);
         public void Back() => Send("goBack");
         public void Evaluate(string script) => Send("evaluate", script);
+        /// <summary>Runs a script and ignores its result (typing into the page's text box: HangoutTvRules.TypeScript).</summary>
+        public void Run(string script) => Send("run", script);
         public void Pause() => Send("pause");
         public void Resume() => Send("resume");
         public void SetRendering(bool on) => Send("setRendering", on);
@@ -96,6 +98,10 @@ namespace ProjectHollywood.Gameplay
         /// <summary>True while the phone's GPU draws the picture (video shows); false in software.</summary>
         public bool GpuPicture => Get("hardwareRendering", false);
         public int FramesPerSecond => Get("framesPerSecond", 0);
+        /// <summary>Counts up each time a text box on the page gets focus; the hint (its placeholder) and its current text come with it.</summary>
+        public int EditSerial => Get("editSerial", 0);
+        public string EditHint => Get("editHint", "");
+        public string EditValue => Get("editValue", "");
         /// <summary>False from loading an address until that page first shows.</summary>
         public bool PageShown => Get("pageShown", true);
 

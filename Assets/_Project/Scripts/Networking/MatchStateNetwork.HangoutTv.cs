@@ -90,7 +90,17 @@ namespace ProjectHollywood.Networking
         public bool MoveHangoutTvServer(NetworkPlayerCharacter host)
         {
             if (!IsServer || !HangoutLive || host == null || !host.CanMeetUpInHangout) return false;
-            PlaceHangoutTvServer(host.transform.position, host.transform.eulerAngles.y, HangoutTvRules.MoveDistance, host.transform);
+            PlaceHangoutTvServer(host.transform.position, host.transform.eulerAngles.y, HangoutTvRules.MoveDistanceFor(HangoutTv.Value.size), host.transform);
+            return true;
+        }
+
+        /// <summary>Server (host's remote): the TV SIZE button. Takes the next size, or a given one.</summary>
+        public bool SetHangoutTvSizeServer(int size)
+        {
+            if (!IsServer || !HangoutLive || !HangoutTv.Value.placed) return false;
+            var state = HangoutTv.Value;
+            state.size = (byte)HangoutTvRules.ClampSize(size);
+            HangoutTv.Value = state;
             return true;
         }
 

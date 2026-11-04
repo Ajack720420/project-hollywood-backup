@@ -68,6 +68,7 @@ namespace ProjectHollywood.Gameplay
         private string _captionShown;
         private Vector3 _shownAt;
         private float _shownYaw = float.NaN;
+        private byte _shownSize = 255;
         private HangoutTvBrowser _browser;
         private string _loaded;
         private int _navigation = int.MinValue;
@@ -99,14 +100,16 @@ namespace ProjectHollywood.Gameplay
             if (!MatchStateNetwork.HangoutLive || !state.placed)
             {
                 DisposeBrowser();
-                if (_tv != null) { Destroy(_tv); _tv = null; _shownYaw = float.NaN; }
+                if (_tv != null) { Destroy(_tv); _tv = null; _shownYaw = float.NaN; _shownSize = 255; }
                 return;
             }
             if (_tv == null) BuildTv();
-            if (state.position != _shownAt || !Mathf.Approximately(state.yaw, _shownYaw))
+            if (state.position != _shownAt || !Mathf.Approximately(state.yaw, _shownYaw) || state.size != _shownSize)
             {
-                _shownAt = state.position; _shownYaw = state.yaw;
+                _shownAt = state.position; _shownYaw = state.yaw; _shownSize = state.size;
                 _tv.transform.SetPositionAndRotation(state.position, Quaternion.Euler(0f, state.yaw, 0f));
+                // The whole TV scales from its feet: stand, frame and screen grow together.
+                _tv.transform.localScale = Vector3.one * HangoutTvRules.SizeScale(state.size);
                 Physics.SyncTransforms();
             }
 

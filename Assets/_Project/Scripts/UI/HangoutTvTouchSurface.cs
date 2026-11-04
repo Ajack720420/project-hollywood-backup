@@ -13,9 +13,12 @@ namespace ProjectHollywood.UI
         private const int NoPointer = int.MinValue;
         private int _pointer = NoPointer;
         private Vector2 _last;
+        /// <summary>When the player last touched the page: a text box only brings up the keyboard right after a touch, never from the page alone.</summary>
+        public static float LastTouchAt = -100f;
 
         public void OnPointerDown(PointerEventData eventData)
         {
+            LastTouchAt = Time.unscaledTime;
             if (_pointer != NoPointer) return;
             _pointer = eventData.pointerId;
             Send(HangoutTvBrowser.TouchDown, eventData);
@@ -29,6 +32,7 @@ namespace ProjectHollywood.UI
         public void OnPointerUp(PointerEventData eventData)
         {
             if (eventData.pointerId != _pointer) return;
+            LastTouchAt = Time.unscaledTime;
             Send(HangoutTvBrowser.TouchUp, eventData);
             _pointer = NoPointer;
         }

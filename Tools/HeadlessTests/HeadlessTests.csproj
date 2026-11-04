@@ -60,6 +60,8 @@
     <Compile Include="$(ScriptsRoot)Gameplay/OilArsenalRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/BotKitRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/HangoutGunRules.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/HangoutAimRules.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/HangoutNpcRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/HangoutRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/HangoutTvRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/DiddyPowerSetRules.cs" />
@@ -118,6 +120,7 @@
     <Compile Include="$(ScriptsRoot)Editor/OnlineFoundationTests.cs" />
     <Compile Include="$(ScriptsRoot)Editor/HangoutSocialRulesTests.cs" />
     <Compile Include="$(ScriptsRoot)Editor/HangoutTvRulesTests.cs" />
+    <Compile Include="$(ScriptsRoot)Editor/HangoutAimNpcTvRulesTests.cs" />
     <Compile Include="$(ScriptsRoot)Editor/UniqueItemTests.cs" />
   </ItemGroup>
 </Project>

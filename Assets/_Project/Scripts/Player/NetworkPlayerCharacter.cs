@@ -417,6 +417,10 @@ namespace ProjectHollywood.Player
             bool lookActive = _cursorLocked || (mouse != null && mouse.rightButton.isPressed);
             if (GameControls.UsingController) Cursor.visible = false;
             var input = GameControls.Read(RuntimePlayerSettings.Data, Time.deltaTime, lookActive);
+            // Aiming down a hangout gun (left trigger / right mouse): the look slows as the view zooms, and slows more on a target.
+            _adsHeld = HangoutOn && ReadHangoutAimHeld();
+            if (HangoutOn && (_adsHeld || _adsBlend > 0f)) input.look *= HangoutAimRules.LookMultiplier(_adsBlend, _adsHeld && HangoutAimOnTarget());
+            else if (HangoutOn && HangoutAimOnTarget()) input.look *= HangoutAimRules.FrictionScale;
             PreprocessMechanicsInput(ref input);
             ApplyLockOn(ref input);
             _localCameraYaw = Mathf.Repeat(_localCameraYaw + input.look.x, 360f);
@@ -455,7 +459,8 @@ namespace ProjectHollywood.Player
             if (!HangoutOn) TickWeaponFallback();
 
             // Oil gun and match-unlocked moves; B retains the original oil bottle.
-            if (input.oilGun)
+            // (At a hangout the left trigger aims the gun in hand instead.)
+            if (input.oilGun && !(HangoutOn && HangoutGunHeld != HangoutGun.Fists))
             {
                 if (Role.Value == PlayerRole.Hunter) RequestQuickOilGunAtRpc(OilAimPoint(), PadAim);
                 else RequestSurvivorRayAtRpc(false, CrosshairAimPoint());
@@ -1281,7 +1286,9 @@ namespace ProjectHollywood.Player
         {
             Camera cam = Camera.main;
             if (cam == null) return;
-            cam.fieldOfView = RuntimePlayerSettings.Data.fieldOfView + SpeedFovKick() + FovPunch(Mathf.Min(Time.unscaledDeltaTime, .05f));
+            StepHangoutAim(Mathf.Min(Time.unscaledDeltaTime, .05f));
+            cam.fieldOfView = (RuntimePlayerSettings.Data.fieldOfView + SpeedFovKick() + FovPunch(Mathf.Min(Time.unscaledDeltaTime, .05f))) *
+                HangoutAimRules.FovScale(HangoutGunHeld, _adsBlend);
             if (PlayerMenuUI.IsOpen || PhotoMode.Active) return;   // photo mode flies the camera itself
 
             Transform targetTransform = RideCameraTarget() ?? VehicleCameraTarget() ?? transform;

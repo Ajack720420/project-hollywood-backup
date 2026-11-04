@@ -26,6 +26,8 @@ namespace ProjectHollywood.Gameplay
         public bool synced, paused;
         public float mediaTime;
         public double serverTime;
+        /// <summary>The TV's size step (HangoutTvRules.SizeScale): 0 is the normal 4.2 m screen, then bigger. The host picks it.</summary>
+        public byte size;
 
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
@@ -37,14 +39,22 @@ namespace ProjectHollywood.Gameplay
             serializer.SerializeValue(ref paused);
             serializer.SerializeValue(ref mediaTime);
             serializer.SerializeValue(ref serverTime);
+            serializer.SerializeValue(ref size);
         }
 
         public bool Equals(HangoutTvState other) =>
             placed == other.placed && position == other.position && yaw.Equals(other.yaw) && driver == other.driver &&
-            synced == other.synced && paused == other.paused && mediaTime.Equals(other.mediaTime) && serverTime.Equals(other.serverTime);
+            synced == other.synced && paused == other.paused && mediaTime.Equals(other.mediaTime) && serverTime.Equals(other.serverTime) &&
+            size == other.size;
 
         public override bool Equals(object obj) => obj is HangoutTvState other && Equals(other);
-        public override int GetHashCode() => HashCode.Combine(placed, position, yaw, driver, synced, paused, mediaTime, serverTime);
+        public override int GetHashCode()
+        {
+            var hash = new HashCode();
+            hash.Add(placed); hash.Add(position); hash.Add(yaw); hash.Add(driver); hash.Add(synced); hash.Add(paused);
+            hash.Add(mediaTime); hash.Add(serverTime); hash.Add(size);
+            return hash.ToHashCode();
+        }
     }
 
     /// <summary>
@@ -74,8 +84,61 @@ namespace ProjectHollywood.Gameplay
         public const float RemoteCooldown = .4f;
         public const string SearchPrefix = "https://m.youtube.com/results?search_query=";
 
-        public static readonly string[] QuickSites = { "https://m.youtube.com/", "https://m.twitch.tv/" };
-        public static readonly string[] QuickSiteNames = { "YOUTUBE", "TWITCH" };
+        public static readonly string[] QuickSites = { "https://m.youtube.com/", "https://m.twitch.tv/", "https://www.google.com/" };
+        public static readonly string[] QuickSiteNames = { "YOUTUBE", "TWITCH", "GOOGLE" };
+
+        /// <summary>The TV's sizes: the screen is 4.2 m wide at the first step and the stand, frame and screen scale together.</summary>
+        public static readonly float[] SizeScales = { 1f, 1.6f, 2.4f, 3.5f };
+        public static readonly string[] SizeNames = { "NORMAL", "BIG", "HUGE", "GIANT" };
+        public static int ClampSize(int size) => size < 0 ? 0 : size >= SizeScales.Length ? SizeScales.Length - 1 : size;
+        public static float SizeScale(int size) => SizeScales[ClampSize(size)];
+        public static string SizeName(int size) => SizeNames[ClampSize(size)];
+        /// <summary>The next step on the SIZE button, wrapping from the biggest back to normal.</summary>
+        public static int NextSize(int size) => (ClampSize(size) + 1) % SizeScales.Length;
+        /// <summary>MOVE THE TV HERE puts a bigger screen further off, so the whole picture fits in view.</summary>
+        public static float MoveDistanceFor(int size) => MoveDistance + (SizeScale(size) - 1f) * 2.2f;
+
+        /// <summary>
+        /// Types <paramref name="text"/> into the page's text box: the one that has focus, or else the most search-like visible one.
+        /// With <paramref name="submit"/> it then presses Enter in it (and submits its form if the page didn't handle the key).
+        /// Returns 1 when a box was found, 0 when not. Used by USE THE SCREEN, since the hidden browser can't open a keyboard.
+        /// </summary>
+        public static string TypeScript(string text, bool submit)
+        {
+            return "(function(text,submit){" +
+                   "function ok(e){if(!e||e===document.body)return false;var t=(e.tagName||'').toLowerCase();if(t==='textarea')return !e.disabled&&!e.readOnly;" +
+                   "if(t==='input'){var y=(e.type||'text').toLowerCase();return ['text','search','url','email','tel','number',''].indexOf(y)>=0&&!e.disabled&&!e.readOnly;}" +
+                   "return !!e.isContentEditable;}" +
+                   "var el=document.activeElement;" +
+                   "if(!ok(el)){el=null;var c=document.querySelectorAll('input,textarea,[contenteditable]'),best=-1;" +
+                   "for(var i=0;i<c.length;i++){var x=c[i];if(!ok(x))continue;var r=x.getBoundingClientRect();" +
+                   "if(r.width<20||r.height<10||r.bottom<0||r.top>innerHeight||r.right<0||r.left>innerWidth)continue;" +
+                   "var cs=getComputedStyle(x);if(cs.visibility==='hidden'||cs.display==='none')continue;" +
+                   "var s=r.width*r.height+(x.type==='search'||/search|query|^q$/i.test(x.name||x.id||'')?1e7:0);if(s>best){best=s;el=x;}}}" +
+                   "if(!el)return 0;el.focus();" +
+                   "if(el.isContentEditable&&el.tagName!=='INPUT'&&el.tagName!=='TEXTAREA'){el.textContent=text;}" +
+                   "else{var p=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;" +
+                   "Object.getOwnPropertyDescriptor(p,'value').set.call(el,text);}" +
+                   "el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));" +
+                   "if(submit){var k=function(n){var v=new KeyboardEvent(n,{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true,cancelable:true});" +
+                   "try{Object.defineProperty(v,'keyCode',{get:function(){return 13;}});Object.defineProperty(v,'which',{get:function(){return 13;}});}catch(e){}return v;};" +
+                   "var go=el.dispatchEvent(k('keydown'));el.dispatchEvent(k('keypress'));el.dispatchEvent(k('keyup'));" +
+                   "if(go&&el.form){if(el.form.requestSubmit)el.form.requestSubmit();else el.form.submit();}}" +
+                   "return 1;})(" + JsString(text) + "," + (submit ? "true" : "false") + ")";
+        }
+
+        /// <summary>A JavaScript string literal for any text: quotes, slashes, line breaks and non-ASCII letters all escaped.</summary>
+        public static string JsString(string text)
+        {
+            var sb = new StringBuilder("\"");
+            foreach (char c in text ?? "")
+            {
+                if (c == '"' || c == '\\') sb.Append('\\').Append(c);
+                else if (c < 32 || c > 126 || c == '<' || c == '>') sb.Append("\\u").Append(((int)c).ToString("x4"));
+                else sb.Append(c);
+            }
+            return sb.Append('"').ToString();
+        }
 
         /// <summary>
         /// What someone typed into the remote, as an address every phone may load, or false. Plain words search YouTube.

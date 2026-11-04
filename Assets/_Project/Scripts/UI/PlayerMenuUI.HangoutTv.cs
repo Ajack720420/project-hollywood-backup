@@ -16,31 +16,49 @@ namespace ProjectHollywood.UI
     public sealed partial class PlayerMenuUI
     {
         private Text _tvTheaterLabel;
-        private Text _tvStatus, _tvHelp, _tvMuteLabel, _tvFollowLabel, _tvPopupLabel, _tvPictureLabel, _tvReport, _tvBlockedToast;
+        private Text _tvStatus, _tvHelp, _tvMuteLabel, _tvFollowLabel, _tvPopupLabel, _tvPictureLabel, _tvReport, _tvBlockedToast, _tvSizeLabel;
         private InputField _tvInput;
         private Button _tvScreen, _tvPlay, _tvBack, _tvForward, _tvOff;
         private int _tvBlockedSeen = -1;
         private float _tvToastUntil;
+        // What was typed in the remote's box, kept while the keyboard page is up (the remote is rebuilt when it closes).
+        private string _tvDraft = "";
+        // The keyboard page: what it is typing, where DONE / GO send it, and where it goes back to.
+        private string _tvKeyText = "";
+        private System.Action<string, bool> _tvKeyDone;
+        private System.Action _tvKeyBack;
+        private Text _tvKeyEntry;
+        private bool _tvKeyShift, _tvKeySymbols;
+        private readonly System.Collections.Generic.List<(Text label, int row, int col)> _tvKeyLabels = new System.Collections.Generic.List<(Text, int, int)>();
+        private Text _tvShiftLabel, _tvSymbolLabel;
+        private int _tvEditSeen;
+
+        // Letters, then symbols: four rows of 10, 10, 9 and 7 keys. The bottom row (SHIFT, DELETE, SYMBOLS, SPACE...) is fixed.
+        private static readonly string[] TvLetterRows = { "1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm" };
+        private static readonly string[] TvSymbolRows = { "1234567890", "-/:;()$&@\"", ".,?!'#%+=", "_~*<>[]" };
 
         private void ShowHangoutTv()
         {
             Build("HANGOUT TV", Page.HangoutTv);
             _tvStatus = Label("", .075f, .79f, .925f, .885f, 16);
             _tvStatus.supportRichText = false;
-            _tvInput = UiFactory.CreateInputField(_panel, "HangoutTvAddress", "", "Search YouTube or type a website",
+            _tvInput = UiFactory.CreateInputField(_panel, "HangoutTvAddress", _tvDraft, "Tap here to type a website or a search",
                 new Vector2(.075f, .685f), new Vector2(.70f, .77f), Vector2.zero, Vector2.zero);
             _tvInput.characterLimit = HangoutTvRules.MaxInputChars;
             _tvInput.lineType = InputField.LineType.SingleLine;
             _tvInput.keyboardType = TouchScreenKeyboardType.URL;
+            // A tap (or the pad's A) opens the game's own full keyboard; a PC with a real keyboard still types straight into the box.
+            _tvInput.GetComponent<ControllerInputField>().Opener = _ => OpenTvKeyboard("SEARCH OR WEBSITE", _tvInput.text, ShowHangoutTv,
+                (text, go) => { _tvDraft = text; ShowHangoutTv(); if (go) PutOnTv(); });
             Button("HangoutTvGoButton", "PUT IT ON", .72f, .685f, .925f, .77f, PutOnTv);
 
-            for (int i = 0; i < HangoutTvRules.QuickSites.Length && i < 2; i++)
+            for (int i = 0; i < HangoutTvRules.QuickSites.Length && i < 3; i++)
             {
                 string site = HangoutTvRules.QuickSites[i];
-                float x0 = i == 0 ? .075f : .355f, x1 = i == 0 ? .34f : .645f;
+                float x0 = .075f + i * .215f, x1 = x0 + .205f;
                 Button("HangoutTvSite" + i, HangoutTvRules.QuickSiteNames[i], x0, .585f, x1, .665f, () => SendTvUrl(site));
             }
-            _tvOff = Button("HangoutTvOffButton", "TURN TV OFF", .66f, .585f, .925f, .665f, () =>
+            _tvOff = Button("HangoutTvOffButton", "TV OFF", .72f, .585f, .925f, .665f, () =>
             {
                 NetworkPlayerCharacter.LocalPlayer?.HangoutTvOffRpc();
                 HangoutNote("Turning the TV off.");
@@ -53,9 +71,19 @@ namespace ProjectHollywood.UI
             _tvScreen = Button("HangoutTvScreenButton", "USE THE SCREEN", .075f, .385f, .49f, .465f, ShowHangoutTvScreen);
             Button("HangoutTvSettingsButton", "TV SETTINGS", .51f, .385f, .925f, .465f, ShowHangoutTvSettings);
 
-            if (HangoutHost) Button("MoveTvButton", "MOVE THE TV HERE", .075f, .285f, .49f, .365f, MoveTv);
-            else Label("The host can move the TV.", .075f, .285f, .49f, .365f, 14);
-            _tvPopupLabel = TvToggle("HangoutTvPopupButton", .51f, .285f, .925f, .365f, () => HangoutTvPresenter.BlockPopups = !HangoutTvPresenter.BlockPopups);
+            // The host brings the TV along and picks how big it is; the pop-up blocker's switch lives in TV SETTINGS.
+            _tvPopupLabel = null;
+            if (HangoutHost)
+            {
+                Button("MoveTvButton", "MOVE THE TV HERE", .075f, .285f, .49f, .365f, MoveTv);
+                var size = Button("HangoutTvSizeButton", "", .51f, .285f, .925f, .365f, ChangeTvSize);
+                _tvSizeLabel = size.GetComponentInChildren<Text>();
+            }
+            else
+            {
+                _tvSizeLabel = null;
+                Label("The host can move the TV and make it bigger.", .075f, .285f, .925f, .365f, 14);
+            }
 
             _tvHelp = Label("", .075f, .228f, .925f, .282f, 13);
             _hangoutNote = Label("", .075f, .17f, .925f, .225f, 14);
@@ -86,10 +114,137 @@ namespace ProjectHollywood.UI
             _tvBlockedToast.color = new Color(.54f, .91f, .82f);
             _tvBlockedSeen = presenter.Browser.BlockedCount;
             _tvToastUntil = 0f;
-            Button("HangoutTvPageBackButton", "PAGE BACK", .075f, .07f, .34f, .16f, () => HangoutTvPresenter.Instance?.Browser?.Back());
-            Button("HangoutTvRemoteButton", "REMOTE", .355f, .07f, .645f, .16f, ShowHangoutTv);
-            Button("HangoutTvDoneButton", "DONE", .66f, .07f, .925f, .16f, () => Close());
+            _tvEditSeen = presenter.Browser.EditSerial;
+            Button("HangoutTvPageBackButton", "PAGE BACK", .075f, .07f, .27f, .16f, () => HangoutTvPresenter.Instance?.Browser?.Back());
+            // TYPE: the phone's keyboard can't reach the hidden browser, so the game's own keyboard types into the page's text box
+            // (it also opens by itself when a text box on the page is tapped).
+            Button("HangoutTvTypeButton", "TYPE", .28f, .07f, .47f, .16f, () => OpenTvPageKeyboard("", ""));
+            Button("HangoutTvRemoteButton", "REMOTE", .48f, .07f, .67f, .16f, ShowHangoutTv);
+            Button("HangoutTvDoneButton", "DONE", .68f, .07f, .925f, .16f, () => Close());
             Finish("HangoutTvDoneButton");
+        }
+
+        // The page's own text box (YouTube's or Twitch's search bar, a form): type on the game keyboard, then GO presses Enter in it.
+        private void OpenTvPageKeyboard(string hint, string current)
+        {
+            OpenTvKeyboard(string.IsNullOrWhiteSpace(hint) ? "TYPE ON THE PAGE" : hint.Trim().ToUpperInvariant(), current, ShowHangoutTvScreen,
+                (text, go) =>
+                {
+                    ShowHangoutTvScreen();
+                    HangoutTvPresenter.Instance?.Browser?.Run(HangoutTvRules.TypeScript(text, go));
+                });
+        }
+
+        // ---------------------------------------------------------------- the TV keyboard
+        // A full on-screen keyboard (letters, numbers and the symbols a web address needs) that a touch or a pad can use. A real
+        // keyboard on a PC or a Bluetooth one on a phone types into it too. DONE keeps the text; GO also puts it on the TV or presses
+        // Enter in the page.
+        private void OpenTvKeyboard(string title, string initial, System.Action back, System.Action<string, bool> done)
+        {
+            _tvKeyText = initial ?? ""; _tvKeyDone = done; _tvKeyBack = back; _tvKeyShift = false; _tvKeySymbols = false;
+            ShowTvKeyboard(title);
+        }
+
+        private void ShowTvKeyboard(string title)
+        {
+            Build(title.Length > 28 ? title.Substring(0, 28) : title, Page.HangoutTvKeyboard);
+            _tvKeyLabels.Clear();
+            _tvKeyEntry = Label("", .05f, .78f, .95f, .885f, 22);
+            _tvKeyEntry.supportRichText = false;
+            const float step = .09f, w = .082f;
+            float[] rowY = { .665f, .555f, .445f, .335f };
+            float[] rowX = { .05f, .05f, .095f, .155f };
+            for (int row = 0; row < 4; row++)
+                for (int col = 0; col < TvLetterRows[row].Length; col++)
+                {
+                    int r = row, c = col;
+                    float x = rowX[row] + col * step;
+                    var key = Button($"TvKey_{row}_{col}", "", x, rowY[row], x + w, rowY[row] + .098f, () => TvKeyPress(r, c));
+                    _tvKeyLabels.Add((key.GetComponentInChildren<Text>(), row, col));
+                }
+            var shift = Button("TvKeyShift", "SHIFT", .05f, .335f, .145f, .433f, () => { _tvKeyShift = !_tvKeyShift; RefreshTvKeyboard(); });
+            _tvShiftLabel = shift.GetComponentInChildren<Text>();
+            Button("TvKeyDelete", "DEL", .79f, .335f, .95f, .433f, TvKeyDelete);
+            var symbols = Button("TvKeySymbols", "", .05f, .225f, .2f, .323f, () => { _tvKeySymbols = !_tvKeySymbols; RefreshTvKeyboard(); });
+            _tvSymbolLabel = symbols.GetComponentInChildren<Text>();
+            Button("TvKeyCom", ".com", .21f, .225f, .35f, .323f, () => TvKeyAppend(".com"));
+            Button("TvKeySpace", "SPACE", .36f, .225f, .64f, .323f, () => TvKeyAppend(" "));
+            Button("TvKeyDot", ".", .65f, .225f, .74f, .323f, () => TvKeyAppend("."));
+            Button("TvKeySlash", "/", .75f, .225f, .84f, .323f, () => TvKeyAppend("/"));
+            Button("TvKeyClear", "CLEAR", .85f, .225f, .95f, .323f, () => { _tvKeyText = ""; RefreshTvKeyboard(); });
+            Button("TvKeyCancel", "CANCEL", .05f, .07f, .30f, .17f, () => { LeaveTvKeyboard(); _tvKeyBack?.Invoke(); });
+            Button("TvKeyDone", "DONE", .32f, .07f, .62f, .17f, () => FinishTvKeyboard(false));
+            Button("TvKeyGo", "GO", .64f, .07f, .95f, .17f, () => FinishTvKeyboard(true));
+            RefreshTvKeyboard();
+            // A real keyboard (a PC's, or a Bluetooth one on a phone) types into the same text.
+            var keyboard = UnityEngine.InputSystem.Keyboard.current;
+            if (keyboard != null) { keyboard.onTextInput -= TvKeyboardText; keyboard.onTextInput += TvKeyboardText; }
+            Finish("TvKeyGo");
+        }
+
+        private void RefreshTvKeyboard()
+        {
+            string[] rows = _tvKeySymbols ? TvSymbolRows : TvLetterRows;
+            foreach (var (label, row, col) in _tvKeyLabels)
+            {
+                if (label == null) continue;
+                char ch = rows[row][col];
+                label.text = (!_tvKeySymbols && _tvKeyShift ? char.ToUpperInvariant(ch) : ch).ToString();
+            }
+            if (_tvSymbolLabel != null) _tvSymbolLabel.text = _tvKeySymbols ? "ABC" : "123 #+=";
+            if (_tvShiftLabel != null) _tvShiftLabel.text = _tvKeyShift && !_tvKeySymbols ? "SHIFT ON" : "SHIFT";
+            if (_tvKeyEntry != null) _tvKeyEntry.text = _tvKeyText + "│";
+        }
+
+        private void TvKeyPress(int row, int col)
+        {
+            string[] rows = _tvKeySymbols ? TvSymbolRows : TvLetterRows;
+            char ch = rows[row][col];
+            if (!_tvKeySymbols && _tvKeyShift) { ch = char.ToUpperInvariant(ch); _tvKeyShift = false; }
+            TvKeyAppend(ch.ToString());
+        }
+
+        private void TvKeyAppend(string text)
+        {
+            if (_tvKeyText.Length + text.Length > HangoutTvRules.MaxInputChars) return;
+            _tvKeyText += text;
+            RefreshTvKeyboard();
+        }
+
+        private void TvKeyDelete()
+        {
+            if (_tvKeyText.Length > 0) _tvKeyText = _tvKeyText.Substring(0, _tvKeyText.Length - 1);
+            RefreshTvKeyboard();
+        }
+
+        private void TvKeyboardText(char ch)
+        {
+            if (_page != Page.HangoutTvKeyboard) return;
+            if (ch == '\b') TvKeyDelete();
+            else if (ch == '\n' || ch == '\r') FinishTvKeyboard(true);
+            else if (!char.IsControl(ch)) TvKeyAppend(ch.ToString());
+        }
+
+        private void LeaveTvKeyboard()
+        {
+            var keyboard = UnityEngine.InputSystem.Keyboard.current;
+            if (keyboard != null) keyboard.onTextInput -= TvKeyboardText;
+        }
+
+        private void FinishTvKeyboard(bool go)
+        {
+            LeaveTvKeyboard();
+            var done = _tvKeyDone;
+            string text = _tvKeyText;
+            if (done != null) done(text, go); else _tvKeyBack?.Invoke();
+        }
+
+        private void ChangeTvSize()
+        {
+            var match = MatchStateNetwork.Instance;
+            if (match == null || !match.IsServer || !HangoutLive) { ShowPause(); return; }
+            int next = HangoutTvRules.NextSize(match.HangoutTv.Value.size);
+            if (match.SetHangoutTvSizeServer(next)) HangoutNote($"TV size: {HangoutTvRules.SizeName(next)}.");
         }
 
         // This phone's own TV switches: sound, following the room, the pop-up blocker and the picture mode, with a readout
@@ -134,8 +289,16 @@ namespace ProjectHollywood.UI
                 if (blocked > _tvBlockedSeen && _tvBlockedSeen >= 0) _tvToastUntil = Time.unscaledTime + 2.5f;
                 _tvBlockedSeen = blocked;
                 _tvBlockedToast.text = Time.unscaledTime < _tvToastUntil ? $"POP-UP BLOCKED · {blocked}" : "";
+                // A text box on the page was tapped: our keyboard types into it (the hidden browser can't open the phone's).
+                int edit = browser.EditSerial;
+                if (edit != _tvEditSeen)
+                {
+                    _tvEditSeen = edit;
+                    if (Time.unscaledTime - HangoutTvTouchSurface.LastTouchAt < 2f) OpenTvPageKeyboard(browser.EditHint, browser.EditValue);
+                }
                 return;
             }
+            if (_tvSizeLabel != null) _tvSizeLabel.text = "TV SIZE: " + HangoutTvRules.SizeName(match.HangoutTv.Value.size);
             if (_tvPopupLabel != null) _tvPopupLabel.text = HangoutTvPresenter.BlockPopups ? "POP-UP BLOCKER: ON" : "POP-UP BLOCKER: OFF";
             if (_page == Page.HangoutTvSettings)
             {
@@ -171,7 +334,7 @@ namespace ProjectHollywood.UI
         {
             string typed = _tvInput != null ? _tvInput.text : "";
             if (!HangoutTvRules.CleanUrl(typed, out _)) { HangoutNote("Type a website or something to search for."); return; }
-            if (SendTvUrl(typed)) _tvInput.text = "";
+            if (SendTvUrl(typed)) { _tvInput.text = ""; _tvDraft = ""; }
         }
 
         private bool SendTvUrl(string typed)

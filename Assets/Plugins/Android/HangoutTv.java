@@ -82,6 +82,25 @@ public final class HangoutTv {
     private volatile boolean pageShown;
     // UI thread: the remote's load is following its own redirects (to another site, allowed until the page shows).
     private boolean remoteLoad;
+    // A tapped text box on the page (reported by EDIT_SCRIPT through the bridge): the game opens its own keyboard for it.
+    private volatile int editSerial;
+    private volatile String editHint = "", editValue = "";
+    /** Listens for a text box getting focus and tells the game, which can't get the phone's keyboard for this hidden view. */
+    private static final String EDIT_SCRIPT = "(function(){if(window.__phTv)return;window.__phTv=1;" +
+        "document.addEventListener('focusin',function(e){var t=e.target;if(!t||!window.HangoutTvNative)return;" +
+        "var n=(t.tagName||'').toLowerCase();var y=(t.type||'text').toLowerCase();" +
+        "var ok=n==='textarea'||(n==='input'&&['text','search','url','email','tel','number',''].indexOf(y)>=0)||(t.isContentEditable&&n!=='input');" +
+        "if(ok&&!t.disabled&&!t.readOnly)HangoutTvNative.editing(String(t.placeholder||t.getAttribute('aria-label')||''),String(t.value||t.textContent||''));},true);})()";
+
+    /** Page script to game: only a flag and two short strings, so a hostile page can do nothing but ask for a keyboard. */
+    private final class EditBridge {
+        @android.webkit.JavascriptInterface
+        public void editing(String hint, String value) {
+            editHint = hint == null ? "" : (hint.length() > 80 ? hint.substring(0, 80) : hint);
+            editValue = value == null ? "" : (value.length() > 300 ? value.substring(0, 300) : value);
+            editSerial++;
+        }
+    }
 
     private WebView webView;
     private FrameLayout host;
@@ -140,6 +159,7 @@ public final class HangoutTv {
         webView.setFocusable(false);
         webView.setFocusableInTouchMode(false);
         webView.setDownloadListener((url, agent, disposition, mime, length) -> block("download", url));
+        webView.addJavascriptInterface(new EditBridge(), "HangoutTvNative");
         webView.setWebViewClient(new TvClient());
         webView.setWebChromeClient(new TvChrome());
 
@@ -327,12 +347,14 @@ public final class HangoutTv {
         public void onPageCommitVisible(WebView view, String url) {
             remoteLoad = false;
             pageShown = true;
+            view.evaluateJavascript(EDIT_SCRIPT, null);
         }
 
         @Override
         public void onPageFinished(WebView view, String url) {
             remoteLoad = false;
             pageShown = true;
+            view.evaluateJavascript(EDIT_SCRIPT, null);
             Log.i(TAG, "Page shown: " + url + (surfaceHardware ? " (GPU)" : " (software)"));
         }
 
@@ -525,6 +547,19 @@ public final class HangoutTv {
             });
         });
     }
+
+    /** Runs a script in the page and ignores what it returns (typing; the sync script's number is the other kind, see evaluate). */
+    public void run(final String script) {
+        ui.post(() -> {
+            if (destroyed || webView == null) return;
+            webView.evaluateJavascript(script, null);
+        });
+    }
+
+    /** Counts up each time the player taps a text box on the page; editHint / editValue describe that box. */
+    public int editSerial() { return editSerial; }
+    public String editHint() { return editHint; }
+    public String editValue() { return editValue; }
 
     /**
      * A touch on the TV screen page: action is MotionEvent.ACTION_DOWN / MOVE / UP / CANCEL, u and v the point across

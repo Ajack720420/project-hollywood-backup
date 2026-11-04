@@ -166,7 +166,9 @@ namespace ProjectHollywood.Player
             // A little further out to sprint or to look down at the ground; eased so the pull never jolts.
             bool sprinting = _orbitActor != null && _orbitActor.IsSprinting.Value && !crouching;
             _sprintBoom = Mathf.MoveTowards(_sprintBoom, sprinting ? 1f : 0f, dt / (sprinting ? .7f : .5f));
-            Vector3 desired = shoulder - rotation * Vector3.forward * (CameraRigRules.BoomLength(_orbitPitch > 180f ? _orbitPitch - 360f : _orbitPitch, Mathf.SmoothStep(0f, 1f, _sprintBoom), distance) + (IsRidingVehicle ? 4.6f : 0f));
+            // Aiming down a hangout gun pulls the camera in close over the shoulder.
+            float aimedBoom = target == transform ? HangoutAimRules.BoomScale(_adsBlend) : 1f;
+            Vector3 desired = shoulder - rotation * Vector3.forward * (CameraRigRules.BoomLength(_orbitPitch > 180f ? _orbitPitch - 360f : _orbitPitch, Mathf.SmoothStep(0f, 1f, _sprintBoom), distance) * aimedBoom + (IsRidingVehicle ? 4.6f : 0f));
             Vector3 clear = GameplayPhysics.ResolveCameraPosition(shoulder, desired, target);
             float allowed = Vector3.Distance(shoulder, clear);
             _boomLength = Mathf.SmoothDamp(_boomLength, allowed, ref _boomVelocity, allowed < _boomLength ? .045f : .32f, 35, dt);

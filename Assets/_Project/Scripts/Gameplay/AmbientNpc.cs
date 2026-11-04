@@ -52,8 +52,15 @@ namespace ProjectHollywood.Gameplay
         private Renderer[] _renderers;
         private bool _farHidden;
         private int _frame;
+        // Shot at a hangout (HangoutNpcs): falls away from the shooter, lies there, then gets back up (oil_get_up).
+        private bool _down, _downHidden;
+        private float _downSince, _getUp, _shotAt = -100f;
+        private string _downKey = "death_back";
+        private Vector3 _shotFrom;
 
         public string CurrentKey => _key;
+        /// <summary>On the floor after being shot at a hangout.</summary>
+        public bool IsDown => _down;
         /// <summary>The clip of the reaction to Diddy being played now (cheer or applause), or null.</summary>
         public string ReactionKey => _reactSeconds > 0 ? _reactKey : null;
         public bool Hyped => _reactSeconds > 0;
@@ -62,6 +69,26 @@ namespace ProjectHollywood.Gameplay
 
         /// <summary>The view the update rate is measured from when it is not Camera.main (a recording camera).</summary>
         public static Transform ViewOverride;
+
+        private void Awake() => HangoutNpcs.Register(this);
+
+        /// <summary>A bullet from <paramref name="from"/> put this person down (the host decided; every peer plays it).</summary>
+        public void Shot(Vector3 from)
+        {
+            _shotFrom = from; _shotAt = Time.time;
+            if (_down) BeginFall();
+        }
+
+        private void BeginFall()
+        {
+            _getUp = 0f;
+            if (Time.time - _shotAt < 3f)
+            {
+                _downKey = HangoutNpcRules.DeathClip(Quaternion.Inverse(transform.rotation) * (_shotFrom - transform.position));
+                _downSince = Time.time;
+            }
+            else { _downKey = "death_back"; _downSince = Time.time - 100f; }   // joined after it happened: already lying there
+        }
 
         private void Start()
         {
@@ -165,16 +192,45 @@ namespace ProjectHollywood.Gameplay
             _react = Mathf.MoveTowards(_react, _reactSeconds > 0 ? 1 : 0, dt / .3f);
             _reactTime += dt;
 
+            // Shot at a hangout: the host's list says who is down.
+            bool down = HangoutNpcs.IsDown(this);
+            if (down != _down)
+            {
+                _down = down;
+                if (down) BeginFall();
+                else { var up = _pack.Get("oil_get_up"); _getUp = up != null ? up.duration : 0f; }
+            }
+            if (_getUp > 0f) _getUp = Mathf.Max(0f, _getUp - dt);
+            string special = null; float specialTime = 0f;
+            if (_down)
+            {
+                var fall = _pack.Get(_downKey);
+                if (fall != null) { special = _downKey; specialTime = Mathf.Min(Time.time - _downSince, fall.duration); }
+            }
+            else if (_getUp > 0f)
+            {
+                var up = _pack.Get("oil_get_up");
+                if (up != null) { special = "oil_get_up"; specialTime = Mathf.Clamp(up.duration - _getUp, 0f, up.duration); }
+            }
+            // A pack with no fall clip can't show it: the person is simply gone until they are back.
+            bool hideDown = _down && special == null;
+            if (hideDown != _downHidden)
+            {
+                _downHidden = hideDown;
+                foreach (var r in _renderers) if (r) r.enabled = !hideDown;
+            }
+
             var activity = ActivityAt(MechanicsWorldDirector.Now);
             if (seat != null) activity = NpcActivity.SeatedTalk;
-            string key = ClipFor(activity);
+            string key = special ?? ClipFor(activity);
             if (key != _key)
             {
                 _previousKey = _key; _previousTime = _clipTime; _blend = _previousKey == null ? 1 : 0;
                 _key = key; _clipTime = 0;
             }
             _clipTime += dt; _previousTime += dt;
-            _blend = Mathf.MoveTowards(_blend, 1, dt / .5f);
+            if (special != null) _clipTime = specialTime;
+            _blend = Mathf.MoveTowards(_blend, 1, dt / (special != null ? .15f : .5f));
 
             var clip = _pack.Get(_key);
             if (clip == null) return;
@@ -187,10 +243,10 @@ namespace ProjectHollywood.Gameplay
                 _pelvis = Vector3.Lerp(_previousPelvis, _pelvis, t);
             }
             _binding.Apply(_pose, _pelvis, 1f);
-            if (seat != null && _binding.pelvis != null) _binding.pelvis.position += Vector3.ClampMagnitude(seat.PelvisTarget - _binding.pelvis.position, .35f);
+            if (seat != null && special == null && _binding.pelvis != null) _binding.pelvis.position += Vector3.ClampMagnitude(seat.PelvisTarget - _binding.pelvis.position, .35f);
 
             // Cheer / applaud Diddy: upper body only, so the feet stay planted (and seated customers stay seated).
-            var react = _react > 0.001f && _reactKey != null ? _pack.Get(_reactKey) : null;
+            var react = special == null && _react > 0.001f && _reactKey != null ? _pack.Get(_reactKey) : null;
             if (react != null)
             {
                 float t = react.loop ? Mathf.Repeat(_reactTime, react.duration) : Mathf.Min(_reactTime, react.duration);
@@ -209,6 +265,10 @@ namespace ProjectHollywood.Gameplay
             }
         }
 
-        private void OnDestroy() { foreach (var o in _owned) if (o) Destroy(o); }
+        private void OnDestroy()
+        {
+            HangoutNpcs.Unregister(this);
+            foreach (var o in _owned) if (o) Destroy(o);
+        }
     }
 }

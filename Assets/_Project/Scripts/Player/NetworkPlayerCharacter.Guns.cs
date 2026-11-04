@@ -46,7 +46,7 @@ namespace ProjectHollywood.Player
             bool fire = spec.automatic ? held || pressed : pressed;
             if (!fire || Time.unscaledTime < _localNextShot) return;
             _localNextShot = Time.unscaledTime + spec.interval;
-            FireHangoutGunRpc(GunAimPoint(spec.range));
+            FireHangoutGunRpc(GunAimPoint(spec.range), HangoutAiming);
         }
 
         // Where a shot goes: the crosshair's point, and on a touch screen (where a thumb dragging the camera can't be precise) a
@@ -56,7 +56,9 @@ namespace ProjectHollywood.Player
         private Vector3 GunAimPoint(float range)
         {
             Vector3 aim = CrosshairAimPoint(range);
-            if (!TouchControls.Active) return aim;
+            // A thumb dragging the camera, or a pad's stick, can't be exact: a target near the crosshair gets the shot (a mouse: none).
+            float assistDegrees = HangoutAimRules.AssistDegrees(TouchControls.Active, GameControls.UsingController, HangoutAiming);
+            if (assistDegrees <= 0f) return aim;
             Vector3 eye = ArsenalMuzzleOrigin();
             var camera = Camera.main;
             Vector3 view = camera != null ? camera.transform.position : eye;
@@ -69,9 +71,20 @@ namespace ProjectHollywood.Player
                 if (camera != null && !GameplayPhysics.HasLineOfSight(view, chest, transform, other.transform)) continue;
                 s_AssistChests.Add(chest);
             }
+            // The party crowd too (they have no colliders, so only the world can block the line).
+            var crowd = HangoutNpcs.Ordered;
+            for (int i = 0; i < crowd.Count; i++)
+            {
+                var npc = crowd[i];
+                if (npc == null || npc.IsDown || npc.FarHidden || !npc.isActiveAndEnabled) continue;
+                Vector3 chest = npc.transform.position + Vector3.up * 1.1f;
+                if ((chest - eye).sqrMagnitude > range * range || !GameplayPhysics.HasLineOfSight(eye, chest, transform, npc.transform)) continue;
+                if (camera != null && !GameplayPhysics.HasLineOfSight(view, chest, transform, npc.transform)) continue;
+                s_AssistChests.Add(chest);
+            }
             // Score what the player sees. The shoulder camera's offset otherwise pushes a close friend outside the cone,
             // even when the crosshair is only a few degrees away. The muzzle check above keeps the gun's actual range.
-            int pick = HangoutTouchRules.AssistAim(view, aim, s_AssistChests, HangoutTouchRules.TouchAssistDegrees, range + Vector3.Distance(view, eye));
+            int pick = HangoutTouchRules.AssistAim(view, aim, s_AssistChests, assistDegrees, range + Vector3.Distance(view, eye));
             return pick >= 0 ? s_AssistChests[pick] : aim;
         }
 
@@ -79,7 +92,7 @@ namespace ProjectHollywood.Player
         public void SelectHangoutGunRpc(byte gun) => SelectHangoutGunServer(gun);
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
-        public void FireHangoutGunRpc(Vector3 aim) => PerformHangoutShotServer(aim);
+        public void FireHangoutGunRpc(Vector3 aim, bool aiming) => PerformHangoutShotServer(aim, aiming);
 
         // ---------------------------------------------------------------- host
         public bool SelectHangoutGunServer(int gun)
@@ -95,7 +108,7 @@ namespace ProjectHollywood.Player
             HangoutRules.PranksAllowed(HangoutChill.Value, target.HangoutChill.Value);
 
         /// <summary>Server: a shot from the guest's muzzle toward <paramref name="aim"/> (what their crosshair was on).</summary>
-        public bool PerformHangoutShotServer(Vector3 aim)
+        public bool PerformHangoutShotServer(Vector3 aim, bool aiming = false)
         {
             if (!IsServer || !HangoutOn || !GameplayPhysics.IsFinite(aim)) return false;
             var gun = HangoutGunHeld;
@@ -114,9 +127,21 @@ namespace ProjectHollywood.Player
             targets.Clear(); counts.Clear();
             for (int pellet = 0; pellet < spec.pellets; pellet++)
             {
-                Vector2 spread = HangoutGunRules.SpreadOffset(spec.spreadDegrees, Random.value, Random.value);
-                var victim = CastArsenalRay(origin, transform.eulerAngles.y + yawOffset + spread.x, pitch + spread.y, spec.range, HangoutGunRules.BulletRadius, out var end);
+                Vector2 spread = HangoutGunRules.SpreadOffset(spec.spreadDegrees * HangoutAimRules.SpreadScale(aiming, gun), Random.value, Random.value);
+                float shotYaw = transform.eulerAngles.y + yawOffset + spread.x, shotPitch = pitch + spread.y;
+                var victim = CastArsenalRay(origin, shotYaw, shotPitch, spec.range, HangoutGunRules.BulletRadius, out var end);
                 bool hit = CanShootAt(victim);
+                // The party crowd (no colliders): the nearest standing NPC in front of whatever the bullet would have hit goes down.
+                Vector3 shotDirection = Quaternion.Euler(Mathf.Clamp(shotPitch, -25, 60), shotYaw, 0) * Vector3.forward;
+                int npc = HangoutNpcs.FindHit(origin, shotDirection, Vector3.Distance(origin, end), HangoutGunRules.BulletRadius, out float npcDistance);
+                bool npcHit = false;
+                if (npc >= 0 && MatchStateNetwork.Instance != null)
+                {
+                    end = origin + shotDirection * npcDistance;
+                    hit = false;   // the bullet stopped in them
+                    npcHit = true;
+                    MatchStateNetwork.Instance.DropHangoutNpcServer(npc, transform.position, end);
+                }
                 if (hit)
                 {
                     hitPellets++;
@@ -124,7 +149,7 @@ namespace ProjectHollywood.Player
                     if (index < 0) { targets.Add(victim); counts.Add(1); } else counts[index]++;
                     if (firstHit == null) { firstHit = victim; firstDistance = Vector3.Distance(origin, end); }
                 }
-                PresentHangoutShotRpc(origin, end, (byte)gun, hit, pellet == 0);
+                PresentHangoutShotRpc(origin, end, (byte)gun, hit || npcHit, pellet == 0);
             }
             for (int i = 0; i < targets.Count; i++)
                 targets[i].GunHitServer(this, gun, targets[i].transform.position - transform.position, counts[i], i == 0 ? firstDistance : spec.range * .5f);

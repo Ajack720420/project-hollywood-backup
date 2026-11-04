@@ -76,6 +76,13 @@ namespace ProjectHollywood.UI
 
             bool reticle = gun != HangoutGun.Fists;
             if (reticle != _reticleOn) { _reticleOn = reticle; _reticle.enabled = reticle; }
+            // Aimed down the gun, the crosshair tightens and goes white.
+            if (reticle)
+            {
+                float aim = _player.HangoutAimBlend;
+                _reticle.rectTransform.localScale = Vector3.one * HangoutAimRules.ReticleScale(aim);
+                _reticle.color = Color.Lerp(new Color(1f, .92f, .55f), Color.white, aim);
+            }
             bool chill = live && _player.HangoutChill.Value;
             if (chill != _chillOn) { _chillOn = chill; _chill.enabled = chill; }
 
