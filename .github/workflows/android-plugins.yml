@@ -1,0 +1,54 @@
+name: Android plugins
+
+# Compiles every Java plugin in Assets/Plugins/Android (the hangout TV browser and the tamper-check probe) against the real
+# Android framework classes, with every javac warning treated as a failure, and runs the TV site rules on a plain JVM.
+# The framework comes from Robolectric's android-all jar on Maven Central (Android 16), pinned by its published SHA-1.
+on:
+  push:
+    paths:
+      - "Assets/Plugins/Android/**"
+      - "Tools/AndroidPluginTests/**"
+      - ".github/workflows/android-plugins.yml"
+  pull_request:
+    paths:
+      - "Assets/Plugins/Android/**"
+      - "Tools/AndroidPluginTests/**"
+      - ".github/workflows/android-plugins.yml"
+  workflow_dispatch:
+
+env:
+  ANDROID_ALL_VERSION: 16-robolectric-13921718
+  ANDROID_ALL_SHA1: 6c7b88d363a52044649d7756a079e62b9ee82434
+
+jobs:
+  plugins:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            Assets/Plugins/Android
+            Tools/AndroidPluginTests
+          lfs: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/android-all
+          key: android-all-${{ env.ANDROID_ALL_VERSION }}
+
+      - name: Fetch the Android framework classes
+        run: |
+          mkdir -p "$HOME/.cache/android-all"
+          jar="$HOME/.cache/android-all/android-all-$ANDROID_ALL_VERSION.jar"
+          url="https://repo1.maven.org/maven2/org/robolectric/android-all/$ANDROID_ALL_VERSION/android-all-$ANDROID_ALL_VERSION.jar"
+          [ -f "$jar" ] || curl -sSfL --retry 6 --retry-delay 15 --retry-all-errors -o "$jar" "$url"
+          echo "$ANDROID_ALL_SHA1  $jar" | sha1sum -c -
+
+      - name: Check the plugins
+        run: ANDROID_JAR="$HOME/.cache/android-all/android-all-$ANDROID_ALL_VERSION.jar" bash Tools/AndroidPluginTests/run.sh

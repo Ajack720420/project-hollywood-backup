@@ -21,6 +21,18 @@ namespace ProjectHollywood.Platform
 #endif
 
         /// <summary>
+        /// A development build (or the editor), fixed at compile time. Release decisions (production ad ids, the tamper
+        /// check) use this rather than Debug.isDebugBuild, which the player looks up at run time: whatever an edited data
+        /// file says, a store build's compiled code never switches to Google's revenue-free test ads or skips the tamper check.
+        /// </summary>
+        public static bool DevelopmentBuild =>
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+            true;
+#else
+            false;
+#endif
+
+        /// <summary>
         /// The main menu's EXIT. iOS has no API for an app to close itself: the player leaves with the Home gesture, and an
         /// app that calls exit "will appear to the user to have crashed" (Apple Technical Q&amp;A QA1561). So iOS has no EXIT;
         /// Android sends the game to the background.

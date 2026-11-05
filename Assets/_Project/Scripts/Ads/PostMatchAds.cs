@@ -90,7 +90,8 @@ namespace ProjectHollywood.Ads
                 return true;
             }
 #endif
-            bool development = Debug.isDebugBuild;
+            // Fixed at compile time (not the player's run-time development flag): a store build can't be switched to test ads.
+            bool development = MobilePlatformRules.DevelopmentBuild;
             var plan = AdEditionRules.Plan(AdEditionRules.Current, MobilePlatformRules.Current, development,
                 AdEditionRules.AdMobCompiledIn, AdsProductionSettings.Current);
             why = plan.Reason;

@@ -14,7 +14,7 @@ AdMob account is listed under [Still needed](#still-needed).
 | Ad network adapter | Google AdMob, `Ads/AdMobBackend.cs`, compiled only with `PH_ADMOB` |
 | Google Mobile Ads Unity plugin | **SDK not installed in this project** (deliberate, see below). Pinned to **v11.6.0** (tag commit `8ea7b04`, 12 October 2026): GMA iOS SDK ~> 13.11, GMA Android SDK 25.5.0, Android min API 24, needs `com.unity.external-dependency-manager` 2.1.0 |
 | Adapter verification | Type-checked against the plugin's **shipped v11.6.0 DLLs**. Not yet run in Unity or on a device |
-| Ad ids | Development: Google's test ids only. Release: the owner's ids in `Ads/AdsProductionSettings.cs`, which are **empty**, so release FreeAds builds show no ads (fail closed) |
+| Ad ids | Development: Google's test ids only. Release: the owner's ids in `Ads/AdsProductionSettings.cs`, which are **empty**, so release FreeAds builds show no ads (fail closed). Which kind of build it is gets fixed at compile time (`MobilePlatformRules.DevelopmentBuild`), so a store build can't be flipped to test ads. Tamper measures: `APP_SECURITY.md` |
 | Consent | Google UMP (consent form where required, live `CanRequestAds()`, privacy options entry). Runs on a device only |
 | iOS tracking (ATT / IDFA) | **Not used.** No ATT prompt and no `NSUserTrackingUsageDescription`. Ads still work without the IDFA |
 | Rewarded ads, in-app purchases | Not implemented (not requested) |

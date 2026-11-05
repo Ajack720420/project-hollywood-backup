@@ -309,6 +309,7 @@ namespace ProjectHollywood.Networking
         /// <param name="hangout">Host a friends-only HANGOUT (HangoutRules): a private session, joined by code.</param>
         public async Task<SessionResult> StartRelayHostAsync(string gameplayScene, bool hangout = false)
         {
+            if (InternetPlayRefused(out var refused)) return refused;   // a modified copy, when the owner restricts it
             if (!BeginSessionOperation()) return SessionResult.Fail("A connection operation is already active.");
             try
             {
@@ -332,6 +333,7 @@ namespace ProjectHollywood.Networking
 
         public async Task<SessionResult> JoinRelayByCodeAsync(string joinCode)
         {
+            if (InternetPlayRefused(out var refused)) return refused;   // a modified copy, when the owner restricts it
             if (!BeginSessionOperation()) return SessionResult.Fail("A connection operation is already active.");
             try
             {

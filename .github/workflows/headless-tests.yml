@@ -7,6 +7,7 @@ on:
     paths:
       - "Assets/_Project/Scripts/**"
       - "Assets/_Project/link.xml"
+      - "Assets/Plugins/Android/**"
       - "ProjectSettings/ProjectSettings.asset"
       - "Assets/_Project/Scenes/Bootstrap.unity"
       - "Tools/HeadlessTests/**"
@@ -15,6 +16,7 @@ on:
     paths:
       - "Assets/_Project/Scripts/**"
       - "Assets/_Project/link.xml"
+      - "Assets/Plugins/Android/**"
       - "ProjectSettings/ProjectSettings.asset"
       - "Assets/_Project/Scenes/Bootstrap.unity"
       - "Tools/HeadlessTests/**"
@@ -34,6 +36,7 @@ jobs:
           sparse-checkout: |
             /Assets/_Project/Scripts/
             /Assets/_Project/link.xml
+            /Assets/Plugins/Android/
             /Assets/_Project/Scenes/Bootstrap.unity
             /ProjectSettings/
             /Tools/HeadlessTests/

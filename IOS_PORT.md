@@ -143,14 +143,14 @@ the first Xcode build at risk. **Gap:** iOS players can't see the TV picture or 
 - **Harness limits:** these are type checks only, and the editor API is in the same stub. Native iOS code (there is none) and IL2CPP
   and AOT behavior aren't exercised.
 
-## Checks after the change (HEAD of this branch, `a0f2c71f` and later)
+## Checks after the change (HEAD of this branch, including the app-security commit)
 
 | Check | Result |
 | --- | --- |
 | `Tools/CompileCheck/check.sh --android --ios --ads` | 13 passes, 0 errors each: editor (889 files); Android and iOS × release and development (435 files each); free editions with and without the ads plugin (see `MOBILE_ADS.md`) |
-| `dotnet test Tools/HeadlessTests/HeadlessTests.csproj -c Release` | 914 passed, 0 failed, 4 skipped (the same 4 as the baseline). New: 32 `IosPortTests`, 64 `MobileAdsTests` (see `MOBILE_ADS.md`) and 24 `CrossplayRecoveryTests` (see `CROSSPLAY_TEST_PLAN.md`) |
+| `dotnet test Tools/HeadlessTests/HeadlessTests.csproj -c Release` | 935 passed, 0 failed, 4 skipped (the same 4 as the baseline). New: 32 `IosPortTests`, 64 `MobileAdsTests` (see `MOBILE_ADS.md`), 24 `CrossplayRecoveryTests` (see `CROSSPLAY_TEST_PLAN.md`) and 21 `AppSecurityTests` (see `APP_SECURITY.md`) |
 | `dotnet run --project Tools/LogicTests -- --noresult` | 17 of 17 passed |
-| `Tools/AndroidPluginTests/run.sh` | 68 checks passed |
+| `Tools/AndroidPluginTests/run.sh` | 68 checks passed. With `ANDROID_JAR` set to Robolectric `android-all` 16, every Java plugin compiles warning-free against the Android 16 framework (CI: `android-plugins.yml`) |
 
 ## What was reused, and checked for iOS
 
