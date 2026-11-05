@@ -309,8 +309,9 @@ All in this Linux cloud session, with no Unity, Xcode or device.
 
   A planted call to a missing member (`InterstitialAd.NoSuchMember()`) failed that pass, while the real `InterstitialAd.Load` call
   in the same file bound, so the adapter's calls are genuinely checked.
-- `dotnet test Tools/HeadlessTests`: 914 passed, 0 failed, 4 skipped (the same 4 as before). That includes 64
-  `MobileAdsTests`: 45 in the first ads commit, 11 from the first review follow-up and 8 from the second. The rest of the total
+- `dotnet test Tools/HeadlessTests`: 944 passed, 0 failed, 4 skipped (the same 4 as before), on the branch's latest commit.
+  That includes 70 `MobileAdsTests`: 45 in the first ads commit, 11 from the first review follow-up, 8 from the second and 6
+  from the bug sweep. The rest of the total
   includes the crossplay tests in `CROSSPLAY_TEST_PLAN.md`. The tests cover:
   - free vs paid, mobile vs desktop, test ids only in development, fail-closed release config;
   - one opportunity per completed match, cadence, cooldown and cap;
@@ -340,6 +341,13 @@ All in this Linux cloud session, with no Unity, Xcode or device.
     - privacy options tracked from the call, idle-menu only and bounded;
     - adapter guards (`ConsentForm.Load` plus the instance's `Show`, never the combined call; the session-start guard comes
       before `IsSessionBusy`).
+  - bug sweep (commit `2fe6f708`):
+    - a guest still busy when it leaves Results gets its menu ad once the menu is idle;
+    - the menu wait is bounded at 30 s, and any other choice cancels it;
+    - the menu waits for the consent form only while the form is still wanted;
+    - SDK callbacks from other threads run only when the main thread drains them;
+    - the queue keeps order, survives a throwing callback and is bounded;
+    - every AdMob and UMP callback goes through the queue, and ad events are checked against the request they belong to.
 
   Mutation checks were run by hand, and each one made tests fail:
   - removing the stale-load guard, the re-entrancy guard or the duplicate-result guard;
@@ -351,6 +359,8 @@ All in this Linux cloud session, with no Unity, Xcode or device.
   - making the cancel do nothing;
   - removing the bound on native consent UI;
   - letting privacy options ignore the menu check.
+  - the sweep: running an SDK callback straight away instead of queueing it (2 behavior tests fail), and checking the menu
+    only once (the wiring guard fails; `PostMatchAds` is a MonoBehaviour, so its timing loop isn't run headless).
 - `dotnet run --project Tools/LogicTests`: 17 of 17 passed. `Tools/AndroidPluginTests/run.sh`: 68 checks passed.
 - API names were read from the plugin's v11.6.0 source and sample (`samples/HelloWorld`, including the test ids).
   developers.google.com, docs.unity.com, OpenUPM and Unity's registry were blocked from this session, so Google's web pages that
