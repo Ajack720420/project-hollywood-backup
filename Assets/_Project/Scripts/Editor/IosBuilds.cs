@@ -74,6 +74,8 @@ namespace ProjectHollywood.Editor
             var ios = NamedBuildTarget.iOS;
             var targetWas = EditorUserBuildSettings.activeBuildTarget;
             var groupWas = BuildPipeline.GetBuildTargetGroup(targetWas);
+            int maxTextureSizeWas = EditorUserBuildSettings.overrideMaxTextureSize;
+            var compressionWas = EditorUserBuildSettings.overrideTextureCompression;
             string idWas = PlayerSettings.GetApplicationIdentifier(ios);
             string teamWas = PlayerSettings.iOS.appleDeveloperTeamID;
             bool autoSignWas = PlayerSettings.iOS.appleEnableAutomaticSigning;
@@ -121,8 +123,8 @@ namespace ProjectHollywood.Editor
                 PlayerSettings.SetApplicationIdentifier(ios, idWas);
                 PlayerSettings.iOS.appleDeveloperTeamID = teamWas;
                 PlayerSettings.iOS.appleEnableAutomaticSigning = autoSignWas;
-                EditorUserBuildSettings.overrideMaxTextureSize = 0;
-                EditorUserBuildSettings.overrideTextureCompression = OverrideTextureCompression.NoOverride;
+                EditorUserBuildSettings.overrideMaxTextureSize = maxTextureSizeWas;
+                EditorUserBuildSettings.overrideTextureCompression = compressionWas;
                 if (EditorUserBuildSettings.activeBuildTarget != targetWas)
                     EditorUserBuildSettings.SwitchActiveBuildTarget(groupWas, targetWas);
                 AssetDatabase.SaveAssets();
