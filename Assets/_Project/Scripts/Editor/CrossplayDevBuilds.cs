@@ -48,6 +48,10 @@ namespace ProjectHollywood.Editor
             string folder = Path.GetFullPath(Path.Combine(Folder, subfolder));
             Directory.CreateDirectory(folder);
             var android = NamedBuildTarget.Android;
+            var targetWas = EditorUserBuildSettings.activeBuildTarget;
+            var groupWas = BuildPipeline.GetBuildTargetGroup(targetWas);
+            int maxTextureSizeWas = EditorUserBuildSettings.overrideMaxTextureSize;
+            var compressionWas = EditorUserBuildSettings.overrideTextureCompression;
             string idWas = PlayerSettings.GetApplicationIdentifier(android);
             bool apisDefaultWas = PlayerSettings.GetUseDefaultGraphicsAPIs(BuildTarget.Android);
             var apisWas = PlayerSettings.GetGraphicsAPIs(BuildTarget.Android);
@@ -87,11 +91,11 @@ namespace ProjectHollywood.Editor
                 EditorUserBuildSettings.buildAppBundle = bundleWas;
                 PlayerSettings.SetAdditionalIl2CppArgs(il2cppArgsWas);
                 if (symbols != null && symbolsWas != null) symbols.SetValue(null, symbolsWas);
-                // Cleared before switching back, so Windows comes back on its own (cached) imports.
-                EditorUserBuildSettings.overrideMaxTextureSize = 0;
-                EditorUserBuildSettings.overrideTextureCompression = OverrideTextureCompression.NoOverride;
-                if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.StandaloneWindows64)
-                    EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64);
+                // Restore before switching back, so the previous target uses its original cached import settings.
+                EditorUserBuildSettings.overrideMaxTextureSize = maxTextureSizeWas;
+                EditorUserBuildSettings.overrideTextureCompression = compressionWas;
+                if (EditorUserBuildSettings.activeBuildTarget != targetWas)
+                    EditorUserBuildSettings.SwitchActiveBuildTarget(groupWas, targetWas);
                 AssetDatabase.SaveAssets();
             }
         }
