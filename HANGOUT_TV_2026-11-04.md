@@ -149,3 +149,18 @@ jumps to 3 s from its newest part, a recorded video follows the room clock, and 
 - Frame rate and battery with the TV on.
 - Two phones staying in sync.
 - The blocker on pop-up-heavy pages.
+
+## RECENT and each phone's own address check (follow-up, November 5)
+
+- **RECENT** on the remote (between USE THE SCREEN and TV SETTINGS) lists the last 8 things the room watched on this phone, newest
+  first, named by the page's title once it has loaded (or the search words for a YouTube search). One tap puts it back on for
+  everyone, through the same checks as a typed address. **CLEAR RECENT** empties it. It's saved on this phone only
+  (`HangoutTvRecent`), and sign-in pages, checkout pages and addresses with a secret in them are never kept. Page titles are shown as
+  plain text, on one line, with invisible characters removed, so a page can't restyle the remote.
+- **Every phone checks the room's address itself.** The host is just another player, so the remote's and host's checks
+  weren't enough on their own: a modified host could have sent everyone a `javascript:` address or their home router's page. Now each
+  phone runs `HangoutTvRules.CleanUrl` on the replicated address before showing or loading it (once per address, not per frame),
+  and the Android plugin refuses anything but a public web page in `loadUrl` (`HangoutTvSites.roomAddress`, which reads the host the
+  way a browser does, so an `@` or a backslash can't hide it). A refused address shows "The host put on an address this TV won't open".
+- Checked: `HangoutTvRecentTests` (headless), 20 new `roomAddress` checks in `HangoutTvSitesTest`, and the plugins compiled against
+  the Android 16 framework jar. Not yet tried in Unity or on a phone.

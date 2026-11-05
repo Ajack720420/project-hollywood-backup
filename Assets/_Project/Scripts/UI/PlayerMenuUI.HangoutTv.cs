@@ -72,8 +72,9 @@ namespace ProjectHollywood.UI
             _tvPlay = Button("HangoutTvPlayButton", "PAUSE", .355f, .485f, .645f, .565f, () => TvCommand(HangoutTvCommand.PlayPause));
             _tvForward = Button("HangoutTvForwardTenButton", $"FORWARD {HangoutTvRules.SkipSeconds:0}S", .66f, .485f, .925f, .565f, () => TvCommand(HangoutTvCommand.Forward));
 
-            _tvScreen = Button("HangoutTvScreenButton", "USE THE SCREEN", .075f, .385f, .49f, .465f, ShowHangoutTvScreen);
-            Button("HangoutTvSettingsButton", "TV SETTINGS", .51f, .385f, .925f, .465f, ShowHangoutTvSettings);
+            _tvScreen = Button("HangoutTvScreenButton", "USE THE SCREEN", .075f, .385f, .355f, .465f, ShowHangoutTvScreen);
+            Button("HangoutTvRecentButton", "RECENT", .37f, .385f, .64f, .465f, ShowHangoutTvRecent);
+            Button("HangoutTvSettingsButton", "TV SETTINGS", .655f, .385f, .925f, .465f, ShowHangoutTvSettings);
 
             // The host brings the TV along and picks how big it is; the pop-up blocker's switch lives in TV SETTINGS.
             _tvPopupLabel = null;
@@ -531,6 +532,35 @@ namespace ProjectHollywood.UI
             _tvBack.interactable = _tvForward.interactable = skip;
             _tvScreen.interactable = screen;
             if (rewired) UiNavigation.Wire(_panel, focus: false);
+        }
+
+        // What the room watched lately on this phone, newest first (HangoutTvRecent): one tap puts it back on for everyone.
+        private void ShowHangoutTvRecent()
+        {
+            Build("RECENT ON THE TV", Page.HangoutTvRecent);
+            var items = HangoutTvRecent.List;
+            if (items.Count == 0)
+                Label("Nothing yet. Whatever plays on the TV shows up here, so you can put it back on with one tap.", .075f, .62f, .925f, .82f, 16);
+            for (int i = 0; i < items.Count; i++)
+            {
+                string url = items[i].url;
+                float top = .885f - i * .075f;
+                var row = Button("HangoutTvRecent" + i, HangoutTvRecent.Label(items[i]), .075f, top - .065f, .925f, top, () => PutRecentOnTv(url));
+                var text = row.GetComponentInChildren<Text>();
+                text.supportRichText = false;   // pages name themselves: show a title as written, never as markup
+                text.fontSize = 15;
+            }
+            _hangoutNote = Label("Saved on this phone only. Sign-in and checkout pages are never kept.", .075f, .19f, .925f, .26f, 13);
+            if (items.Count > 0)
+                Button("HangoutTvRecentClear", "CLEAR RECENT", .075f, .07f, .49f, .16f, () => { HangoutTvRecent.Clear(); ShowHangoutTvRecent(); });
+            Button("HangoutTvRecentBack", "BACK TO THE REMOTE", items.Count > 0 ? .51f : .075f, .07f, .925f, .16f, ShowHangoutTv);
+            Finish(items.Count > 0 ? "HangoutTvRecent0" : "HangoutTvRecentBack");
+        }
+
+        private void PutRecentOnTv(string url)
+        {
+            ShowHangoutTv();   // back on the remote, where the status shows it coming on
+            SendTvUrl(url);
         }
 
         private void PutOnTv()

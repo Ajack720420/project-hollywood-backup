@@ -65,6 +65,33 @@ public final class HangoutTvSites {
         return h.indexOf('.') > 0;
     }
 
+    /**
+     * An address the room may load on this phone: a web page (https, or http to upgrade) on a public host, with no username or
+     * password in it. The remote and the host already check this (HangoutTvRules.CleanUrl); this is the phone's own last word,
+     * because the address arrives from the host, who is just another player. Parsed by hand like a browser reads the start
+     * of a URL, so a backslash or an "@" can't hide the real host.
+     */
+    public static boolean roomAddress(String url) {
+        if (url == null || url.isEmpty() || url.length() > 2048) return false;
+        for (int i = 0; i < url.length(); i++) if (url.charAt(i) <= ' ') return false;
+        int sep = url.indexOf("://");
+        if (sep <= 0 || !webScheme(url.substring(0, sep))) return false;
+        int start = sep + 3, end = start;
+        while (end < url.length() && "/?#".indexOf(url.charAt(end)) < 0) end++;
+        String authority = url.substring(start, end);
+        if (authority.isEmpty() || authority.indexOf('@') >= 0 || authority.indexOf('\\') >= 0) return false;
+        String host = authority;
+        if (host.startsWith("[")) {
+            int close = host.indexOf(']');
+            if (close < 0) return false;
+            host = host.substring(0, close + 1);
+        } else {
+            int colon = host.lastIndexOf(':');
+            if (colon >= 0) host = host.substring(0, colon);
+        }
+        return publicHost(host);
+    }
+
     /** The same address over HTTPS: whole pages never load in the clear. Anything else comes back unchanged. */
     public static String upgraded(String url) {
         if (url != null && url.regionMatches(true, 0, "http://", 0, 7)) return "https://" + url.substring(7);
