@@ -143,14 +143,51 @@ the first Xcode build at risk. **Gap:** iOS players can't see the TV picture or 
 - **Harness limits:** these are type checks only, and the editor API is in the same stub. Native iOS code (there is none) and IL2CPP
   and AOT behavior aren't exercised.
 
-## Checks after the change (HEAD of this branch, including the app-security commit)
+## Checks after the change (HEAD of this branch, including the bug-sweep commits)
 
 | Check | Result |
 | --- | --- |
-| `Tools/CompileCheck/check.sh --android --ios --ads` | 13 passes, 0 errors each: editor (889 files); Android and iOS × release and development (435 files each); free editions with and without the ads plugin (see `MOBILE_ADS.md`) |
-| `dotnet test Tools/HeadlessTests/HeadlessTests.csproj -c Release` | 935 passed, 0 failed, 4 skipped (the same 4 as the baseline). New: 32 `IosPortTests`, 64 `MobileAdsTests` (see `MOBILE_ADS.md`), 24 `CrossplayRecoveryTests` (see `CROSSPLAY_TEST_PLAN.md`) and 21 `AppSecurityTests` (see `APP_SECURITY.md`) |
+| `Tools/CompileCheck/check.sh --android --ios --ads` | 13 passes, 0 errors each, parsed as C# 9 (Unity 6's language version): editor (894 files); Android and iOS × release and development (440 files each); free editions with and without the ads plugin (see `MOBILE_ADS.md`) |
+| `dotnet test Tools/HeadlessTests/HeadlessTests.csproj -c Release` | 944 passed, 0 failed, 4 skipped (the same 4 as the baseline). New: 32 `IosPortTests`, 70 `MobileAdsTests` (see `MOBILE_ADS.md`), 24 `CrossplayRecoveryTests` (see `CROSSPLAY_TEST_PLAN.md`), 21 `AppSecurityTests` (see `APP_SECURITY.md`) and 3 `SweepFixTests` (see "Bug sweep" below) |
 | `dotnet run --project Tools/LogicTests -- --noresult` | 17 of 17 passed |
 | `Tools/AndroidPluginTests/run.sh` | 68 checks passed. With `ANDROID_JAR` set to Robolectric `android-all` 16, every Java plugin compiles warning-free against the Android 16 framework (CI: `android-plugins.yml`) |
+
+## Bug sweep (after the app-security commit)
+
+A pass over the whole branch and the game code around it. Tools used:
+
+- the C# compiler with warnings on;
+- a throwaway Roslyn checker for Unity-specific mistakes:
+  - misspelled or mis-signed Unity messages;
+  - coroutines that are never started;
+  - discarded results of pure calls;
+  - subscriptions that are never removed;
+  - off-by-one `Random.Range`;
+  - collections changed inside `foreach`;
+  - `GetComponent` on non-components;
+  - layer masks passed as distances;
+  - `NetworkVariable` writes without a server guard;
+- reading the code by hand.
+
+Microsoft's `Microsoft.Unity.Analyzers` package wasn't run, because this session's permission rules blocked loading it.
+
+Bugs found and fixed. Reverting a fix fails a test, a source guard, or (for the C# 9 check) a planted file:
+
+| Bug | Fix | Commit |
+| --- | --- | --- |
+| An online guest whose leave took a few seconds (leaving the internet session is a round trip to the lobby service) lost its post-match ad: the menu was checked once, 0.75 s after it loaded, found the session still busy and dropped the chance. A consent form waiting for that menu was dropped the same way | The menu is re-checked every 0.25 s while the chance is fresh: up to 30 s after leaving Results, and for the consent form up to 30 s after the menu loads. Any other choice still cancels it | `2fe6f708` |
+| Google Mobile Ads and UMP callbacks could run off Unity's main thread. `RaiseAdEventsOnUnityMainThread` is obsolete in v11.6.0 and never covered UMP | Every SDK callback is posted to a bounded main-thread queue (`AdsMainThread`) and drained in `PostMatchAds.Update`. Ad events are still checked against the request they belong to | `2fe6f708` |
+| `RequestConfiguration.TagForUnderAgeOfConsent` is obsolete in v11.6.0 | `AgeRestrictedTreatment` from a new `AdProductionConfig.AgeRestriction` setting (Unspecified by default). UMP's own under-age tag is unchanged | `2fe6f708` |
+| Hangout TV: a link the remote holder tapped within 0.4 s of a remote button (PLAY, BACK 10S, TV SIZE...) was refused by the host, and the holder's own TV then reloaded the old page | Buttons and browsing reports are rate-limited in separate per-guest buckets (`TvRemoteThrottle`) | `f4ad98ce` |
+| The compile check parsed the project with the newest C# version, so syntax Unity 6 rejects (file-scoped namespaces, record structs, global usings...) would have passed CI | The project is checked as C# 9. A planted file-scoped namespace fails | `37e11059` |
+
+Checked and found not to be bugs:
+
+- every `NetworkVariable` write is server-guarded;
+- the remaining checker hits are intended: literal ray distances, `TryParse` results ignored on purpose, static hooks that
+  live for the whole app, and `Clone` onto another instance;
+- weapon wheel, lock-on, scoreboard, evidence staging, ambience arrays and index wrap-around: no defects found;
+- the JNI call that creates the TV view with the activity as its `Context` resolves the same way as the existing Android path.
 
 ## What was reused, and checked for iOS
 

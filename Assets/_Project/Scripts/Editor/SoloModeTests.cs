@@ -150,7 +150,7 @@ namespace ProjectHollywood.Editor.Tests
         {
             string bestKey = SoloRules.BestKey(PlayerRole.Survivor, SoloDifficulty.Hard);
             bool hadBest = PlayerPrefs.HasKey(bestKey); int oldBest = PlayerPrefs.GetInt(bestKey);
-            PlayerProgress.UseStore(new MemoryProgressStore());
+            PlayerProgress.UseStore(MemoryProgressStore.WithEveryCharacter());   // about picking, not unlocking
             int savedCharacter = SurvivorCharacters.Preferred;
             try
             {
