@@ -30,6 +30,28 @@ public final class HangoutTvSitesTest {
         same("", HangoutTvSites.site(null), "no host");
         same("", HangoutTvSites.site("  "), "blank host");
 
+        // The room's address, checked once more by each phone before it loads (HangoutTv.loadUrl).
+        is(true, HangoutTvSites.roomAddress("https://m.youtube.com/watch?v=abc"), "a public https page");
+        is(true, HangoutTvSites.roomAddress("https://m.youtube.com/results?search_query=late%20show"), "a search");
+        is(true, HangoutTvSites.roomAddress("http://example.com/"), "http, which is upgraded");
+        is(true, HangoutTvSites.roomAddress("https://example.com:8443/live"), "a port");
+        is(true, HangoutTvSites.roomAddress("https://[2606:4700::1]/"), "a public IPv6 address");
+        is(false, HangoutTvSites.roomAddress("javascript:alert(1)"), "script");
+        is(false, HangoutTvSites.roomAddress("intent://scan#Intent;scheme=zxing;end"), "intent");
+        is(false, HangoutTvSites.roomAddress("file:///sdcard/x.html"), "file");
+        is(false, HangoutTvSites.roomAddress("data:text/html,hi"), "data");
+        is(false, HangoutTvSites.roomAddress("https://192.168.1.1/admin"), "the home router");
+        is(false, HangoutTvSites.roomAddress("https://localhost:8080/"), "this phone");
+        is(false, HangoutTvSites.roomAddress("https://[::1]/"), "IPv6 loopback");
+        is(false, HangoutTvSites.roomAddress("https://[fe80::1]/"), "IPv6 link local");
+        is(false, HangoutTvSites.roomAddress("https://user:pass@example.com/"), "a password in the address");
+        is(false, HangoutTvSites.roomAddress("https://example.com@192.168.1.1/"), "a name before @ hiding the router");
+        is(false, HangoutTvSites.roomAddress("https://192.168.1.1\\.example.com/"), "a backslash hiding the router");
+        is(false, HangoutTvSites.roomAddress("https://exa mple.com/"), "whitespace");
+        is(false, HangoutTvSites.roomAddress("https:///path"), "no host");
+        is(false, HangoutTvSites.roomAddress(""), "empty");
+        is(false, HangoutTvSites.roomAddress(null), "nothing");
+
         is(true, HangoutTvSites.sameSite("www.twitch.tv", "m.twitch.tv"), "same site, other subdomain");
         is(true, HangoutTvSites.sameSite("m.youtube.com", "consent.youtube.com"), "consent page stays");
         is(false, HangoutTvSites.sameSite("m.youtube.com", "youtube.com.evil.example"), "lookalike suffix is another site");
