@@ -249,7 +249,13 @@ namespace ProjectHollywood.UI
             }
             else if(page=="solo") BuildSoloPage();
             else if(page=="hangout") BuildHangoutPage();
-            else Label(_page,"FREAK OFF: THE GAME\n\nCharacter meshes, environments, textures and fonts\nrecovered from the supplied project.\nUnity gameplay and presentation adapted for this port.",.07f,.12f,.92f,.78f,18);
+            else
+            {
+                Label(_page,"FREAK OFF: THE GAME\n\nCharacter meshes, environments, textures and fonts\nrecovered from the supplied project.\nUnity gameplay and presentation adapted for this port.",.07f,.12f,.92f,.78f,18);
+                // Free edition, where the player's region requires it (UMP): the way back to their ad privacy choices.
+                if(ProjectHollywood.Ads.PostMatchAds.PrivacyOptionsRequired)
+                    ActionButton("AdPrivacyBtn","AD PRIVACY CHOICES",.07f,.03f,.50f,.11f,ProjectHollywood.Ads.PostMatchAds.ShowPrivacyOptions);
+            }
             UiNavigation.Wire(_page, page=="host"?"QuickMatchBtn":page=="join"?"JoinRelayBtn":page=="solo"?"StartSoloBtn":page=="hangout"?"HostHangoutBtn":"ClosePage");
         }
 

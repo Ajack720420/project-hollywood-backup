@@ -28,9 +28,9 @@ namespace ProjectHollywood.Editor
         public static string OutputFolder(bool development) => Folder + (development ? "/Development/Xcode" : "/Release/Xcode");
 
         /// <summary>The bundle id: <c>-iosBundleId</c>, else PH_IOS_BUNDLE_ID, else the dev id. An invalid one fails the build.</summary>
-        public static string ResolveBundleId(string[] args, Func<string, string> environment)
+        public static string ResolveBundleId(string[] args, Func<string, string> environment, string fallback = DevBundleId)
         {
-            string id = Argument(args, BundleIdArgument) ?? Blank(environment?.Invoke(BundleIdVariable)) ?? DevBundleId;
+            string id = Argument(args, BundleIdArgument) ?? Blank(environment?.Invoke(BundleIdVariable)) ?? fallback;
             if (!IsValidBundleId(id)) throw new ArgumentException($"'{id}' is not a valid iOS bundle identifier (reverse-DNS, letters, digits, '-' and '.').");
             return id;
         }

@@ -136,7 +136,7 @@ namespace ProjectHollywood.UI
             if (!focused && TouchControls.Enabled) CancelTouchInput();
             // The system's own sheets (sharing an invite, the mic prompt) take focus for a moment; that isn't stepping away.
             if (focused) { ProjectHollywood.Platform.PlatformServices.SystemSheetOpen = false; return; }
-            if (ProjectHollywood.Platform.PlatformServices.SystemSheetOpen || VoiceMicrophone.Asking) return;
+            if (ProjectHollywood.Platform.PlatformServices.SystemSheetOpen || VoiceMicrophone.Asking || ProjectHollywood.Ads.PostMatchAds.Showing) return;
             if (!HasInputFocus && _page == Page.Closed && NetworkPlayerCharacter.LocalPlayer != null) OpenPause();
         }
 
@@ -146,7 +146,7 @@ namespace ProjectHollywood.UI
         {
             if (!paused || RuntimePlayerSettings.DesktopDisplay) return;
             CancelTouchInput();
-            if (ProjectHollywood.Platform.PlatformServices.SystemSheetOpen || VoiceMicrophone.Asking) return;
+            if (ProjectHollywood.Platform.PlatformServices.SystemSheetOpen || VoiceMicrophone.Asking || ProjectHollywood.Ads.PostMatchAds.Showing) return;
             if (_page == Page.Closed && NetworkPlayerCharacter.LocalPlayer != null) OpenPause();
         }
 

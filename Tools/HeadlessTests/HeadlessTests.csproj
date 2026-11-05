@@ -118,6 +118,11 @@
     <Compile Include="$(ScriptsRoot)Platform/SteamPlatformRules.cs" />
     <Compile Include="$(ScriptsRoot)Platform/MobilePlatformRules.cs" />
     <Compile Include="$(ScriptsRoot)Editor/IosBuildRules.cs" />
+    <Compile Include="$(ScriptsRoot)Ads/AdEditionRules.cs" />
+    <Compile Include="$(ScriptsRoot)Ads/AdsProductionSettings.cs" />
+    <Compile Include="$(ScriptsRoot)Ads/AdOpportunityLedger.cs" />
+    <Compile Include="$(ScriptsRoot)Ads/InterstitialFlow.cs" />
+    <Compile Include="$(ScriptsRoot)Ads/FakeAdBackends.cs" />
     <Compile Include="$(ScriptsRoot)Progression/ProgressionRules.cs" />
   </ItemGroup>
 

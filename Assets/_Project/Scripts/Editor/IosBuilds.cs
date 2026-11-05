@@ -57,15 +57,16 @@ namespace ProjectHollywood.Editor
         }
 
         [MenuItem("ProjectHollywood/Builds/iOS - development Xcode project")]
-        public static void BuildDevelopment() => Build(true);
+        public static void BuildDevelopment() => Build(true, IosBuildRules.DevBundleId);
 
         [MenuItem("ProjectHollywood/Builds/iOS - release Xcode project")]
-        public static void BuildRelease() => Build(false);
+        public static void BuildRelease() => Build(false, IosBuildRules.DevBundleId);
 
-        private static void Build(bool development)
+        /// <summary>An iOS export; <paramref name="defaultBundleId"/> applies when neither -iosBundleId nor PH_IOS_BUNDLE_ID is given.</summary>
+        internal static void Build(bool development, string defaultBundleId)
         {
             string[] args = Environment.GetCommandLineArgs();
-            string bundleId = IosBuildRules.ResolveBundleId(args, Environment.GetEnvironmentVariable);
+            string bundleId = IosBuildRules.ResolveBundleId(args, Environment.GetEnvironmentVariable, defaultBundleId);
             string teamId = IosBuildRules.ResolveTeamId(args, Environment.GetEnvironmentVariable);
             string folder = Path.GetFullPath(IosBuildRules.OutputFolder(development));
             Directory.CreateDirectory(folder);

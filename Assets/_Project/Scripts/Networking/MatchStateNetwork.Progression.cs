@@ -59,6 +59,8 @@ namespace ProjectHollywood.Networking
         {
             ProjectHollywood.Gameplay.DiddyDares.Judged(summary.dare, summary.dareDone);
             PlayerProgress.RecordMatch(summary);
+            // Free edition only, on this phone only: the finished match may earn one between-match ad (after it is recorded).
+            ProjectHollywood.Ads.PostMatchAds.ResultRecorded();
         }
     }
 }

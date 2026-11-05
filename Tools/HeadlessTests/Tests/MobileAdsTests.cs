@@ -1,0 +1,571 @@
+using System;
+using System.IO;
+using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
+using NUnit.Framework;
+using ProjectHollywood.Ads;
+using ProjectHollywood.Platform;
+
+namespace ProjectHollywood.Headless.Tests
+{
+    /// <summary>
+    /// The free, ad-supported mobile edition: which builds may show ads and with which ids (AdEditionRules), when a
+    /// between-match opportunity exists and is used (AdOpportunityLedger), and the interstitial flow's guarantee that the
+    /// game always carries on exactly once (InterstitialFlow), driven by deterministic fakes. No SDK or network is used;
+    /// a real AdMob load, show and consent form need a device (MOBILE_ADS.md).
+    /// </summary>
+    public sealed class MobileAdsTests
+    {
+        private static string Root([CallerFilePath] string here = "") =>
+            Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here), "..", "..", ".."));
+        private static string Read(string relative) => File.ReadAllText(Path.Combine(Root(), relative));
+
+        private static AdProductionConfig RealConfig() => new AdProductionConfig
+        {
+            AndroidAppId = "ca-app-pub-1234567890123456~1111111111",
+            IosAppId = "ca-app-pub-1234567890123456~2222222222",
+            AndroidInterstitialUnitId = "ca-app-pub-1234567890123456/3333333333",
+            IosInterstitialUnitId = "ca-app-pub-1234567890123456/4444444444",
+            PrivacyMessagesPublished = true,
+        };
+
+        // ================================================================== editions and ids
+
+        [Test]
+        public void ThisHarnessIsAnAdFreeBuildWithoutTheSdk()
+        {
+            Assert.AreEqual(AdEdition.AdFree, AdEditionRules.Current, "no build gets PH_FREE_ADS unless MobileEditionBuilds sets it");
+            Assert.IsFalse(AdEditionRules.AdMobCompiledIn);
+        }
+
+        [Test]
+        public void AdFreeBuildsNeverPlanAds([Values(DeviceOs.Android, DeviceOs.Ios, DeviceOs.Desktop)] DeviceOs os, [Values] bool development)
+        {
+            var plan = AdEditionRules.Plan(AdEdition.AdFree, os, development, true, RealConfig());
+            Assert.IsFalse(plan.Enabled);
+            Assert.AreEqual("", plan.InterstitialUnitId);
+        }
+
+        [Test]
+        public void DesktopAndSdkLessFreeBuildsShowNothing()
+        {
+            Assert.IsFalse(AdEditionRules.Plan(AdEdition.FreeAds, DeviceOs.Desktop, true, true, RealConfig()).Enabled);
+            var noSdk = AdEditionRules.Plan(AdEdition.FreeAds, DeviceOs.Android, true, false, RealConfig());
+            Assert.IsFalse(noSdk.Enabled);
+            StringAssert.Contains("not installed", noSdk.Reason);
+        }
+
+        [Test]
+        public void DevelopmentFreeBuildsUseGoogleTestIdsOnlyEvenWithRealConfig()
+        {
+            var android = AdEditionRules.Plan(AdEdition.FreeAds, DeviceOs.Android, true, true, RealConfig());
+            var ios = AdEditionRules.Plan(AdEdition.FreeAds, DeviceOs.Ios, true, true, RealConfig());
+            Assert.IsTrue(android.Enabled && android.UsesTestIds && ios.Enabled && ios.UsesTestIds);
+            Assert.AreEqual(AdEditionRules.TestAndroidAppId, android.AppId);
+            Assert.AreEqual(AdEditionRules.TestAndroidInterstitial, android.InterstitialUnitId);
+            Assert.AreEqual(AdEditionRules.TestIosAppId, ios.AppId);
+            Assert.AreEqual(AdEditionRules.TestIosInterstitial, ios.InterstitialUnitId);
+            foreach (var id in new[] { android.AppId, android.InterstitialUnitId, ios.AppId, ios.InterstitialUnitId })
+                Assert.IsTrue(AdEditionRules.IsTestId(id));
+        }
+
+        [Test]
+        public void ReleaseFreeBuildsFailClosedOnMissingPlaceholderOrTestIds()
+        {
+            Assert.IsFalse(AdEditionRules.Plan(AdEdition.FreeAds, DeviceOs.Android, false, true, null).Enabled);
+            Assert.IsFalse(AdEditionRules.Plan(AdEdition.FreeAds, DeviceOs.Ios, false, true, new AdProductionConfig()).Enabled);
+            foreach (string bad in new[] { "", "REPLACE_ME", "ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY", AdEditionRules.TestAndroidAppId })
+            {
+                var config = RealConfig(); config.AndroidAppId = bad;
+                Assert.IsFalse(AdEditionRules.Plan(AdEdition.FreeAds, DeviceOs.Android, false, true, config).Enabled, bad);
+            }
+            var testUnit = RealConfig(); testUnit.IosInterstitialUnitId = AdEditionRules.TestIosInterstitial;
+            Assert.IsFalse(AdEditionRules.Plan(AdEdition.FreeAds, DeviceOs.Ios, false, true, testUnit).Enabled, "test unit in a release build");
+            var otherAccount = RealConfig(); otherAccount.AndroidInterstitialUnitId = "ca-app-pub-9999999999999999/3333333333";
+            Assert.IsFalse(AdEditionRules.Plan(AdEdition.FreeAds, DeviceOs.Android, false, true, otherAccount).Enabled);
+            var noPrivacy = RealConfig(); noPrivacy.PrivacyMessagesPublished = false;
+            StringAssert.Contains("privacy", AdEditionRules.Plan(AdEdition.FreeAds, DeviceOs.Android, false, true, noPrivacy).Reason);
+        }
+
+        [Test]
+        public void ReleaseFreeBuildsUseTheOwnersIdsOnceComplete()
+        {
+            var plan = AdEditionRules.Plan(AdEdition.FreeAds, DeviceOs.Ios, false, true, RealConfig());
+            Assert.IsTrue(plan.Enabled);
+            Assert.IsFalse(plan.UsesTestIds);
+            Assert.AreEqual("ca-app-pub-1234567890123456/4444444444", plan.InterstitialUnitId);
+        }
+
+        [Test]
+        public void TheCommittedProductionSettingsAreEmptySoReleaseShowsNoAds()
+        {
+            foreach (var os in new[] { DeviceOs.Android, DeviceOs.Ios })
+                Assert.IsFalse(AdEditionRules.Plan(AdEdition.FreeAds, os, false, true, AdsProductionSettings.Current).Enabled);
+            Assert.IsFalse(AdsProductionSettings.Current.PrivacyMessagesPublished);
+        }
+
+        [Test]
+        public void EditionDefinesAreAddedAndRemovedCleanly()
+        {
+            Assert.AreEqual("A;B;PH_FREE_ADS;PH_ADMOB", AdEditionRules.DefinesFor("A;B", AdEdition.FreeAds, true));
+            Assert.AreEqual("A;PH_FREE_ADS", AdEditionRules.DefinesFor("A;PH_ADMOB", AdEdition.FreeAds, false), "no SDK, no adapter define");
+            Assert.AreEqual("A;B", AdEditionRules.DefinesFor("A;PH_FREE_ADS;B;PH_ADMOB;A", AdEdition.AdFree, true));
+            Assert.AreEqual("", AdEditionRules.DefinesFor(null, AdEdition.AdFree, false));
+        }
+
+        // ================================================================== one opportunity per completed match
+
+        private static AdCadence Cadence() => new AdCadence { MinMatchSeconds = 120, MatchesPerAd = 1, CooldownSeconds = 0, MaxPerSession = 100, MenuArrivalSeconds = 30 };
+
+        [Test]
+        public void ACompletedMatchEarnsOneOpportunityUsedOnce()
+        {
+            var ledger = new AdOpportunityLedger(Cadence());
+            Assert.AreEqual(AdSkip.None, ledger.RecordCompletedMatch(1, 300, false, true));
+            Assert.AreEqual(AdSkip.Stale, ledger.RecordCompletedMatch(1, 300, false, true), "a repeated result for the same match");
+            Assert.AreEqual(AdSkip.None, ledger.TryConsume(AdMoment.SoloPlayAgain, 10, 0, out long token));
+            Assert.AreEqual(1, token);
+            Assert.AreEqual(AdSkip.NoOpportunity, ledger.TryConsume(AdMoment.SoloPlayAgain, 11, 0, out _), "a second tap");
+            Assert.AreEqual(AdSkip.Stale, ledger.RecordCompletedMatch(1, 300, false, true), "the same match can't come back");
+            Assert.AreEqual(AdSkip.NoOpportunity, ledger.TryConsume(AdMoment.SoloPlayAgain, 12, 0, out _));
+        }
+
+        [Test]
+        public void ShortMatchesHangoutsAndCadenceEarnNothing()
+        {
+            var cadence = Cadence(); cadence.MatchesPerAd = 2;
+            var ledger = new AdOpportunityLedger(cadence);
+            Assert.AreEqual(AdSkip.TooShort, ledger.RecordCompletedMatch(1, 45, false, true));
+            Assert.AreEqual(AdSkip.Hangout, ledger.RecordCompletedMatch(2, 900, true, false));
+            Assert.AreEqual(AdSkip.Cadence, ledger.RecordCompletedMatch(3, 300, false, true), "first qualifying of every two");
+            Assert.IsFalse(ledger.HasPending);
+            Assert.AreEqual(AdSkip.None, ledger.RecordCompletedMatch(4, 300, false, true));
+        }
+
+        [Test]
+        public void CooldownAndSessionCapStopRapidMatchesFromSpamming()
+        {
+            var cadence = Cadence(); cadence.CooldownSeconds = 240; cadence.MaxPerSession = 2;
+            var ledger = new AdOpportunityLedger(cadence);
+            ledger.RecordCompletedMatch(1, 300, false, true);
+            Assert.AreEqual(AdSkip.None, ledger.TryConsume(AdMoment.SoloPlayAgain, 1000, 0, out _));
+            ledger.AdShown(1000);
+            ledger.RecordCompletedMatch(2, 300, false, true);
+            Assert.AreEqual(AdSkip.Cooldown, ledger.TryConsume(AdMoment.SoloPlayAgain, 1100, 0, out _));
+            Assert.IsFalse(ledger.HasPending, "a skipped opportunity isn't saved for later");
+            ledger.RecordCompletedMatch(3, 300, false, true);
+            Assert.AreEqual(AdSkip.None, ledger.TryConsume(AdMoment.SoloPlayAgain, 1300, 0, out _));
+            ledger.AdShown(1300);
+            ledger.RecordCompletedMatch(4, 300, false, true);
+            Assert.AreEqual(AdSkip.SessionCap, ledger.TryConsume(AdMoment.SoloPlayAgain, 9000, 0, out _));
+        }
+
+        [Test]
+        public void NoFillDoesNotCountAgainstTheCapOrCooldown()
+        {
+            var cadence = Cadence(); cadence.CooldownSeconds = 240;
+            var ledger = new AdOpportunityLedger(cadence);
+            ledger.RecordCompletedMatch(1, 300, false, true);
+            ledger.TryConsume(AdMoment.SoloPlayAgain, 1000, 0, out _);   // consumed, but the ad never opened (no AdShown)
+            ledger.RecordCompletedMatch(2, 300, false, true);
+            Assert.AreEqual(AdSkip.None, ledger.TryConsume(AdMoment.SoloPlayAgain, 1010, 0, out _));
+            Assert.AreEqual(0, ledger.ShownThisSession);
+        }
+
+        // ================================================================== multiplayer safety
+
+        [Test]
+        public void OnlineResultsNeverShowAnAdForHostOrClient()
+        {
+            var ledger = new AdOpportunityLedger(Cadence());
+            ledger.RecordCompletedMatch(1, 300, false, false);
+            Assert.AreEqual(AdSkip.OnlineMatch, ledger.TryConsume(AdMoment.OnlineResults, 1, 3, out _));
+            Assert.AreEqual(AdSkip.OnlineMatch, ledger.TryConsume(AdMoment.SoloPlayAgain, 1, 0, out _), "an online match's PLAY REMATCH");
+            Assert.IsTrue(ledger.HasPending, "still usable at the menu after leaving");
+        }
+
+        [Test]
+        public void ASoloMatchWithAPeerAttachedShowsNothing()
+        {
+            var ledger = new AdOpportunityLedger(Cadence());
+            ledger.RecordCompletedMatch(1, 300, false, true);
+            Assert.AreEqual(AdSkip.PeersConnected, ledger.TryConsume(AdMoment.SoloPlayAgain, 1, 1, out _));
+        }
+
+        [Test]
+        public void LeavingResultsShowsAtTheMenuOnce()
+        {
+            var ledger = new AdOpportunityLedger(Cadence());
+            ledger.RecordCompletedMatch(7, 300, false, false);
+            Assert.AreEqual(AdSkip.NoOpportunity, ledger.TryConsume(AdMoment.MenuAfterLeavingResults, 5, 0, out _), "menu without leaving results");
+            ledger.LeftResultsVoluntarily(10);
+            Assert.AreEqual(AdSkip.None, ledger.TryConsume(AdMoment.MenuAfterLeavingResults, 14, 0, out long token));
+            Assert.AreEqual(7, token);
+            Assert.AreEqual(AdSkip.NoOpportunity, ledger.TryConsume(AdMoment.MenuAfterLeavingResults, 15, 0, out _));
+        }
+
+        [Test]
+        public void DisconnectsAndHostEndingTheSessionShowNothing()
+        {
+            var ledger = new AdOpportunityLedger(Cadence());
+            ledger.RecordCompletedMatch(1, 300, false, false);
+            ledger.ReachedMenuOtherwise();   // host left / connection lost: the menu came up without RETURN TO MAIN MENU
+            Assert.AreEqual(AdSkip.NoOpportunity, ledger.TryConsume(AdMoment.MenuAfterLeavingResults, 2, 0, out _));
+        }
+
+        [Test]
+        public void ASlowMenuArrivalIsDropped()
+        {
+            var ledger = new AdOpportunityLedger(Cadence());
+            ledger.RecordCompletedMatch(1, 300, false, false);
+            ledger.LeftResultsVoluntarily(10);
+            Assert.AreEqual(AdSkip.Stale, ledger.TryConsume(AdMoment.MenuAfterLeavingResults, 100, 0, out _));
+            Assert.IsFalse(ledger.HasPending);
+        }
+
+        [Test]
+        public void ARematchRaceDropsTheOpportunity()
+        {
+            // A client is on results; the host starts the rematch countdown before they leave. Their old opportunity must
+            // not surface later (no delayed ad after play resumed), even if they then leave to the menu.
+            var ledger = new AdOpportunityLedger(Cadence());
+            ledger.RecordCompletedMatch(1, 300, false, false);
+            ledger.GameplayResumed();
+            ledger.LeftResultsVoluntarily(5);
+            Assert.AreEqual(AdSkip.NoOpportunity, ledger.TryConsume(AdMoment.MenuAfterLeavingResults, 6, 0, out _));
+            Assert.AreEqual(AdSkip.NoOpportunity, ledger.TryConsume(AdMoment.SoloPlayAgain, 6, 0, out _));
+        }
+
+        [Test]
+        public void AdsAreLocalUiOnly()
+        {
+            // No RPC, network variable or server rule may depend on an ad; the only networking touch is a local call after
+            // this player's own result was recorded (inside a client-side RPC body, adding nothing to the protocol).
+            foreach (string file in Directory.GetFiles(Path.Combine(Root(), "Assets/_Project/Scripts/Ads"), "*.cs"))
+            {
+                string text = File.ReadAllText(file);
+                StringAssert.DoesNotContain("[Rpc", text, file);
+                StringAssert.DoesNotContain("NetworkVariable", text, file);
+                StringAssert.DoesNotContain("ServerRpc", text, file);
+                StringAssert.DoesNotContain("SoloMatch.SetPaused", text, file);
+                StringAssert.DoesNotContain("DisconnectClient", text, file);
+                StringAssert.DoesNotContain("Time.timeScale", text, file);
+            }
+            int referencing = 0;
+            foreach (string file in Directory.GetFiles(Path.Combine(Root(), "Assets/_Project/Scripts/Networking"), "*.cs"))
+                if (File.ReadAllText(file).Contains("ProjectHollywood.Ads")) referencing++;
+            Assert.AreEqual(1, referencing, "only MatchStateNetwork.Progression's result hook");
+            string progression = Read("Assets/_Project/Scripts/Networking/MatchStateNetwork.Progression.cs");
+            Assert.Less(progression.IndexOf("PlayerProgress.RecordMatch(summary);", StringComparison.Ordinal),
+                progression.IndexOf("PostMatchAds.ResultRecorded();", StringComparison.Ordinal), "after progression is recorded");
+        }
+
+        [Test]
+        public void ResultsButtonsAndThePauseMenuAreWired()
+        {
+            string results = Read("Assets/_Project/Scripts/UI/GameplayHudUI.Results.cs");
+            StringAssert.Contains("PostMatchAds.PlayAgain(() => MatchStateNetwork.Instance?.RequestRematchServerRpc())", results);
+            StringAssert.Contains("PostMatchAds.LeavingResults(); SessionController.Instance?.LeaveSessionAndReturnToMenu();", results);
+            StringAssert.Contains("&& !ProjectHollywood.Ads.PostMatchAds.Busy", results);
+            Assert.AreEqual(2, Regex.Matches(Read("Assets/_Project/Scripts/UI/PlayerMenuUI.cs"), @"PostMatchAds\.Showing\) return;").Count,
+                "the pause menu stays shut behind an ad on focus loss and on app pause");
+            string glue = Read("Assets/_Project/Scripts/Ads/PostMatchAds.cs");
+            StringAssert.Contains("if (!plan.Enabled) return false;", glue, "a build with no ad plan never installs (ad-free never initialises)");
+        }
+
+        // ================================================================== the interstitial flow
+
+        private sealed class Rig
+        {
+            public double Now;
+            public readonly FakeAdConsent Consent = new FakeAdConsent();
+            public readonly FakeInterstitialBackend Backend = new FakeInterstitialBackend();
+            public readonly RecordingAdPresentation Presentation = new RecordingAdPresentation();
+            public readonly AdCadence Cadence = new AdCadence { LoadTimeoutSeconds = 6, MaxLoadAttempts = 2, MaxShowSeconds = 150 };
+            public InterstitialFlow Flow;
+            public int Continued, OpenedCount;
+
+            public Rig()
+            {
+                Flow = new InterstitialFlow(Consent, Backend, Presentation, Cadence, () => Now, "unit");
+                Flow.Opened += () => OpenedCount++;
+            }
+
+            public void Continue() => Continued++;
+            public void Advance(double seconds) { Now += seconds; Flow.Tick(); }
+        }
+
+        [Test]
+        public void AFilledAdShowsThenTheGameCarriesOnOnce()
+        {
+            var rig = new Rig();
+            Assert.IsTrue(rig.Flow.Run(rig.Continue));
+            Assert.AreEqual(1, rig.Continued);
+            Assert.AreEqual(1, rig.OpenedCount);
+            Assert.AreEqual(FlowEnd.Shown, rig.Flow.LastEnd);
+            Assert.AreEqual(1, rig.Presentation.Covered);
+            Assert.AreEqual(1, rig.Presentation.Restored, "audio and input come back exactly once");
+            Assert.AreEqual("unit", rig.Backend.LastUnit);
+            Assert.IsFalse(rig.Flow.Busy);
+        }
+
+        [Test]
+        public void NoConsentMeansNoRequestAndTheGameCarriesOn()
+        {
+            var rig = new Rig();
+            rig.Consent.Allow = false;
+            rig.Flow.Run(rig.Continue);
+            Assert.AreEqual(1, rig.Continued);
+            Assert.AreEqual(FlowEnd.NoConsent, rig.Flow.LastEnd);
+            Assert.AreEqual(0, rig.Backend.InitCalls + rig.Backend.LoadCalls + rig.Backend.ShowCalls, "nothing initialised or requested");
+            Assert.AreEqual(0, rig.Presentation.Covered);
+        }
+
+        [Test]
+        public void UnresolvedConsentTimesOutAndALateAnswerChangesNothing()
+        {
+            var rig = new Rig();
+            rig.Consent.Respond = false;
+            rig.Flow.Run(rig.Continue);
+            rig.Advance(5.9);
+            Assert.AreEqual(0, rig.Continued);
+            rig.Advance(0.2);
+            Assert.AreEqual(1, rig.Continued);
+            Assert.AreEqual(FlowEnd.Timeout, rig.Flow.LastEnd);
+            rig.Consent.Complete();
+            rig.Consent.Complete();
+            rig.Advance(10);
+            Assert.AreEqual(1, rig.Continued);
+            Assert.AreEqual(0, rig.Backend.LoadCalls, "a stale consent answer doesn't start a load");
+        }
+
+        [Test]
+        public void ConsentIsAskedLiveNotCached()
+        {
+            var rig = new Rig();
+            rig.Flow.GatherConsent();
+            rig.Flow.Prepare();
+            Assert.IsTrue(rig.Backend.Ready);
+            rig.Consent.Allow = false;   // the player withdrew consent in the privacy options form
+            rig.Flow.Run(rig.Continue);
+            Assert.AreEqual(1, rig.Continued);
+            Assert.AreEqual(0, rig.Backend.ShowCalls);
+            Assert.AreEqual(1, rig.Consent.GatherCalls, "gathered once per run of the app");
+        }
+
+        [Test]
+        public void OfflineAndNoFillRetryABoundedNumberOfTimes([Values(FakeLoad.NoFill, FakeLoad.Offline)] FakeLoad failure)
+        {
+            var rig = new Rig();
+            for (int i = 0; i < 5; i++) rig.Backend.Loads.Enqueue(failure);
+            rig.Flow.Run(rig.Continue);
+            Assert.AreEqual(2, rig.Backend.LoadCalls, "MaxLoadAttempts");
+            Assert.AreEqual(1, rig.Continued);
+            Assert.AreEqual(FlowEnd.LoadFailed, rig.Flow.LastEnd);
+            Assert.AreEqual(0, rig.Presentation.Covered);
+        }
+
+        [Test]
+        public void ARetryCanStillFill()
+        {
+            var rig = new Rig();
+            rig.Backend.Loads.Enqueue(FakeLoad.NoFill);
+            rig.Flow.Run(rig.Continue);
+            Assert.AreEqual(FlowEnd.Shown, rig.Flow.LastEnd);
+            Assert.AreEqual(1, rig.Continued);
+        }
+
+        [Test]
+        public void InitialisationFailureCarriesOn()
+        {
+            var rig = new Rig();
+            rig.Backend.InitOk = false;
+            rig.Flow.Run(rig.Continue);
+            Assert.AreEqual(FlowEnd.InitFailed, rig.Flow.LastEnd);
+            Assert.AreEqual(1, rig.Continued);
+            Assert.AreEqual(0, rig.Backend.LoadCalls);
+        }
+
+        [Test]
+        public void InitialisationThatNeverAnswersTimesOut()
+        {
+            var rig = new Rig();
+            rig.Backend.InitResponds = false;
+            rig.Flow.Run(rig.Continue);
+            rig.Advance(7);
+            Assert.AreEqual(FlowEnd.Timeout, rig.Flow.LastEnd);
+            rig.Backend.CompleteInit(true);
+            Assert.AreEqual(1, rig.Continued);
+            Assert.AreEqual(0, rig.Backend.LoadCalls, "a late init doesn't start a load");
+        }
+
+        [Test]
+        public void ALoadTimeoutIgnoresTheLateAdAndNeverShowsItLater()
+        {
+            var rig = new Rig();
+            rig.Backend.Loads.Enqueue(FakeLoad.Hold);
+            rig.Flow.Run(rig.Continue);
+            rig.Advance(6.5);
+            Assert.AreEqual(1, rig.Continued);
+            Assert.AreEqual(FlowEnd.Timeout, rig.Flow.LastEnd);
+            rig.Backend.CompleteLoad(true);   // the network finally answers
+            Assert.IsFalse(rig.Backend.Ready, "a stale ad is thrown away");
+            Assert.AreEqual(0, rig.Backend.ShowCalls);
+            Assert.AreEqual(0, rig.Presentation.Covered, "no delayed ad after the player moved on");
+        }
+
+        [Test]
+        public void AStaleLoadAnswerCantHijackTheNextTransition()
+        {
+            var rig = new Rig();
+            rig.Backend.Loads.Enqueue(FakeLoad.Hold);
+            rig.Backend.Loads.Enqueue(FakeLoad.Hold);
+            int second = 0;
+            rig.Flow.Run(rig.Continue);
+            rig.Advance(7);                       // first transition times out and carries on
+            Assert.AreEqual(1, rig.Continued);
+            rig.Flow.Run(() => second++);         // the next one starts its own load
+            rig.Backend.CompleteLoad(true, 0);    // the first load's answer arrives now
+            Assert.AreEqual(0, second, "the stale answer is ignored");
+            Assert.AreEqual(0, rig.Backend.ShowCalls);
+            rig.Backend.CompleteLoad(true, 0);    // the current load's answer
+            Assert.AreEqual(1, second);
+            Assert.AreEqual(FlowEnd.Shown, rig.Flow.LastEnd);
+        }
+
+        [Test]
+        public void AShowFailureRestoresAndCarriesOn()
+        {
+            var rig = new Rig();
+            rig.Backend.ShowResult = FakeShow.Fail;
+            rig.Flow.Run(rig.Continue);
+            Assert.AreEqual(FlowEnd.ShowFailed, rig.Flow.LastEnd);
+            Assert.AreEqual(1, rig.Continued);
+            Assert.AreEqual(rig.Presentation.Covered, rig.Presentation.Restored);
+            Assert.AreEqual(0, rig.OpenedCount, "a failed show doesn't count as shown");
+        }
+
+        [Test]
+        public void AnAdThatNeverClosesIsTakenBackAndLateOrRepeatedCallbacksAreIgnored()
+        {
+            var rig = new Rig();
+            rig.Backend.ShowResult = FakeShow.OpenAndHold;
+            rig.Flow.Run(rig.Continue);
+            Assert.IsTrue(rig.Flow.Showing);
+            rig.Backend.RepeatOpened();
+            Assert.AreEqual(1, rig.OpenedCount, "a duplicate opened callback counts once");
+            Assert.IsFalse(rig.Flow.Run(rig.Continue), "no second flow under the ad");
+            rig.Advance(149);
+            Assert.AreEqual(0, rig.Continued);
+            rig.Advance(2);
+            Assert.AreEqual(1, rig.Continued);
+            Assert.AreEqual(FlowEnd.Timeout, rig.Flow.LastEnd);
+            Assert.AreEqual(1, rig.Presentation.Restored);
+            rig.Backend.CompleteShow(true);
+            rig.Backend.CompleteShow(true);
+            Assert.AreEqual(1, rig.Continued, "late and duplicate close callbacks don't continue twice");
+            Assert.AreEqual(1, rig.Presentation.Restored);
+        }
+
+        [Test]
+        public void ADoubleTapRunsTheTransitionOnce()
+        {
+            var rig = new Rig();
+            rig.Backend.Loads.Enqueue(FakeLoad.Hold);
+            int second = 0;
+            Assert.IsTrue(rig.Flow.Run(rig.Continue));
+            Assert.IsFalse(rig.Flow.Run(() => second++));
+            rig.Backend.CompleteLoad(true);
+            Assert.AreEqual(1, rig.Continued);
+            Assert.AreEqual(0, second);
+        }
+
+        [Test]
+        public void AbandoningDropsTheContinuationAndRestores()
+        {
+            var rig = new Rig();
+            rig.Backend.ShowResult = FakeShow.OpenAndHold;
+            int ended = 0;
+            rig.Flow.Ended += _ => ended++;
+            rig.Flow.Run(rig.Continue);
+            rig.Flow.Abandon();   // a disconnect or scene change while the ad is up
+            Assert.AreEqual(0, rig.Continued);
+            Assert.AreEqual(1, rig.Presentation.Restored);
+            Assert.AreEqual(1, ended);
+            rig.Backend.CompleteShow(true);
+            Assert.AreEqual(0, rig.Continued);
+            Assert.IsFalse(rig.Flow.Busy);
+            Assert.IsTrue(rig.Flow.Run(rig.Continue), "usable again afterwards");
+        }
+
+        [Test]
+        public void AbandoningABackgroundPreloadReportsNoRun()
+        {
+            var rig = new Rig();
+            rig.Backend.Loads.Enqueue(FakeLoad.Hold);
+            int ended = 0;
+            rig.Flow.Ended += _ => ended++;
+            rig.Flow.GatherConsent();
+            rig.Flow.Prepare();
+            rig.Flow.Abandon();
+            Assert.AreEqual(0, ended);
+            rig.Backend.CompleteLoad(true);
+            Assert.IsFalse(rig.Backend.Ready);
+        }
+
+        [Test]
+        public void PreparedAdsShowWithoutWaiting()
+        {
+            var rig = new Rig();
+            rig.Flow.GatherConsent();
+            rig.Flow.Prepare();
+            Assert.AreEqual(1, rig.Backend.LoadCalls);
+            rig.Flow.Run(rig.Continue);
+            Assert.AreEqual(1, rig.Backend.LoadCalls, "used the preloaded ad");
+            Assert.AreEqual(FlowEnd.Shown, rig.Flow.LastEnd);
+        }
+
+        [Test]
+        public void ARunJoinsAPreloadStillInFlight()
+        {
+            var rig = new Rig();
+            rig.Backend.Loads.Enqueue(FakeLoad.Hold);
+            rig.Flow.GatherConsent();
+            rig.Flow.Prepare();
+            rig.Flow.Run(rig.Continue);
+            Assert.AreEqual(0, rig.Continued);
+            rig.Backend.CompleteLoad(true);
+            Assert.AreEqual(1, rig.Continued);
+            Assert.AreEqual(1, rig.Backend.LoadCalls);
+        }
+
+        private sealed class ThrowingBackend : IInterstitialBackend
+        {
+            public bool Ready => false;
+            public void Initialize(Action<bool> done) => throw new InvalidOperationException("native crash");
+            public void Load(string unitId, Action<bool, string> done) => throw new InvalidOperationException();
+            public void Show(Action opened, Action<bool, string> closed) => throw new InvalidOperationException();
+            public void Discard() { }
+        }
+
+        [Test]
+        public void AnAdapterThatThrowsStillLetsTheGameCarryOn()
+        {
+            int continued = 0;
+            var flow = new InterstitialFlow(new FakeAdConsent(), new ThrowingBackend(), null, new AdCadence(), () => 0, "u");
+            Assert.DoesNotThrow(() => flow.Run(() => continued++));
+            Assert.AreEqual(1, continued);
+            Assert.AreEqual(FlowEnd.InitFailed, flow.LastEnd);
+        }
+
+        [Test]
+        public void AContinuationMayStartTheNextTransition()
+        {
+            var rig = new Rig();
+            int nested = 0;
+            rig.Flow.Run(() => { rig.Continued++; Assert.IsTrue(rig.Flow.Run(() => nested++)); });
+            Assert.AreEqual(1, rig.Continued);
+            Assert.AreEqual(1, nested);
+        }
+    }
+}
