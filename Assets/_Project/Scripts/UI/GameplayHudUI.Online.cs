@@ -50,13 +50,12 @@ namespace ProjectHollywood.UI
                     local.SetLobbyRoleRpc(role);SessionController.Instance.preferredRole=role;break;
                 }
             });
-            // Which of the four survivors to play as a guest; a character someone else picked first goes to the next free one.
+            // Which unlocked survivor to play as a guest; a character someone else picked first goes to the next free one.
             _characterButton = OnlineButton("LobbyCharacterButton","CHANGE CHARACTER",.04f,.21f,.96f,.35f,()=>
             {
                 var local=NetworkPlayerCharacter.LocalPlayer;
                 if(local==null)return;
-                ProjectHollywood.Gameplay.SurvivorCharacters.Preferred++;
-                local.RequestSurvivorCharacterRpc((byte)ProjectHollywood.Gameplay.SurvivorCharacters.Preferred);
+                local.RequestSurvivorCharacterRpc((byte)ProjectHollywood.Progression.PlayerProgress.CycleSurvivor());
             });
             _copyButton = OnlineButton("CopyJoinCodeButton","COPY CODE",.04f,.38f,.45f,.52f,CopyJoinCode);
             _inviteButton = OnlineButton("InviteButton","INVITE",.51f,.38f,.96f,.52f,InviteFriend);
@@ -171,11 +170,13 @@ namespace ProjectHollywood.UI
 
         private static string LobbyCharacterText(NetworkPlayerCharacter local)
         {
-            int wanted=ProjectHollywood.Gameplay.SurvivorCharacters.Preferred;
+            int wanted=ProjectHollywood.Progression.PlayerProgress.PlayableSurvivor;
             if(local==null||local.Role.Value!=PlayerRole.Survivor)return ProjectHollywood.Gameplay.SurvivorCharacters.Name(wanted);
             int got=local.SurvivorLook.Value;
+            // Your pick was taken and the free character the host gave you is one you haven't unlocked: it's yours this match.
+            string loan=ProjectHollywood.Progression.PlayerProgress.IsSurvivorUnlocked(got)?"":", on loan";
             return got==wanted?ProjectHollywood.Gameplay.SurvivorCharacters.Name(got)
-                :$"{ProjectHollywood.Gameplay.SurvivorCharacters.Name(got)} ({ProjectHollywood.Gameplay.SurvivorCharacters.Name(wanted)} taken)";
+                :$"{ProjectHollywood.Gameplay.SurvivorCharacters.Name(got)} ({ProjectHollywood.Gameplay.SurvivorCharacters.Name(wanted)} taken{loan})";
         }
 
         private void UpdateHostTools(MatchStateNetwork match,bool show)

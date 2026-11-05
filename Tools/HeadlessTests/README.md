@@ -45,6 +45,7 @@ You need the .NET 8 SDK. Unity never sees this folder, because it is outside `As
 | `AutoResolutionRulesTests` | Auto resolution on phones: steps down on slow seconds, undoes steps that don't help, probes back up with a doubling wait, never below 540p, thermal caps, hitch windows dropped. |
 | `RateClockTests` | A solo match's network-clock deadlines and actions (door jams, hiding-spot locks, stations, attacks, vaults) freeze with a pause and speed up with the fast-forward. |
 | `CrossplayInviteTests` | PC and Android invites: a whole pasted invite or lobby line still yields its join code or LAN address and port. |
+| `CharacterUnlockRulesTests` | Unlockable survivors: starters for a new player, a locked pick never asked for, CHANGE CHARACTER skipping locked ones, earning by matches and by matches with other people, saves from before unlocks keeping the launch roster, a newer build's keys surviving, outside grants, and `PlayerProgress` saving and announcing each unlock once. |
 | `HarnessIntegrityTests` | Shims behave like Unity; mirrors still match their source. |
 | *(the project's own)* | `OnlineFoundationTests`, `NetBuildStampEditModeTests`, `UniqueItemTests` from `Assets/_Project/Scripts/Editor`, unchanged. |
 
