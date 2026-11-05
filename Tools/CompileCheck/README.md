@@ -43,6 +43,10 @@ errors inside method bodies.
 
 If you call a closed-source package API that the project did not use before, add it to `Shims/`.
 
+The project is parsed as **C# 9**, the language version Unity 6's compiler accepts, so syntax Unity would reject (file-scoped
+namespaces, record structs, `global using`, raw string literals, ...) fails here too. The stubs are built from Unity's source
+with the newest language version.
+
 ## Limits
 
 - It is a type check only. It does not run Netcode IL post-processing, so RPC naming rules

@@ -14,7 +14,10 @@ for (int i = 0; i < args.Length; i++)
     }
 var files = srcs.SelectMany(s => File.Exists(s) ? new[] { s } : Directory.GetFiles(s, "*.cs", SearchOption.AllDirectories))
     .Where(f => !excl.Any(e => f.Contains(e))).Distinct().ToList();
-var po = new CSharpParseOptions(LanguageVersion.Preview, preprocessorSymbols: defs);
+// Stubs are built from Unity's own source, which may use newer syntax; the project is checked as C# 9, the language
+// version Unity 6's compiler accepts, so newer syntax (file-scoped namespaces, record structs, global usings...) fails here
+// instead of in the editor.
+var po = new CSharpParseOptions(check ? LanguageVersion.CSharp9 : LanguageVersion.Preview, preprocessorSymbols: defs);
 var stripper = new Stripper();
 if (check)
 {
