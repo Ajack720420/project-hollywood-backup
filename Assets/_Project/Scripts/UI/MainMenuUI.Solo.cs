@@ -3,6 +3,7 @@ using ProjectHollywood.Audio;
 using ProjectHollywood.Gameplay;
 using ProjectHollywood.Networking;
 using ProjectHollywood.Platform;
+using ProjectHollywood.Progression;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -47,7 +48,7 @@ namespace ProjectHollywood.UI
             _soloGuestsLabel = Label(_page, "", .07f, .48f, .66f, .54f, 17);
             ActionButton("SoloGuestsBtn", "GUESTS", .68f, .485f, .92f, .535f, () => CycleSolo(() => _soloGuests = _soloGuests % SoloRules.MaxGuests + 1));
             _soloCharacterLabel = Label(_page, "", .07f, .41f, .66f, .47f, 17);
-            ActionButton("SoloCharacterBtn", "CHARACTER", .68f, .415f, .92f, .465f, () => CycleSolo(() => SurvivorCharacters.Preferred++));
+            ActionButton("SoloCharacterBtn", "CHARACTER", .68f, .415f, .92f, .465f, () => CycleSolo(() => PlayerProgress.CycleSurvivor()));
             _soloMapLabel = Label(_page, "", .07f, .34f, .66f, .40f, 17);
             ActionButton("SoloMapBtn", "CHANGE MAP", .68f, .345f, .92f, .395f, () => CycleSolo(() =>
                 _soloMap = SoloRules.Maps[(Array.IndexOf(SoloRules.Maps, _soloMap) + 1) % SoloRules.Maps.Length]));
@@ -80,7 +81,9 @@ namespace ProjectHollywood.UI
                 SoloRole.Survivor => teammates == 0 ? "Guests: just you" : $"Guests: you + {teammates} AI",
                 _ => $"Guests: {_soloGuests}",
             };
-            _soloCharacterLabel.text = (_soloRole == SoloRole.Hunter ? "As a guest: " : "Survivor: ") + SurvivorCharacters.Name(SurvivorCharacters.Preferred);
+            int locked = SurvivorCharacters.Count - CharacterUnlockRules.UnlockedCount(PlayerProgress.Stats);
+            _soloCharacterLabel.text = (_soloRole == SoloRole.Hunter ? "As a guest: " : "Survivor: ") + SurvivorCharacters.Name(PlayerProgress.PlayableSurvivor) +
+                (locked > 0 ? $"  <color=#8B9096>({locked} locked)</color>" : "");
             _soloMapLabel.text = "Map: " + SoloRules.MapLabel(_soloMap);
             int hunterBest = SoloMatch.Best(PlayerRole.Hunter, _soloDifficulty), guestBest = SoloMatch.Best(PlayerRole.Survivor, _soloDifficulty);
             _soloBestLabel.text = $"PERSONAL BEST ({_soloDifficulty.ToString().ToUpperInvariant()})\n" +

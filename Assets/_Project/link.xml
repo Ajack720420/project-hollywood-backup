@@ -1,0 +1,12 @@
+<!--
+  Voice chat reaches Vivox, Unity Services Core and Authentication only by reflection, by type name (NetCloudReflection,
+  NetVivoxVoiceService). The managed linker can't see those uses, so above Minimal stripping it could remove what voice
+  needs and voice would fail at runtime with no compile error. This keeps those assemblies whole on every IL2CPP build
+  (iOS, Android). At Minimal, the setting both use, they are copied whole anyway, so this changes nothing there.
+  ignoreIfMissing: a build without one of these packages still links.
+-->
+<linker>
+  <assembly fullname="Unity.Services.Vivox" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="Unity.Services.Core" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="Unity.Services.Authentication" preserve="all" ignoreIfMissing="1" />
+</linker>

@@ -48,7 +48,8 @@ namespace ProjectHollywood.UI
             Nav(shade, "OPTIONS", .303f, () => PlayerMenuUI.Instance?.OpenSettings());
             Nav(shade, "STATS", .25f, () => PlayerMenuUI.Instance?.OpenStats());
             Nav(shade, "CREDITS", .197f, () => ShowPage("credits"));
-            Nav(shade, "EXIT", .144f, ExitMenu);
+            // iOS apps don't close themselves (MobilePlatformRules.HasExitButton); the other buttons keep their places.
+            if (MobilePlatformRules.HasExitButton(MobilePlatformRules.Current)) Nav(shade, "EXIT", .144f, ExitMenu);
             _frontFooter = Label(shade,$"Build {NetBuildIdentity.DisplayLabel}  ·  found a bug? Pause > REPORT BUG (F8)",.12f,.04f,.96f,.09f,10,new Color(.45f,.48f,.49f));
             _page = UiFactory.CreatePanel(content,"MenuPage",new Vector2(.385f,.13f),new Vector2(.91f,.86f),Vector2.zero,Vector2.zero,_panel);
             _page.gameObject.SetActive(false);
@@ -152,6 +153,8 @@ namespace ProjectHollywood.UI
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
             AndroidPlatformServices.SendToBackground();
+#elif UNITY_IOS && !UNITY_EDITOR
+            // Never reached: iOS has no EXIT button (an app quitting itself looks like a crash there, Apple QA1561).
 #else
             Application.Quit();
 #endif
@@ -194,6 +197,8 @@ namespace ProjectHollywood.UI
 
         private void ShowPage(string page)
         {
+            // Free edition: a menu ad still loading gives way to what the player chose (PostMatchAds.MenuIntent).
+            ProjectHollywood.Ads.PostMatchAds.MenuIntent();
             if(page=="options") { PlayerMenuUI.Instance?.OpenSettings(); return; }
             for(int i=_page.childCount-1;i>=0;i--) { _page.GetChild(i).gameObject.SetActive(false);Destroy(_page.GetChild(i).gameObject); }
             _page.gameObject.SetActive(true);
@@ -246,7 +251,13 @@ namespace ProjectHollywood.UI
             }
             else if(page=="solo") BuildSoloPage();
             else if(page=="hangout") BuildHangoutPage();
-            else Label(_page,"FREAK OFF: THE GAME\n\nCharacter meshes, environments, textures and fonts\nrecovered from the supplied project.\nUnity gameplay and presentation adapted for this port.",.07f,.12f,.92f,.78f,18);
+            else
+            {
+                Label(_page,"FREAK OFF: THE GAME\n\nCharacter meshes, environments, textures and fonts\nrecovered from the supplied project.\nUnity gameplay and presentation adapted for this port.",.07f,.12f,.92f,.78f,18);
+                // Free edition, where the player's region requires it (UMP): the way back to their ad privacy choices.
+                if(ProjectHollywood.Ads.PostMatchAds.PrivacyOptionsRequired)
+                    ActionButton("AdPrivacyBtn","AD PRIVACY CHOICES",.07f,.03f,.50f,.11f,ProjectHollywood.Ads.PostMatchAds.ShowPrivacyOptions);
+            }
             UiNavigation.Wire(_page, page=="host"?"QuickMatchBtn":page=="join"?"JoinRelayBtn":page=="solo"?"StartSoloBtn":page=="hangout"?"HostHangoutBtn":"ClosePage");
         }
 

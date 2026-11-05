@@ -66,6 +66,7 @@
     <Compile Include="$(ScriptsRoot)Gameplay/HangoutNpcRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/HangoutRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/HangoutTvRules.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/HangoutTvRecent.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/DiddyPowerSetRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/DiddyRotationRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/XRayRules.cs" />
@@ -116,7 +117,20 @@
     <Compile Include="$(ScriptsRoot)Platform/PcPlatformServices.cs" />
     <Compile Include="$(ScriptsRoot)Platform/PlatformServices.cs" />
     <Compile Include="$(ScriptsRoot)Platform/SteamPlatformRules.cs" />
+    <Compile Include="$(ScriptsRoot)Platform/MobilePlatformRules.cs" />
+    <Compile Include="$(ScriptsRoot)Platform/AppIntegrityRules.cs" />
+    <Compile Include="$(ScriptsRoot)Platform/AppIntegritySettings.cs" />
+    <Compile Include="$(ScriptsRoot)Editor/IosBuildRules.cs" />
+    <Compile Include="$(ScriptsRoot)Ads/AdEditionRules.cs" />
+    <Compile Include="$(ScriptsRoot)Ads/AdsProductionSettings.cs" />
+    <Compile Include="$(ScriptsRoot)Ads/AdOpportunityLedger.cs" />
+    <Compile Include="$(ScriptsRoot)Ads/InterstitialFlow.cs" />
+    <Compile Include="$(ScriptsRoot)Ads/FakeAdBackends.cs" />
+    <Compile Include="$(ScriptsRoot)Ads/AdsMainThread.cs" />
     <Compile Include="$(ScriptsRoot)Progression/ProgressionRules.cs" />
+    <Compile Include="$(ScriptsRoot)Progression/CharacterUnlockRules.cs" />
+    <Compile Include="$(ScriptsRoot)Progression/PlayerProgress.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/SurvivorCharacters.cs" />
   </ItemGroup>
 
   <!-- The project's own EditMode tests that need nothing but the files above. They also still run in Unity. -->

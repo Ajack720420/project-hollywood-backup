@@ -89,6 +89,23 @@ namespace ProjectHollywood.Networking
             return false;
         }
 
+        /// <summary>
+        /// Does the host hold a dropped guest's place (RecoveryLedger, RecoveryLedger.GraceSeconds) so their reconnect puts
+        /// them back? During a match, and also on its results: the next thing there is a rematch, and fresh joins are closed
+        /// (SessionController.AllowsFreshPlayers), so a guest whose Wi-Fi blipped, or whose phone put the game in the
+        /// background, would otherwise be refused as "already started" and miss the rematch. The lobby and the countdown
+        /// take fresh joins, so a returning guest simply joins again there. A guest who chose to leave is never held.
+        /// </summary>
+        public static bool HoldsPlaceForReturn(MatchPhase phase, bool voluntary, bool hostLeaving)
+            => !voluntary && !hostLeaving
+            && (phase == MatchPhase.Playing || phase == MatchPhase.RoundTransition || phase == MatchPhase.Results);
+
+        /// <summary>How long one reconnect attempt waits to be connected before the guest tries again (ReconnectRoutine).</summary>
+        public const double ReconnectAttemptSeconds = 6;
+
+        /// <summary>The guest's wait before reconnect attempt <paramref name="attempt"/> (0-based): 1, 2, 4, then every 8 s.</summary>
+        public static float ReconnectDelaySeconds(int attempt) => attempt <= 0 ? 1f : Math.Min(8f, 1 << Math.Min(attempt, 3));
+
         /// <summary>Final outcomes: no reconnect follows, so the guest must give up its internet lobby slot.</summary>
         public static bool LeavesInternetSession(GuestDisconnectOutcome outcome)
             => outcome == GuestDisconnectOutcome.Kicked || outcome == GuestDisconnectOutcome.HostEnded

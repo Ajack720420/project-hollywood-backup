@@ -105,6 +105,7 @@ namespace ProjectHollywood.Networking
         private float _nextPublicSearch;
         public async Task FindPublicSessionsAsync()
         {
+            if (InternetPlayRefused(out _)) return;   // a modified copy, when the owner restricts it
             if (UnityEngine.Time.unscaledTime < _nextPublicSearch || !BeginSessionOperation()) return;
             _nextPublicSearch = UnityEngine.Time.unscaledTime + 5;
             try
@@ -119,6 +120,7 @@ namespace ProjectHollywood.Networking
 
         public async Task<SessionResult> JoinPublicSessionAsync(PublicSessionListing listing)
         {
+            if (InternetPlayRefused(out var refused)) return refused;   // a modified copy, when the owner restricts it
             if (listing == null || !BeginSessionOperation()) return SessionResult.Fail("Choose an available lobby.");
             try
             {
@@ -138,6 +140,7 @@ namespace ProjectHollywood.Networking
         /// </summary>
         public async Task<SessionResult> QuickPlayAsync(string gameplayScene)
         {
+            if (InternetPlayRefused(out var refused)) return refused;   // a modified copy, when the owner restricts it
             if (IsSessionBusy) return SessionResult.Fail("Already connecting.");
             await FindPublicSessionsAsync();
             var ranked = NetQuickPlayRules.RankJoinable(PublicSessions);

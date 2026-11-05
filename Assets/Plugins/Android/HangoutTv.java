@@ -639,11 +639,17 @@ public final class HangoutTv {
     }
 
     public void loadUrl(final String url) {
+        // The room's address comes from the host. Unity checks it too, but a javascript: or home-network address must never run
+        // here even if a host's build skipped that, so the phone checks it once more itself.
+        if (!HangoutTvSites.roomAddress(url)) {
+            Log.w(TAG, "Refused a room address that isn't a public web page");
+            return;
+        }
         ui.post(() -> {
             if (destroyed || webView == null) return;
             remoteLoad = true;
             pageShown = false;
-            webView.loadUrl(url);
+            webView.loadUrl(HangoutTvSites.upgraded(url));
         });
     }
 

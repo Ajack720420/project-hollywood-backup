@@ -28,7 +28,7 @@ namespace ProjectHollywood.Config
             float now = Time.realtimeSinceStartup;
             if (now - _lastUnload < UnloadSeconds) return;
             _lastUnload = now;
-            Debug.LogWarning("[PhoneMemory] Android says memory is low: unloading unused assets.");
+            Debug.LogWarning("[PhoneMemory] The system says memory is low: unloading unused assets.");
             Resources.UnloadUnusedAssets();
         }
     }

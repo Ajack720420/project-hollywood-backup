@@ -36,28 +36,48 @@ namespace ProjectHollywood.Progression
     [Serializable]
     public sealed class PlayerStatsData
     {
-        public const int CurrentVersion = 1;
+        /// <summary>2 added character unlocks (characters, matchesWithOthers).</summary>
+        public const int CurrentVersion = 2;
         public int version = CurrentVersion;
         public int matchesPlayed, guestMatches, hunterMatches, guestWins, hunterWins;
         public int escapes, stillStanding, receiptsLeaked, hunterStuns, guestsSigned, cleanSweeps;
         public int daresCompleted;
+        /// <summary>Finished matches with at least one other person in them, online or on the same Wi-Fi (not solo, not bots only).</summary>
+        public int matchesWithOthers;
         public List<string> achievements = new List<string>();
+        /// <summary>Unlocked survivor characters, by key (CharacterUnlockRules). Starters are always playable and need no entry.</summary>
+        public List<string> characters = new List<string>();
 
         public bool Has(string id) => achievements != null && achievements.Contains(id);
+        public bool HasCharacter(string key) => characters != null && characters.Contains(key);
 
-        /// <summary>Hand-edited or corrupt saves cannot go negative or keep ids this build does not know.</summary>
+        /// <summary>
+        /// Hand-edited or corrupt saves cannot go negative or keep achievement ids this build does not know. Character keys
+        /// from a newer build are kept (just not shown), so playing an older build never deletes an unlock.
+        /// </summary>
         public void Sanitize()
         {
+            // Every survivor was free before unlocks existed: those players keep the whole launch roster.
+            bool savedBeforeUnlocks = version < 2;
             version = CurrentVersion;
             matchesPlayed = Math.Max(0, matchesPlayed); guestMatches = Math.Max(0, guestMatches); hunterMatches = Math.Max(0, hunterMatches);
             guestWins = Math.Max(0, guestWins); hunterWins = Math.Max(0, hunterWins); escapes = Math.Max(0, escapes);
             stillStanding = Math.Max(0, stillStanding); receiptsLeaked = Math.Max(0, receiptsLeaked); hunterStuns = Math.Max(0, hunterStuns);
             guestsSigned = Math.Max(0, guestsSigned); cleanSweeps = Math.Max(0, cleanSweeps); daresCompleted = Math.Max(0, daresCompleted);
+            matchesWithOthers = Math.Max(0, matchesWithOthers);
             var known = new List<string>();
             if (achievements != null)
                 foreach (string id in achievements)
                     if (ProgressionRules.Find(id) != null && !known.Contains(id)) known.Add(id);
             achievements = known;
+
+            var owned = new List<string>();
+            if (savedBeforeUnlocks) owned.AddRange(CharacterUnlockRules.LaunchRoster);
+            if (characters != null)
+                foreach (string key in characters)
+                    if (owned.Count < CharacterUnlockRules.MaxSavedUnlocks && CharacterUnlockRules.IsWellFormedKey(key) && !owned.Contains(key))
+                        owned.Add(key);
+            characters = owned;
         }
     }
 
@@ -127,8 +147,11 @@ namespace ProjectHollywood.Progression
         public static bool IsCleanSweep(MatchResultSummary match) =>
             match.role == PlayerRole.Hunter && match.guests >= 3 && match.guestsSigned >= match.guests;
 
-        /// <summary>Adds the match to the totals. Returns the achievements it newly unlocked (already added to the totals).</summary>
-        public static List<AchievementDefinition> Record(PlayerStatsData stats, MatchResultSummary match)
+        /// <summary>
+        /// Adds the match to the totals. Returns the achievements it newly unlocked (already added to the totals).
+        /// <paramref name="withOthers"/>: someone else was in the match (online or same Wi-Fi), not solo or bots only.
+        /// </summary>
+        public static List<AchievementDefinition> Record(PlayerStatsData stats, MatchResultSummary match, bool withOthers = false)
         {
             var unlocked = new List<AchievementDefinition>();
             // Spectators (late joiners) watched rather than played.
@@ -137,6 +160,7 @@ namespace ProjectHollywood.Progression
 
             stats.Sanitize();
             stats.matchesPlayed++;
+            if (withOthers) stats.matchesWithOthers++;
             if (match.dareDone && match.dare != DiddyDare.None) stats.daresCompleted++;
             bool won = Won(match.role, match.reason);
             if (match.role == PlayerRole.Survivor)

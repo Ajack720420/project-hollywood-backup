@@ -62,6 +62,28 @@ namespace ProjectHollywood.Gameplay
     /// page with their own WebView (HangoutTvBrowser); the room shares only the address and the playback, so each phone
     /// loads it itself. Pure rules here: which addresses are allowed, playback sync, and the TV's volume by distance.
     /// </summary>
+    /// <summary>
+    /// The host's per-guest limit on remote use (HangoutTvRules.RemoteCooldown). Browsing reports (the remote holder's phone
+    /// following its own page) have their own bucket: they come at most every SyncInterval anyway, and sharing the buttons'
+    /// bucket made a link tapped just after PLAY, BACK 10S or TV SIZE bounce off the host, after which the holder's own TV
+    /// reloaded the room's old page.
+    /// </summary>
+    public sealed class TvRemoteThrottle
+    {
+        private readonly System.Collections.Generic.Dictionary<(ulong client, bool browsing), float> _nextAt =
+            new System.Collections.Generic.Dictionary<(ulong client, bool browsing), float>();
+
+        public bool TryUse(ulong client, bool browsing, float now)
+        {
+            var key = (client, browsing);
+            if (_nextAt.TryGetValue(key, out float next) && now < next) return false;
+            _nextAt[key] = now + HangoutTvRules.RemoteCooldown;
+            return true;
+        }
+
+        public void Clear() => _nextAt.Clear();
+    }
+
     public static class HangoutTvRules
     {
         public const int Width = 1280, Height = 720;

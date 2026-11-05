@@ -40,9 +40,12 @@ namespace ProjectHollywood.Editor
         }
 
         [MenuItem("ProjectHollywood/Builds/Crossplay dev build - Android APK")]
-        public static void BuildAndroid()
+        public static void BuildAndroid() => BuildAndroid(DevPackageId, "Android", "ProjectHollywood-dev.apk");
+
+        /// <summary>The same Android development build under another package id and folder (MobileEditionBuilds' FreeAds APK).</summary>
+        internal static void BuildAndroid(string packageId, string subfolder, string apkName)
         {
-            string folder = Path.GetFullPath(Path.Combine(Folder, "Android"));
+            string folder = Path.GetFullPath(Path.Combine(Folder, subfolder));
             Directory.CreateDirectory(folder);
             var android = NamedBuildTarget.Android;
             string idWas = PlayerSettings.GetApplicationIdentifier(android);
@@ -57,7 +60,7 @@ namespace ProjectHollywood.Editor
                 // No native debug symbols (they only serve crash reports): writing them was the largest single file of
                 // the build, and the step that ran a nearly full drive out of space.
                 symbols?.SetValue(null, Enum.Parse(symbols.PropertyType, "None"));
-                PlayerSettings.SetApplicationIdentifier(android, DevPackageId);
+                PlayerSettings.SetApplicationIdentifier(android, packageId);
                 PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
                 PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.Vulkan });
                 EditorUserBuildSettings.buildAppBundle = false;
@@ -72,7 +75,7 @@ namespace ProjectHollywood.Editor
                     throw new InvalidOperationException("Could not switch the editor to Android (is the Android module installed?)");
                 Build(new BuildPlayerOptions
                 {
-                    scenes = Scenes, locationPathName = Path.Combine(folder, "ProjectHollywood-dev.apk"),
+                    scenes = Scenes, locationPathName = Path.Combine(folder, apkName),
                     target = BuildTarget.Android, options = BuildOptions.Development,
                 }, folder);
             }
@@ -141,7 +144,7 @@ namespace ProjectHollywood.Editor
                 : File.Exists(il2cpp) && Contains(File.ReadAllBytes(il2cpp), System.Text.Encoding.UTF8.GetBytes(id));
         }
 
-        private static bool Contains(byte[] haystack, byte[] needle)
+        internal static bool Contains(byte[] haystack, byte[] needle)
         {
             for (int i = 0; i + needle.Length <= haystack.Length; i++)
             {

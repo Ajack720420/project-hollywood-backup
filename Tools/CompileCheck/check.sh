@@ -4,6 +4,9 @@
 #   Tools/CompileCheck/check.sh            # build stubs on first run, then type-check
 #   Tools/CompileCheck/check.sh --rebuild  # regenerate the API stubs (after a Unity/package upgrade)
 #   Tools/CompileCheck/check.sh --android  # also check what an Android player build compiles (after --rebuild if both)
+#   Tools/CompileCheck/check.sh --ios      # also check what an iOS player build compiles (combine: --android --ios)
+#   Tools/CompileCheck/check.sh --ads      # also the free (ad-supported) Android and iOS editions, without and with the
+#                                          # Google Mobile Ads plugin (its shipped DLLs, pinned below)
 #
 # Needs: .NET SDK 8+, git, network access to github.com and api.nuget.org (first run only).
 # Stubs are API-only assemblies generated from Unity's published C# source, pinned to the
@@ -16,9 +19,19 @@ CACHE="${COMPILE_CHECK_CACHE:-$HERE/.cache}"
 SRC="$CACHE/src"; STUBS="$CACHE/stubs"; TOOL="$CACHE/refizer/Refizer.dll"
 mkdir -p "$SRC" "$STUBS"
 
-if [[ "${1:-}" == "--rebuild" ]]; then rm -rf "$STUBS"/*.dll; shift; fi
-ANDROID=0
-if [[ "${1:-}" == "--android" ]]; then ANDROID=1; shift; fi
+ANDROID=0; IOS=0; ADS=0
+# The Google Mobile Ads Unity plugin the AdMob adapter is written against (MOBILE_ADS.md). Only its precompiled runtime
+# DLLs are used, to type-check Assets/_Project/Scripts/Ads/AdMobBackend.cs; the project itself doesn't install it.
+GMA_TAG="v11.6.0"
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --rebuild) rm -rf "$STUBS"/*.dll; shift ;;
+        --android) ANDROID=1; shift ;;
+        --ios) IOS=1; shift ;;
+        --ads) ADS=1; shift ;;
+        *) break ;;
+    esac
+done
 
 editor_version="$(sed -n 's/^m_EditorVersion: //p' "$ROOT/ProjectSettings/ProjectVersion.txt" | tr -d '\r')"
 pkg_version() { sed -n "s/.*\"$1\": \"\([^\"]*\)\".*/\1/p" "$ROOT/Packages/manifest.json" | sed 's/.*#//' | head -1; }
@@ -82,14 +95,32 @@ dotnet "$TOOL" --check --src "$ROOT/Assets" --src "$ROOT/Packages/com.detroit.ho
 # probes exist only in the latter). A player gets the Android platform defines instead of UNITY_EDITOR and the standalone
 # ones, leaves out every Editor folder, and has neither NUnit nor Steamworks.NET, which only builds for desktop targets.
 # Both slash styles are excluded so the check also works from Git Bash on Windows.
-if (( ANDROID )); then
-    player_refs=()
+# --ios: the same two passes with Unity's iOS player defines (UNITY_IOS, its older alias UNITY_IPHONE, PLATFORM_IOS), so
+# every `#if UNITY_IOS && !UNITY_EDITOR` branch is type-checked. Native code (none yet) and the Xcode build are out of reach.
+extra_refs=()
+player_check() {
+    local name="$1" platform_defines="$2"; shift 2
+    local player_refs=()
     for dll in "$STUBS"/*.dll; do [[ "$(basename "$dll")" == Steamworks.dll ]] || player_refs+=(--ref "$dll"); done
+    player_refs+=("${extra_refs[@]}")
     for build in release development; do
-        defines="UNITY_ANDROID;PLATFORM_ANDROID;$COMMON_DEFINES"
+        local defines="$platform_defines;$COMMON_DEFINES"
         [[ "$build" == development ]] && defines="DEVELOPMENT_BUILD;$defines"
-        echo "android player, $build build:" >&2
+        echo "$name player, $build build:" >&2
         dotnet "$TOOL" --check --src "$ROOT/Assets" --src "$ROOT/Packages/com.detroit.housebuilder" \
             --exclude /Editor/ --exclude '\Editor\' --define "$defines" --ref "$NS" "${player_refs[@]}" "$@" | sed "s|$ROOT/||"
     done
+}
+if (( ANDROID )); then player_check android "UNITY_ANDROID;PLATFORM_ANDROID" "$@"; fi
+if (( IOS )); then player_check ios "UNITY_IOS;UNITY_IPHONE;PLATFORM_IOS" "$@"; fi
+# --ads: the free edition (PH_FREE_ADS) on both phones, first as built without the plugin (no ad adapter: the FreeAds
+# build shows no ads), then with it (PH_ADMOB) against the plugin's real DLLs, so the adapter's every call is checked.
+if (( ADS )); then
+    clone gma googleads/googleads-mobile-unity "$GMA_TAG" packages/com.google.ads.mobile/GoogleMobileAds
+    player_check "android free edition, no ads plugin," "PH_FREE_ADS;UNITY_ANDROID;PLATFORM_ANDROID" "$@"
+    player_check "ios free edition, no ads plugin," "PH_FREE_ADS;UNITY_IOS;UNITY_IPHONE;PLATFORM_IOS" "$@"
+    for dll in "$SRC/gma/packages/com.google.ads.mobile/GoogleMobileAds"/*.dll; do extra_refs+=(--ref "$dll"); done
+    player_check "android free edition, AdMob $GMA_TAG," "PH_FREE_ADS;PH_ADMOB;UNITY_ANDROID;PLATFORM_ANDROID" "$@"
+    player_check "ios free edition, AdMob $GMA_TAG," "PH_FREE_ADS;PH_ADMOB;UNITY_IOS;UNITY_IPHONE;PLATFORM_IOS" "$@"
+    extra_refs=()
 fi

@@ -6,11 +6,19 @@ on:
   push:
     paths:
       - "Assets/_Project/Scripts/**"
+      - "Assets/_Project/link.xml"
+      - "Assets/Plugins/Android/**"
+      - "ProjectSettings/ProjectSettings.asset"
+      - "Assets/_Project/Scenes/Bootstrap.unity"
       - "Tools/HeadlessTests/**"
       - ".github/workflows/headless-tests.yml"
   pull_request:
     paths:
       - "Assets/_Project/Scripts/**"
+      - "Assets/_Project/link.xml"
+      - "Assets/Plugins/Android/**"
+      - "ProjectSettings/ProjectSettings.asset"
+      - "Assets/_Project/Scenes/Bootstrap.unity"
       - "Tools/HeadlessTests/**"
       - ".github/workflows/headless-tests.yml"
   workflow_dispatch:
@@ -23,9 +31,17 @@ jobs:
       # The repository holds large art assets; only scripts and the harness are needed here.
       - uses: actions/checkout@v4
         with:
+          # Patterns, not whole folders: drift guards also read ProjectSettings, link.xml, the Bootstrap scene's transport
+          # timeouts (CrossplayRecoveryTests) and this workflow; the other scenes are large and not needed.
           sparse-checkout: |
-            Assets/_Project/Scripts
-            Tools/HeadlessTests
+            /Assets/_Project/Scripts/
+            /Assets/_Project/link.xml
+            /Assets/Plugins/Android/
+            /Assets/_Project/Scenes/Bootstrap.unity
+            /ProjectSettings/
+            /Tools/HeadlessTests/
+            /.github/workflows/
+          sparse-checkout-cone-mode: false
           lfs: false
 
       - uses: actions/setup-dotnet@v4

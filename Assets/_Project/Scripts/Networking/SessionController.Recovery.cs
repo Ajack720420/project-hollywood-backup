@@ -46,7 +46,12 @@ namespace ProjectHollywood.Networking
         {
             if (IsSessionBusy || (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening))
             { LogStatus("A connection is already active or being prepared."); return false; }
+            // Free edition: never start a session beneath native ad or consent UI (bounded; see PostMatchAds.BlocksSessionStart).
+            if (ProjectHollywood.Ads.PostMatchAds.BlocksSessionStart)
+            { LogStatus("Finish the privacy choices first."); return false; }
             IsSessionBusy = true;
+            // Free edition: a pending between-match ad or menu transition is cancelled before this session can go live.
+            ProjectHollywood.Ads.PostMatchAds.SessionStarting();
             ProjectHollywood.Gameplay.SoloMatch.End(); // any new host or join is a multiplayer session unless StartSoloAsync says otherwise
             ProjectHollywood.Gameplay.HangoutSession.Hosting = false; // ...and a match, unless a host call asks for a hangout
             return true;
@@ -114,7 +119,8 @@ namespace ProjectHollywood.Networking
             bool voluntary = _voluntaryDepartures.Remove(client);
             if (!_admitted.TryGetValue(client, out var ticket)) return;
             var match = MatchStateNetwork.Instance;
-            if (!voluntary && !_intentionalLeave && match != null && match.IsSpawned && match.Phase.Value == MatchPhase.Playing
+            // A match or its results (NetDisconnectRules.HoldsPlaceForReturn): the dropped guest's place waits for them.
+            if (match != null && match.IsSpawned && NetDisconnectRules.HoldsPlaceForReturn(match.Phase.Value, voluntary, _intentionalLeave)
                 && _recoveryCache.TryGetValue(client, out var state))
             {
                 _recovery.Capture(ticket, state, Time.realtimeSinceStartupAsDouble);
@@ -231,7 +237,7 @@ namespace ProjectHollywood.Networking
             int attempt = 0;
             while (generation == _connectionGeneration && !_hostEndedSession && Time.realtimeSinceStartupAsDouble < until)
             {
-                yield return new WaitForSecondsRealtime(Mathf.Min(8, 1 << Mathf.Min(attempt++, 3)));
+                yield return new WaitForSecondsRealtime(NetDisconnectRules.ReconnectDelaySeconds(attempt++));
                 if (generation != _connectionGeneration) yield break;
                 var manager = NetworkManager.Singleton;
                 while (manager != null && manager.ShutdownInProgress) yield return null;
@@ -261,7 +267,7 @@ namespace ProjectHollywood.Networking
                     yield break;
                 }
                 if (_lastJoinMode == SessionMode.MultiplayerRelay) IsSessionBusy = false;
-                double deadline = Math.Min(until, Time.realtimeSinceStartupAsDouble + 6);
+                double deadline = Math.Min(until, Time.realtimeSinceStartupAsDouble + NetDisconnectRules.ReconnectAttemptSeconds);
                 while (generation == _connectionGeneration && Time.realtimeSinceStartupAsDouble < deadline
                     && manager != null && manager.IsListening && !manager.IsConnectedClient) yield return null;
                 if (manager != null && manager.IsConnectedClient) break;

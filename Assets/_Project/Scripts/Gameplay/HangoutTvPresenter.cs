@@ -83,6 +83,10 @@ namespace ProjectHollywood.Gameplay
         private bool _rendering, _appPaused, _blocking, _compatible;
         private int _fps;
         private bool _pageShown;
+        // The room's address as replicated, and whether (and as what) this phone's own check passed it.
+        private string _checkedRaw, _checkedUrl;
+        private bool _checkedOk;
+        private string _recentTitle = "";
 
         private void Awake() => Instance = this;
 
@@ -127,6 +131,23 @@ namespace ProjectHollywood.Gameplay
                 Caption("HANGOUT TV\n<size=34>OFF · PAUSE > HANGOUT > PARTY GAMES > TV REMOTE</size>");
                 return;
             }
+            // The host checked this address, but the host is just another player: every phone checks it again before
+            // showing or loading it, so a modified host can't send everyone a script or their home router's page.
+            // Checked once per address, not every frame. Each address that passes goes on this phone's RECENT list.
+            if (url != _checkedRaw)
+            {
+                _checkedRaw = url;
+                _checkedOk = HangoutTvRules.CleanUrl(url, out _checkedUrl);
+                _recentTitle = "";
+                if (_checkedOk) HangoutTvRecent.Watched(_checkedUrl, "");
+            }
+            if (!_checkedOk)
+            {
+                DisposeBrowser();
+                Caption("HANGOUT TV\n<size=34>The host put on an address this TV won't open</size>");
+                return;
+            }
+            url = _checkedUrl;
             if (!HangoutTvBrowser.Supported)
             {
                 Caption($"HANGOUT TV\n{HangoutTvRules.SiteName(url).ToUpperInvariant()}\n<size=34>The picture plays on Android phones</size>");
@@ -160,6 +181,12 @@ namespace ProjectHollywood.Gameplay
                 _nextNavigationAt = Time.unscaledTime + HangoutTvRules.SyncInterval;
                 PageTitle = _browser.Title;
                 _pageShown = _browser.PageShown;
+                // The page's title names it on the RECENT list, once the page showing is the room's page.
+                if (_pageShown && !string.IsNullOrEmpty(PageTitle) && PageTitle != _recentTitle && HangoutTvRules.SamePage(_browser.Url, url))
+                {
+                    _recentTitle = PageTitle;
+                    HangoutTvRecent.Watched(url, PageTitle);
+                }
                 int navigation = _browser.NavigationSerial;
                 if (navigation != _navigation)
                 {

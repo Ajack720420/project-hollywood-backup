@@ -10,10 +10,18 @@ namespace ProjectHollywood.Gameplay
     public static class SurvivorCharacters
     {
         public static readonly string[] Names = { "Malik (Retail)", "Malik (Shopper)", "Nia Long", "Ice Spice" };
+        /// <summary>
+        /// Stable ids, the same keys as the looks built by CC4Survivors. Saves (unlocks) use these, never the index, so a
+        /// character added or moved later cannot hand someone else's unlock to the wrong body.
+        /// </summary>
+        public static readonly string[] Keys = { "MalikRetailStaff", "MalikShopper", "Nia", "IceSpice" };
         public const string PreferenceKey = "ph.survivor.character";
         public static int Count => Names.Length;
         public static int Wrap(int index) => ((index % Count) + Count) % Count;
         public static string Name(int index) => Names[Wrap(index)];
+        public static string Key(int index) => Keys[Wrap(index)];
+        /// <summary>The index of the character with this key, or -1.</summary>
+        public static int IndexOf(string key) => key == null ? -1 : System.Array.IndexOf(Keys, key);
 
         /// <summary>The character this player wants to play as a guest (saved between sessions).</summary>
         public static int Preferred
