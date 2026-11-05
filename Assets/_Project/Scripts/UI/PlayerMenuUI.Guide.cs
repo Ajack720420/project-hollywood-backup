@@ -33,12 +33,31 @@ namespace ProjectHollywood.UI
         {
             Build("HOW TO PLAY", Page.HowToPlay);
             var role = Label(RoleGuide(LocalIsDiddy, LocalIsTraitor), .045f, .19f, .50f, .87f, 15);
-            role.alignment = TextAnchor.UpperLeft; role.lineSpacing = 1.15f;
+            role.alignment = TextAnchor.UpperLeft; role.lineSpacing = 1.1f;
+            FitGuide(role);
             var events = Label(EventsGuide(), .53f, .19f, .955f, .87f, 15);
-            events.alignment = TextAnchor.UpperLeft; events.lineSpacing = 1.15f;
+            events.alignment = TextAnchor.UpperLeft; events.lineSpacing = 1.1f;
+            FitGuide(events);
             Button("HowToPlayBackButton", "BACK", .045f, .065f, .26f, .16f, Back);
             Button("HowToPlayControlsButton", "CONTROLS & AUDIO", .275f, .065f, .60f, .16f, ShowControls);
+            if (GameControls.UsingController && !HangoutLive) Button("HowToPlayControllerButton", "CONTROLLER", .615f, .065f, .955f, .16f, ShowControllerMap);
             Finish("HowToPlayBackButton");
+        }
+
+        // The sides' guides run to different lengths: the type steps down until the column fits above the buttons.
+        private static void FitGuide(UnityEngine.UI.Text text)
+        {
+            text.horizontalOverflow = HorizontalWrapMode.Wrap; text.verticalOverflow = VerticalWrapMode.Truncate;
+            text.resizeTextForBestFit = true; text.resizeTextMinSize = 9; text.resizeTextMaxSize = 15;
+        }
+
+        // The controller's two things a new player has to be told, top of the list.
+        private static string WheelLines(bool diddy)
+        {
+            if (!GameControls.UsingController) return "";
+            string north = YNArsenalControls.NorthLabel(GameControls.PlayStation);
+            string wheel = $"• Hold [{north}] for your WEAPON WHEEL. Point the right stick, let go. [{GameControls.AttackLabel}] uses what you picked.\n";
+            return diddy ? wheel + $"• [{GameControls.LockOnLabel}] LOCKS ON to a guest you can see. Flick the right stick to change guest.\n" : wheel;
         }
 
         public static string RoleGuide(bool diddy, bool traitor)
@@ -51,9 +70,10 @@ namespace ProjectHollywood.UI
                        "• You win when Diddy wins. Stay close to the guests and don't get caught.";
             if (diddy)
                 return "<b>AS DIDDY</b>\n" +
-                       "1. Catch the guests before they send enough photos. Listen for buzzing phones.\n" +
-                       "2. Destroy evidence you find. Watch the uplinks where guests send their photos.\n" +
+                       "1. Catch the CIA operatives before they upload enough photos. Listen for buzzing phones.\n" +
+                       "2. Destroy evidence you find. Watch the Starlinks where guests send their photos.\n" +
                        "3. If a gate opens, stop guests escaping. You win if time runs out before enough escape.\n\n" +
+                       WheelLines(true) +
                        $"• Two axe hits put a guest down. Finish them, or [{GameControls.InteractLabel}] carry them to a signing table.\n" +
                        "• One guest a match can sign the 360 Deal and secretly turn traitor for you.\n" +
                        $"• X-RAY [{GameControls.Hint(GameControls.LB, "X-RAY", "Enter")}]: {XRayRules.Seconds:0}s of seeing every guest within {XRayRules.Range:0} m through walls, hiders too. Recharges {XRayRules.Cooldown:0}s; the guests it finds are warned.\n" +
@@ -62,12 +82,14 @@ namespace ProjectHollywood.UI
                        "• Watch for camera flashes: a guest just photographed evidence there.\n" +
                        "• Pink cocaine opens up at halftime: double speed for ten seconds, once.\n" +
                        "• The Blackout Shades are hidden by a signing table. Find them to toggle invisibility.";
-            return "<b>AS A GUEST</b>\n" +
-                   "1. Diddy jammed every signal. Find evidence of his crimes and PHOTOGRAPH it: hold still a moment, and the flash can give you away.\n" +
+            return "<b>AS A GUEST</b>   (a CIA operative)\n" +
+                   "You're a CIA operative, undercover at the party.\n" +
+                   "1. Diddy jammed every signal. Find the evidence (big, ridiculous, a viewfinder round it) and PHOTOGRAPH it: hold still a moment, and the flash can give you away.\n" +
                    "2. Each unsent photo makes you more NERVOUS: slower, with your heart pounding, and your phone buzzes as it hunts for signal. You can hold three.\n" +
-                   "3. Send them at an UPLINK (the Feds' dish). More photos take longer to send. Used uplinks move: check your map.\n" +
+                   "3. Upload them at a STARLINK dish. More photos take longer to send. Used Starlinks move: check your map.\n" +
                    "4. If Diddy downs you he smashes your phone and every unsent photo is lost.\n" +
                    "5. Send enough to open a gate. Escape through it: at least half the starting guests must escape for your team to win. The HUD shows how many.\n\n" +
+                   WheelLines(false) +
                    "• Crouch against a wall or under a table: in cover he can barely see you.\n" +
                    "• Closets hide you and muffle your phone, but a traitor can lock you in.\n" +
                    "• Decoy burners buzz just like a phone full of photos. Throw them away from where you're going.\n" +
@@ -110,10 +132,13 @@ namespace ProjectHollywood.UI
             string view = GameControls.PlayStation ? "Share" : "View";
             return diddy
                 ? $"CONTROLLER · DIDDY\nLS Move · RS Look · LS press {SprintWord}\n[{a}] Jump · [{b}] Crouch · [{x}] Interact / pick up\n" +
-                  $"[{atk}] Axe · [{GameControls.LT}] Oil gun · [{GameControls.RB}] Oil bottle (hold: slip trap)\nTap [{y}] Next weapon · Hold [{y}] Pink cocaine\n" +
-                  $"D-pad ↑ Invisibility · ↓ TAKE THAT! · ← Spray · → Rush\n[{GameControls.LB}] X-ray · RS press Flashlight · Hold [{view}] Emote\n[{GameControls.PauseLabel}] Pause"
+                  $"Hold [{y}] WEAPON WHEEL · RS points, let go to pick\n[{atk}] Use your weapon · Tap [{y}] Next weapon\n" +
+                  $"[{GameControls.LockOnLabel}] LOCK ON · flick RS to change guest\n" +
+                  $"Shortcuts: [{GameControls.LT}] Oil gun · [{GameControls.RB}] Bottle (hold: slip trap)\n" +
+                  $"D-pad ↑ Invisibility · ↓ TAKE THAT! · ← Spray · → Rush\n[{GameControls.LB}] X-ray · Hold [{view}] Emote · [{GameControls.PauseLabel}] Pause"
                 : $"CONTROLLER · GUEST\nLS Move · RS Look · LS press Dodge\n[{a}] Jump / vault · [{b}] Crouch (cover) · [{x}] Interact\n" +
-                  $"[{atk}] Attack · [{GameControls.LT}] Freeze ray · [{GameControls.RB}] Gadget / cooking oil\nTap [{y}] Next weapon\n" +
+                  $"Hold [{y}] WEAPON WHEEL · RS points, let go to pick\n[{atk}] Use your weapon · Tap [{y}] Next weapon\n" +
+                  $"Shortcuts: [{GameControls.LT}] Freeze ray · [{GameControls.RB}] Gadget / cooking oil\n" +
                   $"D-pad ↑ Decoy · ↓ Heal · ← Energy drink · → Ping\n[{GameControls.LB}] Reveal · RS press Flashlight · Hold [{view}] Emote\n[{view}] Spectate when out · [{GameControls.PauseLabel}] Pause";
         }
 

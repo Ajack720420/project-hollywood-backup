@@ -179,8 +179,10 @@ namespace ProjectHollywood.UI
             if (cells[0].KeyCap == null) cells[0].Background.color = new Color(.06f, .075f, .08f, .9f);
             if (hunter)
             {
-                cells[0].Title.text = local.ActiveHunterEquipment.Value switch { HunterEquipment.OilGun => "FIRE OIL", HunterEquipment.Throwable => "THROW OIL", _ => "AXE" };
-                if (!local.ActionBusy && local.ActiveHunterEquipment.Value == HunterEquipment.Throwable)
+                cells[0].Title.text = local.WheelUseSet ? WeaponWheelRules.Name(local.EquippedWeaponSlot)
+                    : local.ActiveHunterEquipment.Value switch { HunterEquipment.OilGun => "FIRE OIL", HunterEquipment.Throwable => "THROW OIL", _ => "AXE" };
+                if (local.WheelUseSet) cells[0].Status.text = local.WheelStatus(local.EquippedWeaponSlot, out _);
+                else if (!local.ActionBusy && local.ActiveHunterEquipment.Value == HunterEquipment.Throwable)
                     cells[0].Status.text = local.BabyOilCount.Value > 0 ? HudNumbers.LeftReady(local.BabyOilCount.Value) : "NO BOTTLES";
                 else if (!local.ActionBusy && local.ActiveHunterEquipment.Value == HunterEquipment.OilGun)
                     cells[0].Status.text = local.OilGunPressure.Value <= 0 ? "RECHARGING" : local.OilFireCooldown.Value > 0 ? HudNumbers.Seconds(local.OilFireCooldown.Value) : "READY";
@@ -199,6 +201,8 @@ namespace ProjectHollywood.UI
                 _identityObjective.text = MatchStateNetwork.Instance.ReceiptMode.Value ? ReceiptPrimaryAction(MatchStateNetwork.Instance, local)
                     : MatchStateNetwork.HangoutLive ? HangoutRules.Objective(GameControls.UsingController, TouchControls.Active, GameControls.InteractLabel, YNArsenalControls.NorthLabel(GameControls.PlayStation)) : "Hide · heal · outlast the hunter";
             }
+            // The first ticket is whatever the attack button uses right now, picture and all.
+            if (cells[0].Icon != null && !MatchStateNetwork.HangoutLive) cells[0].Icon.Draw(HudIcons.ForSlot(local.EquippedWeaponSlot));
             if (cells[0].Status.text.StartsWith("NO ") || cells[0].Status.text.Contains("EMPTY")) cells[0].Status.color = new Color(.95f, .62f, .47f);
             SkinTickets(cells, accent);
             foreach (var cell in cells) FlashWhenReady(cell, accent);

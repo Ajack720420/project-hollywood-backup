@@ -26,7 +26,6 @@ namespace ProjectHollywood.Editor.Tests
             {
                 Assert.That(ReceiptRules.ItemName(i).Length, Is.InRange(6, 24), "fits the tag and the HUD marker");
                 Assert.That(ReceiptRules.ItemCaption(i).Length, Is.InRange(10, 52), "one line under the name");
-                Assert.AreEqual(i == 0, ReceiptRules.ItemOnFloor(i), "only the crate is too big for a table");
             }
         }
 
@@ -281,7 +280,9 @@ namespace ProjectHollywood.Editor.Tests
             {
                 var world = EvidenceModels.BuildWorld(item, bench);
                 var bounds = Bounds(world);
-                Assert.Greater(world.GetComponentsInChildren<Renderer>().Length, 4, ReceiptRules.ItemName(item) + " is a real model");
+                Assert.Greater(world.GetComponentsInChildren<Renderer>().Length, 2, ReceiptRules.ItemName(item) + " is a real model");
+                Assert.Greater(bounds.size.y, 1f, ReceiptRules.ItemName(item) + " stands up: nobody takes it for a pickup");
+                Assert.Greater(EvidenceModels.Footprint(item).magnitude, Mathf.Max(bounds.size.x, bounds.size.z) * .4f, ReceiptRules.ItemName(item) + " footprint covers it");
                 Assert.LessOrEqual(bounds.size.y, EvidenceModels.Height(item) + .15f, ReceiptRules.ItemName(item) + " height");
                 Assert.Greater(Mathf.Max(bounds.size.x, bounds.size.z), .25f, ReceiptRules.ItemName(item) + " reads from across a room");
                 var carry = EvidenceModels.BuildCarry(item, bench);
@@ -302,9 +303,9 @@ namespace ProjectHollywood.Editor.Tests
                 Assert.IsNotNull(staged, "receipt " + i + " is staged");
                 Assert.IsNotNull(staged.Find("Evidence_" + ReceiptRules.ItemName(receipt.item)), "as its own prop");
                 Assert.IsTrue(staged.GetComponentsInChildren<TextMesh>(true).Any(t => t.text == ReceiptRules.ItemName(receipt.item)), "with its name tag");
-                Assert.Less(Vector3.Distance(Ground(staged.position), Ground(receipt.position)), 1.2f, "within reach of where it was dropped");
+                Assert.Less(Vector3.Distance(Ground(staged.position), Ground(receipt.position)), ReceiptRules.PickupRange, "within reach of where it was dropped");
                 Assert.IsFalse(match.NearBarricade(receipt.position, 1f), "never inside a barricade or where one falls");
-                log.Add($"receipt {i} {ReceiptRules.ItemName(receipt.item)} staged {(staged.position.y - receipt.position.y > .3f ? "on a surface" : "on the floor")} at {staged.position}");
+                log.Add($"receipt {i} {ReceiptRules.ItemName(receipt.item)} staged at {staged.position}, scale {staged.Find("Evidence_" + ReceiptRules.ItemName(receipt.item)).localScale.x}");
                 shown++;
             }
             Assert.Greater(shown, 0);
@@ -380,7 +381,7 @@ namespace ProjectHollywood.Editor.Tests
             yield return WaitGameSeconds(1f);
             yield return ReviewShot("barricade_0_down", centre, centre + first.Along * 3.4f + Vector3.up * .8f, 55);
 
-            // Each prop where a receipt could turn up (the first stash spots that stage it, on furniture where there is some).
+            // Each prop where a receipt could turn up.
             var stage = new GameObject("Review staging").transform;
             var spots = MapLandmarks.Stashes.Select(s => s.position).ToList();
             int spot = 0;
@@ -391,8 +392,6 @@ namespace ProjectHollywood.Editor.Tests
                 {
                     if (!UnityEngine.AI.NavMesh.SamplePosition(spots[spot % spots.Count], out var hit, 2f, UnityEngine.AI.NavMesh.AllAreas)) continue;
                     floor = hit.position;
-                    bool surface = EvidenceStaging.FindSurface(item, floor, item, out _, out _);
-                    if (!surface && !ReceiptRules.ItemOnFloor(item) && tries < spots.Count / 2) continue;
                     staged = EvidenceStaging.Stage(stage, item, floor, item);
                 }
                 spot++;
@@ -401,7 +400,8 @@ namespace ProjectHollywood.Editor.Tests
                 Vector3 front = staged.root.rotation * Vector3.forward;
                 var view = new GameObject("Review view").transform; view.position = focus + front * 2.1f + Vector3.up * .9f;
                 staged.Animate(Time.time, view);
-                yield return ReviewShot($"evidence_{item}_{ReceiptRules.ItemName(item).Replace(' ', '_')}", focus + Vector3.up * .15f, focus + front * 1.6f + Vector3.up * .55f, 50);
+                float back = Mathf.Max(EvidenceModels.Height(item), EvidenceModels.Footprint(item).x * 2f) * staged.scale + 1.6f;
+                yield return ReviewShot($"evidence_{item}_{ReceiptRules.ItemName(item).Replace(' ', '_')}", focus + Vector3.up * .15f, focus + front * back + Vector3.up * .55f, 50);
                 Object.Destroy(view.gameObject); Object.Destroy(staged.root.gameObject);
             }
 

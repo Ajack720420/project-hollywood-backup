@@ -47,6 +47,8 @@ namespace ProjectHollywood.Networking
                 if (!browsing) who.ItemNoticeRpc(new FixedString128Bytes("THE TV CAN'T OPEN THAT"));
                 return false;
             }
+            // A sign-in page or an address with a secret in it stays on the phone that opened it (the remote still can, on purpose).
+            if (browsing && HangoutTvRules.PrivatePage(url)) return false;
             if (url == HangoutTvUrl.Value.ToString()) { TakeHangoutTvRemoteServer(who); return true; }
             HangoutTvUrl.Value = new FixedString512Bytes(url);
             _tvPageSince = TvNow;

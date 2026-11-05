@@ -116,7 +116,7 @@ namespace ProjectHollywood.Gameplay
             TeamPingSubject.WayOut => "WAY OUT",
             TeamPingSubject.Window => "WINDOW OUT",
             TeamPingSubject.Door => "DOOR",
-            TeamPingSubject.Payphone => "UPLINK",
+            TeamPingSubject.Payphone => "STARLINK",
             _ => "PING",
         };
 

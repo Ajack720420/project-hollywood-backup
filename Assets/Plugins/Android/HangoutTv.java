@@ -8,6 +8,7 @@ import android.hardware.HardwareBuffer;
 import android.media.Image;
 import android.media.ImageReader;
 import android.net.Uri;
+import android.net.http.SslError;
 import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -21,17 +22,24 @@ import android.view.MotionEvent;
 import android.view.Surface;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.CookieManager;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JsPromptResult;
 import android.webkit.JsResult;
 import android.webkit.PermissionRequest;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.SafeBrowsingResponse;
+import android.webkit.SslErrorHandler;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
+import android.webkit.WebStorage;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
+import java.io.ByteArrayInputStream;
 import java.nio.ByteBuffer;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -45,6 +53,11 @@ import java.util.concurrent.locks.ReentrantLock;
  * site, no alert / confirm spam, no notification or location prompts and no downloads. Links that open a new tab on
  * the same site open in place. The remote can always go anywhere (loadUrl is never blocked).
  *
+ * The security layer is always on, whatever the pop-up switch says: Google Safe Browsing turns back dangerous sites, no page can
+ * reach the phone's own network, whole pages only load over HTTPS, a bad certificate is refused with no way past it, third-party
+ * cookies and autofill are off, everything a page stored is wiped when the browser closes, and a page whose renderer dies takes
+ * only the TV down with it, not the game.
+ *
  * Everything that touches the WebView runs on the UI thread; the game thread only reads the frame buffer and the
  * volatile fields. Logs go to logcat under the tag "HangoutTv" (adb logcat -s HangoutTv).
  */
@@ -52,7 +65,7 @@ public final class HangoutTv {
     private static final String TAG = "HangoutTv";
     /** setPictureMode: 0 tries the GPU (draws video) and falls back by itself; 1 always draws in software (pages, maybe not video). */
     public static final int PICTURE_AUTO = 0, PICTURE_COMPATIBLE = 1;
-    private static final long BLACK_FALLBACK_MILLIS = 4000, POPUP_PROBE_MILLIS = 3000;
+    private static final long BLACK_FALLBACK_MILLIS = 4000, POPUP_PROBE_MILLIS = 3000, RENDERER_RETRY_MILLIS = 30000;
 
     private final Activity activity;
     private final int width, height;
@@ -104,6 +117,12 @@ public final class HangoutTv {
 
     private WebView webView;
     private FrameLayout host;
+    // A page's own fullscreen (YouTube's button): the WebView hands over a view that shows the page from then on. It lives in the
+    // same hidden host and is drawn and touched in the WebView's place until the page leaves fullscreen.
+    private View fullView;
+    private WebChromeClient.CustomViewCallback fullCallback;
+    private volatile boolean fullscreen;
+    private long lastRendererReload = -RENDERER_RETRY_MILLIS;
     private ImageReader reader;
     private Surface surface;
     private HandlerThread readerThread;
@@ -142,27 +161,7 @@ public final class HangoutTv {
 
     private void build() {
         if (destroyed) return;
-        webView = new WebView(activity);
-        WebSettings settings = webView.getSettings();
-        settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
-        settings.setMediaPlaybackRequiresUserGesture(false);
-        settings.setAllowFileAccess(false);
-        settings.setAllowContentAccess(false);
-        // New windows are asked for (onCreateWindow) instead of quietly replacing the page, so the blocker can say no.
-        settings.setSupportMultipleWindows(true);
-        settings.setJavaScriptCanOpenWindowsAutomatically(false);
-        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setGeolocationEnabled(false);
-        webView.setBackgroundColor(Color.BLACK);
-        // Never focusable: a tapped text box must not pull up the phone's keyboard over the game (type in the remote).
-        webView.setFocusable(false);
-        webView.setFocusableInTouchMode(false);
-        webView.setDownloadListener((url, agent, disposition, mime, length) -> block("download", url));
-        webView.addJavascriptInterface(new EditBridge(), "HangoutTvNative");
-        webView.setWebViewClient(new TvClient());
-        webView.setWebChromeClient(new TvChrome());
-
+        wipeBrowsingData();   // in case the game was killed before it could tidy up last time
         // Attached to the window behind the game, but it never draws itself there and never takes a real touch.
         host = new FrameLayout(activity) {
             @Override
@@ -175,7 +174,7 @@ public final class HangoutTv {
         host.setClickable(false);
         host.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         host.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-        host.addView(webView, new FrameLayout.LayoutParams(width, height));
+        makeWebView();
         ViewGroup content = activity.findViewById(android.R.id.content);
         content.addView(host, 0, new FrameLayout.LayoutParams(width, height));
 
@@ -185,6 +184,54 @@ public final class HangoutTv {
         rebuildSurface(pictureMode == PICTURE_AUTO && hardware);
         Choreographer.getInstance().postFrameCallback(tick);
         Log.i(TAG, "TV browser ready " + width + "x" + height);
+    }
+
+    // UI thread: a WebView with the TV's settings, in the host. Called again if a page's renderer dies.
+    private void makeWebView() {
+        webView = new WebView(activity);
+        WebSettings settings = webView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setMediaPlaybackRequiresUserGesture(false);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        // New windows are asked for (onCreateWindow) instead of quietly replacing the page, so the blocker can say no.
+        settings.setSupportMultipleWindows(true);
+        settings.setJavaScriptCanOpenWindowsAutomatically(false);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        settings.setGeolocationEnabled(false);
+        settings.setSafeBrowsingEnabled(true);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(webView, false);
+        // Nothing typed on the shared TV goes to the phone's autofill or password manager.
+        webView.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
+        webView.setBackgroundColor(Color.BLACK);
+        // Never focusable: a tapped text box must not pull up the phone's keyboard over the game (type in the remote).
+        webView.setFocusable(false);
+        webView.setFocusableInTouchMode(false);
+        webView.setDownloadListener((url, agent, disposition, mime, length) -> block("download", url));
+        webView.addJavascriptInterface(new EditBridge(), "HangoutTvNative");
+        webView.setWebViewClient(new TvClient());
+        webView.setWebChromeClient(new TvChrome());
+        host.addView(webView, new FrameLayout.LayoutParams(width, height));
+    }
+
+    // Cookies and site storage: nothing a page stored outlives the browser.
+    private void wipeBrowsingData() {
+        CookieManager.getInstance().removeAllCookies(null);
+        WebStorage.getInstance().deleteAllData();
+    }
+
+    // UI thread: the page's fullscreen view goes away (the page left fullscreen, or we are leaving it).
+    private void hideFull() {
+        if (fullView != null && fullView.getParent() instanceof ViewGroup) ((ViewGroup) fullView.getParent()).removeView(fullView);
+        fullView = null;
+        fullCallback = null;
+        fullscreen = false;
+    }
+
+    // What the player sees and touches: the page's fullscreen view while it has one, otherwise the WebView.
+    private View pageView() {
+        return fullView != null ? fullView : webView;
     }
 
     // UI thread: a fresh reader and surface for the kind of canvas wanted.
@@ -230,8 +277,9 @@ public final class HangoutTv {
             canvas.drawColor(Color.BLACK);
             // A view draws its content at its scroll position; drawn by hand, the canvas has to undo the scroll,
             // or a scrolled page slides off the TV.
-            canvas.translate(-webView.getScrollX(), -webView.getScrollY());
-            webView.draw(canvas);
+            View page = pageView();
+            if (page == webView) canvas.translate(-webView.getScrollX(), -webView.getScrollY());
+            page.draw(canvas);
         } catch (RuntimeException e) {
             // A surface that went away mid-frame: skip this frame.
         } finally {
@@ -335,11 +383,65 @@ public final class HangoutTv {
                 block("app link", target.toString());
                 return true;
             }
+            // Security, whatever the pop-up switch says: nothing on this phone's network, and whole pages only over HTTPS.
+            if (!HangoutTvSites.publicHost(target.getHost())) {
+                block("local address", target.toString());
+                return true;
+            }
+            if (request.isForMainFrame() && "http".equalsIgnoreCase(target.getScheme())) {
+                view.loadUrl(HangoutTvSites.upgraded(target.toString()));
+                return true;
+            }
             if (!request.isForMainFrame() || !blockPopups) return false;
             if (remoteLoad && request.isRedirect()) return false;   // the remote's own redirects go wherever they go
             String here = pageHost();
             if (here == null || HangoutTvSites.sameSite(here, target.getHost())) return false;
             block("jump to another site", target.toString());
+            return true;
+        }
+
+        // Every request a page makes, not only its navigations: an image or a script can't reach the phone's network either.
+        // Runs on a background thread, and only looks at the text of the host.
+        @Override
+        public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+            Uri target = request.getUrl();
+            if (!HangoutTvSites.webScheme(target.getScheme()) || HangoutTvSites.publicHost(target.getHost())) return null;
+            block("local address", target.toString());
+            return new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
+        }
+
+        // A bad certificate: refused, with no way past it.
+        @Override
+        public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
+            handler.cancel();
+            block("bad certificate", error.getUrl());
+        }
+
+        // Google Safe Browsing found phishing or malware: back to the last safe page, without sending a report.
+        @Override
+        public void onSafeBrowsingHit(WebView view, WebResourceRequest request, int threatType, SafeBrowsingResponse callback) {
+            callback.backToSafety(false);
+            block("dangerous site", request.getUrl().toString());
+        }
+
+        // A page's renderer died (out of memory, or a page built to crash it). Unhandled, that takes the whole game down: only the
+        // TV goes, it gets a fresh WebView, and the page gets one more try unless it keeps doing it.
+        @Override
+        public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+            Log.w(TAG, "The page's renderer died: " + currentUrl);
+            block("crashed page", currentUrl);
+            hideFull();
+            if (view.getParent() instanceof ViewGroup) ((ViewGroup) view.getParent()).removeView(view);
+            view.destroy();
+            webView = null;
+            if (destroyed) return true;
+            makeWebView();
+            long now = SystemClock.uptimeMillis();
+            if (!currentUrl.isEmpty() && now - lastRendererReload > RENDERER_RETRY_MILLIS) {
+                lastRendererReload = now;
+                pageShown = false;
+                webView.loadUrl(currentUrl);
+            }
             return true;
         }
 
@@ -372,10 +474,27 @@ public final class HangoutTv {
             title = text != null ? text : "";
         }
 
-        // A page's own fullscreen button would take over the phone's screen: the TV is the fullscreen.
+        // A page's own fullscreen button (YouTube's): the WebView gives us a view that shows the page from now on. It stays in the
+        // hidden host, drawn into the TV's picture and touched in the WebView's place; the game makes its picture fill the screen.
         @Override
         public void onShowCustomView(View view, CustomViewCallback callback) {
-            callback.onCustomViewHidden();
+            if (fullView != null || host == null) {
+                callback.onCustomViewHidden();
+                return;
+            }
+            fullView = view;
+            fullCallback = callback;
+            host.addView(view, new FrameLayout.LayoutParams(width, height));
+            view.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+            view.layout(0, 0, width, height);
+            fullscreen = true;
+            Log.i(TAG, "Page went fullscreen");
+        }
+
+        @Override
+        public void onHideCustomView() {
+            hideFull();
+            Log.i(TAG, "Page left fullscreen");
         }
 
         /**
@@ -573,7 +692,7 @@ public final class HangoutTv {
             float x = Math.max(0f, Math.min(1f, u)) * width, y = Math.max(0f, Math.min(1f, v)) * height;
             MotionEvent event = MotionEvent.obtain(touchDownTime, now, action, x, y, 0);
             event.setSource(InputDevice.SOURCE_TOUCHSCREEN);
-            webView.dispatchTouchEvent(event);
+            pageView().dispatchTouchEvent(event);
             event.recycle();
         });
     }
@@ -598,7 +717,7 @@ public final class HangoutTv {
             MotionEvent event = MotionEvent.obtain(now, now, MotionEvent.ACTION_SCROLL, 1,
                 new MotionEvent.PointerProperties[] { props }, new MotionEvent.PointerCoords[] { coords },
                 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_MOUSE, 0);
-            boolean handled = webView.dispatchGenericMotionEvent(event);
+            boolean handled = pageView().dispatchGenericMotionEvent(event);
             event.recycle();
             if (!handled) webView.scrollBy(Math.round(dx * 80f), Math.round(dy * 80f));
         });
@@ -612,8 +731,21 @@ public final class HangoutTv {
             float x = Math.max(0f, Math.min(1f, u)) * width, y = Math.max(0f, Math.min(1f, v)) * height;
             MotionEvent event = MotionEvent.obtain(now, now, MotionEvent.ACTION_HOVER_MOVE, x, y, 0);
             event.setSource(InputDevice.SOURCE_MOUSE);
-            webView.dispatchGenericMotionEvent(event);
+            pageView().dispatchGenericMotionEvent(event);
             event.recycle();
+        });
+    }
+
+    /** True while the page itself is fullscreen (its own button): the game makes the picture fill the phone. */
+    public boolean isFullscreen() { return fullscreen; }
+
+    /** Leave the page's fullscreen, as its own button would. */
+    public void exitFullscreen() {
+        ui.post(() -> {
+            if (destroyed || fullCallback == null) return;
+            WebChromeClient.CustomViewCallback callback = fullCallback;
+            hideFull();
+            callback.onCustomViewHidden();
         });
     }
 
@@ -656,10 +788,16 @@ public final class HangoutTv {
         destroyed = true;
         ui.post(() -> {
             Choreographer.getInstance().removeFrameCallback(tick);
+            hideFull();
             if (webView != null) {
                 webView.stopLoading();
                 webView.loadUrl("about:blank");
                 if (host != null && host.getParent() instanceof ViewGroup) ((ViewGroup) host.getParent()).removeView(host);
+                // Nothing a page stored outlives the browser: cookies, site storage, cache, history and form data.
+                webView.clearCache(true);
+                webView.clearHistory();
+                webView.clearFormData();
+                wipeBrowsingData();
                 webView.destroy();
                 webView = null;
             }

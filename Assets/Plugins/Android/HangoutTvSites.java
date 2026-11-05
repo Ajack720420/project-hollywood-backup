@@ -48,6 +48,48 @@ public final class HangoutTvSites {
         return "https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme);
     }
 
+    /**
+     * A name on the internet: not localhost, a .local name, or a private, loopback or link-local address, so no page can reach the
+     * phone's own network (a home router, say). The same rule as HangoutTvRules.PublicHost, here for what a page asks for by itself.
+     * It looks only at the text of the host and never does a DNS lookup.
+     */
+    public static boolean publicHost(String host) {
+        if (host == null) return false;
+        String h = host.trim().toLowerCase(Locale.ROOT);
+        if (h.startsWith("[") && h.endsWith("]")) h = h.substring(1, h.length() - 1);
+        while (h.endsWith(".")) h = h.substring(0, h.length() - 1);
+        if (h.isEmpty()) return false;
+        if (h.equals("localhost") || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal")) return false;
+        if (h.indexOf(':') >= 0) return publicIpv6(h);
+        if (isIpv4(h)) return publicIpv4(h);
+        return h.indexOf('.') > 0;
+    }
+
+    /** The same address over HTTPS: whole pages never load in the clear. Anything else comes back unchanged. */
+    public static String upgraded(String url) {
+        if (url != null && url.regionMatches(true, 0, "http://", 0, 7)) return "https://" + url.substring(7);
+        return url;
+    }
+
+    private static boolean publicIpv4(String h) {
+        String[] parts = h.split("\\.");
+        int a = Integer.parseInt(parts[0]), b = Integer.parseInt(parts[1]);
+        for (String part : parts) if (Integer.parseInt(part) > 255) return false;
+        return !(a == 0 || a == 10 || a == 127 || (a == 100 && b >= 64 && b <= 127) || (a == 169 && b == 254) ||
+            (a == 172 && b >= 16 && b <= 31) || (a == 192 && b == 168) || a >= 224);
+    }
+
+    private static boolean publicIpv6(String h) {
+        if (h.startsWith("::")) return false;   // loopback, unspecified and the v4-mapped addresses
+        int colon = h.indexOf(':');
+        try {
+            // fc00::/7 unique local, fe80::/10 link local, fec0::/10 site local and ff00::/8 multicast are all 0xfc00 and up.
+            return Integer.parseInt(h.substring(0, colon), 16) < 0xfc00;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
     private static boolean isIpv4(String h) {
         String[] parts = h.split("\\.");
         if (parts.length != 4) return false;

@@ -109,7 +109,7 @@ namespace ProjectHollywood.UI
             _uploadPanel = Panel(_receiptRoot, "UploadPanel", new Vector2(.36f, .2f), new Vector2(.64f, .25f), new Color(.035f, .045f, .055f, .88f));
             var uploadBar = Panel(_uploadPanel, "UploadBar", new Vector2(.03f, .12f), new Vector2(.97f, .38f), new Color(.14f, .17f, .18f, 1f));
             _uploadFill = Panel(uploadBar, "UploadFill", Vector2.zero, new Vector2(0f, 1f), new Color(.4f, 1f, .5f, 1f)).GetComponent<Image>();
-            _uploadLabel = Label(_uploadPanel, "UploadLabel", "SENDING PHOTOS...", 12, FontStyle.Bold, Color.white, new Vector2(.03f, .42f), new Vector2(.97f, .98f));
+            _uploadLabel = Label(_uploadPanel, "UploadLabel", "UPLOADING PHOTOS...", 12, FontStyle.Bold, Color.white, new Vector2(.03f, .42f), new Vector2(.97f, .98f));
             _uploadLabel.alignment = TextAnchor.MiddleCenter;
 
             _nervesPanel = Panel(_receiptRoot, "NervesMeter", new Vector2(.42f, .258f), new Vector2(.58f, .292f), new Color(.035f, .045f, .055f, .88f));
@@ -134,6 +134,7 @@ namespace ProjectHollywood.UI
             _introBody.alignment = TextAnchor.UpperLeft;
             _introBody.lineSpacing = 1.12f;
             _introCard.gameObject.SetActive(false);
+            BuildPadObjective();
             BuildCompactObjectivePresentation();
             SkinReceiptHud();
 
@@ -265,8 +266,8 @@ namespace ProjectHollywood.UI
                         "Pause for abilities and controls.")
                     : local.IsTraitor.Value ? string.Join("\n", "You secretly work for Diddy.",
                         "Help him stop the guests. You win when he wins.", "Pause for your tricks and controls.")
-                    : string.Join("\n", "1. Find evidence and PHOTOGRAPH it. Each photo makes you nervous (slower).",
-                        "2. Send your photos at an UPLINK. Stay close while they send.",
+                    : string.Join("\n", "1. Find the evidence and PHOTOGRAPH it. Each photo makes you nervous (slower).",
+                        "2. Upload your photos at a STARLINK. Stay close while they send.",
                         "3. When a gate opens, escape through it.",
                         $"Your team needs {match.EscapesNeededToWin} guests to escape to win.",
                         "Pause for abilities and controls."));
@@ -302,6 +303,62 @@ namespace ProjectHollywood.UI
             _shoutText.text = line;
             _shoutUntil = Time.time + 1.4f;
             _shoutAt = position;
+        }
+
+        // A controller's trimmed HUD has no objective card (HUD DETAILS brings it back), and a playtester had no idea what to do: so
+        // the one line of what to do next, under the timer, always. It pops when it changes.
+        private Text _padObjective;
+        private HudShape _padObjectiveChip;
+        private string _padObjectivePrimary;
+        private int _padObjectiveLeaked = -1;
+        private float _padObjectiveChangedAt = -10f;
+
+        private void BuildPadObjective()
+        {
+            _padObjectiveChip = HudKit.Make<HudShape>(_receiptRoot, "PadObjectiveChip");
+            _padObjectiveChip.Slant(12f, 0f, 12f, 0f).Set(HudKit.InkTop, HudKit.InkBottom);
+            var chip = _padObjectiveChip.rectTransform;
+            chip.anchorMin = chip.anchorMax = new Vector2(.5f, 1f); chip.pivot = new Vector2(.5f, 1f); chip.anchoredPosition = new Vector2(0f, -92f);
+            _padObjective = UiFactory.CreateText(_receiptRoot, "PadObjectiveLine", "", 15, TextAnchor.MiddleCenter, HudKit.Gold, new Vector2(.5f, 1f), new Vector2(.5f, 1f), Vector2.zero, Vector2.zero);
+            _padObjective.rectTransform.pivot = new Vector2(.5f, 1f); _padObjective.rectTransform.anchoredPosition = new Vector2(0f, -92f); _padObjective.rectTransform.sizeDelta = new Vector2(760f, 28f);
+            _padObjective.raycastTarget = false; _padObjective.supportRichText = false;
+            _padObjective.horizontalOverflow = HorizontalWrapMode.Overflow;
+            HudFonts.Use(_padObjective, false, 15, HudKit.Gold, FontStyle.Bold, 1f);
+            _padObjectiveChip.gameObject.SetActive(false); _padObjective.gameObject.SetActive(false);
+        }
+
+        private void UpdatePadObjective(MatchStateNetwork match, NetworkPlayerCharacter local, bool show)
+        {
+            if (_padObjective == null) return;
+            if (_padObjective.gameObject.activeSelf != show) { _padObjective.gameObject.SetActive(show); _padObjectiveChip.gameObject.SetActive(show); }
+            if (!show) return;
+            string primary = ReceiptPrimaryAction(match, local);
+            int leaked = match.Raid.Value == RaidStage.None ? match.ReceiptsLeaked.Value : -1;
+            if (!ReferenceEquals(primary, _padObjectivePrimary) && primary != _padObjectivePrimary || leaked != _padObjectiveLeaked)
+            {
+                // A gate's countdown changes every second: that's no reason to pop.
+                bool news = _padObjectivePrimary == null || leaked != _padObjectiveLeaked || !SameBesidesDigits(primary, _padObjectivePrimary);
+                _padObjectivePrimary = primary; _padObjectiveLeaked = leaked;
+                _padObjective.text = leaked >= 0 ? $"{primary}   ·   {leaked}/{Mathf.Max(1, match.ReceiptsRequired.Value)} UPLOADED" : primary;
+                _padObjectiveChip.rectTransform.sizeDelta = new Vector2(_padObjective.preferredWidth + _padObjective.text.Length * 1f + 48f, 28f);
+                if (news) _padObjectiveChangedAt = Time.unscaledTime;
+            }
+            float t = Mathf.Clamp01((Time.unscaledTime - _padObjectiveChangedAt) / .5f);
+            float pop = (1f - t) * (1f - t);
+            _padObjective.rectTransform.localScale = Vector3.one * (1f + .14f * pop);
+            _padObjective.color = Color.Lerp(HudKit.Gold, Color.white, pop);
+        }
+
+        private static bool SameBesidesDigits(string a, string b)
+        {
+            int i = 0, j = 0;
+            while (true)
+            {
+                while (i < a.Length && char.IsDigit(a[i])) i++;
+                while (j < b.Length && char.IsDigit(b[j])) j++;
+                if (i >= a.Length || j >= b.Length) return i >= a.Length && j >= b.Length;
+                if (a[i++] != b[j++]) return false;
+            }
         }
 
         private void UpdateReceiptHud(MatchStateNetwork match, NetworkPlayerCharacter local)
@@ -369,6 +426,7 @@ namespace ProjectHollywood.UI
             _snitches.RemoveAll(s => Time.time - s.at > 5f);
 
             _objectiveStrip.gameObject.SetActive(visible && IsHudDetailsVisible);
+            UpdatePadObjective(match, local, visible && !IsHudDetailsVisible && !PhoneHudLayout.MatchHud);
             _shookText.gameObject.SetActive(visible && local.ShookRemaining.Value > 0f);
             if (_shookText.gameObject.activeSelf)
                 _shookText.rectTransform.anchoredPosition = new Vector2(Mathf.Sin(Time.time * 40f) * 8f, 0f);
@@ -381,7 +439,7 @@ namespace ProjectHollywood.UI
                 _uploadFill.rectTransform.anchorMax = new Vector2(local.UploadProgress.Value, 1f);
                 _uploadLabel.text = match != null && match.RaidGateOpen
                     ? $"ESCAPING... {local.UploadProgress.Value * 100f:0}%"
-                    : $"SENDING PHOTOS... {local.UploadProgress.Value * 100f:0}% · STAY NEARBY";
+                    : $"UPLOADING PHOTOS... {local.UploadProgress.Value * 100f:0}% · STAY NEARBY";
             }
             else if (snapping)
             {
@@ -508,11 +566,11 @@ namespace ProjectHollywood.UI
             if (local.IsTraitor.Value) return "HELP DIDDY STOP THE GUESTS";
             if (match.Raid.Value == RaidStage.None)
                 return hunter ? "STOP THE GUESTS · DESTROY THE EVIDENCE"
-                    : local.UploadProgress.Value > 0f ? "SENDING PHOTOS · STAY AT THE UPLINK"
+                    : local.UploadProgress.Value > 0f ? "UPLOADING · STAY AT THE STARLINK"
                     : local.PhotoProgress.Value > 0f ? "TAKING A PHOTO · HOLD STEADY"
-                    : local.Photos.Value >= ReceiptRules.MaxPhotos ? "PHONE FULL · SEND YOUR PHOTOS AT AN UPLINK"
-                    : local.Photos.Value > 1 ? $"SEND YOUR {local.Photos.Value} PHOTOS AT AN UPLINK"
-                    : local.Photos.Value == 1 ? "SEND YOUR PHOTO AT AN UPLINK" : "FIND EVIDENCE · PHOTOGRAPH IT";
+                    : local.Photos.Value >= ReceiptRules.MaxPhotos ? "PHONE FULL · UPLOAD AT A STARLINK"
+                    : local.Photos.Value > 1 ? $"UPLOAD YOUR {local.Photos.Value} PHOTOS AT A STARLINK"
+                    : local.Photos.Value == 1 ? "UPLOAD YOUR PHOTO AT A STARLINK" : "FIND THE EVIDENCE · PHOTOGRAPH IT";
 
             string gates = KnownGates(match, hunter);
             if (hunter && gates == null)
@@ -533,8 +591,11 @@ namespace ProjectHollywood.UI
             return match == null || local == null ? "WAITING FOR THE MATCH" : _objectivePrimary;
         }
 
+        private ReceiptWorldPresenter _receiptPresenter;
+
         private void UpdateWorldMarkers(MatchStateNetwork match, NetworkPlayerCharacter local, bool visible)
         {
+            if (_receiptPresenter == null && match.ReceiptMode.Value) _receiptPresenter = FindFirstObjectByType<ReceiptWorldPresenter>();
             int used = 0;
             var cam = Camera.main;
             if (!visible || cam == null || !local.IsAlive.Value) { HideMarkers(0); return; }
@@ -554,7 +615,7 @@ namespace ProjectHollywood.UI
                 }
             if (hunter)
                 foreach (var snitch in _snitches)
-                    used = Marker(used, cam, snitch.position + Vector3.up * 3.2f, "UPLINK JUST USED", new Color(1f, .25f, .25f));
+                    used = Marker(used, cam, snitch.position + Vector3.up * 3.2f, "STARLINK JUST USED", new Color(1f, .25f, .25f));
             // Party events: the paparazzi's flashes on Diddy (guests), the security sweep's sightings (Diddy).
             foreach (var ping in PartyEventPresenter.Pings)
                 if (ping.forDiddy == hunter && ping.until > Time.time)
@@ -577,7 +638,7 @@ namespace ProjectHollywood.UI
                     Vector3 tip = match.TipLine(i);
                     if (tip == Vector3.zero) continue;
                     bool urgent = !hunter && local.Photos.Value > 0;
-                    used = Marker(used, cam, tip + Vector3.up * 2.7f, DistanceLabel(used, match.TipLineLabel(i), " ", Vector3.Distance(me, tip), "UPLINK · "),
+                    used = Marker(used, cam, tip + Vector3.up * 2.7f, DistanceLabel(used, match.TipLineLabel(i), " ", Vector3.Distance(me, tip), "STARLINK · "),
                         urgent ? new Color(1f, .9f, .25f) : new Color(.6f, .75f, 1f, .75f));
                 }
 
@@ -589,7 +650,7 @@ namespace ProjectHollywood.UI
                     var slot = match.Receipts[i];
                     // Close-range sparkle only: guests still have to search the houses.
                     if (slot.state != ReceiptState.Available || Vector3.Distance(me, slot.position) > 13f) continue;
-                    used = Marker(used, cam, slot.position + Vector3.up * 1.2f, "EVIDENCE", new Color(1f, .82f, .35f));
+                    used = Marker(used, cam, (_receiptPresenter != null ? _receiptPresenter.EvidenceCentre(i, slot.position) : slot.position) + Vector3.up * 1.4f, "EVIDENCE · PHOTOGRAPH IT", new Color(1f, .82f, .35f));
                 }
 
             if (hunter)

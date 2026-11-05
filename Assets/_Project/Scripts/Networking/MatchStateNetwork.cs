@@ -414,8 +414,7 @@ namespace ProjectHollywood.Networking
             // In automated smoke run, use a fast 2.5s countdown so smoke verification completes quickly
             float cd = (SessionController.Instance != null && SessionController.Instance.IsAutomatedSmokeRun)
                 ? 2.0f
-                : SoloMatch.Active ? SoloCountdownSeconds
-                : (cfg != null ? cfg.countdownSeconds : 10f);
+                : Mathf.Max(MatchBriefingRules.CountdownSeconds, SoloMatch.Active ? SoloCountdownSeconds : cfg != null ? cfg.countdownSeconds : 10f);   // long enough to read the briefing (MatchBriefingHud)
             PhaseTimer.Value = cd;
             _lastWholeSecond = -1;
             Phase.Value = MatchPhase.Countdown;

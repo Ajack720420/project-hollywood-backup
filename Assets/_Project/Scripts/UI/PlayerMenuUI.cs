@@ -19,11 +19,13 @@ namespace ProjectHollywood.UI
     [DefaultExecutionOrder(-200)]
     public sealed partial class PlayerMenuUI : MonoBehaviour
     {
-        private enum Page { Closed, Pause, Video, Controls, DisplayConfirmation, LeaveConfirmation, Keyboard, Voice, Stats, HowToPlay, Gameplay, Map, RestartConfirmation, Hangout, HangoutFriends, HangoutGames, HangoutTv, HangoutTvScreen, HangoutTvSettings, HangoutTvKeyboard, HangoutScores }
+        private enum Page { Closed, Pause, Video, Controls, DisplayConfirmation, LeaveConfirmation, Keyboard, Voice, Stats, HowToPlay, Gameplay, Map, RestartConfirmation, Hangout, HangoutFriends, HangoutGames, HangoutTv, HangoutTvScreen, HangoutTvSettings, HangoutTvKeyboard, HangoutScores, ControllerMap }
         public static PlayerMenuUI Instance { get; private set; }
         public static bool IsOpen => Instance != null && Instance._page != Page.Closed;
         /// <summary>The HANGOUT TV screen page is up: the TV keeps drawing wherever you stand (HangoutTvPresenter).</summary>
         public static bool TvScreenOpen => Instance != null && Instance._page == Page.HangoutTvScreen;
+        /// <summary>That page's picture is filling the phone (full screen).</summary>
+        public static bool TvScreenBig => TvScreenOpen && Instance._tvBig;
         public static bool BlocksGameplay => IsOpen || PhotoMode.Active || Time.frameCount <= _blockThroughFrame;
         public static bool HasInputFocus => Application.isFocused
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -110,7 +112,8 @@ namespace ProjectHollywood.UI
                     if (remaining <= 0) { RevertDisplay(); return; }
                 }
                 if (!HasInputFocus) return;
-                if (GameControls.BackPressed || GameControls.Pressed(UnityEngine.InputSystem.Gamepad.current?.startButton)) { Back(); return; }
+                // (On the TV's screen page, Start is the address bar: TvScreenPad.)
+                if (GameControls.BackPressed || (_page != Page.HangoutTvScreen && GameControls.Pressed(UnityEngine.InputSystem.Gamepad.current?.startButton))) { Back(); return; }
                 // M shuts the map it opened (from the pause menu's MAP button it goes back there, like Back).
                 if (_page == Page.Map && GameControls.MapPressed) { Back(); return; }
                 if (_page == Page.HangoutTvScreen) TvScreenPad();   // a controller drives this page like a mouse
@@ -256,8 +259,20 @@ namespace ProjectHollywood.UI
             bool soloMatch = SoloMatch.Active && MatchStateNetwork.Instance != null && MatchStateNetwork.Instance.IsSpawned &&
                 MatchStateNetwork.Instance.Phase.Value != MatchPhase.WaitingForPlayers;
             bool map = MapAvailable;
-            if (map) Button("MapButton", "MAP", .15f, .42f, .49f, .51f, () => ShowMap(false));
-            Button("StatsButton", "STATS & ACHIEVEMENTS", map ? .51f : .15f, .42f, .85f, .51f, ShowStats);
+            // A pad gets its button map here too (not at a hangout, whose buttons are its own).
+            bool padMap = GameControls.UsingController && !hangout;
+            if (map && padMap)
+            {
+                Button("MapButton", "MAP", .15f, .42f, .37f, .51f, () => ShowMap(false));
+                Button("ControllerMapButton", "CONTROLLER", .39f, .42f, .61f, .51f, ShowControllerMap);
+                Button("StatsButton", "STATS", .63f, .42f, .85f, .51f, ShowStats);
+            }
+            else
+            {
+                if (map) Button("MapButton", "MAP", .15f, .42f, .49f, .51f, () => ShowMap(false));
+                else if (padMap) Button("ControllerMapButton", "CONTROLLER", .15f, .42f, .49f, .51f, ShowControllerMap);
+                Button("StatsButton", "STATS & ACHIEVEMENTS", map || padMap ? .51f : .15f, .42f, .85f, .51f, ShowStats);
+            }
             Button hudButton = null;
             bool photo = PhotoMode.Available;
             string HudButtonLabel() => GameControls.UsingController
@@ -656,11 +671,13 @@ namespace ProjectHollywood.UI
             if (_displayPending) { RevertDisplay(); return; }
             if (_page == Page.HangoutFriends || _page == Page.HangoutGames) { ShowHangout(); return; }
             if (_page == Page.HangoutTv) { ShowHangoutGames(); return; }
+            if (_page == Page.HangoutTvScreen && _tvBig) { ExitTvBig(); return; }
             if (_page == Page.HangoutTvScreen || _page == Page.HangoutTvSettings) { ShowHangoutTv(); return; }
             if (_page == Page.HangoutScores) { ShowHangoutGames(); return; }
             if (_page == Page.HangoutTvKeyboard) { LeaveTvKeyboard(); if (_tvKeyBack != null) _tvKeyBack(); else ShowHangoutTv(); return; }
             if (_page == Page.LeaveConfirmation || _page == Page.RestartConfirmation || _page == Page.Hangout) { ShowPause(); return; }
             if (_page == Page.Voice) { ShowControls(); return; }
+            if (_page == Page.ControllerMap) { ShowPause(); return; }
             // The map M opened shuts back into the match; the one from the pause menu returns to it.
             if (_page == Page.Map && _mapDirect) { Close(); return; }
             if ((_page == Page.Video || _page == Page.Controls || _page == Page.Stats || _page == Page.HowToPlay || _page == Page.Gameplay || _page == Page.Map) && _fromPause) { ShowPause(); return; }

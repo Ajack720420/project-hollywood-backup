@@ -27,8 +27,28 @@ Every phone in the room loads what anyone puts on, so the remote and the host bo
 - Other schemes are refused, including `javascript:`, `data:`, `file:`, `intent:` and `market:`. Addresses with a username or password are refused too.
 - Local addresses are refused: localhost, `.local` names, and private, loopback and link-local IPs. This stops anyone pointing everyone's phone at a home router.
 
-The WebView has file and content access off and opens no popups. It refuses app, store and intent links. A page's own
-fullscreen button is ignored, because the TV is already the fullscreen.
+The WebView has file and content access off and opens no popups. It refuses app, store and intent links.
+
+## Security layer (always on, whatever the pop-up switch says)
+
+Kept deliberately light: it costs almost nothing while browsing.
+
+- **Google Safe Browsing** turns back phishing and malware sites (no report is sent).
+- **Nothing on the phone's own network:** every navigation and every request a page makes is checked, not only typed addresses.
+- **HTTPS only:** a whole page asked for over `http://` is upgraded, and a bad certificate is refused with no way past it.
+- **Nothing is kept:** third-party cookies and autofill are off, and cookies, site storage, cache and history are wiped whenever the
+  browser closes (TV off, or leaving the hangout).
+- **Sign-in pages stay yours:** the room follows the remote holder's browsing, except sign-in and checkout pages and addresses with a
+  secret in them. The on-screen keyboard also never types into password boxes.
+- **A crashing page can't take the game down:** only the TV reloads, once, and stays blank if the page keeps doing it.
+
+## Full screen and the address bar
+
+- A page's own fullscreen button (YouTube's) really goes fullscreen: the page's fullscreen view is drawn into the TV's picture, and the
+  picture fills the phone. **FULL SCREEN** on the toolbar (R2 on a pad) fills the phone on any page, and a playing video then fills the
+  picture. **EXIT** (Circle / B) comes back.
+- The **address bar** above the picture shows `HTTPS · the real host/path`. Press it (Options / Menu on a pad) to type an address straight
+  in. The current one starts selected, so typing replaces it; `www.` and `.com` are keys. Plain words still search YouTube.
 
 Nothing is built in for unlicensed streaming sites: no presets and no workarounds. The browser is general-purpose,
 though, so it can't stop someone typing in an address.

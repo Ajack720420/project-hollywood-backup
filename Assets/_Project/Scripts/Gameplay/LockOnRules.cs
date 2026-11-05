@@ -3,13 +3,30 @@ using UnityEngine;
 namespace ProjectHollywood.Gameplay
 {
     /// <summary>
-    /// The touch lock-on: a toggle that holds the camera on whoever is in front of you, for a short while, so a thumb swinging
-    /// the axe doesn't have to aim and move at once. It picks only what the player could see (in range, in front, in the clear)
-    /// and lets go when they slip out of sight, so it never tracks through walls.
+    /// The lock-on (LOCK on touch, right stick press on a pad): a toggle that holds the camera on whoever is in front of you,
+    /// so a thumb swinging the axe doesn't have to aim and move at once. It picks only what the player could see (in range, in
+    /// front, in the clear) and lets go when they slip out of sight, so it never tracks through walls.
     /// </summary>
     public static class LockOnRules
     {
         public const float Range = 16f, HalfAngle = 60f, Seconds = 6f, Cooldown = 2.5f, TurnDegreesPerSecond = 540f;
+        /// <summary>A pad's lock stays until it's let go or the guest gets away: the right stick is free to look again any time.</summary>
+        public const float PadSeconds = 30f;
+        /// <summary>A flick of the right stick past this moves the lock to the next guest that way; it has to come back under Rearm first.</summary>
+        public const float Flick = .75f, FlickRearm = .35f;
+        /// <summary>The furthest round from where the camera looks that a flick will go.</summary>
+        public const float FlickReach = 120f;
+
+        /// <summary>
+        /// How far a flick has to turn to reach a target, from the current one's bearing toward <paramref name="bearing"/>
+        /// (bearings are degrees off the camera, right positive); infinity if it's the other way or too far round.
+        /// </summary>
+        public static float FlickGap(float fromBearing, float bearing, bool right)
+        {
+            if (Mathf.Abs(bearing) > FlickReach) return float.PositiveInfinity;
+            float turn = right ? bearing - fromBearing : fromBearing - bearing;
+            return turn > 0f ? turn : float.PositiveInfinity;
+        }
 
         /// <summary>Yaw in degrees (0 = +Z) from one point to another.</summary>
         public static float YawTo(Vector3 from, Vector3 to) => Mathf.Atan2(to.x - from.x, to.z - from.z) * Mathf.Rad2Deg;

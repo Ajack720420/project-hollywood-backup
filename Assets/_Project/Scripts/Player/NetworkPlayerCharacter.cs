@@ -407,6 +407,7 @@ namespace ProjectHollywood.Player
             {
                 StopLocalInputForMenu();
                 SetCursorLocked(false);
+                _wheelUseSet = false;
                 return;
             }
 
@@ -422,6 +423,9 @@ namespace ProjectHollywood.Player
             if (HangoutOn && (_adsHeld || _adsBlend > 0f)) input.look *= HangoutAimRules.LookMultiplier(_adsBlend, _adsHeld && HangoutAimOnTarget());
             else if (HangoutOn && HangoutAimOnTarget()) input.look *= HangoutAimRules.FrictionScale;
             PreprocessMechanicsInput(ref input);
+            PreprocessWeaponWheel(ref input);
+            // A pad's right stick press: Diddy locks on (he has the flashlight on his wheel); a guest's flashlight stays there.
+            if (input.padStickPress && Role.Value == PlayerRole.Hunter && !HangoutOn) { input.lockOn = true; input.flashlight = false; }
             ApplyLockOn(ref input);
             _localCameraYaw = Mathf.Repeat(_localCameraYaw + input.look.x, 360f);
             _localCameraPitch = Mathf.Clamp(_localCameraPitch - input.look.y, -25f, 60f);
@@ -437,7 +441,7 @@ namespace ProjectHollywood.Player
                 QueueLocalMovement(input.move, _localCameraYaw, input.sprint, input.jump);
             // A hangout has its own guns (NetworkPlayerCharacter.Guns); a match has the arsenal.
             if (HangoutOn) { if (!_mechanicsSwallowsDigits && !IsRidingVehicle) GatherHangoutGunInput(); }
-            else if (!_mechanicsSwallowsDigits) GatherYNArsenalInput();
+            else if (!_mechanicsSwallowsDigits) GatherYNArsenalInput(ref input);
             if (input.crouch) ToggleCrouchServerRpc();
             if (input.interact) RequestInteractServerRpc();
 
@@ -499,6 +503,7 @@ namespace ProjectHollywood.Player
         {
             // Cancelling a hold for a menu/interruption is not a release-to-throw when play resumes.
             CancelHeldBottleInput();
+            CloseWeaponWheel();
             if (resetSprint) GameControls.ResetSprintToggle();
             QueueLocalMovement(Vector2.zero, _localCameraYaw, false, false);
             _queuedJump = false;

@@ -169,6 +169,20 @@ namespace ProjectHollywood.Gameplay
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetForPlayMode() { End(); TimeEffectsAllowed = true; }
 
+        private static float _castCoin = -1f;
+
+        /// <summary>The player hunts in the coming match. Random flips once, so the briefing and the casting agree; NextCast flips again.</summary>
+        public static bool HumanHunts
+        {
+            get
+            {
+                if (_castCoin < 0f) _castCoin = UnityEngine.Random.value;
+                return SoloRules.HumanHunts(Role, _castCoin);
+            }
+        }
+
+        public static void NextCast() => _castCoin = -1f;
+
         public static void Begin(SoloRole role, SoloDifficulty difficulty, int guests)
         {
             End();

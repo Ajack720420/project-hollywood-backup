@@ -76,7 +76,7 @@ namespace ProjectHollywood.UI
         {
             switch (kind)
             {
-                case MapMarkerKind.Phone: return "Uplink (send photos here)";
+                case MapMarkerKind.Phone: return "Starlink (upload photos here)";
                 case MapMarkerKind.Exit: return "The way out";
                 case MapMarkerKind.Receipt: return "Evidence to photograph";
                 case MapMarkerKind.Teammate: return "Guest";

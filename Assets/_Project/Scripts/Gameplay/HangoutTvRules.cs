@@ -268,6 +268,40 @@ namespace ProjectHollywood.Gameplay
             return string.Equals(Trim(a), Trim(b), StringComparison.Ordinal);
         }
 
+        // Pages that are personal to whoever opened them: everyone in the room loads what the remote holder browses to, so these
+        // stay on that one phone. Sign-in and checkout pages, and addresses carrying a secret in their query.
+        private static readonly string[] PrivateHostStarts = { "accounts.", "account.", "login.", "signin.", "auth.", "sso.", "secure.", "id." };
+        private static readonly string[] PrivatePathParts = { "login", "log-in", "signin", "sign-in", "signup", "sign-up", "oauth", "oauth2", "authorize", "checkout", "password", "account", "accounts", "2fa", "mfa" };
+        private static readonly string[] PrivateQueryNames = { "token", "access_token", "id_token", "refresh_token", "auth", "session", "sessionid", "sid", "password", "passwd", "pwd", "pass", "secret", "apikey", "api_key", "otp", "signature" };
+
+        /// <summary>A page that shouldn't move the room: a sign-in or checkout page, or an address with a secret in it.</summary>
+        public static bool PrivatePage(string url)
+        {
+            if (string.IsNullOrEmpty(url) || !Uri.TryCreate(url, UriKind.Absolute, out var uri)) return false;
+            string host = uri.Host.ToLowerInvariant();
+            foreach (var start in PrivateHostStarts) if (host.StartsWith(start, StringComparison.Ordinal)) return true;
+            foreach (var part in uri.AbsolutePath.ToLowerInvariant().Split('/'))
+                if (Array.IndexOf(PrivatePathParts, part) >= 0) return true;
+            foreach (var pair in uri.Query.TrimStart('?').Split('&'))
+            {
+                int equals = pair.IndexOf('=');
+                string name = (equals >= 0 ? pair.Substring(0, equals) : pair).ToLowerInvariant();
+                if (Array.IndexOf(PrivateQueryNames, name) >= 0) return true;
+            }
+            return false;
+        }
+
+        public const int AddressBarChars = 56;
+
+        /// <summary>The address bar's line: the connection, then the real host first (so a lookalike path can't hide it).</summary>
+        public static string AddressBarText(string url)
+        {
+            if (string.IsNullOrEmpty(url) || !Uri.TryCreate(url, UriKind.Absolute, out var uri)) return "TYPE A WEBSITE";
+            string shown = uri.Host + (uri.PathAndQuery == "/" ? "" : uri.PathAndQuery);
+            string scheme = uri.Scheme == "https" ? "HTTPS" : "NOT SECURE";
+            return (PrivatePage(url) ? scheme + " · NOT SHARED · " : scheme + " · ") + Trim(shown, AddressBarChars);
+        }
+
         /// <summary>The settings page's line about this phone's picture and blocker, for checking a phone in the field.</summary>
         public static string PhoneReport(bool supported, bool running, bool gpu, int fps, int blocked, string lastBlocked)
         {

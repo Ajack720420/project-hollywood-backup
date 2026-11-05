@@ -49,6 +49,7 @@ namespace ProjectHollywood.Player
         public static string InteractLabel => UsingController ? (SquareAttacks ? RT : West) : TouchControls.Active ? "USE" : "F";
         public static string AttackLabel => UsingController ? (SquareAttacks ? West : RT) : TouchControls.Active ? "ATTACK" : "Click";
         public static string OilLabel => UsingController ? RB : "B";
+        public static string LockOnLabel => PlayStation ? "R3" : "RS PRESS";
         public static string DecoyLabel => UsingController ? "D-pad up" : TouchControls.Active ? "DECOY" : "X";
         public static string BoostLabel => UsingController ? (PlayStation ? "Triangle" : "Y") : TouchControls.Active ? "PINK" : "H";
         public static string CloakLabel => UsingController ? "D-pad up" : TouchControls.Active ? "CLOAK" : "I";
@@ -230,6 +231,7 @@ namespace ProjectHollywood.Player
                 input.ping = Pressed(pad.dpad.right);
                 input.sprintPressed = Pressed(pad.leftStickButton);
                 input.flashlight = Pressed(pad.rightStickButton);
+                input.padStickPress = input.flashlight;
                 input.spectate = Pressed(pad.selectButton);
                 input.emote = Held(pad.selectButton);
                 input.dodgeStick = Pressed(pad.leftStickButton);

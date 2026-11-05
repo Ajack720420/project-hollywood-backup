@@ -166,7 +166,7 @@ namespace ProjectHollywood.Gameplay
                     _navigation = navigation;
                     // Only the remote holder's browsing moves the room; a redirect on anyone else's phone stays theirs.
                     if (local != null && state.driver == local.SessionClientId &&
-                        HangoutTvRules.CleanUrl(_browser.Url, out string now) && !HangoutTvRules.SamePage(now, _loaded) && local.SendHangoutTvUrl(now, true))
+                        HangoutTvRules.CleanUrl(_browser.Url, out string now) && !HangoutTvRules.SamePage(now, _loaded) && !HangoutTvRules.PrivatePage(now) && local.SendHangoutTvUrl(now, true))
                         _loaded = now;
                 }
             }
@@ -175,7 +175,7 @@ namespace ProjectHollywood.Gameplay
                 _nextSyncAt = Time.unscaledTime + HangoutTvRules.SyncInterval;
                 double serverNow = NetworkManager.Singleton != null ? NetworkManager.Singleton.ServerTime.Time : 0;
                 _browser.Evaluate(HangoutTvRules.SyncScript(state.synced && FollowRoom, HangoutTvRules.Expected(state, serverNow), state.paused,
-                    HangoutTvRules.VolumeAt(metres), Muted, Theater && !PlayerMenuUI.TvScreenOpen, HangoutTvRules.ZoomFor(ZoomStep)));
+                    HangoutTvRules.VolumeAt(metres), Muted, Theater && (!PlayerMenuUI.TvScreenOpen || PlayerMenuUI.TvScreenBig), HangoutTvRules.ZoomFor(ZoomStep)));
                 // Smooth while a video plays, half the work (and battery) on a still page.
                 int fps = HangoutTvRules.FrameRateFor(_browser.MediaTime);
                 if (fps != _fps) { _fps = fps; _browser.SetFrameRate(fps); }

@@ -48,7 +48,8 @@ namespace ProjectHollywood.Networking
         /// <summary>The player when they hunt this match (Random re-rolls every match), else a bot.</summary>
         private static NetworkPlayerCharacter PickSoloHunter(NetworkPlayerCharacter[] characters)
         {
-            bool humanHunts = SoloRules.HumanHunts(SoloMatch.Role, Random.value);
+            bool humanHunts = SoloMatch.HumanHunts;
+            SoloMatch.NextCast();
             foreach (var character in characters) if (character.IsBot.Value != humanHunts) return character;
             return null;
         }

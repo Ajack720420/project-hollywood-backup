@@ -19,6 +19,8 @@ namespace ProjectHollywood.Player
         public bool boost, decoy;
         /// <summary>The sprint button went down this frame (toggle sprint), and a guest's ping (T / D-pad right, Diddy's rush buttons).</summary>
         public bool sprintPressed, ping;
+        /// <summary>A pad's right stick went down: Diddy's lock-on, a guest's flashlight (NetworkPlayerCharacter sorts out which).</summary>
+        public bool padStickPress;
     }
 
 }

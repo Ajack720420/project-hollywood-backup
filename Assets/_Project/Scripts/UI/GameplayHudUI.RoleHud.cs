@@ -292,7 +292,7 @@ namespace ProjectHollywood.UI
 
         private void UpdateHunterRoleHud(MatchStateNetwork match, NetworkPlayerCharacter player)
         {
-            _identityTitle.text = "THE HUNTER";
+            _identityTitle.text = "DIDDY";
             _identityObjective.text = match.ReceiptMode.Value
                 ? ReceiptPrimaryAction(match, player)
                 : "ELIMINATE THE SURVIVORS";
@@ -308,13 +308,11 @@ namespace ProjectHollywood.UI
             _bigNumber.Show(_statusValue, (pressure, capacity), k => BigNumber(k.value, k.max));
             _statusFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01((float)pressure / capacity), 1f);
 
-            string attackKey = GameControls.UsingController ? GameControls.RT : "LMB / V";
+            string attackKey = GameControls.UsingController ? GameControls.AttackLabel : "LMB / V";
             string gunKey = GameControls.UsingController ? GameControls.LT : "G / MMB";
             string sprayKey = GameControls.UsingController ? "D-PAD L" : "R";
             string rushKey = GameControls.UsingController ? "D-PAD R" : "T";
-            string switchKey = GameControls.UsingController
-                ? $"{GameControls.LT} + {YNArsenalControls.NorthLabel(GameControls.PlayStation)}"
-                : "X";
+            string switchKey = GameControls.UsingController ? "WHEEL" : "X";
             string cloakKey = GameControls.UsingController ? "D-PAD UP" : "I";
 
             SetAbility(_hunterAbilities[0], attackKey, player.ActionBusy ? "BUSY" : "READY");
@@ -334,7 +332,7 @@ namespace ProjectHollywood.UI
         private void UpdateSurvivorRoleHud(MatchStateNetwork match, NetworkPlayerCharacter player)
         {
             bool hangout = match.IsHangout;
-            _identityTitle.text = hangout ? "HANGING OUT" : "THE SURVIVOR";
+            _identityTitle.text = hangout ? "HANGING OUT" : "CIA OPERATIVE";
             _identityObjective.text = hangout ? HangoutRules.Objective(GameControls.UsingController, TouchControls.Active, GameControls.InteractLabel, YNArsenalControls.NorthLabel(GameControls.PlayStation)) : !match.ReceiptMode.Value ? "OUTLAST THE HUNTER" : ReceiptPrimaryAction(match, player);
             int maxHealth = GameConfig.Instance != null ? GameConfig.Instance.survivorMaxHealth : 100;
             int health = Mathf.Clamp(player.Health.Value, 0, maxHealth);
@@ -352,11 +350,9 @@ namespace ProjectHollywood.UI
                 (k.helmet ? "  ·  HELMET" : "") + (k.grease > 0 ? $"  ·  GREASE {k.grease}" : "") + (k.rush >= 0 ? $"  ·  RUSH {k.rush}s" : ""));
             _statusFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01((float)health / Mathf.Max(1, maxHealth)), 1f);
 
-            string attackKey = GameControls.UsingController ? GameControls.RT : "LMB / V";
+            string attackKey = GameControls.UsingController ? GameControls.AttackLabel : "LMB / V";
             string freezeKey = GameControls.UsingController ? GameControls.LT : "G";
-            string timeKey = GameControls.UsingController
-                ? $"{YNArsenalControls.NorthLabel(GameControls.PlayStation)} → {GameControls.RT}"
-                : "Y";
+            string timeKey = GameControls.UsingController ? "WHEEL" : "Y";
             string healKey = GameControls.UsingController ? "D-PAD DOWN" : "H";
             string primaryStatus = hangout && player.HangoutGunHeld != HangoutGun.Fists ? HangoutGunRules.Name(player.HangoutGunHeld) : player.EquippedSurvivorWeapon.Value switch
             {

@@ -3,13 +3,11 @@ using UnityEngine.InputSystem;
 namespace ProjectHollywood.Player
 {
     public struct YNArsenalInput
-    { public int slot; public bool switchMode, cycleWeapon, quickTime, boostHold; }
+    { public int slot; public bool switchMode, cycleWeapon, quickTime, wheelHeld, wheelReleased; }
 
     // Read only after the shared controller has applied menu/focus/typing/phase gates.
     public static class YNArsenalControls
     {
-        /// <summary>Holding the north button this long is Diddy's boost; a shorter tap cycles the weapon on release.</summary>
-        public const float BoostHoldSeconds = .5f;
         private static float _northDownAt = -1f;
         private static bool _northWithTrigger, _northHeldOut;
         private static int _lastReadFrame = -1;
@@ -21,7 +19,7 @@ namespace ProjectHollywood.Player
         {
             var input = new YNArsenalInput { slot = -1 };
             // Frames went by unread (a menu was open): forget any press from before, so holding Y through the pause menu
-            // can't come back as the boost.
+            // can't come back as the weapon wheel.
             int frame = UnityEngine.Time.frameCount;
             if (_lastReadFrame >= 0 && frame - _lastReadFrame > 1) _northDownAt = -1f;
             _lastReadFrame = frame;
@@ -46,13 +44,15 @@ namespace ProjectHollywood.Player
                 _northWithTrigger = GameControls.TriggerHeld(pad, false);
                 input.switchMode |= _northWithTrigger;
             }
-            // Held: the boost, once. Tapped: cycle the weapon when it comes back up.
-            if (north.isPressed && _northDownAt >= 0f && !_northWithTrigger && !_northHeldOut && now - _northDownAt >= BoostHoldSeconds)
-            { _northHeldOut = true; input.boostHold = true; }
+            // Held: the weapon wheel, for as long as it's held. Tapped: cycle the weapon when it comes back up.
+            float hold = ProjectHollywood.Networking.MatchStateNetwork.HangoutLive ? ProjectHollywood.Gameplay.WeaponWheelRules.HangoutTapSeconds : ProjectHollywood.Gameplay.WeaponWheelRules.HoldSeconds;
+            if (north.isPressed && _northDownAt >= 0f && !_northWithTrigger && now - _northDownAt >= hold)
+            { _northHeldOut = true; input.wheelHeld = true; }
             if (north.wasReleasedThisFrame)
             {
                 input.cycleWeapon = _northDownAt >= 0f && !_northWithTrigger && !_northHeldOut;
-                _northDownAt = -1f;
+                input.wheelReleased = _northHeldOut;
+                _northDownAt = -1f; _northHeldOut = false;
             }
             return input;
         }

@@ -32,6 +32,9 @@ namespace ProjectHollywood.UI
         private bool _tvKeyShift, _tvKeySymbols;
         private readonly System.Collections.Generic.List<(Text label, int row, int col)> _tvKeyLabels = new System.Collections.Generic.List<(Text, int, int)>();
         private Text _tvShiftLabel, _tvSymbolLabel;
+        private string _tvKeyHint = "";
+        // The starting text is selected (an address): the first key replaces it, as in a browser's address bar.
+        private bool _tvKeySelected;
         private int _tvEditSeen;
 
         // Letters, then symbols: four rows of 10, 10, 9 and 7 keys. The bottom row (SHIFT, DELETE, SYMBOLS, SPACE...) is fixed.
@@ -50,7 +53,7 @@ namespace ProjectHollywood.UI
             _tvInput.keyboardType = TouchScreenKeyboardType.URL;
             // A tap (or the pad's A) opens the game's own full keyboard; a PC with a real keyboard still types straight into the box.
             _tvInput.GetComponent<ControllerInputField>().Opener = _ => OpenTvKeyboard("SEARCH OR WEBSITE", _tvInput.text, ShowHangoutTv,
-                (text, go) => { _tvDraft = text; ShowHangoutTv(); if (go) PutOnTv(); });
+                (text, go) => { _tvDraft = text; ShowHangoutTv(); if (go) PutOnTv(); }, TvAddressHint);
             Button("HangoutTvGoButton", "PUT IT ON", .72f, .685f, .925f, .77f, PutOnTv);
 
             for (int i = 0; i < HangoutTvRules.QuickSites.Length && i < 3; i++)
@@ -103,31 +106,58 @@ namespace ProjectHollywood.UI
         private string _tvToastMessage = "";
         private Text _tvLegend;
         private string _tvLegendShown;
+        // Full screen: the picture fills the phone, from the page's own fullscreen button or the toolbar's.
+        private bool _tvBig, _tvPageFullSeen;
+        private float _tvFullIgnoreUntil;
+        private RectTransform _tvArea;
+        private Button _tvExitBig;
+        private Vector2 _tvPanelMin, _tvPanelMax;
+        // The address bar: the page you're on; press it to type another address straight in.
+        private Text _tvAddress;
+        private string _tvAddressShown;
+        private const string TvAddressHint = "espn.com, or words to search YouTube";
+        private static readonly Vector2 TvAreaMin = new Vector2(.03f, .36f), TvAreaMax = new Vector2(.97f, .9f);
 
         private void ShowHangoutTvScreen()
         {
             var presenter = HangoutTvPresenter.Instance;
             if (presenter == null || presenter.Browser == null) { ShowHangoutTv(); return; }
             NetworkPlayerCharacter.LocalPlayer?.HangoutTvTakeRemoteRpc();
+            BuildTvScreen(presenter.Browser);
+        }
+
+        // (No browser only in the layout test: without one the page goes back to the remote a frame later.)
+        private void BuildTvScreen(HangoutTvBrowser browser)
+        {
             Build("HANGOUT TV", Page.HangoutTvScreen);
-            var area = UiFactory.CreatePanel(_panel, "HangoutTvScreenArea", new Vector2(.03f, .36f), new Vector2(.97f, .89f),
+            _tvBig = false; _tvPageFullSeen = false; _tvFullIgnoreUntil = 0f;
+            _tvPanelMin = _panel.anchorMin; _tvPanelMax = _panel.anchorMax;
+            var area = UiFactory.CreatePanel(_panel, "HangoutTvScreenArea", TvAreaMin, TvAreaMax,
                 Vector2.zero, Vector2.zero, Color.black);
+            _tvArea = area;
             var picture = new GameObject("HangoutTvScreenPicture", typeof(RectTransform), typeof(RawImage), typeof(AspectRatioFitter), typeof(HangoutTvTouchSurface));
             picture.transform.SetParent(area, false);
             var fitter = picture.GetComponent<AspectRatioFitter>();
             fitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
             fitter.aspectRatio = (float)HangoutTvRules.Width / HangoutTvRules.Height;
             var raw = picture.GetComponent<RawImage>();
-            raw.texture = presenter.Browser.Texture;
+            raw.texture = browser?.Texture;
             raw.uvRect = new Rect(0f, 1f, 1f, -1f);
             _tvCursor = HangoutTvCursor.Create(picture.transform);
             _tvCursorUv = new Vector2(.5f, .5f); _tvPadDown = false;
-            _tvBlockedToast = Label("", .45f, .91f, .955f, .99f, 15);
-            _tvBlockedToast.alignment = TextAnchor.MiddleRight;
+            _tvBlockedToast = Label("", .03f, .005f, .97f, .065f, 15);
+            _tvBlockedToast.alignment = TextAnchor.MiddleCenter;
             _tvBlockedToast.color = new Color(.54f, .91f, .82f);
-            _tvBlockedSeen = presenter.Browser.BlockedCount;
+            _tvBlockedSeen = browser?.BlockedCount ?? 0;
             _tvToastUntil = 0f; _tvToastMessage = "";
-            _tvEditSeen = presenter.Browser.EditSerial;
+            _tvEditSeen = browser?.EditSerial ?? 0;
+            // In the title row, as a browser has it, so the picture keeps the height.
+            var bar = Button("HangoutTvAddressBar", "", .25f, .915f, .97f, .985f, OpenTvAddressKeyboard);
+            _tvAddress = bar.GetComponentInChildren<Text>();
+            _tvAddress.font = _tvBlockedToast.font; _tvAddress.fontSize = 13;
+            _tvAddress.alignment = TextAnchor.MiddleLeft; _tvAddress.supportRichText = false;
+            _tvAddress.rectTransform.offsetMin = new Vector2(12f, 0f); _tvAddress.rectTransform.offsetMax = new Vector2(-12f, 0f);
+            _tvAddressShown = null;
             _tvLegend = Label("", .04f, .285f, .96f, .355f, 12);
             _tvLegend.supportRichText = false;
             _tvLegendShown = null;
@@ -143,28 +173,79 @@ namespace ProjectHollywood.UI
                 var act = acts[i]; float x0 = .03f + i * .1583f;
                 Button("HangoutTvTool" + i, names[i], x0, .185f, x0 + .1483f, .27f, () => act());
             }
-            string[] names2 = { "PLAY / PAUSE", "BACK 10S", "FORWARD 10S", "REMOTE", "DONE" };
+            string[] names2 = { "PLAY/PAUSE", "BACK 10S", "FWD 10S", "FULL SCREEN", "REMOTE", "DONE" };
             System.Action[] acts2 =
             {
                 () => TvCommand(HangoutTvCommand.PlayPause), () => TvCommand(HangoutTvCommand.Back), () => TvCommand(HangoutTvCommand.Forward),
-                ShowHangoutTv, () => Close(),
+                () => { if (_tvBig) ExitTvBig(); else SetTvBig(true); }, ShowHangoutTv, () => Close(),
             };
             for (int i = 0; i < names2.Length; i++)
             {
-                var act = acts2[i]; float x0 = .03f + i * .19f;
-                string id = i == 4 ? "HangoutTvDoneButton" : i == 3 ? "HangoutTvRemoteButton" : "HangoutTvPlayTool" + i;
-                Button(id, names2[i], x0, .07f, x0 + .18f, .165f, () => act());
+                var act = acts2[i]; float x0 = .03f + i * .1583f;
+                string id = i == 5 ? "HangoutTvDoneButton" : i == 4 ? "HangoutTvRemoteButton" : "HangoutTvPlayTool" + i;
+                Button(id, names2[i], x0, .07f, x0 + .1483f, .165f, () => act());
             }
+            // The way out of full screen on a touch screen (a pad has its button). Made last, so it draws over the picture; top centre,
+            // because a video player keeps its own buttons in the corners.
+            _tvExitBig = Button("HangoutTvExitFull", "EXIT", .44f, .925f, .56f, .995f, ExitTvBig);
+            _tvExitBig.gameObject.SetActive(false);
             // The stick is the mouse here: the menu's own focus movement and "submit" would fight it, so they are off on this page.
             if (EventSystem.current != null) { EventSystem.current.sendNavigationEvents = false; EventSystem.current.SetSelectedGameObject(null); }
+        }
+
+        // Full screen: everything but the picture goes, and the picture fills the phone. On a page with a video the player then fills
+        // the picture too (theater, see HangoutTvPresenter).
+        private void SetTvBig(bool on)
+        {
+            if (_tvArea == null || _panel == null || _tvBig == on) return;
+            _tvBig = on;
+            foreach (Transform child in _panel)
+            {
+                if (child == _tvArea) continue;
+                if (_tvExitBig != null && child == _tvExitBig.transform) child.gameObject.SetActive(on && !GameControls.UsingController);
+                else child.gameObject.SetActive(!on);
+            }
+            _panel.anchorMin = on ? Vector2.zero : _tvPanelMin; _panel.anchorMax = on ? Vector2.one : _tvPanelMax;
+            _panel.offsetMin = _panel.offsetMax = Vector2.zero;
+            _tvArea.anchorMin = on ? Vector2.zero : TvAreaMin; _tvArea.anchorMax = on ? Vector2.one : TvAreaMax;
+            _tvArea.offsetMin = _tvArea.offsetMax = Vector2.zero;
+        }
+
+        // Back out of full screen, and out of the page's own fullscreen if it's in one.
+        private void ExitTvBig()
+        {
+            var browser = HangoutTvPresenter.Instance != null ? HangoutTvPresenter.Instance.Browser : null;
+            if (browser != null && browser.IsFullscreen) browser.ExitFullscreen();
+            _tvPageFullSeen = false; _tvFullIgnoreUntil = Time.unscaledTime + .6f;
+            SetTvBig(false);
+        }
+
+        // The address bar: type an address straight in, whatever page you're on. The current one starts selected, as in any browser,
+        // so typing replaces it. Done or Go both go there.
+        private void OpenTvAddressKeyboard()
+        {
+            var browser = HangoutTvPresenter.Instance != null ? HangoutTvPresenter.Instance.Browser : null;
+            string current = browser != null ? browser.Url : "";
+            OpenTvKeyboard("GO TO A WEBSITE", current, ShowHangoutTvScreen, (text, go) =>
+            {
+                ShowHangoutTvScreen();
+                if (string.IsNullOrWhiteSpace(text) || text == current) return;
+                var local = NetworkPlayerCharacter.LocalPlayer;
+                bool sent = local != null && HangoutLive && local.SendHangoutTvUrl(text, false);
+                TvToast(sent ? "GOING THERE…" : "THE TV CAN'T OPEN THAT");
+            }, TvAddressHint, true);
+        }
+
+        private void TvToast(string message)
+        {
+            _tvToastMessage = message; _tvToastUntil = Time.unscaledTime + 2.5f;
+            if (_tvBlockedToast != null) _tvBlockedToast.text = message;
         }
 
         private void ChangeTvZoom(int step)
         {
             HangoutTvPresenter.ZoomStep += step;
-            _tvToastMessage = "ZOOM " + HangoutTvRules.ZoomName(HangoutTvPresenter.ZoomStep);
-            _tvToastUntil = Time.unscaledTime + 1.6f;
-            if (_tvBlockedToast != null) _tvBlockedToast.text = _tvToastMessage;
+            TvToast("ZOOM " + HangoutTvRules.ZoomName(HangoutTvPresenter.ZoomStep));
         }
 
         // Every frame on the screen page: a controller drives the page like a mouse. The left stick moves the cursor (hold the left
@@ -212,15 +293,17 @@ namespace ProjectHollywood.UI
             if (GameControls.Pressed(pad.leftShoulder)) ChangeTvZoom(-1);
             if (GameControls.Pressed(pad.rightShoulder)) ChangeTvZoom(1);
             if (GameControls.Pressed(pad.selectButton)) browser.Reload();
+            if (GameControls.TriggerPressed(pad, true)) { if (_tvBig) ExitTvBig(); else SetTvBig(true); }
+            if (GameControls.Pressed(pad.startButton)) OpenTvAddressKeyboard();
         }
 
         // What the controller's buttons do here (and, for a touch screen or mouse, how to use the page).
         private string TvLegendText()
         {
             if (!GameControls.UsingController) return "Touch or click the picture to use the page. Drag to scroll. TYPE opens a keyboard for a text box.";
-            string north = GameControls.PlayStation ? "Triangle" : "Y";
-            return $"L-stick: mouse (hold {GameControls.LT} to slow)   {GameControls.South}: click   R-stick: scroll   {GameControls.West}: page back   {north}: type   " +
-                   $"{GameControls.LB}/{GameControls.RB}: zoom   D-pad: skip 10s, scroll   R3: play/pause   L3: centre   B: remote";
+            string north = GameControls.PlayStation ? "Triangle" : "Y", start = GameControls.PlayStation ? "Options" : "Menu";
+            return $"L-stick: mouse ({GameControls.LT} slows)   {GameControls.South}: click   R-stick: scroll   {GameControls.West}: page back   {north}: type   {start}: address   {GameControls.RT}: full screen   " +
+                   $"{GameControls.LB}/{GameControls.RB}: zoom   D-pad: skip 10s, scroll   R3: play/pause   {GameControls.East}: remote";
         }
 
         // The page's own text box (YouTube's or Twitch's search bar, a form): type on the game keyboard, then GO presses Enter in it.
@@ -238,9 +321,10 @@ namespace ProjectHollywood.UI
         // A full on-screen keyboard (letters, numbers and the symbols a web address needs) that a touch or a pad can use. A real
         // keyboard on a PC or a Bluetooth one on a phone types into it too. DONE keeps the text; GO also puts it on the TV or presses
         // Enter in the page.
-        private void OpenTvKeyboard(string title, string initial, System.Action back, System.Action<string, bool> done)
+        private void OpenTvKeyboard(string title, string initial, System.Action back, System.Action<string, bool> done, string hint = "", bool selectAll = false)
         {
             _tvKeyText = initial ?? ""; _tvKeyDone = done; _tvKeyBack = back; _tvKeyShift = false; _tvKeySymbols = false;
+            _tvKeyHint = hint ?? ""; _tvKeySelected = selectAll && _tvKeyText.Length > 0;
             ShowTvKeyboard(title);
         }
 
@@ -266,11 +350,12 @@ namespace ProjectHollywood.UI
             Button("TvKeyDelete", "DEL", .79f, .335f, .95f, .433f, TvKeyDelete);
             var symbols = Button("TvKeySymbols", "", .05f, .225f, .2f, .323f, () => { _tvKeySymbols = !_tvKeySymbols; RefreshTvKeyboard(); });
             _tvSymbolLabel = symbols.GetComponentInChildren<Text>();
-            Button("TvKeyCom", ".com", .21f, .225f, .35f, .323f, () => TvKeyAppend(".com"));
-            Button("TvKeySpace", "SPACE", .36f, .225f, .64f, .323f, () => TvKeyAppend(" "));
+            Button("TvKeyCom", ".com", .21f, .225f, .31f, .323f, () => TvKeyAppend(".com"));
+            Button("TvKeyWww", "www.", .32f, .225f, .42f, .323f, () => TvKeyAppend("www."));
+            Button("TvKeySpace", "SPACE", .43f, .225f, .64f, .323f, () => TvKeyAppend(" "));
             Button("TvKeyDot", ".", .65f, .225f, .74f, .323f, () => TvKeyAppend("."));
             Button("TvKeySlash", "/", .75f, .225f, .84f, .323f, () => TvKeyAppend("/"));
-            Button("TvKeyClear", "CLEAR", .85f, .225f, .95f, .323f, () => { _tvKeyText = ""; RefreshTvKeyboard(); });
+            Button("TvKeyClear", "CLEAR", .85f, .225f, .95f, .323f, () => { _tvKeyText = ""; _tvKeySelected = false; RefreshTvKeyboard(); });
             Button("TvKeyCancel", "CANCEL", .05f, .07f, .30f, .17f, () => { LeaveTvKeyboard(); _tvKeyBack?.Invoke(); });
             Button("TvKeyDone", "DONE", .32f, .07f, .62f, .17f, () => FinishTvKeyboard(false));
             Button("TvKeyGo", "GO", .64f, .07f, .95f, .17f, () => FinishTvKeyboard(true));
@@ -292,7 +377,14 @@ namespace ProjectHollywood.UI
             }
             if (_tvSymbolLabel != null) _tvSymbolLabel.text = _tvKeySymbols ? "ABC" : "123 #+=";
             if (_tvShiftLabel != null) _tvShiftLabel.text = _tvKeyShift && !_tvKeySymbols ? "SHIFT ON" : "SHIFT";
-            if (_tvKeyEntry != null) _tvKeyEntry.text = _tvKeyText + "│";
+            if (_tvKeyEntry != null)
+            {
+                const int fits = 62;
+                bool empty = _tvKeyText.Length == 0;
+                string shown = _tvKeyText.Length <= fits ? _tvKeyText : _tvKeySelected ? _tvKeyText.Substring(0, fits) + "…" : "…" + _tvKeyText.Substring(_tvKeyText.Length - fits);
+                _tvKeyEntry.text = empty ? _tvKeyHint : _tvKeySelected ? shown : shown + "│";
+                _tvKeyEntry.color = empty ? new Color(.64f, .64f, .61f) : _tvKeySelected ? _accent : _paper;
+            }
         }
 
         private void TvKeyPress(int row, int col)
@@ -305,6 +397,7 @@ namespace ProjectHollywood.UI
 
         private void TvKeyAppend(string text)
         {
+            if (_tvKeySelected) { _tvKeySelected = false; _tvKeyText = ""; }
             if (_tvKeyText.Length + text.Length > HangoutTvRules.MaxInputChars) return;
             _tvKeyText += text;
             RefreshTvKeyboard();
@@ -312,7 +405,8 @@ namespace ProjectHollywood.UI
 
         private void TvKeyDelete()
         {
-            if (_tvKeyText.Length > 0) _tvKeyText = _tvKeyText.Substring(0, _tvKeyText.Length - 1);
+            if (_tvKeySelected) { _tvKeySelected = false; _tvKeyText = ""; }
+            else if (_tvKeyText.Length > 0) _tvKeyText = _tvKeyText.Substring(0, _tvKeyText.Length - 1);
             RefreshTvKeyboard();
         }
 
@@ -385,11 +479,19 @@ namespace ProjectHollywood.UI
                 // The TV went off (or this phone's browser stopped) while the screen was up.
                 if (string.IsNullOrEmpty(url) || browser == null) { ShowHangoutTv(); return; }
                 int blocked = browser.BlockedCount;
-                if (blocked > _tvBlockedSeen && _tvBlockedSeen >= 0) { _tvToastUntil = Time.unscaledTime + 2.5f; _tvToastMessage = $"POP-UP BLOCKED · {blocked}"; }
+                if (blocked > _tvBlockedSeen && _tvBlockedSeen >= 0) { _tvToastUntil = Time.unscaledTime + 2.5f; _tvToastMessage = $"BLOCKED: {browser.LastBlocked.ToUpperInvariant()} · {blocked}"; }
                 _tvBlockedSeen = blocked;
                 _tvBlockedToast.text = Time.unscaledTime < _tvToastUntil ? _tvToastMessage : "";
                 string legend = TvLegendText();
                 if (legend != _tvLegendShown) { _tvLegendShown = legend; _tvLegend.text = legend; }
+                string address = HangoutTvRules.AddressBarText(browser.Url);
+                if (address != _tvAddressShown) { _tvAddressShown = address; _tvAddress.text = address; }
+                // The page's own fullscreen button (YouTube's) fills the phone, and leaving it comes back.
+                bool pageFull = browser.IsFullscreen;
+                if (pageFull != _tvPageFullSeen && Time.unscaledTime >= _tvFullIgnoreUntil) { _tvPageFullSeen = pageFull; SetTvBig(pageFull); }
+                // EXIT is for a finger, and has to come back if the pad gets put down while the picture is full.
+                bool wantExit = _tvBig && !GameControls.UsingController;
+                if (_tvExitBig != null && _tvExitBig.gameObject.activeSelf != wantExit) _tvExitBig.gameObject.SetActive(wantExit);
                 // A text box on the page was tapped: our keyboard types into it (the hidden browser can't open the phone's).
                 int edit = browser.EditSerial;
                 if (edit != _tvEditSeen)

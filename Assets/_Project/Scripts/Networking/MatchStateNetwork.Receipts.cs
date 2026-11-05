@@ -132,6 +132,7 @@ namespace ProjectHollywood.Networking
                 presenter.AddComponent<ShadesPresenter>();
                 presenter.AddComponent<PartyEventPresenter>();
                 presenter.AddComponent<ProjectHollywood.UI.MatchMomentsHud>();
+                presenter.AddComponent<ProjectHollywood.UI.MatchBriefingHud>();
                 presenter.AddComponent<ProjectHollywood.UI.MinimapHud>();
             }
         }

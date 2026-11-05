@@ -43,6 +43,18 @@ public final class HangoutTvSitesTest {
         for (String scheme : new String[] { "intent", "market", "javascript", "file", "tel", "mailto", "data", null })
             is(false, HangoutTvSites.webScheme(scheme), "scheme " + scheme);
 
+        for (String host : new String[] { "www.youtube.com", "m.twitch.tv", "bbc.co.uk", "example.com.", "8.8.8.8", "172.32.0.1", "100.128.0.1", "[2607:f8b0::1]" })
+            is(true, HangoutTvSites.publicHost(host), "public host " + host);
+        for (String host : new String[] { null, "", "  ", "localhost", "LOCALHOST.", "router.local", "foo.localhost", "svc.internal", "router",
+            "10.0.0.1", "127.0.0.1", "0.0.0.0", "169.254.1.1", "172.16.0.1", "172.31.255.255", "192.168.1.1", "100.64.0.1", "224.0.0.1", "255.255.255.255", "999.1.1.1",
+            "[::1]", "::1", "[::]", "[::ffff:192.168.1.1]", "[fe80::1]", "[fc00::1]", "[fd12::1]", "[fec0::1]", "[ff02::1]", "[zzzz::1]" })
+            is(false, HangoutTvSites.publicHost(host), "local host " + host);
+
+        same("https://example.com/a", HangoutTvSites.upgraded("http://example.com/a"), "http is upgraded");
+        same("https://example.com/a", HangoutTvSites.upgraded("HTTP://example.com/a"), "whatever its case");
+        same("https://example.com/a", HangoutTvSites.upgraded("https://example.com/a"), "https stays");
+        same("about:blank", HangoutTvSites.upgraded("about:blank"), "other schemes stay");
+
         System.out.println("HangoutTvSitesTest: " + checks + " checks passed");
     }
 }

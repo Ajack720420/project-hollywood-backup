@@ -7,7 +7,8 @@ namespace ProjectHollywood.Player
 {
     /// <summary>
     /// Owner only: while Diddy has the oil bottle in hand, draw the arc it would fly from the crosshair aim and a ring the
-    /// size of its splash where it would land. Uses the same launch solve and gravity as the server's throw.
+    /// size of its splash where it would land. Uses the same launch solve and gravity as the server's throw. With the slip trap
+    /// picked on the weapon wheel, just the ring: where the attack button would pour it.
     /// </summary>
     public sealed class OilBottleAimPreview : MonoBehaviour
     {
@@ -50,6 +51,15 @@ namespace ProjectHollywood.Player
             bool show = _player && _player.IsSpawned && _player.IsOwner && _player.IsAlive.Value && _player.Role.Value == PlayerRole.Hunter &&
                 _player.ActiveHunterEquipment.Value == HunterEquipment.Throwable && _player.BabyOilCount.Value > 0 &&
                 match != null && match.Phase.Value == MatchPhase.Playing && !UI.PlayerMenuUI.IsOpen;
+            bool trap = _player && _player.IsSpawned && _player.IsOwner && _player.IsAlive.Value && _player.SlipTrapPicked &&
+                match != null && match.Phase.Value == MatchPhase.Playing && !UI.PlayerMenuUI.IsOpen;
+            if (trap)
+            {
+                _arc.enabled = false;
+                _ring.enabled = TrapSpot(out Vector3 pour);
+                if (_ring.enabled) DrawRing(pour, OilTrapRules.Radius);
+                return;
+            }
             _arc.enabled = _ring.enabled = show;
             if (!show) return;
 
@@ -70,12 +80,41 @@ namespace ProjectHollywood.Player
                 _points[count++] = land = next; previous = next;
             }
             _arc.positionCount = count; _arc.SetPositions(_points);
+            DrawRing(land, splash);
+        }
+
+        private void DrawRing(Vector3 at, float radius)
+        {
             for (int i = 0; i < RingPoints; i++)
             {
                 float a = i * Mathf.PI * 2f / (RingPoints - 1);
-                _ringPoints[i] = land + new Vector3(Mathf.Cos(a) * splash, .06f, Mathf.Sin(a) * splash);
+                _ringPoints[i] = at + new Vector3(Mathf.Cos(a) * radius, .06f, Mathf.Sin(a) * radius);
             }
             _ring.positionCount = RingPoints; _ring.SetPositions(_ringPoints);
+        }
+
+        // The spot the host tries first (MatchStateNetwork.PlaceOilTrapServer), on the floor. Checked a few times a second.
+        private float _trapCheckAt;
+        private bool _trapFound;
+        private Vector3 _trapAt;
+
+        private bool TrapSpot(out Vector3 pour)
+        {
+            if (Time.unscaledTime >= _trapCheckAt)
+            {
+                _trapCheckAt = Time.unscaledTime + .08f;
+                Vector3 feet = _player.transform.position;
+                _trapFound = false;
+                foreach (var spot in OilTrapRules.PourSpots(feet, _player.CrosshairAimPoint(), _player.transform.forward))
+                {
+                    if (!Physics.Raycast(spot + Vector3.up * 1f, Vector3.down, out var hit, 2.2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ||
+                        hit.normal.y < .8f || hit.transform.IsChildOf(_player.transform)) continue;
+                    _trapAt = hit.point; _trapFound = true;
+                    break;
+                }
+            }
+            pour = _trapAt;
+            return _trapFound;
         }
     }
 }
