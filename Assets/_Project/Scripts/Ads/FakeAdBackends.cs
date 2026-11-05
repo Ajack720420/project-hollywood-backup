@@ -4,24 +4,29 @@ using System.Collections.Generic;
 namespace ProjectHollywood.Ads
 {
     /// <summary>
-    /// A scripted consent layer for tests and the editor. Refresh answers immediately (Respond = true) or holds the
-    /// callback until Complete is called, so tests can answer late, twice or never; the form works the same way.
+    /// A scripted consent layer for tests and the editor, in the same stages as UMP: Refresh, LoadForm, the form's Show,
+    /// and the privacy options. Each stage answers at once or holds its callback (Respond / FormLoadResponds /
+    /// FormResponds / OptionsResponds = false) for the test to deliver late, twice or never. FormsShown counts only real
+    /// presentations (the form's Show), FormLoads the loads.
     /// </summary>
     public sealed class FakeAdConsent : IAdConsent
     {
-        public bool Respond = true, FormResponds = true;
+        public bool Respond = true, FormLoadResponds = true, FormLoadOk = true, FormResponds = true, OptionsResponds = true;
         public bool Allow = true;
         public bool OptionsRequired;
-        /// <summary>What the refreshed information says: the form is needed (until it has been shown).</summary>
+        /// <summary>What the refreshed information says: the form is needed (until it has been answered).</summary>
         public bool NeedsForm;
         /// <summary>Allow becomes this once the form is answered (true: the player agreed).</summary>
         public bool AllowAfterForm = true;
         public ConsentOutcome Outcome = ConsentOutcome.Gathered;
         public int RefreshCalls { get; private set; }
+        public int FormLoads { get; private set; }
         public int FormsShown { get; private set; }
         public int OptionsShown { get; private set; }
         public int GatherCalls => RefreshCalls;
-        private Action<ConsentOutcome> _pending, _pendingForm;
+        private Action<ConsentOutcome> _pending;
+        private Action<IConsentFormHandle> _pendingLoad;
+        private Action _pendingForm, _pendingOptions;
 
         public bool CanRequestAds => Allow;
         public bool FormRequired => NeedsForm;
@@ -36,21 +41,37 @@ namespace ProjectHollywood.Ads
         /// <summary>Delivers the held refresh answer (again, if called twice: a duplicate callback).</summary>
         public void Complete() => _pending?.Invoke(Outcome);
 
-        public void ShowFormIfRequired(Action<ConsentOutcome> done)
+        public void LoadForm(Action<IConsentFormHandle> done)
         {
-            FormsShown++;
-            if (FormResponds) AnswerForm(done); else _pendingForm = done;
+            FormLoads++;
+            if (FormLoadResponds) done(FormLoadOk ? new Form(this) : null); else _pendingLoad = done;
         }
 
-        public void CompleteForm() { var form = _pendingForm; _pendingForm = null; if (form != null) AnswerForm(form); }
+        /// <summary>Delivers the held form load (again, if called twice).</summary>
+        public void CompleteFormLoad(bool ok = true) => _pendingLoad?.Invoke(ok ? new Form(this) : null);
 
-        private void AnswerForm(Action<ConsentOutcome> done)
+        public void CompleteForm() { var form = _pendingForm; _pendingForm = null; form?.Invoke(); }
+
+        public void ShowPrivacyOptions(Action done)
         {
-            NeedsForm = false; Allow = AllowAfterForm;
-            done(ConsentOutcome.Gathered);
+            OptionsShown++;
+            if (OptionsResponds) done?.Invoke(); else _pendingOptions = done;
         }
 
-        public void ShowPrivacyOptions(Action done) { OptionsShown++; done?.Invoke(); }
+        public void CompleteOptions() { var options = _pendingOptions; _pendingOptions = null; options?.Invoke(); }
+
+        private sealed class Form : IConsentFormHandle
+        {
+            private readonly FakeAdConsent _owner;
+            public Form(FakeAdConsent owner) { _owner = owner; }
+
+            public void Show(Action done)
+            {
+                _owner.FormsShown++;
+                void Answer() { _owner.NeedsForm = false; _owner.Allow = _owner.AllowAfterForm; done?.Invoke(); }
+                if (_owner.FormResponds) Answer(); else _owner._pendingForm = Answer;
+            }
+        }
     }
 
     public enum FakeLoad { Fill, NoFill, Offline, Hold }

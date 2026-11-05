@@ -46,6 +46,9 @@ namespace ProjectHollywood.Networking
         {
             if (IsSessionBusy || (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening))
             { LogStatus("A connection is already active or being prepared."); return false; }
+            // Free edition: never start a session beneath native ad or consent UI (bounded; see PostMatchAds.BlocksSessionStart).
+            if (ProjectHollywood.Ads.PostMatchAds.BlocksSessionStart)
+            { LogStatus("Finish the privacy choices first."); return false; }
             IsSessionBusy = true;
             // Free edition: a pending between-match ad or menu transition is cancelled before this session can go live.
             ProjectHollywood.Ads.PostMatchAds.SessionStarting();

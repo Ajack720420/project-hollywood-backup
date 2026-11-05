@@ -198,20 +198,31 @@ These sequences are regression tests:
 - **UMP at start-up, with no UI.** In the free edition, `ConsentInformation.Update` runs at launch, as Google advises:
   - It has a 10 s timeout and at most 3 attempts per run of the app.
   - Its callback **never opens a form itself**. A headless guard checks the adapter's `Refresh` for this.
-- **The form only at an idle main menu.** If the update says the form is required (`ConsentStatus.Required`),
-  `ConsentForm.LoadAndShowConsentFormIfRequired` is presented only when the same "idle main menu" check passes, and only at that
-  moment: when the answer arrives, or when the menu next settles.
+- **The form only at an idle main menu, checked at the moment it appears.** If the update says the form is required
+  (`ConsentStatus.Required`), the form goes through two stages, using the plugin's separate APIs (v11.6.0):
+  1. **Load** (`ConsentForm.Load`, no UI). This starts only while the "idle main menu" check passes, and is limited to 8 s and 3
+     loads per run of the app.
+  2. **Show** (the loaded form's `Show`). This is called only if the load is still current and the check passes again at that
+     instant.
+
+  Google's combined `LoadAndShowConsentFormIfRequired` isn't used, because it presents without that last check (a headless guard
+  enforces this). After Codex's second review:
+  - Starting a session (`SessionStarting`), opening a menu page (`MenuIntent`) or a scene load **drops a form still loading**.
+  - A late load is discarded and **never shown**: no surprise prompt later. A later idle main menu may start a fresh load.
   - A late `Update` answer after the player started hosting or joining shows nothing.
-  - The form then waits for the next idle menu.
-  - No ad shows while the form is up.
+  - **While the form is on screen**:
+    - `SessionController.BeginSessionOperation` refuses to start a session ("Finish the privacy choices first.");
+    - no ad shows;
+    - native UI that never reports closing stops being tracked after 120 s, so play is never blocked indefinitely.
 
   Until consent is resolved, a fresh player stays on the no-ad path (`CanRequestAds()` is false), and play is never blocked. This
   is a consent form, not an ad; no ad is shown at launch.
 - **No cached consent.** `ConsentInformation.CanRequestAds()` is asked live before initialization, before each load and again
   right before showing. If consent is unresolved, denied or errored, no request is made and the game carries on.
 - **Privacy options.** When `PrivacyOptionsRequirementStatus` is `Required`, an **AD PRIVACY CHOICES** button appears on the main
-  menu's CREDITS page and opens `ConsentForm.ShowPrivacyOptionsForm`, only while the menu is idle. Consider adding it to OPTIONS
-  as well before release.
+  menu's CREDITS page and opens `ConsentForm.ShowPrivacyOptionsForm`, only while the menu is idle. UMP loads and shows that form
+  in one call (no separate load), so it's tracked as on screen from the call until it's dismissed (at most 120 s). Until then no
+  session starts and no ad shows beneath it. Consider adding the button to OPTIONS as well before release.
 - **iOS tracking.** The game doesn't track, so it doesn't call ATT and doesn't set `NSUserTrackingUsageDescription` (the
   plugin's "User Tracking Usage Description" setting stays empty). AdMob serves ads without the IDFA. **Don't** turn on the
   "IDFA explainer" message in AdMob › Privacy & messaging unless ATT is deliberately adopted, with that Info.plist text. Declining
@@ -288,8 +299,9 @@ All in this Linux cloud session, with no Unity, Xcode or device.
 
   A planted call to a missing member (`InterstitialAd.NoSuchMember()`) failed that pass, while the real `InterstitialAd.Load` call
   in the same file bound, so the adapter's calls are genuinely checked.
-- `dotnet test Tools/HeadlessTests`: 882 passed, 0 failed, 4 skipped (the same 4 as before). That includes 56
-  `MobileAdsTests` (45 in the first ads commit, 11 from the review follow-up):
+- `dotnet test Tools/HeadlessTests`: 914 passed, 0 failed, 4 skipped (the same 4 as before). That includes 64
+  `MobileAdsTests`: 45 in the first ads commit, 11 from the first review follow-up and 8 from the second. The rest of the total
+  includes the crossplay tests in `CROSSPLAY_TEST_PLAN.md`. The tests cover:
   - free vs paid, mobile vs desktop, test ids only in development, fail-closed release config;
   - one opportunity per completed match, cadence, cooldown and cap;
   - the rematch race, disconnects and host abort, online host/client safety;
@@ -305,13 +317,30 @@ All in this Linux cloud session, with no Unity, Xcode or device.
     - consent timeouts and bounded refreshes;
     - no ad under the consent form;
     - a declined form;
-    - wiring guards.
+    - wiring guards;
+  - second review follow-up (two-stage fake: refresh, form load, form show, privacy options):
+    - refresh at a safe menu, then the form load is held, HOST begins, and the late load completes twice: zero `Show` calls, and
+      no prompt later while the session runs;
+    - the last check alone stops a late form;
+    - a menu choice alone drops a loading form;
+    - a form load that never answers is dropped and never shown late;
+    - a dropped form comes back only as a fresh load at the next idle menu, and is answered once;
+    - bounded form loads;
+    - the shown form blocks sessions and ads until dismissed or the 120 s bound;
+    - privacy options tracked from the call, idle-menu only and bounded;
+    - adapter guards (`ConsentForm.Load` plus the instance's `Show`, never the combined call; the session-start guard comes
+      before `IsSessionBusy`).
 
   Mutation checks were run by hand, and each one made tests fail:
   - removing the stale-load guard, the re-entrancy guard or the duplicate-result guard;
   - removing the check right before `Show`;
   - letting the consent form ignore the menu check;
-  - treating "no predicate" as allowed.
+  - treating "no predicate" as allowed;
+  - removing the last check before the form's `Show`;
+  - not treating a late form load as stale;
+  - making the cancel do nothing;
+  - removing the bound on native consent UI;
+  - letting privacy options ignore the menu check.
 - `dotnet run --project Tools/LogicTests`: 17 of 17 passed. `Tools/AndroidPluginTests/run.sh`: 68 checks passed.
 - API names were read from the plugin's v11.6.0 source and sample (`samples/HelloWorld`, including the test ids).
   developers.google.com, docs.unity.com, OpenUPM and Unity's registry were blocked from this session, so Google's web pages that

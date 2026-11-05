@@ -16,7 +16,7 @@ namespace ProjectHollywood.Ads
         public UmpConsent(bool underAgeOfConsent) { _underAgeOfConsent = underAgeOfConsent; }
 
         // Google: update every launch, then load and show the form if required. The two steps are separate so the game
-        // shows the form only at a safe menu (InterstitialFlow.TryPresentConsentForm), never over a session that started
+        // loads and shows the form only at a safe menu (InterstitialFlow.TryPresentConsentForm), never over a session that started
         // while the update was in flight. Even when the update fails, consent from an earlier run may still allow ads,
         // which CanRequestAds answers.
         public void Refresh(Action<ConsentOutcome> done)
@@ -34,13 +34,31 @@ namespace ProjectHollywood.Ads
             get { try { return ConsentInformation.ConsentStatus == ConsentStatus.Required; } catch (Exception) { return false; } }
         }
 
-        public void ShowFormIfRequired(Action<ConsentOutcome> done)
+        // Separate load and show (ConsentForm.Load, then the instance's Show, v11.6.0), so InterstitialFlow checks the menu
+        // is still safe at the moment of presentation; a form loaded after the player started a session is never shown.
+        // The plugin's combined load-and-show call is not used: it presents with no last check.
+        public void LoadForm(Action<IConsentFormHandle> done)
         {
-            ConsentForm.LoadAndShowConsentFormIfRequired(formError =>
+            ConsentForm.Load((form, loadError) =>
             {
-                if (formError != null) Debug.LogWarning("[Ads] Consent form: " + formError.Message);
-                done(formError == null ? ConsentOutcome.Gathered : ConsentOutcome.Error);
+                if (loadError != null) Debug.LogWarning("[Ads] Consent form load: " + loadError.Message);
+                done(loadError == null && form != null ? new FormHandle(form) : null);
             });
+        }
+
+        private sealed class FormHandle : IConsentFormHandle
+        {
+            private readonly ConsentForm _form;
+            public FormHandle(ConsentForm form) { _form = form; }
+
+            public void Show(Action done)
+            {
+                _form.Show(showError =>
+                {
+                    if (showError != null) Debug.LogWarning("[Ads] Consent form: " + showError.Message);
+                    done?.Invoke();
+                });
+            }
         }
 
         public bool CanRequestAds

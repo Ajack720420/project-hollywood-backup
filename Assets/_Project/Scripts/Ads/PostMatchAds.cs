@@ -36,8 +36,13 @@ namespace ProjectHollywood.Ads
         // Bumped by every scene load, session start and menu choice: an ad or form asked for under an older value is stale.
         private int _moment;
 
-        /// <summary>An ad or the consent form covers the game (the pause menu stays shut; PlayerMenuUI asks).</summary>
-        public static bool Showing => _instance != null && (_instance._flow.Showing || _instance._flow.ConsentFormShowing);
+        /// <summary>An ad or native consent UI covers the game (the pause menu stays shut; PlayerMenuUI asks).</summary>
+        public static bool Showing => _instance != null && (_instance._flow.Showing || _instance._flow.NativeConsentUiUp);
+        /// <summary>
+        /// Native ad or consent UI is on screen: SessionController.BeginSessionOperation refuses to start a session beneath
+        /// it. Bounded: the flow stops tracking UI that never reports closing (AdCadence.ConsentUiMaxSeconds, MaxShowSeconds).
+        /// </summary>
+        public static bool BlocksSessionStart => Showing;
         /// <summary>A transition is waiting on an ad (results buttons stay disabled).</summary>
         public static bool Busy => _instance != null && _instance._flow.Busy;
         public static bool Installed => _instance != null;
@@ -46,8 +51,8 @@ namespace ProjectHollywood.Ads
         /// <summary>The CREDITS page button: only at an idle menu, never over a session or an ad.</summary>
         public static void ShowPrivacyOptions()
         {
-            if (_instance == null || _instance._flow.Busy || _instance._flow.ConsentFormShowing || !MenuIdle()) return;
-            _instance._consent.ShowPrivacyOptions(null);
+            if (_instance == null) return;
+            _instance._flow.TryShowPrivacyOptions();   // only at an idle menu, tracked as on screen until dismissed
         }
 
         private static double Now => Time.realtimeSinceStartupAsDouble;
@@ -174,6 +179,7 @@ namespace ProjectHollywood.Ads
             _instance._moment++;
             _instance._menuCheckAt = -1f;
             _instance._flow.Abandon();
+            _instance._flow.CancelConsentUi();   // a consent form still loading is dropped, never shown over the session
         }
 
         /// <summary>The player chose something on the main menu (a page opened): a pending menu ad gives way to it.</summary>
@@ -183,6 +189,7 @@ namespace ProjectHollywood.Ads
             _instance._moment++;
             _instance._menuCheckAt = -1f;
             _instance._flow.Abandon();
+            _instance._flow.CancelConsentUi();
         }
 
         /// <summary>RETURN TO MAIN MENU on the results: any ad waits for the menu, after the session has closed.</summary>
@@ -226,6 +233,7 @@ namespace ProjectHollywood.Ads
         {
             if (mode != LoadSceneMode.Single) return;
             _moment++;
+            _flow.CancelConsentUi();
             _lastPhase = MatchPhase.WaitingForPlayers;
             // Whatever was waiting belonged to the scene that just went away.
             if (_flow.Busy) _flow.Abandon();

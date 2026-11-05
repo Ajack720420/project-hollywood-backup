@@ -21,6 +21,15 @@ namespace ProjectHollywood.Ads
         public double ConsentTimeoutSeconds = 10;
         /// <summary>Consent refreshes per run of the app (start-up, then at most this many retries at later safe moments).</summary>
         public int MaxConsentRefreshes = 3;
+        /// <summary>How long the consent form may take to load before the attempt is dropped (it is never shown late).</summary>
+        public double ConsentFormLoadSeconds = 8;
+        /// <summary>Consent form loads per run of the app.</summary>
+        public int MaxConsentFormLoads = 3;
+        /// <summary>
+        /// Native consent UI (the form, the privacy options) that never reports closing stops being waited for after this,
+        /// so sessions are never blocked indefinitely.
+        /// </summary>
+        public double ConsentUiMaxSeconds = 120;
         /// <summary>A "leave to menu" opportunity must reach the menu within this long, or it's dropped.</summary>
         public double MenuArrivalSeconds = 30;
     }

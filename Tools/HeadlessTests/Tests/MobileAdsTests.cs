@@ -251,14 +251,15 @@ namespace ProjectHollywood.Headless.Tests
                 StringAssert.DoesNotContain("DisconnectClient", text, file);
                 StringAssert.DoesNotContain("Time.timeScale", text, file);
             }
-            // Exactly two calls: the result hook, and cancelling a pending ad when a session starts. Neither sends anything.
+            // Only these local calls, none of which sends anything.
             var referencing = new System.Collections.Generic.List<string>();
             foreach (string file in Directory.GetFiles(Path.Combine(Root(), "Assets/_Project/Scripts/Networking"), "*.cs"))
             {
                 string text = File.ReadAllText(file);
                 if (!text.Contains("ProjectHollywood.Ads")) continue;
                 referencing.Add(Path.GetFileName(file));
-                Assert.AreEqual(1, Regex.Matches(text, @"ProjectHollywood\.Ads\.").Count, file);
+                // Progression: the result hook. Recovery: refusing to start beneath native UI, and cancelling pending ads.
+                Assert.AreEqual(file.EndsWith("SessionController.Recovery.cs") ? 2 : 1, Regex.Matches(text, @"ProjectHollywood\.Ads\.").Count, file);
             }
             referencing.Sort(StringComparer.Ordinal);
             CollectionAssert.AreEqual(new[] { "MatchStateNetwork.Progression.cs", "SessionController.Recovery.cs" }, referencing);
@@ -639,7 +640,7 @@ namespace ProjectHollywood.Headless.Tests
             menuIdle = false;                      // the player hosts before UMP answers
             rig.Consent.Complete();                // the late answer: a form is required
             Assert.AreEqual(0, rig.Consent.FormsShown, "no consent form over a live session");
-            Assert.IsFalse(flow.ConsentFormShowing);
+            Assert.IsFalse(flow.NativeConsentUiUp);
             flow.TryPresentConsentForm();
             Assert.AreEqual(0, rig.Consent.FormsShown, "still not while the session runs");
             menuIdle = true;                       // back at an idle main menu
@@ -684,12 +685,12 @@ namespace ProjectHollywood.Headless.Tests
             var flow = ConsentFlow(rig, () => true);
             int continued = 0;
             flow.GatherConsent();
-            Assert.IsTrue(flow.ConsentFormShowing);
+            Assert.IsTrue(flow.NativeConsentUiUp);
             flow.Run(() => continued++);
             Assert.AreEqual(0, rig.Backend.ShowCalls);
             Assert.AreEqual(1, continued);
             rig.Consent.CompleteForm();
-            Assert.IsFalse(flow.ConsentFormShowing);
+            Assert.IsFalse(flow.NativeConsentUiUp);
         }
 
         [Test]
@@ -723,6 +724,159 @@ namespace ProjectHollywood.Headless.Tests
             int next = adapter.IndexOf("public bool FormRequired", StringComparison.Ordinal);
             Assert.Greater(next, refresh);
             StringAssert.DoesNotContain("ConsentForm.", adapter.Substring(refresh, next - refresh), "the UMP update callback never opens a form itself");
+            StringAssert.DoesNotContain("LoadAndShowConsentFormIfRequired", adapter, "no presentation without the game's last check");
+            StringAssert.Contains("ConsentForm.Load((form, loadError) =>", adapter, "separate load (v11.6.0 ConsentForm.Load)");
+            StringAssert.Contains("_form.Show(showError =>", adapter, "and the loaded instance's Show");
+            string session = Read("Assets/_Project/Scripts/Networking/SessionController.Recovery.cs");
+            int busy = session.IndexOf("IsSessionBusy = true;", session.IndexOf("private bool BeginSessionOperation()", StringComparison.Ordinal), StringComparison.Ordinal);
+            int guard = session.IndexOf("ProjectHollywood.Ads.PostMatchAds.BlocksSessionStart", StringComparison.Ordinal);
+            Assert.That(guard > 0 && guard < busy, "no session starts beneath native ad or consent UI");
+        }
+
+        // ------------------------------------------------------------------ second review follow-up: consent form stages
+
+        [Test]
+        public void AConsentFormThatFinishesLoadingAfterHostStartsIsNeverShown()
+        {
+            // Refresh completes at a safe menu, so the form starts loading; the player presses HOST while it loads.
+            var rig = new Rig();
+            rig.Consent.NeedsForm = true; rig.Consent.FormLoadResponds = false;
+            bool menuIdle = true;
+            var flow = ConsentFlow(rig, () => menuIdle);
+            flow.GatherConsent();
+            Assert.AreEqual(1, rig.Consent.FormLoads, "the form is loading (no UI yet)");
+            Assert.IsFalse(flow.NativeConsentUiUp, "loading isn't on screen, so it doesn't block HOST");
+            menuIdle = false;
+            flow.CancelConsentUi();                  // PostMatchAds.SessionStarting from BeginSessionOperation
+            rig.Consent.CompleteFormLoad();          // the late load lands
+            rig.Consent.CompleteFormLoad();          // and again (a duplicate callback)
+            Assert.AreEqual(0, rig.Consent.FormsShown, "zero native Show calls");
+            for (int i = 0; i < 20; i++) { rig.Advance(10); flow.Tick(); flow.TryPresentConsentForm(); }
+            Assert.AreEqual(0, rig.Consent.FormsShown, "no later surprise prompt while the session runs");
+            Assert.AreEqual(1, rig.Consent.FormLoads, "nothing reloads while it isn't safe");
+            Assert.IsFalse(flow.NativeConsentUiUp);
+        }
+
+        [Test]
+        public void AMenuChoiceDropsALoadingFormEvenThoughTheMenuIsStillIdle()
+        {
+            // MenuIntent (a page opened) cancels the load; the menu itself stays idle, so only the cancel can stop it.
+            var rig = new Rig();
+            rig.Consent.NeedsForm = true; rig.Consent.FormLoadResponds = false;
+            var flow = ConsentFlow(rig, () => true);
+            flow.GatherConsent();
+            flow.CancelConsentUi();
+            rig.Consent.CompleteFormLoad();
+            Assert.AreEqual(0, rig.Consent.FormsShown);
+        }
+
+        [Test]
+        public void EvenWithoutTheCancelTheLastCheckStopsALateForm()
+        {
+            var rig = new Rig();
+            rig.Consent.NeedsForm = true; rig.Consent.FormLoadResponds = false;
+            bool menuIdle = true;
+            var flow = ConsentFlow(rig, () => menuIdle);
+            flow.GatherConsent();
+            menuIdle = false;                        // e.g. a scene change the cancel didn't see
+            rig.Consent.CompleteFormLoad();
+            Assert.AreEqual(0, rig.Consent.FormsShown, "checked again immediately before Show");
+        }
+
+        [Test]
+        public void AFormLoadThatNeverAnswersIsDroppedAndNeverShownLate()
+        {
+            var rig = new Rig();
+            rig.Consent.NeedsForm = true; rig.Consent.FormLoadResponds = false;
+            var flow = ConsentFlow(rig, () => true);
+            flow.GatherConsent();
+            rig.Now += rig.Cadence.ConsentFormLoadSeconds + 1; flow.Tick();
+            rig.Consent.CompleteFormLoad();          // long after its timeout
+            Assert.AreEqual(0, rig.Consent.FormsShown, "the stale load is discarded");
+            int continued = 0;
+            flow.Run(() => continued++);
+            Assert.AreEqual(1, continued, "play was never blocked by the missing form");
+        }
+
+        [Test]
+        public void ADroppedFormIsOfferedAgainOnlyAsAFreshLoadAtTheNextIdleMenu()
+        {
+            var rig = new Rig();
+            rig.Consent.NeedsForm = true; rig.Consent.FormLoadResponds = false;
+            bool menuIdle = true;
+            var flow = ConsentFlow(rig, () => menuIdle);
+            flow.GatherConsent();
+            menuIdle = false; flow.CancelConsentUi();
+            rig.Consent.CompleteFormLoad();
+            menuIdle = true;                         // the player is back at an idle main menu later
+            rig.Consent.FormLoadResponds = true;
+            flow.TryPresentConsentForm();
+            Assert.AreEqual(2, rig.Consent.FormLoads, "a new load, not the stale one");
+            Assert.AreEqual(1, rig.Consent.FormsShown);
+            for (int i = 0; i < 5; i++) flow.TryPresentConsentForm();
+            Assert.AreEqual(1, rig.Consent.FormsShown, "answered once, never again this run");
+        }
+
+        [Test]
+        public void ConsentFormLoadsAreBoundedPerRun()
+        {
+            var rig = new Rig();
+            rig.Consent.NeedsForm = true; rig.Consent.FormLoadOk = false;
+            var flow = ConsentFlow(rig, () => true);
+            flow.GatherConsent();
+            for (int i = 0; i < 10; i++) flow.TryPresentConsentForm();
+            Assert.AreEqual(rig.Cadence.MaxConsentFormLoads, rig.Consent.FormLoads);
+            Assert.AreEqual(0, rig.Consent.FormsShown);
+        }
+
+        [Test]
+        public void TheShownFormBlocksSessionsAndAdsUntilDismissedOrTheBound()
+        {
+            var rig = new Rig();
+            rig.Consent.NeedsForm = true; rig.Consent.FormResponds = false;
+            var flow = ConsentFlow(rig, () => true);
+            flow.GatherConsent();
+            Assert.IsTrue(flow.NativeConsentUiUp, "on screen: SessionController refuses to start a session beneath it");
+            int continued = 0;
+            flow.Run(() => continued++);
+            Assert.AreEqual(0, rig.Backend.ShowCalls, "no ad over the form");
+            Assert.AreEqual(1, continued);
+            rig.Consent.CompleteForm();
+            Assert.IsFalse(flow.NativeConsentUiUp);
+            // A form that never reports closing stops blocking after the bound.
+            var stuck = new Rig();
+            stuck.Consent.NeedsForm = true; stuck.Consent.FormResponds = false;
+            var stuckFlow = ConsentFlow(stuck, () => true);
+            stuckFlow.GatherConsent();
+            stuck.Now += stuck.Cadence.ConsentUiMaxSeconds + 1; stuckFlow.Tick();
+            Assert.IsFalse(stuckFlow.NativeConsentUiUp, "never blocks sessions indefinitely");
+        }
+
+        [Test]
+        public void PrivacyOptionsAreTrackedFromTheCallUntilDismissed()
+        {
+            var rig = new Rig();
+            rig.Consent.OptionsResponds = false;
+            bool menuIdle = true;
+            var flow = ConsentFlow(rig, () => menuIdle);
+            flow.GatherConsent();
+            Assert.IsTrue(flow.TryShowPrivacyOptions());
+            Assert.IsTrue(flow.NativeConsentUiUp, "UMP loads and shows in one call, so it counts as up at once");
+            Assert.IsFalse(flow.TryShowPrivacyOptions(), "no second form");
+            int continued = 0;
+            flow.Run(() => continued++);
+            Assert.AreEqual(0, rig.Backend.ShowCalls, "no ad beneath it");
+            Assert.AreEqual(1, continued);
+            rig.Consent.CompleteOptions();
+            Assert.IsFalse(flow.NativeConsentUiUp);
+            menuIdle = false;
+            Assert.IsFalse(flow.TryShowPrivacyOptions(), "only at an idle menu");
+            Assert.AreEqual(1, rig.Consent.OptionsShown);
+            rig.Consent.OptionsResponds = false;
+            menuIdle = true;
+            flow.TryShowPrivacyOptions();
+            rig.Now += rig.Cadence.ConsentUiMaxSeconds + 1; flow.Tick();
+            Assert.IsFalse(flow.NativeConsentUiUp, "bounded");
         }
 
         private sealed class ThrowingBackend : IInterstitialBackend

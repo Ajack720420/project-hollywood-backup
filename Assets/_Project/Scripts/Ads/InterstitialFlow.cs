@@ -5,9 +5,10 @@ namespace ProjectHollywood.Ads
     public enum ConsentOutcome { Gathered, Error }
 
     /// <summary>
-    /// The consent layer (Google's UMP in the AdMob adapter), in two steps so the game decides when UI may appear:
-    /// Refresh only asks for the player's consent information (no UI), and ShowFormIfRequired presents the consent form,
-    /// which InterstitialFlow only does in a safe menu context. CanRequestAds is asked live every time, never cached.
+    /// The consent layer (Google's UMP in the AdMob adapter), in stages so the game decides when native UI may appear:
+    /// Refresh asks for the player's consent information (no UI); LoadForm prepares the consent form (no UI); the loaded
+    /// form's Show presents it, which InterstitialFlow only calls after checking, at that moment, that the menu is still
+    /// safe. CanRequestAds is asked live every time, never cached.
     /// </summary>
     public interface IAdConsent
     {
@@ -15,12 +16,19 @@ namespace ProjectHollywood.Ads
         void Refresh(Action<ConsentOutcome> done);
         /// <summary>The refreshed information says this player must see the consent form before ads.</summary>
         bool FormRequired { get; }
-        /// <summary>Present the consent form if it is still required. Full-screen native UI. Calls done once.</summary>
-        void ShowFormIfRequired(Action<ConsentOutcome> done);
+        /// <summary>Load the consent form without showing it: done(form) once, or done(null) on failure.</summary>
+        void LoadForm(Action<IConsentFormHandle> done);
         bool CanRequestAds { get; }
         /// <summary>The player's region requires a way to reopen the privacy choices (a menu entry).</summary>
         bool PrivacyOptionsRequired { get; }
+        /// <summary>Load and show the privacy options form (UMP offers no separate load). Native UI. Calls done once.</summary>
         void ShowPrivacyOptions(Action done);
+    }
+
+    /// <summary>A loaded consent form. Show presents it (native full-screen UI) and calls done once it is dismissed.</summary>
+    public interface IConsentFormHandle
+    {
+        void Show(Action done);
     }
 
     /// <summary>
@@ -64,8 +72,9 @@ namespace ProjectHollywood.Ads
     public sealed class InterstitialFlow
     {
         private enum Step { Idle, Initializing, Loading, Showing }
-        // Consent runs on its own track and generation, so an ad run ending never orphans a consent callback.
-        private enum ConsentStep { Idle, Refreshing, Form }
+        // Consent runs on its own track and generation, so an ad run ending never orphans a consent callback. FormLoading
+        // has no UI yet and can be dropped; FormShowing and PrivacyOptions are native UI on screen.
+        private enum ConsentStep { Idle, Refreshing, FormLoading, FormShowing, PrivacyOptions }
 
         private readonly IAdConsent _consent;
         private readonly IInterstitialBackend _backend;
@@ -79,8 +88,9 @@ namespace ProjectHollywood.Ads
         private ConsentStep _consentStep = ConsentStep.Idle;
         private int _generation, _consentGeneration;
         private bool _refreshed, _formHandled, _initialized, _covering;
-        private int _loadAttempts, _refreshAttempts;
+        private int _loadAttempts, _refreshAttempts, _formLoads;
         private double _deadline = double.PositiveInfinity, _refreshDeadline = double.PositiveInfinity;
+        private double _consentDeadline = double.PositiveInfinity;
         private Action _continuation;
         private Func<bool> _mayPresent;
 
@@ -101,8 +111,13 @@ namespace ProjectHollywood.Ads
         public bool Busy => _continuation != null || _step == Step.Showing;
         /// <summary>An ad covers the game right now.</summary>
         public bool Showing => _step == Step.Showing;
-        /// <summary>The consent form is up (only ever at a safe menu).</summary>
-        public bool ConsentFormShowing => _consentStep == ConsentStep.Form;
+        /// <summary>
+        /// Native consent UI is on screen (the consent form or the privacy options form). Sessions may not start beneath it
+        /// (SessionController asks PostMatchAds.BlocksSessionStart), and no ad shows. Bounded by ConsentUiMaxSeconds.
+        /// </summary>
+        public bool NativeConsentUiUp => _consentStep == ConsentStep.FormShowing || _consentStep == ConsentStep.PrivacyOptions;
+        /// <summary>Any consent step beyond the refresh is in progress (no ad may show meanwhile).</summary>
+        private bool ConsentUiBusy => _consentStep == ConsentStep.FormLoading || NativeConsentUiUp;
         public FlowEnd LastEnd { get; private set; } = FlowEnd.Skipped;
         /// <summary>Called when an ad actually opened (the ledger counts it).</summary>
         public event Action Opened;
@@ -135,24 +150,80 @@ namespace ProjectHollywood.Ads
         }
 
         /// <summary>
-        /// Present the consent form if the refreshed information requires it, nothing else is in progress, and the
-        /// consent predicate allows UI right now. Safe to call often (PostMatchAds calls it when the menu is idle).
+        /// Present the consent form if the refreshed information requires it, nothing else is in progress, and the consent
+        /// predicate allows UI. Two stages: the form loads (no UI; bounded by ConsentFormLoadSeconds, dropped by
+        /// CancelConsentUi on a new session, a menu choice or a scene change), then, only if the predicate still allows it
+        /// at that moment and the load is current, it is shown. A load that lands late or after the moment passed is
+        /// discarded, never shown later. Safe to call often (PostMatchAds calls it when the menu is idle).
         /// </summary>
         public void TryPresentConsentForm()
         {
             if (!_refreshed || _formHandled || _consentStep != ConsentStep.Idle || _step != Step.Idle || _continuation != null) return;
+            if (_formLoads >= _cadence.MaxConsentFormLoads) return;
             // No predicate means never: the form is native full-screen UI and needs a caller that knows the menu is safe.
             if (_consentFormAllowed == null || !SafeFormRequired() || !Allowed(_consentFormAllowed)) return;
+            _formLoads++;
             int generation = ++_consentGeneration;
-            _consentStep = ConsentStep.Form;
-            void Done(ConsentOutcome _)
+            _consentStep = ConsentStep.FormLoading;
+            _consentDeadline = _clock() + _cadence.ConsentFormLoadSeconds;
+            void Loaded(IConsentFormHandle form)
             {
-                if (generation != _consentGeneration || _consentStep != ConsentStep.Form) return;
-                _formHandled = true;
+                if (generation != _consentGeneration || _consentStep != ConsentStep.FormLoading) return;   // stale: dropped
                 _consentStep = ConsentStep.Idle;
+                _consentDeadline = double.PositiveInfinity;
+                if (form == null) return;   // failed to load: no ads, a later idle menu may try again (bounded)
+                // The last word before native UI: still the same moment, still an idle menu, still needed, nothing else up.
+                if (!SafeFormRequired()) { _formHandled = true; return; }
+                if (!Allowed(_consentFormAllowed) || _step != Step.Idle || _continuation != null) return;
+                int shown = ++_consentGeneration;
+                _consentStep = ConsentStep.FormShowing;
+                _consentDeadline = _clock() + _cadence.ConsentUiMaxSeconds;
+                void Dismissed()
+                {
+                    if (shown != _consentGeneration || _consentStep != ConsentStep.FormShowing) return;
+                    _formHandled = true;
+                    _consentStep = ConsentStep.Idle;
+                    _consentDeadline = double.PositiveInfinity;
+                }
+                try { form.Show(Dismissed); }
+                catch (Exception) { _consentStep = ConsentStep.Idle; _consentDeadline = double.PositiveInfinity; }
             }
-            try { _consent.ShowFormIfRequired(Done); }
-            catch (Exception) { Done(ConsentOutcome.Error); }
+            try { _consent.LoadForm(Loaded); }
+            catch (Exception) { Loaded(null); }
+        }
+
+        /// <summary>
+        /// AD PRIVACY CHOICES: the privacy options form, only when the predicate allows UI and nothing else is in progress.
+        /// UMP loads and shows it in one call, so it is tracked as on screen from the call until it is dismissed (bounded by
+        /// ConsentUiMaxSeconds): no session starts and no ad shows beneath it. False if it can't open now.
+        /// </summary>
+        public bool TryShowPrivacyOptions()
+        {
+            if (_consentStep != ConsentStep.Idle || Busy || _consentFormAllowed == null || !Allowed(_consentFormAllowed)) return false;
+            int generation = ++_consentGeneration;
+            _consentStep = ConsentStep.PrivacyOptions;
+            _consentDeadline = _clock() + _cadence.ConsentUiMaxSeconds;
+            void Done()
+            {
+                if (generation != _consentGeneration || _consentStep != ConsentStep.PrivacyOptions) return;
+                _consentStep = ConsentStep.Idle;
+                _consentDeadline = double.PositiveInfinity;
+            }
+            try { _consent.ShowPrivacyOptions(Done); }
+            catch (Exception) { Done(); }
+            return true;
+        }
+
+        /// <summary>
+        /// A session is starting, the player chose something, or the scene changed: a consent form still loading is
+        /// dropped (its late load is never shown). Native UI already on screen can't be taken down; it stays tracked.
+        /// </summary>
+        public void CancelConsentUi()
+        {
+            if (_consentStep != ConsentStep.FormLoading) return;
+            ++_consentGeneration;
+            _consentStep = ConsentStep.Idle;
+            _consentDeadline = double.PositiveInfinity;
         }
 
         /// <summary>Load ahead while the results are up, so a later Run shows at once. Never shows anything.</summary>
@@ -160,7 +231,7 @@ namespace ProjectHollywood.Ads
         {
             if (_step != Step.Idle || _backend.Ready || _continuation != null) return;
             if (!_refreshed) { GatherConsent(); return; }
-            if (!_consent.CanRequestAds || _consentStep != ConsentStep.Idle) return;
+            if (!_consent.CanRequestAds || ConsentUiBusy) return;
             _loadAttempts = 0;
             Advance();
         }
@@ -199,6 +270,13 @@ namespace ProjectHollywood.Ads
                 ++_consentGeneration;
                 _consentStep = ConsentStep.Idle;
                 _refreshDeadline = double.PositiveInfinity;
+            }
+            if (ConsentUiBusy && now >= _consentDeadline)
+            {
+                // A form that never loaded, or native UI that never reported closing: stop waiting for it (never block play).
+                ++_consentGeneration;
+                _consentStep = ConsentStep.Idle;
+                _consentDeadline = double.PositiveInfinity;
             }
             if (_continuation == null) return;
             if (!Allowed(_mayPresent)) { Finish(FlowEnd.NotEligible); return; }
@@ -271,7 +349,7 @@ namespace ProjectHollywood.Ads
         {
             // The last word before native UI covers the game: is this moment still safe (no new session, same menu or
             // results), and does consent still allow ads (the privacy options form may have changed it)?
-            if (!Allowed(_mayPresent) || _consentStep == ConsentStep.Form) { Finish(FlowEnd.NotEligible); return; }
+            if (!Allowed(_mayPresent) || ConsentUiBusy) { Finish(FlowEnd.NotEligible); return; }
             if (!_consent.CanRequestAds || !_backend.Ready) { Finish(_backend.Ready ? FlowEnd.NoConsent : FlowEnd.LoadFailed); return; }
             int generation = ++_generation;
             _step = Step.Showing;
