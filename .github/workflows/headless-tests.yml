@@ -6,11 +6,15 @@ on:
   push:
     paths:
       - "Assets/_Project/Scripts/**"
+      - "Assets/_Project/link.xml"
+      - "ProjectSettings/ProjectSettings.asset"
       - "Tools/HeadlessTests/**"
       - ".github/workflows/headless-tests.yml"
   pull_request:
     paths:
       - "Assets/_Project/Scripts/**"
+      - "Assets/_Project/link.xml"
+      - "ProjectSettings/ProjectSettings.asset"
       - "Tools/HeadlessTests/**"
       - ".github/workflows/headless-tests.yml"
   workflow_dispatch:
@@ -23,8 +27,10 @@ jobs:
       # The repository holds large art assets; only scripts and the harness are needed here.
       - uses: actions/checkout@v4
         with:
+          # ProjectSettings and Assets/_Project/link.xml: the iOS port's drift guards (IosPortTests) read them.
           sparse-checkout: |
             Assets/_Project/Scripts
+            ProjectSettings
             Tools/HeadlessTests
           lfs: false
 

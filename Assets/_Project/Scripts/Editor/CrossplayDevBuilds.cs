@@ -141,7 +141,7 @@ namespace ProjectHollywood.Editor
                 : File.Exists(il2cpp) && Contains(File.ReadAllBytes(il2cpp), System.Text.Encoding.UTF8.GetBytes(id));
         }
 
-        private static bool Contains(byte[] haystack, byte[] needle)
+        internal static bool Contains(byte[] haystack, byte[] needle)
         {
             for (int i = 0; i + needle.Length <= haystack.Length; i++)
             {

@@ -30,9 +30,7 @@ namespace ProjectHollywood.Platform
             string code = invite.JoinCode?.Trim();
             if (string.IsNullOrEmpty(code)) return new PlatformInviteResult(false, "No join code yet. Wait for the lobby to finish opening.");
             _copyToClipboard(code);
-            return new PlatformInviteResult(true, invite.InternetSession
-                ? $"Code {code} copied. Send it to a friend: JOIN GAME > JOIN CODE."
-                : $"Address {code} copied. Friends on your network: JOIN GAME > JOIN LOCAL / LAN.");
+            return new PlatformInviteResult(true, MobilePlatformRules.InviteCopied(DeviceOs.Desktop, code, invite.InternetSession));
         }
 
         public void UnlockAchievement(string achievementId)

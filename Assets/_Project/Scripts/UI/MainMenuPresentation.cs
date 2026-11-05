@@ -48,7 +48,8 @@ namespace ProjectHollywood.UI
             Nav(shade, "OPTIONS", .303f, () => PlayerMenuUI.Instance?.OpenSettings());
             Nav(shade, "STATS", .25f, () => PlayerMenuUI.Instance?.OpenStats());
             Nav(shade, "CREDITS", .197f, () => ShowPage("credits"));
-            Nav(shade, "EXIT", .144f, ExitMenu);
+            // iOS apps don't close themselves (MobilePlatformRules.HasExitButton); the other buttons keep their places.
+            if (MobilePlatformRules.HasExitButton(MobilePlatformRules.Current)) Nav(shade, "EXIT", .144f, ExitMenu);
             _frontFooter = Label(shade,$"Build {NetBuildIdentity.DisplayLabel}  ·  found a bug? Pause > REPORT BUG (F8)",.12f,.04f,.96f,.09f,10,new Color(.45f,.48f,.49f));
             _page = UiFactory.CreatePanel(content,"MenuPage",new Vector2(.385f,.13f),new Vector2(.91f,.86f),Vector2.zero,Vector2.zero,_panel);
             _page.gameObject.SetActive(false);
@@ -152,6 +153,8 @@ namespace ProjectHollywood.UI
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
             AndroidPlatformServices.SendToBackground();
+#elif UNITY_IOS && !UNITY_EDITOR
+            // Never reached: iOS has no EXIT button. Quitting there would look like a crash.
 #else
             Application.Quit();
 #endif

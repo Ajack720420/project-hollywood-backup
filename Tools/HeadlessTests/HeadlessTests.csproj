@@ -116,6 +116,8 @@
     <Compile Include="$(ScriptsRoot)Platform/PcPlatformServices.cs" />
     <Compile Include="$(ScriptsRoot)Platform/PlatformServices.cs" />
     <Compile Include="$(ScriptsRoot)Platform/SteamPlatformRules.cs" />
+    <Compile Include="$(ScriptsRoot)Platform/MobilePlatformRules.cs" />
+    <Compile Include="$(ScriptsRoot)Editor/IosBuildRules.cs" />
     <Compile Include="$(ScriptsRoot)Progression/ProgressionRules.cs" />
   </ItemGroup>
 
