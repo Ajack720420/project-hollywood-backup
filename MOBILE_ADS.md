@@ -145,6 +145,15 @@ nothing at the menu) runs once in every case:
 Late, repeated or stale callbacks are ignored (generation counters), and a late-arriving ad is destroyed rather than shown
 later. A second tap does nothing while a transition waits, and PLAY AGAIN is disabled meanwhile.
 
+**Every SDK callback reaches the game on Unity's main thread.** On Android the Google SDKs call back on Android's own threads.
+The adapter posts each callback (consent update, form load and show, privacy options, start-up, ad load, and the full-screen
+events) to `AdsMainThread`, which `PostMatchAds.Update` drains once a frame. The plugin's `RaiseAdEventsOnUnityMainThread`
+switch is obsolete in v11.6.0 and wouldn't cover consent, which runs before ads start, so it isn't used.
+
+**The menu waits for the session to finish closing.** A guest's menu loads as soon as its connection closes, but leaving the
+internet session can keep going for seconds. Instead of checking once 0.75 s after the menu loads and dropping the opportunity,
+the menu now re-checks every 0.25 s until it's idle, within the 30 s window. A still-needed consent form waits the same way.
+
 **While an ad is up:**
 
 - game audio is paused, and put back to exactly its previous state afterwards;
@@ -228,8 +237,9 @@ These sequences are regression tests:
   "IDFA explainer" message in AdMob › Privacy & messaging unless ATT is deliberately adopted, with that Info.plist text. Declining
   tracking can never block the game, because tracking is never requested.
 - **Age.** The game isn't made for children and shouldn't be in the App Store Kids category or Google Play's Families program
-  (Apple 1.3 and 5.1.4 limit third-party ads there). `TagForUnderAgeOfConsent` defaults to false, and `MaxAdContentRating` is
-  empty (AdMob's default). The owner should set the rating to match the store age rating (Apple 2.5.18: ads must suit the app's
+  (Apple 1.3 and 5.1.4 limit third-party ads there). UMP's `TagForUnderAgeOfConsent` defaults to false. AdMob's
+  `AgeRestriction` (`RequestConfiguration.AgeRestrictedTreatment` in v11.6.0, which replaced the deprecated child and under-age
+  tags) defaults to Unspecified, and `MaxAdContentRating` is empty (AdMob's default). The owner should set the rating to match the store age rating (Apple 2.5.18: ads must suit the app's
   age rating).
 - **No personal data is sent** by the game's code. The AdMob and UMP SDKs collect what Google documents for them. That has to be
   declared by the owner (see below).
@@ -258,7 +268,7 @@ These sequences are regression tests:
    Test ids, placeholders, or units from another account are refused.
 2. AdMob › Privacy & messaging: publish the GDPR message (and US state regulations messages if wanted), then set
    `PrivacyMessagesPublished = true`.
-3. Set `MaxAdContentRating` (and `TagForUnderAgeOfConsent` if relevant) to match the store age ratings.
+3. Set `MaxAdContentRating`, and `AgeRestriction` or `TagForUnderAgeOfConsent` if relevant, to match the store age ratings.
 4. Publish `app-ads.txt` on the developer website listed in both store entries. AdMob asks for it, and an app it can't verify
    may get limited ad serving.
 5. A privacy policy URL that covers AdMob and UMP, for both stores. None was invented here.

@@ -116,6 +116,9 @@ namespace ProjectHollywood.Ads
         /// (SessionController asks PostMatchAds.BlocksSessionStart), and no ad shows. Bounded by ConsentUiMaxSeconds.
         /// </summary>
         public bool NativeConsentUiUp => _consentStep == ConsentStep.FormShowing || _consentStep == ConsentStep.PrivacyOptions;
+        /// <summary>The refreshed consent information still needs the form shown (and loads are left this run).</summary>
+        public bool ConsentFormWanted => _refreshed && !_formHandled && _consentStep == ConsentStep.Idle
+            && _formLoads < _cadence.MaxConsentFormLoads && SafeFormRequired();
         /// <summary>Any consent step beyond the refresh is in progress (no ad may show meanwhile).</summary>
         private bool ConsentUiBusy => _consentStep == ConsentStep.FormLoading || NativeConsentUiUp;
         public FlowEnd LastEnd { get; private set; } = FlowEnd.Skipped;

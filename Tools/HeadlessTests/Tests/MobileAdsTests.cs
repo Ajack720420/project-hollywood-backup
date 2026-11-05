@@ -205,6 +205,39 @@ namespace ProjectHollywood.Headless.Tests
         }
 
         [Test]
+        public void AGuestsSlowLeaveStillGetsItsMenuAd()
+        {
+            // Bug fixed in the sweep: a guest's menu loads as soon as its connection closes, but leaving the internet session
+            // (a round trip to the lobby service) can keep SessionController busy for seconds. The menu used to look once at
+            // +0.75 s, see "busy" and drop the opportunity; it now waits for an idle menu inside MenuArrivalSeconds.
+            var ledger = new AdOpportunityLedger(Cadence());
+            ledger.RecordCompletedMatch(3, 300, false, false);
+            ledger.LeftResultsVoluntarily(100);
+            Assert.IsTrue(ledger.AwaitingMenu(100.75), "worth waiting while the leave finishes");
+            Assert.IsTrue(ledger.AwaitingMenu(104));
+            Assert.AreEqual(AdSkip.None, ledger.TryConsume(AdMoment.MenuAfterLeavingResults, 104.2, 0, out long token), "idle 4 s later: shown");
+            Assert.AreEqual(3, token);
+            Assert.IsFalse(ledger.AwaitingMenu(104.3), "consumed: nothing left to wait for");
+        }
+
+        [Test]
+        public void TheMenuWaitIsBoundedAndCancelledByAnythingElse()
+        {
+            var ledger = new AdOpportunityLedger(Cadence());
+            Assert.IsFalse(ledger.AwaitingMenu(0), "nothing pending");
+            ledger.RecordCompletedMatch(1, 300, false, false);
+            Assert.IsFalse(ledger.AwaitingMenu(0), "results not left yet");
+            ledger.LeftResultsVoluntarily(10);
+            Assert.IsFalse(ledger.AwaitingMenu(10 + Cadence().MenuArrivalSeconds + 1), "past the window");
+            ledger.ReachedMenuOtherwise();
+            Assert.IsFalse(ledger.AwaitingMenu(11));
+            ledger.RecordCompletedMatch(2, 300, false, false);
+            ledger.LeftResultsVoluntarily(20);
+            ledger.GameplayResumed();
+            Assert.IsFalse(ledger.AwaitingMenu(21), "a new match started instead");
+        }
+
+        [Test]
         public void DisconnectsAndHostEndingTheSessionShowNothing()
         {
             var ledger = new AdOpportunityLedger(Cadence());
@@ -818,6 +851,26 @@ namespace ProjectHollywood.Headless.Tests
         }
 
         [Test]
+        public void TheMenuWaitsForASettledMenuOnlyWhileTheConsentFormIsStillWanted()
+        {
+            var rig = new Rig();
+            rig.Consent.NeedsForm = true; rig.Consent.FormResponds = false;
+            bool idle = false;
+            var flow = ConsentFlow(rig, () => idle);
+            Assert.IsFalse(flow.ConsentFormWanted, "not refreshed yet");
+            flow.GatherConsent();
+            Assert.IsTrue(flow.ConsentFormWanted, "needed, but the menu isn't idle: PostMatchAds keeps checking");
+            idle = true;
+            flow.TryPresentConsentForm();
+            Assert.IsFalse(flow.ConsentFormWanted, "on screen now");
+            rig.Consent.CompleteForm();
+            Assert.IsFalse(flow.ConsentFormWanted, "answered");
+            string glue = Read("Assets/_Project/Scripts/Ads/PostMatchAds.cs");
+            StringAssert.Contains("_ledger.AwaitingMenu(Now) || (_flow.ConsentFormWanted && Time.unscaledTime - _menuArrivedAt <= MenuSettleSeconds)", glue);
+            StringAssert.Contains("if (!MenuIdle() && worthWaiting) _menuCheckAt = Time.unscaledTime + .25f;", glue);
+        }
+
+        [Test]
         public void ConsentFormLoadsAreBoundedPerRun()
         {
             var rig = new Rig();
@@ -877,6 +930,63 @@ namespace ProjectHollywood.Headless.Tests
             flow.TryShowPrivacyOptions();
             rig.Now += rig.Cadence.ConsentUiMaxSeconds + 1; flow.Tick();
             Assert.IsFalse(flow.NativeConsentUiUp, "bounded");
+        }
+
+        // ------------------------------------------------------------------ SDK callbacks onto the main thread (sweep fix)
+
+        [Test]
+        public void SdkCallbacksFromOtherThreadsRunOnlyWhenTheMainThreadDrains()
+        {
+            var queue = new MainThreadQueue();
+            int mainThread = System.Threading.Thread.CurrentThread.ManagedThreadId;
+            var ranOn = new System.Collections.Concurrent.ConcurrentBag<int>();
+            var order = new System.Collections.Generic.List<int>();
+            var workers = new System.Threading.Tasks.Task[4];
+            for (int i = 0; i < workers.Length; i++)
+            {
+                int n = i;
+                workers[i] = System.Threading.Tasks.Task.Run(() => queue.Post(() => { ranOn.Add(System.Threading.Thread.CurrentThread.ManagedThreadId); lock (order) order.Add(n); }));
+            }
+            System.Threading.Tasks.Task.WaitAll(workers);
+            Assert.AreEqual(0, ranOn.Count, "nothing runs on the SDK's threads");
+            Assert.AreEqual(4, queue.Pending);
+            Assert.AreEqual(4, queue.Drain());
+            Assert.AreEqual(4, ranOn.Count);
+            foreach (int id in ranOn) Assert.AreEqual(mainThread, id, "everything ran on the draining (main) thread");
+        }
+
+        [Test]
+        public void TheQueueKeepsOrderSurvivesAThrowingCallbackAndIsBounded()
+        {
+            var queue = new MainThreadQueue();
+            var seen = new System.Collections.Generic.List<string>();
+            Exception reported = null;
+            queue.Failed += ex => reported = ex;
+            queue.Post(() => seen.Add("a"));
+            queue.Post(() => throw new InvalidOperationException("sdk callback threw"));
+            queue.Post(() => seen.Add("c"));
+            Assert.AreEqual(3, queue.Drain());
+            CollectionAssert.AreEqual(new[] { "a", "c" }, seen);
+            Assert.IsInstanceOf<InvalidOperationException>(reported);
+            void Again() => queue.Post(Again);   // a callback that keeps posting can't hang a frame
+            queue.Post(Again);
+            Assert.AreEqual(64, queue.Drain());
+            queue.Clear();
+            Assert.AreEqual(0, queue.Pending);
+        }
+
+        [Test]
+        public void EveryAdMobCallbackGoesThroughTheMainThreadQueue()
+        {
+            string adapter = Read("Assets/_Project/Scripts/Ads/AdMobBackend.cs");
+            foreach (string api in new[] { "ConsentInformation.Update(request, updateError => SdkMainThread.Run(", "ConsentForm.Load((form, loadError) => SdkMainThread.Run(",
+                         "_form.Show(showError => SdkMainThread.Run(", "ConsentForm.ShowPrivacyOptionsForm(error => SdkMainThread.Run(",
+                         "MobileAds.Initialize(status => SdkMainThread.Run(", "InterstitialAd.Load(unitId, new AdRequest(), (ad, error) => SdkMainThread.Run(" })
+                StringAssert.Contains(api, adapter);
+            Assert.AreEqual(4, Regex.Matches(adapter, @"SdkMainThread\.Run\(\(\) =>\s*\{?\s*(if \(generation)").Count, "the load and the three full-screen events, generation-checked");
+            StringAssert.DoesNotContain("RaiseAdEventsOnUnityMainThread =", adapter, "obsolete in v11.6.0");
+            StringAssert.DoesNotContain("configuration.TagForUnderAgeOfConsent", adapter, "obsolete in v11.6.0: AgeRestrictedTreatment");
+            StringAssert.Contains("AdsMainThread.Queue.Drain();", Read("Assets/_Project/Scripts/Ads/PostMatchAds.cs"));
         }
 
         private sealed class ThrowingBackend : IInterstitialBackend

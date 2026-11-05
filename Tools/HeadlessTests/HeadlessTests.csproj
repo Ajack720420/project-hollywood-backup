@@ -125,6 +125,7 @@
     <Compile Include="$(ScriptsRoot)Ads/AdOpportunityLedger.cs" />
     <Compile Include="$(ScriptsRoot)Ads/InterstitialFlow.cs" />
     <Compile Include="$(ScriptsRoot)Ads/FakeAdBackends.cs" />
+    <Compile Include="$(ScriptsRoot)Ads/AdsMainThread.cs" />
     <Compile Include="$(ScriptsRoot)Progression/ProgressionRules.cs" />
   </ItemGroup>
 

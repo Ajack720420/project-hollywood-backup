@@ -17,6 +17,7 @@ namespace ProjectHollywood.Ads
             IosInterstitialUnitId = "",
             PrivacyMessagesPublished = false,
             TagForUnderAgeOfConsent = false,
+            AgeRestriction = AdAgeRestriction.Unspecified,
             MaxAdContentRating = "",
         };
     }

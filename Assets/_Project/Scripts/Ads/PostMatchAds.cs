@@ -32,7 +32,9 @@ namespace ProjectHollywood.Ads
         private double _matchStartedAt = double.NaN;
         private MatchPhase _lastPhase = MatchPhase.WaitingForPlayers;
         private bool _audioWasPaused;
-        private float _menuCheckAt = -1f;
+        private float _menuCheckAt = -1f, _menuArrivedAt = float.NegativeInfinity;
+        // How long a menu arrival waits for the menu to settle before offering a still-needed consent form.
+        private const float MenuSettleSeconds = 30f;
         // Bumped by every scene load, session start and menu choice: an ad or form asked for under an older value is stale.
         private int _moment;
 
@@ -58,7 +60,7 @@ namespace ProjectHollywood.Ads
         private static double Now => Time.realtimeSinceStartupAsDouble;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetForPlayMode() => _instance = null;
+        private static void ResetForPlayMode() { _instance = null; AdsMainThread.Queue.Clear(); }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Boot()
@@ -124,6 +126,8 @@ namespace ProjectHollywood.Ads
             _flow = new InterstitialFlow(consent, backend, this, cadence, () => Now, unit, MenuIdle);
             _flow.Opened += () => _ledger.AdShown(Now);
             _flow.Ended += end => Debug.Log("[Ads] Interstitial: " + end);
+            AdsMainThread.Queue.Failed -= Debug.LogException;
+            AdsMainThread.Queue.Failed += Debug.LogException;
             // Consent information at start-up (Google's advice: every launch). No UI here: if a form is needed, it waits for
             // an idle main menu, so a late answer can never put it over a session the player started meanwhile. Not an ad.
             _flow.GatherConsent();
@@ -205,6 +209,7 @@ namespace ProjectHollywood.Ads
 
         private void Update()
         {
+            AdsMainThread.Queue.Drain();   // SDK callbacks, now on the main thread
             _flow.Tick();
             var match = MatchStateNetwork.Instance;
             MatchPhase phase = match != null && match.IsSpawned ? match.Phase.Value : MatchPhase.WaitingForPlayers;
@@ -225,8 +230,11 @@ namespace ProjectHollywood.Ads
             }
             if (_menuCheckAt >= 0f && Time.unscaledTime >= _menuCheckAt)
             {
-                _menuCheckAt = -1f;
-                OfferAtMenu();
+                // A guest's menu loads while leaving the internet session is still finishing: wait (bounded) for it to settle
+                // instead of dropping the opportunity. Any session start, menu choice or scene load cancels the wait.
+                bool worthWaiting = _ledger.AwaitingMenu(Now) || (_flow.ConsentFormWanted && Time.unscaledTime - _menuArrivedAt <= MenuSettleSeconds);
+                if (!MenuIdle() && worthWaiting) _menuCheckAt = Time.unscaledTime + .25f;
+                else { _menuCheckAt = -1f; OfferAtMenu(); }
             }
         }
 
@@ -238,7 +246,7 @@ namespace ProjectHollywood.Ads
             _lastPhase = MatchPhase.WaitingForPlayers;
             // Whatever was waiting belonged to the scene that just went away.
             if (_flow.Busy) _flow.Abandon();
-            if (scene.name == "MainMenu") _menuCheckAt = Time.unscaledTime + .75f;   // once the menu has built itself
+            if (scene.name == "MainMenu") { _menuArrivedAt = Time.unscaledTime; _menuCheckAt = _menuArrivedAt + .75f; }   // once the menu has built itself
             else _menuCheckAt = -1f;
         }
 

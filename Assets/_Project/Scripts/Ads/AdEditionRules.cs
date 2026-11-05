@@ -10,6 +10,9 @@ namespace ProjectHollywood.Ads
     /// </summary>
     public enum AdEdition { AdFree, FreeAds }
 
+    /// <summary>How AdMob should treat ad requests for age (RequestConfiguration.AgeRestrictedTreatment); the owner's call.</summary>
+    public enum AdAgeRestriction { Unspecified, Child, Teen }
+
     /// <summary>What the interstitial setup decided for this build, and why.</summary>
     public readonly struct AdUnitPlan
     {
@@ -39,6 +42,8 @@ namespace ProjectHollywood.Ads
         public bool PrivacyMessagesPublished;
         /// <summary>UMP's tag for users under the age of consent (the owner's call; the game isn't made for children).</summary>
         public bool TagForUnderAgeOfConsent;
+        /// <summary>AdMob's age-restricted treatment for ad requests (Unspecified unless the owner decides otherwise).</summary>
+        public AdAgeRestriction AgeRestriction = AdAgeRestriction.Unspecified;
         /// <summary>"G", "PG", "T", "MA", or empty for AdMob's default. The owner sets it to suit the game's audience.</summary>
         public string MaxAdContentRating = "";
     }

@@ -100,6 +100,13 @@ namespace ProjectHollywood.Ads
         public void ReachedMenuOtherwise() { _pendingToken = -1; _leftResultsAt = double.NaN; }
 
         /// <summary>
+        /// RETURN TO MAIN MENU was pressed and the menu may still be settling: a guest's menu loads as soon as its connection
+        /// closes, while leaving the internet session can take a few more seconds. Worth waiting for an idle menu (within
+        /// MenuArrivalSeconds) rather than dropping the opportunity at the first look.
+        /// </summary>
+        public bool AwaitingMenu(double now) => HasPending && !double.IsNaN(_leftResultsAt) && now - _leftResultsAt <= _cadence.MenuArrivalSeconds;
+
+        /// <summary>
         /// May an ad be shown now? On None the opportunity is consumed (token returned) and can't be used again.
         /// </summary>
         public AdSkip TryConsume(AdMoment moment, double now, int remotePeers, out long token)
