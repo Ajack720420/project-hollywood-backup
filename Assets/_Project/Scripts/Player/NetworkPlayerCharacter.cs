@@ -216,7 +216,8 @@ namespace ProjectHollywood.Player
                 string desiredName = SessionController.Instance != null ? SessionController.Instance.localPlayerName : $"Player_{OwnerClientId}";
                 PlayerRole desiredPref = SessionController.Instance != null ? SessionController.Instance.preferredRole : PlayerRole.None;
                 RegisterPlayerIdentityServerRpc(desiredName, desiredPref);
-                RequestSurvivorCharacterRpc((byte)ProjectHollywood.Gameplay.SurvivorCharacters.Preferred);
+                // Only an unlocked character is ever asked for (a pick saved before it was locked falls back).
+                RequestSurvivorCharacterRpc((byte)ProjectHollywood.Progression.PlayerProgress.PlayableSurvivor);
             }
 
             if (IsServer)

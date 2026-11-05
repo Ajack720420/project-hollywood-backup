@@ -127,6 +127,9 @@
     <Compile Include="$(ScriptsRoot)Ads/FakeAdBackends.cs" />
     <Compile Include="$(ScriptsRoot)Ads/AdsMainThread.cs" />
     <Compile Include="$(ScriptsRoot)Progression/ProgressionRules.cs" />
+    <Compile Include="$(ScriptsRoot)Progression/CharacterUnlockRules.cs" />
+    <Compile Include="$(ScriptsRoot)Progression/PlayerProgress.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/SurvivorCharacters.cs" />
   </ItemGroup>
 
   <!-- The project's own EditMode tests that need nothing but the files above. They also still run in Unity. -->

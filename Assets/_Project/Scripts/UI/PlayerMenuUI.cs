@@ -19,7 +19,7 @@ namespace ProjectHollywood.UI
     [DefaultExecutionOrder(-200)]
     public sealed partial class PlayerMenuUI : MonoBehaviour
     {
-        private enum Page { Closed, Pause, Video, Controls, DisplayConfirmation, LeaveConfirmation, Keyboard, Voice, Stats, HowToPlay, Gameplay, Map, RestartConfirmation, Hangout, HangoutFriends, HangoutGames, HangoutTv, HangoutTvScreen, HangoutTvSettings, HangoutTvKeyboard, HangoutScores, ControllerMap }
+        private enum Page { Closed, Pause, Video, Controls, DisplayConfirmation, LeaveConfirmation, Keyboard, Voice, Stats, Characters, HowToPlay, Gameplay, Map, RestartConfirmation, Hangout, HangoutFriends, HangoutGames, HangoutTv, HangoutTvScreen, HangoutTvSettings, HangoutTvKeyboard, HangoutScores, ControllerMap }
         public static PlayerMenuUI Instance { get; private set; }
         public static bool IsOpen => Instance != null && Instance._page != Page.Closed;
         /// <summary>The HANGOUT TV screen page is up: the TV keeps drawing wherever you stand (HangoutTvPresenter).</summary>
@@ -520,9 +520,34 @@ namespace ProjectHollywood.UI
             Label($"ACHIEVEMENTS   {unlockedCount} / {ProgressionRules.Achievements.Count}", .44f, .80f, .955f, .86f, 17);
             var list = Label(lines.ToString().TrimEnd(), .44f, .19f, .955f, .79f, 14);
             list.alignment = TextAnchor.UpperLeft; list.lineSpacing = 1.3f;
-            Label("Counts finished matches only. Saved on this PC.", .36f, .065f, .955f, .16f, 13);
+            Button("CharactersButton", "CHARACTERS", .36f, .065f, .60f, .16f, ShowCharacters);
+            Label("Counts finished matches only. Saved on this PC.", .62f, .065f, .955f, .16f, 13);
             Button("StatsBackButton", "BACK", .045f, .065f, .34f, .16f, Back);
             Finish("StatsBackButton");
+        }
+
+        // Every survivor: who you can pick, and what each locked one asks for (CharacterUnlockRules). BACK returns to stats.
+        private void ShowCharacters()
+        {
+            Build("CHARACTERS", Page.Characters);
+            var s = PlayerProgress.Stats;
+            int pick = PlayerProgress.PlayableSurvivor;
+            Label($"UNLOCKED   {CharacterUnlockRules.UnlockedCount(s)} / {SurvivorCharacters.Count}", .045f, .80f, .955f, .86f, 17);
+            var lines = new System.Text.StringBuilder();
+            for (int i = 0; i < SurvivorCharacters.Count; i++)
+            {
+                bool unlocked = CharacterUnlockRules.IsUnlocked(s, i);
+                lines.Append(unlocked ? "<color=#8EE59B>+ " : "<color=#8B9096>- ").Append(SurvivorCharacters.Name(i)).Append("</color>");
+                if (i == pick) lines.Append("   <color=#F5C740>YOUR PICK</color>");
+                if (!unlocked)
+                    lines.Append("   <color=#8B9096>").Append(CharacterUnlockRules.RequirementWithProgress(CharacterUnlockRules.ForIndex(i), s)).Append("</color>");
+                lines.Append('\n');
+            }
+            var list = Label(lines.ToString().TrimEnd(), .045f, .19f, .955f, .79f, 17);
+            list.alignment = TextAnchor.UpperLeft; list.lineSpacing = 1.5f;
+            Label("Pick yours with CHARACTER (solo) or CHANGE CHARACTER (lobby). Everyone in the match sees who you play.", .36f, .065f, .955f, .16f, 13);
+            Button("CharactersBackButton", "BACK", .045f, .065f, .34f, .16f, Back);
+            Finish("CharactersBackButton");
         }
 
         // Other people in this match, under the name Vivox shows them by.
@@ -677,6 +702,7 @@ namespace ProjectHollywood.UI
             if (_page == Page.HangoutTvKeyboard) { LeaveTvKeyboard(); if (_tvKeyBack != null) _tvKeyBack(); else ShowHangoutTv(); return; }
             if (_page == Page.LeaveConfirmation || _page == Page.RestartConfirmation || _page == Page.Hangout) { ShowPause(); return; }
             if (_page == Page.Voice) { ShowControls(); return; }
+            if (_page == Page.Characters) { ShowStats(); return; }
             if (_page == Page.ControllerMap) { ShowPause(); return; }
             // The map M opened shuts back into the match; the one from the pause menu returns to it.
             if (_page == Page.Map && _mapDirect) { Close(); return; }
