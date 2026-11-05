@@ -154,7 +154,7 @@ namespace ProjectHollywood.UI
 #if UNITY_ANDROID && !UNITY_EDITOR
             AndroidPlatformServices.SendToBackground();
 #elif UNITY_IOS && !UNITY_EDITOR
-            // Never reached: iOS has no EXIT button. Quitting there would look like a crash.
+            // Never reached: iOS has no EXIT button (an app quitting itself looks like a crash there, Apple QA1561).
 #else
             Application.Quit();
 #endif

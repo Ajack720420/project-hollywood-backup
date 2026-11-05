@@ -21,8 +21,9 @@ namespace ProjectHollywood.Platform
 #endif
 
         /// <summary>
-        /// The main menu's EXIT. iOS apps don't close themselves (the Home gesture leaves the game, and Apple's guidelines
-        /// treat an app quitting itself as a crash), so iOS has no EXIT; Android sends the game to the background.
+        /// The main menu's EXIT. iOS has no API for an app to close itself: the player leaves with the Home gesture, and an
+        /// app that calls exit "will appear to the user to have crashed" (Apple Technical Q&amp;A QA1561). So iOS has no EXIT;
+        /// Android sends the game to the background.
         /// </summary>
         public static bool HasExitButton(DeviceOs os) => os != DeviceOs.Ios;
 
