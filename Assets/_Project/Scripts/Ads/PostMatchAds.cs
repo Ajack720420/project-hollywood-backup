@@ -33,15 +33,22 @@ namespace ProjectHollywood.Ads
         private MatchPhase _lastPhase = MatchPhase.WaitingForPlayers;
         private bool _audioWasPaused;
         private float _menuCheckAt = -1f;
+        // Bumped by every scene load, session start and menu choice: an ad or form asked for under an older value is stale.
+        private int _moment;
 
-        /// <summary>An ad covers the game (the pause menu stays shut; PlayerMenuUI asks).</summary>
-        public static bool Showing => _instance != null && _instance._flow.Showing;
+        /// <summary>An ad or the consent form covers the game (the pause menu stays shut; PlayerMenuUI asks).</summary>
+        public static bool Showing => _instance != null && (_instance._flow.Showing || _instance._flow.ConsentFormShowing);
         /// <summary>A transition is waiting on an ad (results buttons stay disabled).</summary>
         public static bool Busy => _instance != null && _instance._flow.Busy;
         public static bool Installed => _instance != null;
         /// <summary>The player's region needs a way back to their ad privacy choices.</summary>
         public static bool PrivacyOptionsRequired => _instance != null && _instance._consent.PrivacyOptionsRequired;
-        public static void ShowPrivacyOptions() { if (_instance != null) _instance._consent.ShowPrivacyOptions(null); }
+        /// <summary>The CREDITS page button: only at an idle menu, never over a session or an ad.</summary>
+        public static void ShowPrivacyOptions()
+        {
+            if (_instance == null || _instance._flow.Busy || _instance._flow.ConsentFormShowing || !MenuIdle()) return;
+            _instance._consent.ShowPrivacyOptions(null);
+        }
 
         private static double Now => Time.realtimeSinceStartupAsDouble;
 
@@ -107,10 +114,12 @@ namespace ProjectHollywood.Ads
         {
             _consent = consent;
             _ledger = new AdOpportunityLedger(cadence);
-            _flow = new InterstitialFlow(consent, backend, this, cadence, () => Now, unit);
+            // The consent form may appear only at an idle main menu (MenuIdle, asked at the moment it would appear).
+            _flow = new InterstitialFlow(consent, backend, this, cadence, () => Now, unit, MenuIdle);
             _flow.Opened += () => _ledger.AdShown(Now);
             _flow.Ended += end => Debug.Log("[Ads] Interstitial: " + end);
-            // Consent at start-up (Google's advice: every launch), so no form ever appears mid-transition. Not an ad.
+            // Consent information at start-up (Google's advice: every launch). No UI here: if a form is needed, it waits for
+            // an idle main menu, so a late answer can never put it over a session the player started meanwhile. Not an ad.
             _flow.GatherConsent();
         }
 
@@ -149,7 +158,31 @@ namespace ProjectHollywood.Ads
             if (_instance._flow.Busy) return;
             var moment = SoloMatch.Active ? AdMoment.SoloPlayAgain : AdMoment.OnlineResults;
             var skip = _instance._ledger.TryConsume(moment, Now, RemotePeers(), out _);
-            if (skip != AdSkip.None || !_instance._flow.Run(rematch)) rematch();
+            int asked = _instance._moment;
+            // Re-asked on every frame of the wait and right before the ad covers the screen.
+            bool StillSafe() => asked == _instance._moment && SoloMatch.Active && RemotePeers() == 0 && InResults();
+            if (skip != AdSkip.None || !_instance._flow.Run(rematch, StillSafe)) rematch();
+        }
+
+        /// <summary>
+        /// A host, join, quick play, solo or hangout is starting (SessionController.BeginSessionOperation): whatever ad or
+        /// menu transition was pending is cancelled before the new session can go live, so nothing native covers it.
+        /// </summary>
+        public static void SessionStarting()
+        {
+            if (_instance == null) return;
+            _instance._moment++;
+            _instance._menuCheckAt = -1f;
+            _instance._flow.Abandon();
+        }
+
+        /// <summary>The player chose something on the main menu (a page opened): a pending menu ad gives way to it.</summary>
+        public static void MenuIntent()
+        {
+            if (_instance == null || _instance._flow.Showing) return;
+            _instance._moment++;
+            _instance._menuCheckAt = -1f;
+            _instance._flow.Abandon();
         }
 
         /// <summary>RETURN TO MAIN MENU on the results: any ad waits for the menu, after the session has closed.</summary>
@@ -192,6 +225,7 @@ namespace ProjectHollywood.Ads
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             if (mode != LoadSceneMode.Single) return;
+            _moment++;
             _lastPhase = MatchPhase.WaitingForPlayers;
             // Whatever was waiting belonged to the scene that just went away.
             if (_flow.Busy) _flow.Abandon();
@@ -201,11 +235,38 @@ namespace ProjectHollywood.Ads
 
         private void OfferAtMenu()
         {
+            var skip = !MenuIdle() ? AdSkip.PeersConnected : _ledger.TryConsume(AdMoment.MenuAfterLeavingResults, Now, 0, out _);
+            if (skip == AdSkip.None)
+            {
+                int asked = _moment;
+                // The flow may wait seconds for start-up and loading while the menu stays usable: if the player starts
+                // hosting, joining or solo, opens a page, or the scene changes meanwhile, this says no and nothing shows.
+                _flow.Run(() => { }, () => asked == _moment && MenuIdle());
+            }
+            else
+            {
+                _ledger.ReachedMenuOtherwise();
+                _flow.TryPresentConsentForm();   // the safe moment for a consent form that is still needed
+            }
+        }
+
+        /// <summary>
+        /// The main menu with nothing going on: no session listening, starting or reconnecting, no solo match. The only
+        /// place an ad from RETURN TO MAIN MENU, the consent form or the privacy options may appear.
+        /// </summary>
+        private static bool MenuIdle()
+        {
+            if (SceneManager.GetActiveScene().name != "MainMenu" || SoloMatch.Active) return false;
             var network = NetworkManager.Singleton;
-            bool sessionOpen = network != null && network.IsListening;
-            var skip = sessionOpen ? AdSkip.PeersConnected : _ledger.TryConsume(AdMoment.MenuAfterLeavingResults, Now, 0, out _);
-            if (skip == AdSkip.None) _flow.Run(() => { });
-            else _ledger.ReachedMenuOtherwise();
+            if (network != null && (network.IsListening || network.ShutdownInProgress)) return false;
+            var session = SessionController.Instance;
+            return session == null || (!session.IsSessionBusy && !session.IsReconnecting);
+        }
+
+        private static bool InResults()
+        {
+            var match = MatchStateNetwork.Instance;
+            return match != null && match.IsSpawned && match.Phase.Value == MatchPhase.Results;
         }
 
         private static int RemotePeers()

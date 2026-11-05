@@ -5,13 +5,18 @@ namespace ProjectHollywood.Ads
     public enum ConsentOutcome { Gathered, Error }
 
     /// <summary>
-    /// The consent layer (Google's UMP in the AdMob adapter). CanRequestAds is asked live every time, never cached: the
-    /// player can change their choice in the privacy options form at any point.
+    /// The consent layer (Google's UMP in the AdMob adapter), in two steps so the game decides when UI may appear:
+    /// Refresh only asks for the player's consent information (no UI), and ShowFormIfRequired presents the consent form,
+    /// which InterstitialFlow only does in a safe menu context. CanRequestAds is asked live every time, never cached.
     /// </summary>
     public interface IAdConsent
     {
-        /// <summary>Refresh consent info and show the consent form if this player needs one. Calls done once.</summary>
-        void Gather(Action<ConsentOutcome> done);
+        /// <summary>Update the consent information. No UI. Calls done once (perhaps late, perhaps never).</summary>
+        void Refresh(Action<ConsentOutcome> done);
+        /// <summary>The refreshed information says this player must see the consent form before ads.</summary>
+        bool FormRequired { get; }
+        /// <summary>Present the consent form if it is still required. Full-screen native UI. Calls done once.</summary>
+        void ShowFormIfRequired(Action<ConsentOutcome> done);
         bool CanRequestAds { get; }
         /// <summary>The player's region requires a way to reopen the privacy choices (a menu entry).</summary>
         bool PrivacyOptionsRequired { get; }
@@ -42,34 +47,46 @@ namespace ProjectHollywood.Ads
         void AdGone();
     }
 
-    public enum FlowEnd { Shown, Skipped, NoConsent, InitFailed, LoadFailed, Timeout, ShowFailed, Abandoned }
+    public enum FlowEnd { Shown, Skipped, NoConsent, InitFailed, LoadFailed, Timeout, ShowFailed, Abandoned, NotEligible }
 
     /// <summary>
     /// One interstitial at a time, from consent to close, with a continuation (what the button the player pressed does)
     /// that runs exactly once whatever happens: shown and closed, no consent, offline or no fill, initialisation failure,
-    /// a timeout, a show failure, or a callback that never comes. Stale and repeated callbacks (from a step that already
-    /// timed out or finished) are ignored by generation. Engine-free: the clock is passed in, and Tick drives timeouts.
+    /// a timeout, a show failure, a callback that never comes, or the moment no longer being safe. Stale and repeated
+    /// callbacks (from a step that already timed out or finished) are ignored by generation. Engine-free: the clock is
+    /// passed in, and Tick drives timeouts.
+    ///
+    /// Native UI only ever appears when the caller's predicate says so at that instant: each Run carries its own
+    /// "may an ad cover the screen now?" check, asked on every Tick while waiting and again immediately before Show, and
+    /// the consent form appears only when the consent predicate allows (a safe menu, no session). A load that finishes
+    /// after the player started hosting or joining therefore never puts an ad over the new game.
     /// </summary>
     public sealed class InterstitialFlow
     {
-        private enum Step { Idle, Gathering, Initializing, Loading, Showing }
+        private enum Step { Idle, Initializing, Loading, Showing }
+        // Consent runs on its own track and generation, so an ad run ending never orphans a consent callback.
+        private enum ConsentStep { Idle, Refreshing, Form }
 
         private readonly IAdConsent _consent;
         private readonly IInterstitialBackend _backend;
         private readonly IAdPresentation _presentation;
         private readonly AdCadence _cadence;
         private readonly Func<double> _clock;
+        private readonly Func<bool> _consentFormAllowed;
         private readonly string _unitId;
 
         private Step _step = Step.Idle;
-        private int _generation;
-        private bool _consentGathered, _initialized, _covering;
-        private int _loadAttempts;
-        private double _deadline = double.PositiveInfinity;
+        private ConsentStep _consentStep = ConsentStep.Idle;
+        private int _generation, _consentGeneration;
+        private bool _refreshed, _formHandled, _initialized, _covering;
+        private int _loadAttempts, _refreshAttempts;
+        private double _deadline = double.PositiveInfinity, _refreshDeadline = double.PositiveInfinity;
         private Action _continuation;
+        private Func<bool> _mayPresent;
 
+        /// <param name="consentFormAllowed">May the consent form appear right now (a safe menu, no session)? Null: never.</param>
         public InterstitialFlow(IAdConsent consent, IInterstitialBackend backend, IAdPresentation presentation,
-            AdCadence cadence, Func<double> clock, string unitId)
+            AdCadence cadence, Func<double> clock, string unitId, Func<bool> consentFormAllowed = null)
         {
             _consent = consent ?? throw new ArgumentNullException(nameof(consent));
             _backend = backend ?? throw new ArgumentNullException(nameof(backend));
@@ -77,12 +94,15 @@ namespace ProjectHollywood.Ads
             _cadence = cadence ?? new AdCadence();
             _clock = clock ?? throw new ArgumentNullException(nameof(clock));
             _unitId = unitId ?? "";
+            _consentFormAllowed = consentFormAllowed;
         }
 
         /// <summary>A continuation is waiting (buttons stay disabled until it runs).</summary>
         public bool Busy => _continuation != null || _step == Step.Showing;
         /// <summary>An ad covers the game right now.</summary>
         public bool Showing => _step == Step.Showing;
+        /// <summary>The consent form is up (only ever at a safe menu).</summary>
+        public bool ConsentFormShowing => _consentStep == ConsentStep.Form;
         public FlowEnd LastEnd { get; private set; } = FlowEnd.Skipped;
         /// <summary>Called when an ad actually opened (the ledger counts it).</summary>
         public event Action Opened;
@@ -90,21 +110,48 @@ namespace ProjectHollywood.Ads
         public event Action<FlowEnd> Ended;
 
         /// <summary>
-        /// Consent first, once per run of the app (at start-up, never in the middle of a transition). Safe to call again.
+        /// Refresh consent information, without UI, at start-up (Google advises every launch). Bounded attempts per run of
+        /// the app, each with a timeout; an unanswered or failed refresh leaves the player on the no-ad path. When the
+        /// answer arrives, the form is presented only if the consent predicate allows it at that moment.
         /// </summary>
         public void GatherConsent()
         {
-            if (_consentGathered || _step != Step.Idle) return;
-            int generation = ++_generation;
-            _step = Step.Gathering;
+            if (_refreshed || _consentStep != ConsentStep.Idle || _refreshAttempts >= _cadence.MaxConsentRefreshes) return;
+            _refreshAttempts++;
+            int generation = ++_consentGeneration;
+            _consentStep = ConsentStep.Refreshing;
+            _refreshDeadline = _clock() + _cadence.ConsentTimeoutSeconds;
             void Done(ConsentOutcome _)
             {
-                if (generation != _generation || _step != Step.Gathering) return;
-                _consentGathered = true;   // gathered (or failed); CanRequestAds is asked live from here on
-                _step = Step.Idle;
-                if (_continuation != null) Advance();
+                if (generation != _consentGeneration || _consentStep != ConsentStep.Refreshing) return;
+                _refreshed = true;   // refreshed (or failed); CanRequestAds is asked live from here on
+                _consentStep = ConsentStep.Idle;
+                _refreshDeadline = double.PositiveInfinity;
+                TryPresentConsentForm();
+                if (_continuation != null && _step == Step.Idle) Advance();
             }
-            try { _consent.Gather(Done); }
+            try { _consent.Refresh(Done); }
+            catch (Exception) { Done(ConsentOutcome.Error); }
+        }
+
+        /// <summary>
+        /// Present the consent form if the refreshed information requires it, nothing else is in progress, and the
+        /// consent predicate allows UI right now. Safe to call often (PostMatchAds calls it when the menu is idle).
+        /// </summary>
+        public void TryPresentConsentForm()
+        {
+            if (!_refreshed || _formHandled || _consentStep != ConsentStep.Idle || _step != Step.Idle || _continuation != null) return;
+            // No predicate means never: the form is native full-screen UI and needs a caller that knows the menu is safe.
+            if (_consentFormAllowed == null || !SafeFormRequired() || !Allowed(_consentFormAllowed)) return;
+            int generation = ++_consentGeneration;
+            _consentStep = ConsentStep.Form;
+            void Done(ConsentOutcome _)
+            {
+                if (generation != _consentGeneration || _consentStep != ConsentStep.Form) return;
+                _formHandled = true;
+                _consentStep = ConsentStep.Idle;
+            }
+            try { _consent.ShowFormIfRequired(Done); }
             catch (Exception) { Done(ConsentOutcome.Error); }
         }
 
@@ -112,28 +159,32 @@ namespace ProjectHollywood.Ads
         public void Prepare()
         {
             if (_step != Step.Idle || _backend.Ready || _continuation != null) return;
-            if (!_consentGathered) { GatherConsent(); return; }
-            if (!_consent.CanRequestAds) return;
+            if (!_refreshed) { GatherConsent(); return; }
+            if (!_consent.CanRequestAds || _consentStep != ConsentStep.Idle) return;
             _loadAttempts = 0;
             Advance();
         }
 
         /// <summary>
-        /// Show an interstitial, then run <paramref name="continuation"/>. False (and the continuation is not taken) if a
-        /// flow is already waiting: a second tap of the same button does nothing, and the first one's continuation still runs.
+        /// Show an interstitial, then run <paramref name="continuation"/>. <paramref name="mayPresent"/> is asked on every
+        /// Tick while waiting and immediately before the ad covers the screen; once it says no, the run ends at once
+        /// (NotEligible) and the continuation runs. False (and the continuation is not taken) if a flow is already waiting:
+        /// a second tap does nothing, and the first one's continuation still runs.
         /// </summary>
-        public bool Run(Action continuation)
+        public bool Run(Action continuation, Func<bool> mayPresent = null)
         {
             if (continuation == null) throw new ArgumentNullException(nameof(continuation));
             if (Busy) return false;
             _continuation = continuation;
+            _mayPresent = mayPresent;
             _loadAttempts = 0;
             _deadline = _clock() + _cadence.LoadTimeoutSeconds;
+            if (!Allowed(_mayPresent)) { Finish(FlowEnd.NotEligible); return true; }
             if (_step == Step.Idle) Advance();
             return true;
         }
 
-        /// <summary>Drives timeouts. Call every frame (unscaled real time).</summary>
+        /// <summary>Drives timeouts and the eligibility check. Call every frame (unscaled real time).</summary>
         public void Tick()
         {
             double now = _clock();
@@ -142,16 +193,26 @@ namespace ProjectHollywood.Ads
                 if (now >= _deadline) Finish(FlowEnd.Timeout);
                 return;
             }
-            if (_continuation != null && now >= _deadline) Finish(FlowEnd.Timeout);
+            if (_consentStep == ConsentStep.Refreshing && now >= _refreshDeadline)
+            {
+                // Consent never answered: stay unresolved (no ads) and stop waiting; a later safe moment may try again.
+                ++_consentGeneration;
+                _consentStep = ConsentStep.Idle;
+                _refreshDeadline = double.PositiveInfinity;
+            }
+            if (_continuation == null) return;
+            if (!Allowed(_mayPresent)) { Finish(FlowEnd.NotEligible); return; }
+            if (now >= _deadline) { Finish(FlowEnd.Timeout); return; }
+            if (_step == Step.Idle) Advance();   // e.g. after a consent timeout: carry on to NoConsent without waiting
         }
 
         /// <summary>
-        /// The game moved on by itself (scene change, disconnect, gameplay resumed): stop, put audio and input back, and drop
-        /// the continuation (what it would have done no longer applies). Late callbacks are ignored.
+        /// The game moved on by itself (a new session, a scene change, a disconnect, gameplay resumed): stop, put audio and
+        /// input back, and drop the continuation (what it would have done no longer applies). Late callbacks are ignored.
         /// </summary>
         public void Abandon()
         {
-            if (_step == Step.Idle && _continuation == null && !_covering) return;
+            if (_continuation == null && !_covering && _step == Step.Idle) return;
             bool running = _continuation != null || _step == Step.Showing;
             _continuation = null;
             Finish(FlowEnd.Abandoned, running);
@@ -159,10 +220,12 @@ namespace ProjectHollywood.Ads
 
         private void Advance()
         {
-            if (!_consentGathered)
+            if (!_refreshed)
             {
-                if (_step == Step.Idle) GatherConsent();
-                return;   // Gather's callback comes back here
+                if (_consentStep == ConsentStep.Idle) GatherConsent();
+                // Out of refresh attempts: no ads. A refresh in flight: its answer (or Tick's deadline) decides.
+                if (!_refreshed && _consentStep == ConsentStep.Idle) Finish(FlowEnd.NoConsent);
+                return;
             }
             if (!_consent.CanRequestAds) { Finish(FlowEnd.NoConsent); return; }
             if (!_initialized) { Initialize(); return; }
@@ -206,7 +269,9 @@ namespace ProjectHollywood.Ads
 
         private void Show()
         {
-            // Consent can change between loading and now (the privacy options form): ask again.
+            // The last word before native UI covers the game: is this moment still safe (no new session, same menu or
+            // results), and does consent still allow ads (the privacy options form may have changed it)?
+            if (!Allowed(_mayPresent) || _consentStep == ConsentStep.Form) { Finish(FlowEnd.NotEligible); return; }
             if (!_consent.CanRequestAds || !_backend.Ready) { Finish(_backend.Ready ? FlowEnd.NoConsent : FlowEnd.LoadFailed); return; }
             int generation = ++_generation;
             _step = Step.Showing;
@@ -233,17 +298,31 @@ namespace ProjectHollywood.Ads
         {
             ++_generation;   // every callback still out there is stale now
             bool hadRun = running ?? (_continuation != null || _step == Step.Showing);
-            // A used, failed, timed-out or abandoned ad is never shown later. No consent / no start-up: nothing is held.
+            // A used, failed, timed-out, abandoned or no-longer-eligible ad is never shown later. No consent / no start-up:
+            // nothing is held. Consent (its own track) is left to finish on its own.
             if (end != FlowEnd.NoConsent && end != FlowEnd.InitFailed) _backend.Discard();
             _step = Step.Idle;
             _deadline = double.PositiveInfinity;
+            _mayPresent = null;
             if (_covering) { _covering = false; _presentation?.AdGone(); }
             var continuation = _continuation;
             _continuation = null;
-            if (!hadRun) return;   // a Prepare that failed: nobody was waiting
+            if (!hadRun) return;   // a Prepare that failed or was dropped: nobody was waiting
             LastEnd = end;
             Ended?.Invoke(end);
             continuation?.Invoke();
+        }
+
+        private bool SafeFormRequired()
+        {
+            try { return _consent.FormRequired; } catch (Exception) { return false; }
+        }
+
+        // A missing predicate allows (Prepare, tests); a predicate that throws does not.
+        private static bool Allowed(Func<bool> predicate)
+        {
+            if (predicate == null) return true;
+            try { return predicate(); } catch (Exception) { return false; }
         }
     }
 }

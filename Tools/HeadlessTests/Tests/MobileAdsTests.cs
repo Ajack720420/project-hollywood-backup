@@ -251,10 +251,18 @@ namespace ProjectHollywood.Headless.Tests
                 StringAssert.DoesNotContain("DisconnectClient", text, file);
                 StringAssert.DoesNotContain("Time.timeScale", text, file);
             }
-            int referencing = 0;
+            // Exactly two calls: the result hook, and cancelling a pending ad when a session starts. Neither sends anything.
+            var referencing = new System.Collections.Generic.List<string>();
             foreach (string file in Directory.GetFiles(Path.Combine(Root(), "Assets/_Project/Scripts/Networking"), "*.cs"))
-                if (File.ReadAllText(file).Contains("ProjectHollywood.Ads")) referencing++;
-            Assert.AreEqual(1, referencing, "only MatchStateNetwork.Progression's result hook");
+            {
+                string text = File.ReadAllText(file);
+                if (!text.Contains("ProjectHollywood.Ads")) continue;
+                referencing.Add(Path.GetFileName(file));
+                Assert.AreEqual(1, Regex.Matches(text, @"ProjectHollywood\.Ads\.").Count, file);
+            }
+            referencing.Sort(StringComparer.Ordinal);
+            CollectionAssert.AreEqual(new[] { "MatchStateNetwork.Progression.cs", "SessionController.Recovery.cs" }, referencing);
+            StringAssert.Contains("ProjectHollywood.Ads.PostMatchAds.SessionStarting();", Read("Assets/_Project/Scripts/Networking/SessionController.Recovery.cs"));
             string progression = Read("Assets/_Project/Scripts/Networking/MatchStateNetwork.Progression.cs");
             Assert.Less(progression.IndexOf("PlayerProgress.RecordMatch(summary);", StringComparison.Ordinal),
                 progression.IndexOf("PostMatchAds.ResultRecorded();", StringComparison.Ordinal), "after progression is recorded");
@@ -537,6 +545,184 @@ namespace ProjectHollywood.Headless.Tests
             rig.Backend.CompleteLoad(true);
             Assert.AreEqual(1, rig.Continued);
             Assert.AreEqual(1, rig.Backend.LoadCalls);
+        }
+
+        // ------------------------------------------------------------------ review follow-up: native UI only when safe
+
+        [Test]
+        public void ALoadThatFinishesAfterThePlayerStartsHostingNeverShows()
+        {
+            // RETURN TO MAIN MENU queued an ad; while it loads (up to LoadTimeoutSeconds) the menu stays usable and the
+            // player presses HOST. The late fill must not put a native ad over the new live host.
+            var rig = new Rig();
+            rig.Backend.Loads.Enqueue(FakeLoad.Hold);
+            bool sessionLive = false;
+            Assert.IsTrue(rig.Flow.Run(rig.Continue, () => !sessionLive));
+            sessionLive = true;                    // HOST / JOIN / SOLO started before any phase or scene change
+            rig.Backend.CompleteLoad(true);        // the network answers with an ad
+            Assert.AreEqual(0, rig.Backend.ShowCalls, "no ad over the new session");
+            Assert.AreEqual(0, rig.Presentation.Covered);
+            Assert.IsFalse(rig.Backend.Ready, "the late ad is thrown away, not kept for later");
+            Assert.AreEqual(FlowEnd.NotEligible, rig.Flow.LastEnd);
+            Assert.AreEqual(1, rig.Continued);
+            rig.Advance(30);
+            Assert.AreEqual(0, rig.Backend.ShowCalls);
+        }
+
+        [Test]
+        public void LosingEligibilityWhileWaitingEndsTheRunOnTheNextTick()
+        {
+            var rig = new Rig();
+            rig.Backend.Loads.Enqueue(FakeLoad.Hold);
+            bool safe = true;
+            rig.Flow.Run(rig.Continue, () => safe);
+            safe = false;
+            rig.Advance(0.016);
+            Assert.AreEqual(1, rig.Continued, "released at once, not after the 6 s load timeout");
+            Assert.AreEqual(FlowEnd.NotEligible, rig.Flow.LastEnd);
+            Assert.IsFalse(rig.Flow.Busy);
+            rig.Backend.CompleteLoad(true);
+            Assert.AreEqual(0, rig.Backend.ShowCalls);
+        }
+
+        [Test]
+        public void TheEligibilityCheckIsTheLastStepBeforeShowEvenWithAPreloadedAd()
+        {
+            var rig = new Rig();
+            rig.Flow.GatherConsent();
+            rig.Flow.Prepare();
+            Assert.IsTrue(rig.Backend.Ready);
+            int asks = 0;
+            rig.Flow.Run(rig.Continue, () => ++asks < 2);   // safe when asked at Run, not when asked right before Show
+            Assert.AreEqual(0, rig.Backend.ShowCalls);
+            Assert.AreEqual(FlowEnd.NotEligible, rig.Flow.LastEnd);
+            Assert.AreEqual(1, rig.Continued);
+        }
+
+        [Test]
+        public void ASessionStartingAbandonsAPendingMenuAd()
+        {
+            var rig = new Rig();
+            rig.Backend.Loads.Enqueue(FakeLoad.Hold);
+            rig.Flow.Run(rig.Continue, () => true);
+            rig.Flow.Abandon();                    // PostMatchAds.SessionStarting from SessionController.BeginSessionOperation
+            rig.Backend.CompleteLoad(true);
+            Assert.AreEqual(0, rig.Backend.ShowCalls);
+            Assert.AreEqual(0, rig.Continued, "the menu transition was cancelled; the new session carries on by itself");
+            Assert.IsFalse(rig.Flow.Busy);
+        }
+
+        [Test]
+        public void IneligibleAtTheStartOrAThrowingCheckMeansNoRequestAtAll()
+        {
+            var rig = new Rig();
+            rig.Flow.Run(rig.Continue, () => false);
+            Assert.AreEqual(1, rig.Continued);
+            Assert.AreEqual(0, rig.Backend.LoadCalls + rig.Backend.InitCalls);
+            rig.Flow.Run(rig.Continue, () => throw new InvalidOperationException("scene gone"));
+            Assert.AreEqual(2, rig.Continued);
+            Assert.AreEqual(FlowEnd.NotEligible, rig.Flow.LastEnd);
+            Assert.AreEqual(0, rig.Backend.ShowCalls);
+        }
+
+        private static InterstitialFlow ConsentFlow(Rig rig, Func<bool> formAllowed) =>
+            new InterstitialFlow(rig.Consent, rig.Backend, rig.Presentation, rig.Cadence, () => rig.Now, "unit", formAllowed);
+
+        [Test]
+        public void ALateConsentAnswerAfterASessionStartedNeverShowsTheForm()
+        {
+            var rig = new Rig();
+            rig.Consent.Respond = false; rig.Consent.NeedsForm = true;
+            bool menuIdle = true;
+            var flow = ConsentFlow(rig, () => menuIdle);
+            flow.GatherConsent();                  // start-up: Update in flight, no UI
+            menuIdle = false;                      // the player hosts before UMP answers
+            rig.Consent.Complete();                // the late answer: a form is required
+            Assert.AreEqual(0, rig.Consent.FormsShown, "no consent form over a live session");
+            Assert.IsFalse(flow.ConsentFormShowing);
+            flow.TryPresentConsentForm();
+            Assert.AreEqual(0, rig.Consent.FormsShown, "still not while the session runs");
+            menuIdle = true;                       // back at an idle main menu
+            flow.TryPresentConsentForm();
+            Assert.AreEqual(1, rig.Consent.FormsShown);
+            flow.TryPresentConsentForm();
+            Assert.AreEqual(1, rig.Consent.FormsShown, "shown once");
+        }
+
+        [Test]
+        public void WithoutASafeMenuPredicateTheFormNeverAppears()
+        {
+            var rig = new Rig();
+            rig.Consent.NeedsForm = true;
+            rig.Flow.GatherConsent();
+            rig.Flow.TryPresentConsentForm();
+            Assert.AreEqual(0, rig.Consent.FormsShown);
+        }
+
+        [Test]
+        public void ConsentThatNeverAnswersStaysOnTheNoAdPathWithoutBlockingPlay()
+        {
+            var rig = new Rig();
+            rig.Consent.Respond = false;
+            rig.Consent.Allow = false;            // a fresh install: nothing allows ads yet
+            rig.Flow.GatherConsent();
+            rig.Advance(rig.Cadence.ConsentTimeoutSeconds + 1);   // the start-up refresh times out
+            rig.Flow.Run(rig.Continue);
+            rig.Advance(rig.Cadence.LoadTimeoutSeconds + 1);
+            Assert.AreEqual(1, rig.Continued, "the transition carried on");
+            Assert.AreEqual(0, rig.Backend.LoadCalls + rig.Backend.InitCalls, "nothing requested without consent");
+            for (int i = 0; i < 6; i++) { rig.Flow.Run(rig.Continue); rig.Advance(rig.Cadence.ConsentTimeoutSeconds + 1); }
+            Assert.AreEqual(7, rig.Continued);
+            Assert.LessOrEqual(rig.Consent.RefreshCalls, rig.Cadence.MaxConsentRefreshes, "bounded consent retries");
+        }
+
+        [Test]
+        public void NoAdWhileTheConsentFormIsUp()
+        {
+            var rig = new Rig();
+            rig.Consent.NeedsForm = true; rig.Consent.FormResponds = false;
+            var flow = ConsentFlow(rig, () => true);
+            int continued = 0;
+            flow.GatherConsent();
+            Assert.IsTrue(flow.ConsentFormShowing);
+            flow.Run(() => continued++);
+            Assert.AreEqual(0, rig.Backend.ShowCalls);
+            Assert.AreEqual(1, continued);
+            rig.Consent.CompleteForm();
+            Assert.IsFalse(flow.ConsentFormShowing);
+        }
+
+        [Test]
+        public void DecliningInTheFormMeansNoRequests()
+        {
+            var rig = new Rig();
+            rig.Consent.NeedsForm = true; rig.Consent.AllowAfterForm = false;
+            var flow = ConsentFlow(rig, () => true);
+            int continued = 0;
+            flow.GatherConsent();
+            Assert.AreEqual(1, rig.Consent.FormsShown);
+            flow.Run(() => continued++);
+            Assert.AreEqual(1, continued);
+            Assert.AreEqual(FlowEnd.NoConsent, flow.LastEnd);
+            Assert.AreEqual(0, rig.Backend.LoadCalls);
+        }
+
+        [Test]
+        public void MenuAdsAndFormsAreGatedOnTheLiveMenuState()
+        {
+            string glue = Read("Assets/_Project/Scripts/Ads/PostMatchAds.cs");
+            StringAssert.Contains("_flow.Run(() => { }, () => asked == _moment && MenuIdle());", glue, "menu ad re-checked until Show");
+            StringAssert.Contains("_instance._flow.Run(rematch, StillSafe)", glue, "solo PLAY AGAIN re-checked until Show");
+            StringAssert.Contains("new InterstitialFlow(consent, backend, this, cadence, () => Now, unit, MenuIdle)", glue, "consent form only at an idle menu");
+            StringAssert.Contains("network.IsListening || network.ShutdownInProgress", glue);
+            StringAssert.Contains("!session.IsSessionBusy && !session.IsReconnecting", glue);
+            StringAssert.Contains("ProjectHollywood.Ads.PostMatchAds.SessionStarting();", Read("Assets/_Project/Scripts/Networking/SessionController.Recovery.cs"));
+            StringAssert.Contains("ProjectHollywood.Ads.PostMatchAds.MenuIntent();", Read("Assets/_Project/Scripts/UI/MainMenuPresentation.cs"));
+            string adapter = Read("Assets/_Project/Scripts/Ads/AdMobBackend.cs");
+            int refresh = adapter.IndexOf("public void Refresh(", StringComparison.Ordinal);
+            int next = adapter.IndexOf("public bool FormRequired", StringComparison.Ordinal);
+            Assert.Greater(next, refresh);
+            StringAssert.DoesNotContain("ConsentForm.", adapter.Substring(refresh, next - refresh), "the UMP update callback never opens a form itself");
         }
 
         private sealed class ThrowingBackend : IInterstitialBackend

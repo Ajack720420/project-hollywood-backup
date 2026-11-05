@@ -47,6 +47,8 @@ namespace ProjectHollywood.Networking
             if (IsSessionBusy || (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening))
             { LogStatus("A connection is already active or being prepared."); return false; }
             IsSessionBusy = true;
+            // Free edition: a pending between-match ad or menu transition is cancelled before this session can go live.
+            ProjectHollywood.Ads.PostMatchAds.SessionStarting();
             ProjectHollywood.Gameplay.SoloMatch.End(); // any new host or join is a multiplayer session unless StartSoloAsync says otherwise
             ProjectHollywood.Gameplay.HangoutSession.Hosting = false; // ...and a match, unless a host call asks for a hangout
             return true;

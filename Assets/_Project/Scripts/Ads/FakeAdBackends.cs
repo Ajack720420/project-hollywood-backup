@@ -4,30 +4,51 @@ using System.Collections.Generic;
 namespace ProjectHollywood.Ads
 {
     /// <summary>
-    /// A scripted consent layer for tests and the editor: answers immediately (Respond = true) or holds the callback until
-    /// Complete is called, so tests can answer late, twice or never.
+    /// A scripted consent layer for tests and the editor. Refresh answers immediately (Respond = true) or holds the
+    /// callback until Complete is called, so tests can answer late, twice or never; the form works the same way.
     /// </summary>
     public sealed class FakeAdConsent : IAdConsent
     {
-        public bool Respond = true;
+        public bool Respond = true, FormResponds = true;
         public bool Allow = true;
         public bool OptionsRequired;
+        /// <summary>What the refreshed information says: the form is needed (until it has been shown).</summary>
+        public bool NeedsForm;
+        /// <summary>Allow becomes this once the form is answered (true: the player agreed).</summary>
+        public bool AllowAfterForm = true;
         public ConsentOutcome Outcome = ConsentOutcome.Gathered;
-        public int GatherCalls { get; private set; }
+        public int RefreshCalls { get; private set; }
+        public int FormsShown { get; private set; }
         public int OptionsShown { get; private set; }
-        private Action<ConsentOutcome> _pending;
+        public int GatherCalls => RefreshCalls;
+        private Action<ConsentOutcome> _pending, _pendingForm;
 
         public bool CanRequestAds => Allow;
+        public bool FormRequired => NeedsForm;
         public bool PrivacyOptionsRequired => OptionsRequired;
 
-        public void Gather(Action<ConsentOutcome> done)
+        public void Refresh(Action<ConsentOutcome> done)
         {
-            GatherCalls++;
+            RefreshCalls++;
             if (Respond) done(Outcome); else _pending = done;
         }
 
-        /// <summary>Delivers the held answer (again, if called twice: a duplicate callback).</summary>
+        /// <summary>Delivers the held refresh answer (again, if called twice: a duplicate callback).</summary>
         public void Complete() => _pending?.Invoke(Outcome);
+
+        public void ShowFormIfRequired(Action<ConsentOutcome> done)
+        {
+            FormsShown++;
+            if (FormResponds) AnswerForm(done); else _pendingForm = done;
+        }
+
+        public void CompleteForm() { var form = _pendingForm; _pendingForm = null; if (form != null) AnswerForm(form); }
+
+        private void AnswerForm(Action<ConsentOutcome> done)
+        {
+            NeedsForm = false; Allow = AllowAfterForm;
+            done(ConsentOutcome.Gathered);
+        }
 
         public void ShowPrivacyOptions(Action done) { OptionsShown++; done?.Invoke(); }
     }

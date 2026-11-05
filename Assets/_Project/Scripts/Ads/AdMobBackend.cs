@@ -15,24 +15,31 @@ namespace ProjectHollywood.Ads
 
         public UmpConsent(bool underAgeOfConsent) { _underAgeOfConsent = underAgeOfConsent; }
 
-        public void Gather(Action<ConsentOutcome> done)
+        // Google: update every launch, then load and show the form if required. The two steps are separate so the game
+        // shows the form only at a safe menu (InterstitialFlow.TryPresentConsentForm), never over a session that started
+        // while the update was in flight. Even when the update fails, consent from an earlier run may still allow ads,
+        // which CanRequestAds answers.
+        public void Refresh(Action<ConsentOutcome> done)
         {
             var request = new ConsentRequestParameters { TagForUnderAgeOfConsent = _underAgeOfConsent };
-            // Google: update every launch, then load and show the form if required. Even when the update fails, consent
-            // from an earlier run may still allow ads, which CanRequestAds answers.
             ConsentInformation.Update(request, updateError =>
             {
-                if (updateError != null)
-                {
-                    Debug.LogWarning("[Ads] Consent info update failed: " + updateError.Message);
-                    done(ConsentOutcome.Error);
-                    return;
-                }
-                ConsentForm.LoadAndShowConsentFormIfRequired(formError =>
-                {
-                    if (formError != null) Debug.LogWarning("[Ads] Consent form: " + formError.Message);
-                    done(formError == null ? ConsentOutcome.Gathered : ConsentOutcome.Error);
-                });
+                if (updateError != null) Debug.LogWarning("[Ads] Consent info update failed: " + updateError.Message);
+                done(updateError == null ? ConsentOutcome.Gathered : ConsentOutcome.Error);
+            });
+        }
+
+        public bool FormRequired
+        {
+            get { try { return ConsentInformation.ConsentStatus == ConsentStatus.Required; } catch (Exception) { return false; } }
+        }
+
+        public void ShowFormIfRequired(Action<ConsentOutcome> done)
+        {
+            ConsentForm.LoadAndShowConsentFormIfRequired(formError =>
+            {
+                if (formError != null) Debug.LogWarning("[Ads] Consent form: " + formError.Message);
+                done(formError == null ? ConsentOutcome.Gathered : ConsentOutcome.Error);
             });
         }
 

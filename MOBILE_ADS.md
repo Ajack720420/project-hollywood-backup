@@ -155,6 +155,37 @@ later. A second tap does nothing while a transition waits, and PLAY AGAIN is dis
 A scene change or disconnect abandons the flow: audio and input are restored, and the stale continuation is dropped. The flow
 never changes `Time.timeScale`, solo pause, or anyone's connection.
 
+**Native UI appears only when the moment is still safe.** This was added after Codex's review. While a menu ad initializes and
+loads (up to 6 s), HOST, JOIN, QUICK PLAY, SOLO and the pages stay usable. So every run carries its own check of whether an ad may
+cover the screen now, and the flow asks it:
+
+- on every frame while it waits;
+- once more immediately before `Show`, even when the ad was preloaded.
+
+The answer is "no" if any of these has happened since the ad was asked for:
+
+- a scene loaded;
+- a session started (`SessionController.BeginSessionOperation` calls `PostMatchAds.SessionStarting`, which also cancels the
+  pending transition);
+- a main-menu page opened (`MainMenuUI.ShowPage` calls `PostMatchAds.MenuIntent`).
+
+It is also "no" whenever any of these holds:
+
+- the main menu is no longer active;
+- NGO is listening or shutting down;
+- `SessionController` is busy or reconnecting;
+- a solo match is active.
+
+For solo PLAY AGAIN the check is that it's still the same solo match on its results with no remote peer. A "no" ends the run at
+once (`NotEligible`), and the late ad is destroyed, never kept for later.
+
+These sequences are regression tests:
+
+- delayed load, then HOST, then the ad fills;
+- eligibility lost while waiting;
+- a preloaded ad when the check changes at the last moment;
+- `SessionStarting` during a load.
+
 **Multiplayer safety.** Ads are per-device UI. Nothing in the protocol changed:
 
 - no RPC, network variable, join ticket or game rule refers to them (a headless test enforces this);
@@ -164,13 +195,23 @@ never changes `Time.timeScale`, solo pause, or anyone's connection.
 
 ## Consent and privacy
 
-- **UMP at start-up.** In the free edition, `ConsentInformation.Update` and then `ConsentForm.LoadAndShowConsentFormIfRequired`
-  run once per launch, as Google advises, so a form never appears mid-transition. This is a consent form, not an ad; no ad is
-  shown at launch.
+- **UMP at start-up, with no UI.** In the free edition, `ConsentInformation.Update` runs at launch, as Google advises:
+  - It has a 10 s timeout and at most 3 attempts per run of the app.
+  - Its callback **never opens a form itself**. A headless guard checks the adapter's `Refresh` for this.
+- **The form only at an idle main menu.** If the update says the form is required (`ConsentStatus.Required`),
+  `ConsentForm.LoadAndShowConsentFormIfRequired` is presented only when the same "idle main menu" check passes, and only at that
+  moment: when the answer arrives, or when the menu next settles.
+  - A late `Update` answer after the player started hosting or joining shows nothing.
+  - The form then waits for the next idle menu.
+  - No ad shows while the form is up.
+
+  Until consent is resolved, a fresh player stays on the no-ad path (`CanRequestAds()` is false), and play is never blocked. This
+  is a consent form, not an ad; no ad is shown at launch.
 - **No cached consent.** `ConsentInformation.CanRequestAds()` is asked live before initialization, before each load and again
   right before showing. If consent is unresolved, denied or errored, no request is made and the game carries on.
 - **Privacy options.** When `PrivacyOptionsRequirementStatus` is `Required`, an **AD PRIVACY CHOICES** button appears on the main
-  menu's CREDITS page and opens `ConsentForm.ShowPrivacyOptionsForm`. Consider adding it to OPTIONS as well before release.
+  menu's CREDITS page and opens `ConsentForm.ShowPrivacyOptionsForm`, only while the menu is idle. Consider adding it to OPTIONS
+  as well before release.
 - **iOS tracking.** The game doesn't track, so it doesn't call ATT and doesn't set `NSUserTrackingUsageDescription` (the
   plugin's "User Tracking Usage Description" setting stays empty). AdMob serves ads without the IDFA. **Don't** turn on the
   "IDFA explainer" message in AdMob › Privacy & messaging unless ATT is deliberately adopted, with that Info.plist text. Declining
@@ -247,17 +288,30 @@ All in this Linux cloud session, with no Unity, Xcode or device.
 
   A planted call to a missing member (`InterstitialAd.NoSuchMember()`) failed that pass, while the real `InterstitialAd.Load` call
   in the same file bound, so the adapter's calls are genuinely checked.
-- `dotnet test Tools/HeadlessTests`: 871 passed, 0 failed, 4 skipped (the same 4 as before). That includes 45 new
-  `MobileAdsTests`:
+- `dotnet test Tools/HeadlessTests`: 882 passed, 0 failed, 4 skipped (the same 4 as before). That includes 56
+  `MobileAdsTests` (45 in the first ads commit, 11 from the review follow-up):
   - free vs paid, mobile vs desktop, test ids only in development, fail-closed release config;
   - one opportunity per completed match, cadence, cooldown and cap;
   - the rematch race, disconnects and host abort, online host/client safety;
   - consent denied or unresolved, offline / no fill / init failure / timeout / show failure, an ad that never closes;
   - stale, late and duplicate callbacks, double taps, abandon, a throwing adapter;
-  - drift guards that keep ads out of the protocol and wired after progression.
+  - drift guards that keep ads out of the protocol and wired after progression;
+  - review follow-up:
+    - a late load after HOST or JOIN;
+    - eligibility lost while waiting;
+    - the last check before `Show`;
+    - a late consent answer after a session started;
+    - no form without a safe-menu check;
+    - consent timeouts and bounded refreshes;
+    - no ad under the consent form;
+    - a declined form;
+    - wiring guards.
 
-  Mutation checks were run by hand: removing the stale-load guard, the re-entrancy guard, or the duplicate-result guard each made
-  tests fail.
+  Mutation checks were run by hand, and each one made tests fail:
+  - removing the stale-load guard, the re-entrancy guard or the duplicate-result guard;
+  - removing the check right before `Show`;
+  - letting the consent form ignore the menu check;
+  - treating "no predicate" as allowed.
 - `dotnet run --project Tools/LogicTests`: 17 of 17 passed. `Tools/AndroidPluginTests/run.sh`: 68 checks passed.
 - API names were read from the plugin's v11.6.0 source and sample (`samples/HelloWorld`, including the test ids).
   developers.google.com, docs.unity.com, OpenUPM and Unity's registry were blocked from this session, so Google's web pages that

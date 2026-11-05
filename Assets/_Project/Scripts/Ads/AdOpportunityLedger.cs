@@ -17,6 +17,10 @@ namespace ProjectHollywood.Ads
         public int MaxLoadAttempts = 2;
         /// <summary>If an ad never reports closing, the game takes itself back after this long.</summary>
         public double MaxShowSeconds = 150;
+        /// <summary>How long one consent refresh (no UI) may take before the player stays on the no-ad path.</summary>
+        public double ConsentTimeoutSeconds = 10;
+        /// <summary>Consent refreshes per run of the app (start-up, then at most this many retries at later safe moments).</summary>
+        public int MaxConsentRefreshes = 3;
         /// <summary>A "leave to menu" opportunity must reach the menu within this long, or it's dropped.</summary>
         public double MenuArrivalSeconds = 30;
     }

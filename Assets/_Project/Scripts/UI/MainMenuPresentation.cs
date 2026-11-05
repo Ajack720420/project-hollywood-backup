@@ -197,6 +197,8 @@ namespace ProjectHollywood.UI
 
         private void ShowPage(string page)
         {
+            // Free edition: a menu ad still loading gives way to what the player chose (PostMatchAds.MenuIntent).
+            ProjectHollywood.Ads.PostMatchAds.MenuIntent();
             if(page=="options") { PlayerMenuUI.Instance?.OpenSettings(); return; }
             for(int i=_page.childCount-1;i>=0;i--) { _page.GetChild(i).gameObject.SetActive(false);Destroy(_page.GetChild(i).gameObject); }
             _page.gameObject.SetActive(true);
