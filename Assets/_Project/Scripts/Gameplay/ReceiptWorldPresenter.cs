@@ -30,7 +30,7 @@ namespace ProjectHollywood.Gameplay
             MatchStateNetwork.Instance?.InteractReceiptServer(player, index);
     }
 
-    /// <summary>The Feds' uplink (a tip line in code): the one signal Diddy can't jam. Photos of the evidence are sent here.</summary>
+    /// <summary>A Starlink dish (a tip line in code): the one signal Diddy can't jam. Photos of the evidence are uploaded here.</summary>
     public sealed class TipLineProp : MonoBehaviour, IInteractable
     {
         public int tip;
@@ -39,9 +39,9 @@ namespace ProjectHollywood.Gameplay
         {
             var match = MatchStateNetwork.Instance;
             if (match == null || player == null) return string.Empty;
-            if (player.UploadProgress.Value > 0f) return $"SENDING PHOTOS... {player.UploadProgress.Value * 100f:0}% (stay nearby)";
+            if (player.UploadProgress.Value > 0f) return $"UPLOADING... {player.UploadProgress.Value * 100f:0}% (stay nearby)";
             int photos = player.Photos.Value;
-            return photos > 1 ? $"[F] Send {photos} photos" : "[F] Send photo";
+            return photos > 1 ? $"[F] Upload {photos} photos" : "[F] Upload your photo";
         }
 
         public bool CanInteract(NetworkPlayerCharacter player) =>
@@ -131,11 +131,31 @@ namespace ProjectHollywood.Gameplay
 
         // ---------- Receipts ----------
 
-        // Each slot's root stays on the replicated floor point (the trigger and the pickup range use it); the evidence itself
-        // is staged nearby on a table, counter or desk when one is in reach (EvidenceStaging), else on a labelled box.
+        // The replicated floor point is where a guest walks up to (the pickup range is measured from it); the evidence stands
+        // beside it (EvidenceStaging), and each slot's root moves to the prop, so the prompt comes up from any side of it.
         private readonly List<int> _receiptItems = new List<int>();
         private readonly List<Vector3> _receiptAt = new List<Vector3>();
         private readonly List<EvidenceStaging.Staged> _staged = new List<EvidenceStaging.Staged>();
+        private readonly List<ReceiptState> _receiptStates = new List<ReceiptState>();
+
+        // Diddy destroyed it: the whole thing comes down in a burst of dust and splinters, rather than blinking out.
+        private void Smash(EvidenceStaging.Staged staged)
+        {
+            if (staged.model == null) return;
+            Vector3 centre = staged.centre, side = staged.root.right;
+            AudioManager.Instance?.Play3D(SoundCue.BarricadeCrash, centre, 34f, .9f);
+            CombatImpactEffects.Play(ImpactEffectKind.Splinters, centre + Vector3.up * .3f, Vector3.up);
+            CombatImpactEffects.Play(ImpactEffectKind.Splinters, centre + side * .4f - Vector3.up * .3f, side);
+            CombatImpactEffects.Play(ImpactEffectKind.Splinters, centre - side * .4f - Vector3.up * .3f, -side);
+            var wreck = Instantiate(staged.model.gameObject, staged.model.position, staged.model.rotation, transform);
+            wreck.AddComponent<EvidenceCollapse>().Begin(staged.model.lossyScale);
+            var local = NetworkPlayerCharacter.LocalPlayer;
+            if (local != null)
+            {
+                float distance = Vector3.Distance(local.transform.position, centre);
+                if (distance < 9f) local.Jolt(Mathf.Lerp(.4f, .08f, distance / 9f));
+            }
+        }
 
         private void SyncReceipts(MatchStateNetwork match, bool active)
         {
@@ -143,7 +163,7 @@ namespace ProjectHollywood.Gameplay
             while (_receiptProps.Count < count)
             {
                 _receiptProps.Add(BuildReceiptProp(_receiptProps.Count));
-                _receiptItems.Add(-1); _receiptAt.Add(new Vector3(float.NaN, 0f, 0f)); _staged.Add(null);
+                _receiptItems.Add(-1); _receiptAt.Add(new Vector3(float.NaN, 0f, 0f)); _staged.Add(null); _receiptStates.Add(ReceiptState.Hidden);
             }
             var view = Camera.main != null ? Camera.main.transform : null;
             for (int i = 0; i < _receiptProps.Count; i++)
@@ -152,6 +172,8 @@ namespace ProjectHollywood.Gameplay
                 // Photographed evidence stays where it stands, spent (no glow, tagged PHOTOGRAPHED); only Diddy destroying it
                 // takes it away.
                 var state = i < count ? match.Receipts[i].state : ReceiptState.Hidden;
+                if (state == ReceiptState.Shredded && _receiptStates[i] != ReceiptState.Shredded && _receiptStates[i] != ReceiptState.Hidden && _staged[i] != null) Smash(_staged[i]);
+                _receiptStates[i] = state;
                 bool show = state == ReceiptState.Available || state == ReceiptState.Carried || state == ReceiptState.Leaked;
                 if (prop.activeSelf != show) prop.SetActive(show);
                 if (!show) continue;
@@ -160,7 +182,16 @@ namespace ProjectHollywood.Gameplay
                 {
                     if (_staged[i] != null && _staged[i].root != null) Destroy(_staged[i].root.gameObject);
                     prop.transform.position = slot.position;
-                    _staged[i] = EvidenceStaging.Stage(prop.transform, slot.item, slot.position, i);
+                    var staged = EvidenceStaging.Stage(prop.transform, slot.item, slot.position, i);
+                    _staged[i] = staged;
+                    // The root goes to the prop (the staging keeps its own world position while the root moves under it).
+                    Vector3 at = staged.root.position;
+                    staged.root.SetParent(null, true);
+                    prop.transform.position = at;
+                    staged.root.SetParent(prop.transform, true);
+                    var reach = prop.GetComponent<SphereCollider>();
+                    Vector2 half = EvidenceModels.Footprint(slot.item) * staged.scale;
+                    reach.radius = Mathf.Max(.9f, Mathf.Max(half.x, half.y) + .35f);
                     _receiptItems[i] = slot.item; _receiptAt[i] = slot.position;
                 }
                 _staged[i]?.SetSpent(state != ReceiptState.Available);
@@ -177,6 +208,10 @@ namespace ProjectHollywood.Gameplay
             root.AddComponent<ReceiptProp>().index = index;
             return root;
         }
+
+        /// <summary>The middle of a slot's evidence in the world, for the HUD's marker (the floor point until it's staged).</summary>
+        public Vector3 EvidenceCentre(int index, Vector3 fallback) =>
+            index >= 0 && index < _staged.Count && _staged[index] != null && _staged[index].root != null ? _staged[index].centre : fallback;
 
         // What each guest with photos holds: their phone, screen lit (EvidenceModels.BuildPhone).
 
@@ -254,9 +289,17 @@ namespace ProjectHollywood.Gameplay
             return Mathf.Clamp(top, lowest, highest);
         }
 
-        // The Feds' portable uplink: a rugged rack case with a status screen, blinking LEDs and FBI stencils, a flat
-        // satellite dish tilted at the sky, a telescopic mast with a blinking beacon, coiled cable, and a lit UPLINK sign on
-        // both faces. Front (+z) is where senders stand. Visual only; collider, trigger and lamp come from BuildTipLine.
+        /// <summary>A Starlink to look at, for the pre-match briefing: the same model the map uses.</summary>
+        public static Transform BuildStarlink(Transform parent)
+        {
+            var root = WeaponModelFactory.Root(parent, "Starlink");
+            BuildUplink(root, 3f);
+            return root;
+        }
+
+        // The CIA's portable Starlink: a rugged rack case with a status screen, blinking LEDs and CIA stencils, the flat white
+        // rectangular dish on its stalk tilted at the sky, a telescopic mast with a blinking beacon, coiled cable, and a lit
+        // STARLINK sign on both faces. Front (+z) is where senders stand. Visual only; collider, trigger and lamp come from BuildTipLine.
         private static void BuildUplink(Transform root, float mastTop)
         {
             var olive = Mat("UplinkCase", new Color(.13f, .15f, .11f));
@@ -289,14 +332,14 @@ namespace ProjectHollywood.Gameplay
                 Paint(Box(root, "Signal bar", new Vector3(.2f + b * .045f, .92f + b * .02f, .305f), new Vector3(.025f, .04f + b * .04f, .01f), "Steel", .003f), b < 4 ? screen : black);
             for (int l = 0; l < 6; l++)
                 Paint(Box(root, "Status LED", new Vector3(-.3f + l * .07f, .84f, .305f), new Vector3(.025f, .025f, .01f), "Steel", .004f), l % 2 == 0 ? led : screen);
-            var fbi = WeaponModelFactory.Root(root, "FBI stencil"); fbi.localPosition = new Vector3(0f, .42f, .303f);
-            BlockText(fbi, "FBI", .2f, .004f, false, stencil);
+            var fbi = WeaponModelFactory.Root(root, "CIA stencil"); fbi.localPosition = new Vector3(0f, .42f, .303f);
+            BlockText(fbi, "CIA", .2f, .004f, true, stencil);
 
-            // Flat satellite dish on a short arm off the lid, tilted up at the sky.
-            WeaponModelFactory.Cylinder(root, "Dish stalk", new Vector3(.18f, 1.24f, .02f), .025f, .2f, "Steel");
-            var dish = WeaponModelFactory.Root(root, "Dish"); dish.localPosition = new Vector3(.18f, 1.42f, .06f); dish.localRotation = Quaternion.Euler(-38f, 0f, 0f);
-            Paint(Box(dish, "Dish face", Vector3.zero, new Vector3(.56f, .45f, .035f), "Steel", .02f), white);
-            Paint(Box(dish, "Dish back", new Vector3(0f, 0f, -.03f), new Vector3(.3f, .24f, .03f), "Steel", .01f), black);
+            // The dish you know from every rooftop: a flat white rectangle on one stalk, tilted up at the sky.
+            WeaponModelFactory.Cylinder(root, "Dish stalk", new Vector3(.2f, 1.3f, .02f), .03f, .32f, "Steel");
+            var dish = WeaponModelFactory.Root(root, "Dish"); dish.localPosition = new Vector3(.2f, 1.62f, .08f); dish.localRotation = Quaternion.Euler(-40f, 0f, 0f);
+            Paint(Box(dish, "Dish face", Vector3.zero, new Vector3(.96f, .62f, .04f), "Steel", .03f), white);
+            Paint(Box(dish, "Dish back", new Vector3(0f, 0f, -.035f), new Vector3(.5f, .34f, .04f), "Steel", .015f), black);
 
             // Telescopic mast behind the case, three sections narrowing, up to the beacon.
             float mastBase = 1.12f, height = Mathf.Max(.6f, mastTop - mastBase);
@@ -325,12 +368,12 @@ namespace ProjectHollywood.Gameplay
             WeaponModelFactory.Cable(root, "Mast cable", cable, .008f, "Rubber");
 
             // Lit sign on the mast, lettering on both faces.
-            var sign = WeaponModelFactory.Root(root, "Sign"); sign.localPosition = new Vector3(0f, Mathf.Min(2.25f, mastTop - .2f), -.12f);
+            var sign = WeaponModelFactory.Root(root, "Sign"); sign.localPosition = new Vector3(0f, Mathf.Min(2.3f, mastTop - .2f), -.12f);
             Paint(Box(sign, "Sign box", Vector3.zero, new Vector3(1.12f, .3f, .08f), "Steel", .02f), black);
             foreach (float face in new[] { 1f, -1f })
             {
                 Paint(Box(sign, "Sign panel", new Vector3(0f, 0f, face * .04f), new Vector3(1.04f, .23f, .006f), "Steel", .002f), panel);
-                BlockText(sign, "UPLINK", .11f, face * .046f, face > 0, glow);
+                BlockText(sign, "STARLINK", .11f, face * .046f, face > 0, glow);
             }
         }
 
@@ -362,6 +405,10 @@ namespace ProjectHollywood.Gameplay
             switch (c)
             {
                 case 'F': return new[] { (0f, 0f, w, h, 0f), (0f, h - w, 1f, h, 0f), (0f, mid, .8f, mid + w, 0f) };
+                case 'C': return new[] { (0f, 0f, w, h, 0f), (0f, h - w, 1f, h, 0f), (0f, 0f, 1f, w, 0f) };
+                case 'A': return new[] { (0f, 0f, w, h, 0f), (1f - w, 0f, 1f, h, 0f), (0f, h - w, 1f, h, 0f), (0f, mid, 1f, mid + w, 0f) };
+                case 'S': return new[] { (0f, h - w, 1f, h, 0f), (0f, mid, 1f, mid + w, 0f), (0f, 0f, 1f, w, 0f), (0f, mid, w, h, 0f), (1f - w, 0f, 1f, mid + w, 0f) };
+                case 'R': return new[] { (0f, 0f, w, h, 0f), (0f, h - w, .85f, h, 0f), (0f, mid, .85f, mid + w, 0f), (1f - w, mid, 1f, h, 0f), (.62f - w * .5f, -.03f, .62f + w * .5f, mid + .06f, 28f) };
                 case 'B': return new[] { (0f, 0f, w, h, 0f), (0f, h - w, .8f, h, 0f), (0f, mid, .8f, mid + w, 0f), (0f, 0f, .85f, w, 0f), (1f - w, mid + w, 1f, h - w, 0f), (1f - w, w, 1f, mid, 0f) };
                 case 'I': return new[] { (.5f - w * .5f, 0f, .5f + w * .5f, h, 0f), (.15f, 0f, .85f, w, 0f), (.15f, h - w, .85f, h, 0f) };
                 case 'T': return new[] { (0f, h - w, 1f, h, 0f), (.5f - w * .5f, 0f, .5f + w * .5f, h - w, 0f) };
@@ -453,21 +500,8 @@ namespace ProjectHollywood.Gameplay
         {
             var inward = Inward(gate);
             var along = Vector3.Cross(Vector3.up, inward);
-            var van = new GameObject("FBI_RaidVan");
-            van.transform.SetParent(transform, false);
+            var van = BuildRaidVan(transform).gameObject;
             van.transform.SetPositionAndRotation(gate - inward * 7f, Quaternion.LookRotation(along));
-            var black = Mat("VanBlack", new Color(.05f, .05f, .06f));
-            Part(van.transform, "Body", PrimitiveType.Cube, new Vector3(0f, 1.25f, 0f), new Vector3(2.2f, 2f, 5.2f), black);
-            Part(van.transform, "Windshield", PrimitiveType.Cube, new Vector3(0f, 1.6f, 2.55f), new Vector3(2f, .7f, .1f), Mat("Glass", new Color(.15f, .2f, .25f)));
-            Part(van.transform, "LightBar", PrimitiveType.Cube, new Vector3(0f, 2.33f, 1.4f), new Vector3(1.6f, .14f, .35f), Mat("LightBar", new Color(.8f, .8f, .85f)));
-            for (int side = -1; side <= 1; side += 2)
-            {
-                var label = Sign(van.transform, "FBI", new Vector3(side * 1.12f, 1.35f, 0f), .16f, new Color(1f, .9f, .25f));
-                label.transform.localRotation = Quaternion.Euler(0f, side > 0 ? -90f : 90f, 0f);
-                for (int z = -1; z <= 1; z += 2)
-                    Part(van.transform, "Wheel", PrimitiveType.Cylinder, new Vector3(side * 1.05f, .38f, z * 1.7f), new Vector3(.75f, .12f, .75f), black)
-                        .transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-            }
             _raidObjects.Add(van);
             for (int i = 0; i < 4; i++)
             {
@@ -488,6 +522,26 @@ namespace ProjectHollywood.Gameplay
                 _siren.volume = AudioManager.Instance.masterVolume * .55f;
                 _siren.Play();
             }
+        }
+
+        /// <summary>The Feds' van: the one that turns up at the gate, for the pre-match scene to park there as well. Visual only.</summary>
+        public static Transform BuildRaidVan(Transform parent)
+        {
+            var van = new GameObject("FBI_RaidVan");
+            van.transform.SetParent(parent, false);
+            var black = Mat("VanBlack", new Color(.05f, .05f, .06f));
+            Part(van.transform, "Body", PrimitiveType.Cube, new Vector3(0f, 1.25f, 0f), new Vector3(2.2f, 2f, 5.2f), black);
+            Part(van.transform, "Windshield", PrimitiveType.Cube, new Vector3(0f, 1.6f, 2.55f), new Vector3(2f, .7f, .1f), Mat("Glass", new Color(.15f, .2f, .25f)));
+            Part(van.transform, "LightBar", PrimitiveType.Cube, new Vector3(0f, 2.33f, 1.4f), new Vector3(1.6f, .14f, .35f), Mat("LightBar", new Color(.8f, .8f, .85f)));
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var label = Sign(van.transform, "FBI", new Vector3(side * 1.12f, 1.35f, 0f), .16f, new Color(1f, .9f, .25f));
+                label.transform.localRotation = Quaternion.Euler(0f, side > 0 ? -90f : 90f, 0f);
+                for (int z = -1; z <= 1; z += 2)
+                    Part(van.transform, "Wheel", PrimitiveType.Cylinder, new Vector3(side * 1.05f, .38f, z * 1.7f), new Vector3(.75f, .12f, .75f), black)
+                        .transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            }
+            return van.transform;
         }
 
         private void OpenGate(Vector3 gate, Vector3 escapePoint)
@@ -641,6 +695,34 @@ namespace ProjectHollywood.Gameplay
             _age += Time.deltaTime;
             if (_age >= .22f) { Destroy(gameObject); return; }
             if (_light != null) _light.intensity = _peak * (_age < .05f ? 1f : 1f - (_age - .05f) / .17f);
+        }
+    }
+
+    /// <summary>Smashed evidence: a copy of the prop drops flat where it stood, lies there a moment, then goes.</summary>
+    public sealed class EvidenceCollapse : MonoBehaviour
+    {
+        private const float DropSeconds = .34f, LieSeconds = 2.2f, GoSeconds = .4f;
+        private Vector3 _scale;
+        private Quaternion _from, _to;
+        private float _age;
+
+        public void Begin(Vector3 scale)
+        {
+            _scale = scale;
+            _from = transform.rotation;
+            _to = _from * Quaternion.Euler(Random.Range(-6f, 6f), Random.Range(-14f, 14f), Random.Range(-6f, 6f));
+        }
+
+        private void Update()
+        {
+            _age += Time.deltaTime;
+            float drop = Mathf.Clamp01(_age / DropSeconds);
+            drop *= drop;
+            float gone = Mathf.Clamp01((_age - DropSeconds - LieSeconds) / GoSeconds);
+            float flat = Mathf.Lerp(1f, .1f, drop) * (1f - gone), wide = 1f + .22f * drop;
+            transform.localScale = new Vector3(_scale.x * wide, _scale.y * flat, _scale.z * wide);
+            transform.rotation = Quaternion.Slerp(_from, _to, drop);
+            if (gone >= 1f) Destroy(gameObject);
         }
     }
 

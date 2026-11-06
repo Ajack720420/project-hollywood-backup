@@ -206,6 +206,59 @@ namespace ProjectHollywood.Editor.Tests
             Assert.AreEqual(HangoutTvRules.WheelNotchesPerSecond * .1f, -HangoutTvRules.WheelNotches(new Vector2(0f, 1f), .1f).y, 1e-3f);
         }
 
+        [TestCase("https://accounts.google.com/signin?continue=x")]
+        [TestCase("https://login.example.com/")]
+        [TestCase("https://www.twitch.tv/login")]
+        [TestCase("https://shop.example.com/checkout/step2")]
+        [TestCase("https://www.example.com/Account/settings")]
+        [TestCase("https://example.com/cb?state=1&access_token=abc")]
+        [TestCase("https://example.com/page?TOKEN=abc")]
+        [TestCase("https://example.com/page?session=abc&x=1")]
+        public void SignInAndSecretPagesAreKeptOffTheRoomsTv(string url)
+        {
+            Assert.IsTrue(HangoutTvRules.PrivatePage(url), url);
+        }
+
+        [TestCase("https://m.youtube.com/watch?v=abc&t=30")]
+        [TestCase("https://m.twitch.tv/somebody")]
+        [TestCase("https://www.google.com/search?q=login")]
+        [TestCase("https://www.espn.com/nba/scoreboard")]
+        [TestCase("https://example.com/logins-are-fun")]
+        [TestCase("https://example.com/page?tokenish=1")]
+        [TestCase("https://idaho.example.com/")]
+        [TestCase("")]
+        [TestCase("not a url")]
+        public void OrdinaryPagesStillMoveTheRoom(string url)
+        {
+            Assert.IsFalse(HangoutTvRules.PrivatePage(url), url);
+        }
+
+        [Test]
+        public void TheAddressBarShowsTheConnectionAndTheRealHostFirst()
+        {
+            Assert.AreEqual("HTTPS · www.espn.com/nba", HangoutTvRules.AddressBarText("https://www.espn.com/nba"));
+            Assert.AreEqual("HTTPS · m.youtube.com", HangoutTvRules.AddressBarText("https://m.youtube.com/"));
+            Assert.AreEqual("HTTPS · m.youtube.com/watch?v=abc", HangoutTvRules.AddressBarText("https://m.youtube.com/watch?v=abc"));
+            Assert.AreEqual("NOT SECURE · example.com/a", HangoutTvRules.AddressBarText("http://example.com/a"));
+            Assert.AreEqual("HTTPS · NOT SHARED · accounts.google.com/signin", HangoutTvRules.AddressBarText("https://accounts.google.com/signin"));
+            Assert.AreEqual("TYPE A WEBSITE", HangoutTvRules.AddressBarText(""));
+            Assert.AreEqual("TYPE A WEBSITE", HangoutTvRules.AddressBarText(null));
+            string longest = HangoutTvRules.AddressBarText("https://example.com/" + new string('x', 300));
+            Assert.LessOrEqual(longest.Length, HangoutTvRules.AddressBarChars + 10, "a long address is cut short");
+            StringAssert.StartsWith("HTTPS · example.com/", longest, "and the host is never what gets cut");
+        }
+
+        [TestCase("espn.com/nba", "https://espn.com/nba")]
+        [TestCase("www.espn.com", "https://www.espn.com")]
+        [TestCase("https://www.nba.com/scores", "https://www.nba.com/scores")]
+        [TestCase("http://example.com", "https://example.com")]
+        public void AnAddressTypedInGoesStraightThereNotToASearch(string typed, string expected)
+        {
+            Assert.IsTrue(HangoutTvRules.CleanUrl(typed, out var url), typed);
+            Assert.AreEqual(expected, url);
+            StringAssert.DoesNotContain("search_query", url);
+        }
+
         [Test]
         public void ThePageZoomHasStepsThatClampAndShowAsPercentages()
         {

@@ -43,6 +43,10 @@ errors inside method bodies.
 
 If you call a closed-source package API that the project did not use before, add it to `Shims/`.
 
+The project is parsed as **C# 9**, the language version Unity 6's compiler accepts, so syntax Unity would reject (file-scoped
+namespaces, record structs, `global using`, raw string literals, ...) fails here too. The stubs are built from Unity's source
+with the newest language version.
+
 ## Limits
 
 - It is a type check only. It does not run Netcode IL post-processing, so RPC naming rules
@@ -52,3 +56,16 @@ If you call a closed-source package API that the project did not use before, add
   from runtime code without `#if UNITY_EDITOR` is not caught, even by `--android`.
 - URP and uGUI stubs come from the latest sources, so very new APIs might pass here while failing
   on an older package version.
+
+## On a PC with Unity installed: `local_check.py`
+
+```bash
+python Tools/CompileCheck/local_check.py          # game assembly, then the editor assembly (about 15 s)
+python Tools/CompileCheck/local_check.py editor   # just the editor scripts and tests
+```
+
+Uses Roslyn from Unity's own bundled .NET SDK against the real engine and package DLLs in `Library/ScriptAssemblies`, so it needs
+no stubs, no network and no SDK on the PATH (`check.sh` above needed all three on the dev PC). It works while the editor is
+open, which batch runs do not, and it also picks up any script newer than the generated csproj. The editor assembly is
+compiled against the game DLL it just built. Output goes to a temp folder; `--out DIR` changes that. It cannot see what only
+Unity's post-processing finds (Netcode RPC codegen, Burst, asset import), so a new `[Rpc]` still needs one Unity compile.

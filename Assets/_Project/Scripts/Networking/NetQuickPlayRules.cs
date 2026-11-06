@@ -12,12 +12,12 @@ namespace ProjectHollywood.Networking
     public static class NetQuickPlayRules
     {
         /// <summary>Joinable listings, best first.</summary>
-        public static List<PublicSessionListing> RankJoinable(IEnumerable<PublicSessionListing> listings)
+        public static List<PublicSessionListing> RankJoinable(IEnumerable<PublicSessionListing> listings, bool? aiHunter = null)
         {
             var ranked = new List<PublicSessionListing>();
             if (listings != null)
                 foreach (var listing in listings)
-                    if (ValidateJoinCandidate(listing) == null) ranked.Add(listing);
+                    if (ValidateJoinCandidate(listing) == null && (!aiHunter.HasValue || listing.AiHunter == aiHunter.Value)) ranked.Add(listing);
             ranked.Sort((a, b) => IsPreferred(a, b) ? -1 : IsPreferred(b, a) ? 1 : 0);
             return ranked;
         }

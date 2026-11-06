@@ -6,7 +6,7 @@ namespace ProjectHollywood.Platform
 {
     /// <summary>
     /// Holds the active IPlatformServices. A store adapter installs itself at startup once its SDK is up
-    /// (SteamPlatformServices after SteamAPI.Init, AndroidPlatformServices on Android); everything else runs as plain PC.
+    /// (SteamPlatformServices after SteamAPI.Init, AndroidPlatformServices on Android, IosPlatformServices on iOS); everything else runs as plain PC.
     /// </summary>
     public static class PlatformServices
     {
@@ -53,7 +53,7 @@ namespace ProjectHollywood.Platform
         {
             code = code?.Trim() ?? string.Empty;
             return internetSession
-                ? $"Play Freak Off: The Game with me, on PC or Android. Join code: {code} (JOIN GAME > JOIN CODE)"
+                ? $"Play Freak Off: The Game with me, on PC, Android or iPhone. Join code: {code} (JOIN GAME > JOIN CODE)"
                 : $"Play Freak Off: The Game with me on this Wi-Fi. LAN address: {code} (JOIN GAME > JOIN LOCAL / LAN)";
         }
 

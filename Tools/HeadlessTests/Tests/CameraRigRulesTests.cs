@@ -69,5 +69,56 @@ namespace ProjectHollywood.Headless.Tests
             Assert.AreEqual(-1f, CameraRigRules.Shoulder(1f, open, CameraRigRules.SwapBackRoom, -1f), "back to the left once it opens up");
             Assert.AreEqual(CameraRigRules.Shoulder(1f, .1f, open), CameraRigRules.Shoulder(1f, .1f, open, 1f), "right preference is the old rule");
         }
+
+        [Test]
+        public void ASpectatorsViewFollowsARunnerOnlyOnceTheViewerStopsSteering()
+        {
+            const float fresh = CameraRigRules.SpectatorFollowDelay + .5f, walking = CameraRigRules.SpectatorFollowSpeed + 2f;
+            Assert.AreEqual(10f, CameraRigRules.SpectatorFollowYaw(10f, 200f, CameraRigRules.SpectatorFollowDelay - .1f, walking, .016f),
+                "a look the viewer just made is theirs to keep");
+            Assert.AreEqual(10f, CameraRigRules.SpectatorFollowYaw(10f, 200f, fresh, CameraRigRules.SpectatorFollowSpeed - .1f, .016f),
+                "someone standing still (hiding) keeps the view the viewer chose");
+            Assert.AreEqual(10f, CameraRigRules.SpectatorFollowYaw(10f, 200f, fresh, walking, 0f), "no time passed, no swing");
+            Assert.Greater(CameraRigRules.SpectatorFollowYaw(10f, 100f, fresh, walking, .016f), 10f, "idle viewer, runner on the move: it swings round");
+            Assert.AreEqual(90f, CameraRigRules.SpectatorFollowYaw(90f, 90f, fresh, walking, .016f), "already behind them: nothing to do");
+        }
+
+        [Test]
+        public void TheSwingTakesTheShortWayRoundAndSettlesBehindThem()
+        {
+            const float idle = 10f, speed = 5f;
+            // Across the 0/360 seam in both directions: 350 -> 10 is +20 degrees, not -340.
+            float up = CameraRigRules.SpectatorFollowYaw(350f, 10f, idle, speed, .1f);
+            Assert.That(CameraRigRules.DeltaAngle(350f, up), Is.GreaterThan(0f).And.LessThanOrEqualTo(20f), "round through north, the short way");
+            float down = CameraRigRules.SpectatorFollowYaw(10f, 350f, idle, speed, .1f);
+            Assert.That(CameraRigRules.DeltaAngle(10f, down), Is.LessThan(0f).And.GreaterThanOrEqualTo(-20f), "and back the other way");
+
+            foreach (float start in new[] { 0f, 45f, 179f, 181f, 270f, 359.9f })
+            {
+                float yaw = start, last = 999f; int frames = 0;
+                while (frames < 600 && System.Math.Abs(CameraRigRules.DeltaAngle(yaw, 90f)) > .01f)
+                {
+                    float before = System.Math.Abs(CameraRigRules.DeltaAngle(yaw, 90f));
+                    yaw = CameraRigRules.SpectatorFollowYaw(yaw, 90f, idle, speed, 1f / 60f);
+                    float after = System.Math.Abs(CameraRigRules.DeltaAngle(yaw, 90f));
+                    Assert.LessOrEqual(after, before + 1e-3f, $"from {start}: it never swings the wrong way or overshoots");
+                    Assert.That(yaw, Is.GreaterThanOrEqualTo(0f).And.LessThan(360f), "stays a plain heading");
+                    last = after; frames++;
+                }
+                Assert.Less(last, .02f, $"from {start}: it arrives");
+                Assert.Less(frames / 60f, 4f, $"from {start}: it takes seconds, not minutes");
+            }
+        }
+
+        [Test]
+        public void TheSwingIsAGentleDriftNotAWhip()
+        {
+            const float dt = 1f / 30f;
+            float step = CameraRigRules.DeltaAngle(0f, CameraRigRules.SpectatorFollowYaw(0f, 180f, 10f, 5f, dt));
+            Assert.LessOrEqual(step, CameraRigRules.SpectatorFollowMaxRate * dt + 1e-3f, "a half turn away still moves at the cap");
+            float nearly = CameraRigRules.DeltaAngle(0f, CameraRigRules.SpectatorFollowYaw(0f, 3f, 10f, 5f, dt));
+            Assert.That(nearly, Is.GreaterThanOrEqualTo(CameraRigRules.SpectatorFollowMinRate * dt - 1e-3f).Or.EqualTo(3f).Within(1e-3f), "a few degrees off still closes");
+            Assert.Less(CameraRigRules.SpectatorFollowMinRate, CameraRigRules.SpectatorFollowMaxRate);
+        }
     }
 }

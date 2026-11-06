@@ -30,7 +30,7 @@ namespace ProjectHollywood.Player
             if(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
             {
                 OilArsenalPresentation.Attach(this);
-                if(IsOwner&&!IsBot.Value&&!IsRecoveryProxy.Value){UI.OilArsenalHud.Attach(this);OilBottleAimPreview.Attach(this);}
+                if(IsOwner&&!IsBot.Value&&!IsRecoveryProxy.Value){UI.OilArsenalHud.Attach(this);UI.WeaponWheelHud.Attach(this);OilBottleAimPreview.Attach(this);if(SoloMatch.Practice)UI.PracticeHud.Attach(this);}
             }
         }
 
@@ -73,11 +73,17 @@ namespace ProjectHollywood.Player
             return target.transform.position+Vector3.up;
         }
 
-        /// <summary>Owner, touch screens only: the guest the oil gun is locked onto (the LOCK button's first), or null.</summary>
+        /// <summary>Owner: the guest the oil gun is locked onto, or null. On a pad only the lock-on does that; a touch screen also picks the best one in front.</summary>
         public NetworkPlayerCharacter TouchOilTarget()
         {
-            if(!TouchControls.Active||Role.Value!=PlayerRole.Hunter)return null;
+            if(Role.Value!=PlayerRole.Hunter)return null;
             Vector3 eye=transform.position+Vector3.up*1.35f;
+            if(!TouchControls.Active)
+            {
+                var locked=GameControls.UsingController?LockOnTarget:null;
+                return locked!=null&&CombatAimRules.TouchLock(transform.eulerAngles.y,eye,locked.transform.position+Vector3.up,OilArsenalRules.Range,out _)&&
+                    GameplayPhysics.HasLineOfSight(eye,locked.transform.position+Vector3.up,transform,locked.transform)?locked:null;
+            }
             // The camera is already held on someone: shoot them while the muzzle can reach.
             var held=LockOnTarget;
             if(held!=null&&CombatAimRules.TouchLock(transform.eulerAngles.y,eye,held.transform.position+Vector3.up,OilArsenalRules.Range,out _)&&

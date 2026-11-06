@@ -12,7 +12,7 @@ namespace ProjectHollywood.Gameplay
     public static class ReceiptRules
     {
         public const int MaxReceipts = 8;
-        public const float PickupRange = 2.2f, UploadRange = 2.6f;
+        public const float PickupRange = 3f, UploadRange = 2.6f;   // (3 m since the evidence got big: from its far side you're further off)
 
         // ------------------------------------------------------------ photo evidence (2026-11-02)
         /// <summary>Photos a phone holds before they must be sent.</summary>
@@ -165,11 +165,11 @@ namespace ProjectHollywood.Gameplay
 
         private static float Flat(Vector3 a, Vector3 b) { a.y = b.y = 0f; return Vector3.Distance(a, b); }
 
-        // The evidence: parody props, each its own 3D model (EvidenceModels) staged on a table, counter or the floor.
+        // The evidence: big parody set pieces, each its own 3D model (EvidenceModels) staged beside its spot on the floor.
         public static readonly string[] ItemNames =
         {
-            "CRATE OF BABY OIL", "PHARMACY BILL", "HALLWAY CAM TAPE", "MOUNTAIN OF NDAs",
-            "BOX OF BURNERS", "WHITE PARTY GUEST LIST", "360 DEAL MASTERS", "TAX STUFF HARD DRIVE"
+            "PALLET OF BABY OIL", "PHARMACY BILL", "HALLWAY CAM TAPES", "MOUNTAIN OF NDAs",
+            "CART OF BURNERS", "WHITE PARTY GUEST LIST", "360 DEAL WHEEL", "TAX STUFF SERVER"
         };
 
         // One line of satire under the name: on the floating tag over the prop and on the card when you grab it.
@@ -179,16 +179,14 @@ namespace ProjectHollywood.Gameplay
             "Wal-Debt Pharmacy. Eleven feet long. Itemized.",
             "Hotel security. Somebody wrote DO NOT ERASE.",
             "Signed by every guest. Twice.",
-            "Every one labelled NEW NEW PHONE.",
-            "All-white attire. You know every name on it.",
-            "Certified platinum. Artist's share: 0%.",
+            "New new phone. Who dis?",
+            "All white. Every name blacked out.",
+            "Spin to win. Artist's share: 0%.",
             "Folder: \"tax stuff (NOT tax stuff)\"."
         };
 
         public static string ItemName(int index) => ItemNames[Mathf.Abs(index) % ItemNames.Length];
         public static string ItemCaption(int index) => ItemCaptions[Mathf.Abs(index) % ItemCaptions.Length];
-        /// <summary>The crate is too big for a table: it always sits on the floor. Everything else looks for a surface first.</summary>
-        public static bool ItemOnFloor(int index) => Mathf.Abs(index) % ItemNames.Length == 0;
 
         public static readonly string[] EliminationLines =
         {

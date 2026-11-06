@@ -162,6 +162,13 @@ namespace ProjectHollywood.Gameplay
             /// </summary>
             public Vector3[] detours = System.Array.Empty<Vector3>();
 
+            /// <summary>
+            /// A guest's pace where they stand, as a share of their pace on open ground (Cristal Lake's woods slow guests and not
+            /// Diddy); null is 1 everywhere. Read from the position alone, so the owner's prediction and the host agree.
+            /// </summary>
+            public System.Func<Vector3, float> guestSpeedAt;
+            public float GuestSpeedAt(Vector3 p) => guestSpeedAt == null ? 1f : guestSpeedAt(p);
+
             public string PhoneLabel(Vector3 p) => NearestLabel(phones, p, streetLabel);
             public bool OnTheStreet(Vector3 p) => streetPayphones && PhoneLabel(p) == streetLabel;
             public bool InHouseBlock(Vector3 p) => houseBlock(p);
@@ -193,8 +200,9 @@ namespace ProjectHollywood.Gameplay
         public static readonly Map AfterParty = AfterPartyLayout.Landmarks();
         public static readonly Map WhiteParty = WhitePartyLayout.Landmarks();
         public static readonly Map FreakwoodHills = FreakwoodHillsLayout.Landmarks();
+        public static readonly Map CristalLake = CristalLakeLayout.Landmarks();
 
-        public static readonly Map[] Maps = { Detroit, AfterParty, WhiteParty, FreakwoodHills };
+        public static readonly Map[] Maps = { Detroit, AfterParty, WhiteParty, FreakwoodHills, CristalLake };
 
         /// <summary>The receipts map a scene is, or null for maps without landmarks (the Mansion, the test arena).</summary>
         public static Map For(string scene)

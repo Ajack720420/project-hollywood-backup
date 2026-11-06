@@ -19,38 +19,40 @@ namespace ProjectHollywood.Editor.Tests
         }
         [TearDown] public void Teardown() { InputSystem.settings = _original; Object.DestroyImmediate(_test); }
 
-        [Test] public void ControllerNorthCyclesWithoutFiringOrReplacingExistingActions()
+        [Test] public void WheelButtonTapsWithoutFiringOrReplacingExistingActions()
         {
             var pad = InputSystem.AddDevice<Gamepad>();
             try
             {
                 InputSystem.QueueStateEvent(pad, new GamepadState()); InputSystem.Update();
-                InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.North)); InputSystem.Update();
+                InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.LeftShoulder)); InputSystem.Update();
                 var pressed = YNArsenalControls.Read(10f); var existing = GameControls.Read(new PlayerSettingsData(), .02f, false);
-                Assert.IsFalse(pressed.cycleWeapon, "a tap cycles on release, so a hold can be the boost");
-                Assert.IsFalse(existing.attack); Assert.IsFalse(existing.jump); Assert.IsFalse(existing.interact);
-                Assert.IsFalse(existing.oilGun); Assert.IsFalse(existing.spray); Assert.IsFalse(existing.rush);
+                Assert.IsFalse(pressed.cycleWeapon, "a tap counts on release, so a hold can be the weapon wheel");
+                Assert.IsFalse(existing.padSwing); Assert.IsFalse(existing.padFire); Assert.IsFalse(existing.jump); Assert.IsFalse(existing.interact);
+                Assert.IsFalse(existing.spray); Assert.IsFalse(existing.rush); Assert.IsFalse(existing.reveal);
                 InputSystem.QueueStateEvent(pad, new GamepadState()); InputSystem.Update();
                 var arsenal = YNArsenalControls.Read(10.1f);
-                Assert.IsTrue(arsenal.cycleWeapon); Assert.IsFalse(arsenal.boostHold); Assert.IsFalse(arsenal.quickTime); Assert.AreEqual(-1, arsenal.slot);
+                Assert.IsTrue(arsenal.cycleWeapon); Assert.IsFalse(arsenal.wheelHeld); Assert.IsFalse(arsenal.wheelReleased); Assert.IsFalse(arsenal.quickTime); Assert.AreEqual(-1, arsenal.slot);
             }
             finally { InputSystem.RemoveDevice(pad); }
         }
 
-        [Test] public void HoldingNorthIsTheBoostNotACycle()
+        [Test] public void HoldingTheWheelButtonIsTheWeaponWheelNotATap()
         {
             var pad = InputSystem.AddDevice<Gamepad>();
             try
             {
                 InputSystem.QueueStateEvent(pad, new GamepadState()); InputSystem.Update();
-                InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.North)); InputSystem.Update();
-                Assert.IsFalse(YNArsenalControls.Read(20f).boostHold);
+                InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.LeftShoulder)); InputSystem.Update();
+                Assert.IsFalse(YNArsenalControls.Read(20f).wheelHeld);
                 InputSystem.Update();
-                Assert.IsTrue(YNArsenalControls.Read(20f + YNArsenalControls.BoostHoldSeconds + .01f).boostHold, "held long enough");
+                Assert.IsTrue(YNArsenalControls.Read(20f + ProjectHollywood.Gameplay.WeaponWheelRules.HoldSeconds + .01f).wheelHeld, "held long enough");
                 InputSystem.Update();
-                Assert.IsFalse(YNArsenalControls.Read(21f).boostHold, "once per hold");
+                Assert.IsTrue(YNArsenalControls.Read(21f).wheelHeld, "for as long as it's held");
                 InputSystem.QueueStateEvent(pad, new GamepadState()); InputSystem.Update();
-                Assert.IsFalse(YNArsenalControls.Read(21.1f).cycleWeapon, "letting go of a hold doesn't also cycle");
+                var letGo = YNArsenalControls.Read(21.1f);
+                Assert.IsFalse(letGo.cycleWeapon, "letting go of a hold doesn't also cycle");
+                Assert.IsTrue(letGo.wheelReleased, "it picks what's lit");
             }
             finally { InputSystem.RemoveDevice(pad); }
         }
@@ -66,9 +68,6 @@ namespace ProjectHollywood.Editor.Tests
             }
             finally { InputSystem.RemoveDevice(keyboard); }
         }
-        [TestCase(false, "Y")] [TestCase(true, "Triangle")]
-        public void ControllerLabelsMatchNorthButton(bool playStation, string expected) =>
-            Assert.AreEqual(expected, YNArsenalControls.NorthLabel(playStation));
     }
 }
 #endif

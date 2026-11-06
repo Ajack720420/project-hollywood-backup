@@ -13,6 +13,9 @@ namespace ProjectHollywood.Player
 
         private float SwimSpeedFactor() => IsSwimming ? SwimRules.SpeedFactor : 1f;
 
+        // The map's ground under a guest (Cristal Lake's woods slow guests, never Diddy): read from the position, like swimming.
+        private float GroundSpeedFactor() => Role.Value == ProjectHollywood.Networking.PlayerRole.Hunter || IsSwimming ? 1f : MapLandmarks.Current.GuestSpeedAt(transform.position);
+
         // Server: crouching makes no sense afloat (and a crouched capsule would sit lower than the surface).
         private void TickSwimmingServer()
         {

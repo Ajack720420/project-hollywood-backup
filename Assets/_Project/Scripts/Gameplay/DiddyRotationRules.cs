@@ -27,12 +27,12 @@ namespace ProjectHollywood.Gameplay
         /// <summary>0 asked for Diddy, 1 Any, 2 asked to be a guest.</summary>
         public static int Tier(PlayerRole preference) => preference == PlayerRole.Hunter ? 0 : preference == PlayerRole.Survivor ? 2 : 1;
 
-        /// <summary>The index of the next Diddy, or -1 for an empty list.</summary>
-        public static int Pick(IReadOnlyList<Candidate> candidates)
+        /// <summary>The index of the next Diddy. Co-op considers only bots; -1 means no eligible candidate.</summary>
+        public static int Pick(IReadOnlyList<Candidate> candidates, bool aiOnly = false)
         {
             int best = -1;
             for (int i = 0; i < candidates.Count; i++)
-                if (best < 0 || Before(candidates[i], candidates[best])) best = i;
+                if ((!aiOnly || !candidates[i].human) && (best < 0 || Before(candidates[i], candidates[best]))) best = i;
             return best;
         }
 

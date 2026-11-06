@@ -30,26 +30,24 @@ namespace ProjectHollywood.Player
         private int _switchBurstIndex, _switchBurstCount;
 
         // Called only after the shared controller's menu/focus/typing/phase gates.
-        private void GatherYNArsenalInput()
+        private void GatherYNArsenalInput(ref GameplayInput gameplay)
         {
             var input = YNArsenalControls.Read();
+            TickWeaponWheel(input, ref gameplay);
             if (input.slot >= 0)
             {
+                _wheelUseSet = false; _wantEquipment = _wantWeapon = false;
                 if (Role.Value == PlayerRole.Hunter) SelectHunterEquipmentRpc((HunterEquipment)input.slot);
                 else SelectSurvivorWeaponRpc((SurvivorWeapon)input.slot);
             }
             if (Role.Value == PlayerRole.Hunter && input.switchMode) ToggleSwitchRpc();
             if (Role.Value == PlayerRole.Hunter && input.cycleWeapon)
             {
-                var next = (HunterEquipment)(((int)ActiveHunterEquipment.Value + 1) % 3);
-                if (next == HunterEquipment.Throwable && BabyOilCount.Value == 0) next = HunterEquipment.Axe;
-                SelectHunterEquipmentRpc(next);
+                // The wheel button's tap: fires a waiting Switch burst, or drops a slip trap picked by mistake. Otherwise nothing.
+                if (SwitchActive.Value) ToggleSwitchRpc();
+                else if (_wheelUseSet) _wheelUseSet = false;
             }
-            if (Role.Value == PlayerRole.Survivor && input.cycleWeapon)
-                SelectSurvivorWeaponRpc((SurvivorWeapon)(((int)EquippedSurvivorWeapon.Value + 1) % 3));
             if (input.quickTime) RequestSurvivorRayAtRpc(true, CrosshairAimPoint());
-            // Holding the north button: Diddy's pink cocaine (H on the keyboard).
-            if (Role.Value == PlayerRole.Hunter && input.boostHold) RequestPinkRpc();
         }
 
         private void InitializeYNArsenalPresentation()

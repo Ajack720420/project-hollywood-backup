@@ -117,13 +117,23 @@ namespace ProjectHollywood.Editor.Tests
             Assert.IsFalse(guest.IsDealt, "helped up");
             yield return GameSeconds(DealRules.GetUpSeconds);
 
-            // Wriggling free staggers him; left alone on the floor they come to on their own.
+            // Nobody wriggles free, however long the carry and however hard they fight: the only way out of his arms is a teammate
+            // stunning him (a hit) or putting him on the floor (fryer oil under his feet).
             guest.DownServer(diddy.OwnerClientId); yield return GameSeconds(DealRules.FallSeconds + .1f);
             diddy.TeleportServer(guest.transform.position + Vector3.back * 1.2f, 0); yield return GameFrames(3);
             Assert.IsTrue(diddy.TryPickUpGuestServer(guest));
-            SetDealDeadline(guest, .3f); yield return GameSeconds(.6f);
-            Assert.IsTrue(!guest.IsDealt && diddy.IsStunned.Value, $"wriggled free: dealt {guest.IsDealt}, Diddy stunned {diddy.IsStunned.Value}");
+            Assert.Greater(guest.DealRemaining, 600f, "a carried guest has no clock to run out");
+            SetDealDeadline(guest, .3f);                          // the old wriggle clock, run out
+            guest.SetBotInputServer(Vector2.up, 0f, false);       // and fighting him the whole time
+            yield return GameSeconds(1.5f);
+            Assert.IsTrue(guest.IsCarried && diddy.IsCarryingGuest && !diddy.IsStunned.Value,
+                $"nobody wriggles free: carried {guest.IsCarried}, Diddy carrying {diddy.IsCarryingGuest}, Diddy stunned {diddy.IsStunned.Value}");
+            guest.SetBotInputServer(Vector2.zero, 0f, false);
+            // A teammate's cooking oil under his feet drops them, on their feet.
+            diddy.SlipOnCookingOilServer(helper); yield return GameFrames(3);
+            Assert.IsTrue(!guest.IsDealt && !diddy.IsCarryingGuest && diddy.IsStunned.Value, $"oil drop: dealt {guest.IsDealt} carrying {diddy.IsCarryingGuest} stunned {diddy.IsStunned.Value}");
             diddy.IsStunned.Value = false; diddy.StunRemaining.Value = 0;
+            // Put down on the floor and left alone, they come to on their own.
             guest.DownServer(diddy.OwnerClientId); yield return GameSeconds(DealRules.FallSeconds + .1f);
             SetDealDeadline(guest, .3f); yield return GameSeconds(.6f);
             Assert.IsFalse(guest.IsDealt, "came to on their own");

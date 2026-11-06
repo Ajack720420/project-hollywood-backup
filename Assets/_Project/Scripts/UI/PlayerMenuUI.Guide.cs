@@ -33,12 +33,32 @@ namespace ProjectHollywood.UI
         {
             Build("HOW TO PLAY", Page.HowToPlay);
             var role = Label(RoleGuide(LocalIsDiddy, LocalIsTraitor), .045f, .19f, .50f, .87f, 15);
-            role.alignment = TextAnchor.UpperLeft; role.lineSpacing = 1.15f;
+            role.alignment = TextAnchor.UpperLeft; role.lineSpacing = 1.1f;
+            FitGuide(role);
             var events = Label(EventsGuide(), .53f, .19f, .955f, .87f, 15);
-            events.alignment = TextAnchor.UpperLeft; events.lineSpacing = 1.15f;
+            events.alignment = TextAnchor.UpperLeft; events.lineSpacing = 1.1f;
+            FitGuide(events);
             Button("HowToPlayBackButton", "BACK", .045f, .065f, .26f, .16f, Back);
             Button("HowToPlayControlsButton", "CONTROLS & AUDIO", .275f, .065f, .60f, .16f, ShowControls);
+            if (GameControls.UsingController) Button("HowToPlayControllerButton", "CONTROLLER", .615f, .065f, .955f, .16f, ShowControllerMap);
             Finish("HowToPlayBackButton");
+        }
+
+        // The sides' guides run to different lengths: the type steps down until the column fits above the buttons.
+        private static void FitGuide(UnityEngine.UI.Text text)
+        {
+            text.horizontalOverflow = HorizontalWrapMode.Wrap; text.verticalOverflow = VerticalWrapMode.Truncate;
+            text.resizeTextForBestFit = true; text.resizeTextMinSize = 9; text.resizeTextMaxSize = 15;
+        }
+
+        // The controller's two things a new player has to be told, top of the list.
+        private static string WheelLines(bool diddy)
+        {
+            if (!GameControls.UsingController) return "";
+            string wheel = $"• [{GameControls.WheelLabel}] for your WEAPON WHEEL. Point the right stick, let go. [{GameControls.FireLabel}] fires or uses what you picked.\n";
+            return diddy ? wheel + "• Guests close in front of you LOCK ON by themselves. Move the right stick to get your camera back.\n" +
+                    $"• [{GameControls.LockOnLabel}] locks on from further away. While you hold it, flick the right stick to change guest.\n"
+                : wheel + $"• [{GameControls.PadName(PadLayout.Item)}] DODGES. Time it right and the axe goes straight through you.\n";
         }
 
         public static string RoleGuide(bool diddy, bool traitor)
@@ -51,23 +71,26 @@ namespace ProjectHollywood.UI
                        "• You win when Diddy wins. Stay close to the guests and don't get caught.";
             if (diddy)
                 return "<b>AS DIDDY</b>\n" +
-                       "1. Catch the guests before they send enough photos. Listen for buzzing phones.\n" +
-                       "2. Destroy evidence you find. Watch the uplinks where guests send their photos.\n" +
+                       "1. Catch the CIA operatives before they upload enough photos. Listen for buzzing phones.\n" +
+                       "2. Destroy evidence you find. Watch the Starlinks where guests send their photos.\n" +
                        "3. If a gate opens, stop guests escaping. You win if time runs out before enough escape.\n\n" +
-                       $"• Two axe hits put a guest down. Finish them, or [{GameControls.InteractLabel}] carry them to a signing table.\n" +
+                       WheelLines(true) +
+                       $"• Two axe hits put a guest down. Finish them, or [{GameControls.InteractLabel}] carry them to a signing table: nobody breaks free of your arms, only a stun on you drops them.\n" +
                        "• One guest a match can sign the 360 Deal and secretly turn traitor for you.\n" +
-                       $"• X-RAY [{GameControls.Hint(GameControls.LB, "X-RAY", "Enter")}]: {XRayRules.Seconds:0}s of seeing every guest within {XRayRules.Range:0} m through walls, hiders too. Recharges {XRayRules.Cooldown:0}s; the guests it finds are warned.\n" +
+                       $"• X-RAY [{GameControls.XRayLabel}]: {XRayRules.Seconds:0}s of seeing every guest within {XRayRules.Range:0} m through walls, hiders too. Recharges {XRayRules.Cooldown:0}s; the guests it finds are warned.\n" +
                        "• You start with two of SWITCH, WIDE SPRAY and OIL RUSH. The third is in a gold power case by a signing table, marked on your map.\n" +
                        "• TAKE THAT! shakes guests nearby: they slow down, and a photo or send in progress is spoiled.\n" +
                        "• Watch for camera flashes: a guest just photographed evidence there.\n" +
                        "• Pink cocaine opens up at halftime: double speed for ten seconds, once.\n" +
                        "• The Blackout Shades are hidden by a signing table. Find them to toggle invisibility.";
-            return "<b>AS A GUEST</b>\n" +
-                   "1. Diddy jammed every signal. Find evidence of his crimes and PHOTOGRAPH it: hold still a moment, and the flash can give you away.\n" +
+            return "<b>AS A GUEST</b>   (a CIA operative)\n" +
+                   "You're a CIA operative, undercover at the party.\n" +
+                   "1. Diddy jammed every signal. Find the evidence (big, ridiculous, a viewfinder round it) and PHOTOGRAPH it: hold still a moment, and the flash can give you away.\n" +
                    "2. Each unsent photo makes you more NERVOUS: slower, with your heart pounding, and your phone buzzes as it hunts for signal. You can hold three.\n" +
-                   "3. Send them at an UPLINK (the Feds' dish). More photos take longer to send. Used uplinks move: check your map.\n" +
+                   "3. Upload them at a STARLINK dish. More photos take longer to send. Used Starlinks move: check your map.\n" +
                    "4. If Diddy downs you he smashes your phone and every unsent photo is lost.\n" +
                    "5. Send enough to open a gate. Escape through it: at least half the starting guests must escape for your team to win. The HUD shows how many.\n\n" +
+                   WheelLines(false) +
                    "• Crouch against a wall or under a table: in cover he can barely see you.\n" +
                    "• Closets hide you and muffle your phone, but a traitor can lock you in.\n" +
                    "• Decoy burners buzz just like a phone full of photos. Throw them away from where you're going.\n" +
@@ -75,7 +98,7 @@ namespace ProjectHollywood.UI
                    "• Hurt, you drip blood and he can follow the trail. A medkit stops the bleeding.\n" +
                    "• Chased? Run into a house and shut the door: it's braced, he has to kick it in. Then dive out a back window. He can't fit, so he goes round.\n" +
                    "• One thing in your hands at a time: carry two and you're no faster than him.\n" +
-                   "• Downed? Crawl away. A teammate can help you up, or free you from a signing table.";
+                   "• Downed? Crawl away. A teammate can help you up, or free you from a signing table. Carried off? Nobody breaks free alone: a teammate has to stun Diddy to drop you.";
         }
 
         public static string EventsGuide()
@@ -101,20 +124,22 @@ namespace ProjectHollywood.UI
 
         // Toggle sprint (GAMEPLAY › ASSISTS) changes what the button does.
         private static string SprintWord => GameplayAssistPreferences.ToggleSprint ? "Sprint (toggle)" : "Sprint";
+        private static string PadSprintWord => GameplayAssistPreferences.ToggleControllerSprint ? "Sprint (toggle)" : "Sprint";
 
         private static string ControllerGuide(bool diddy)
         {
-            string a = GameControls.South, b = GameControls.East, y = GameControls.PlayStation ? "Triangle" : "Y";
-            // Square swings and the right trigger interacts in a match (GameControls.SquareAttacks).
-            string atk = GameControls.SquareAttacks ? GameControls.West : GameControls.RT, x = GameControls.SquareAttacks ? GameControls.RT : GameControls.West;
-            string view = GameControls.PlayStation ? "Share" : "View";
+            string a = GameControls.PadName(PadLayout.Jump), b = GameControls.PadName(PadLayout.Crouch), use = GameControls.InteractLabel;
+            string swing = GameControls.AttackLabel, fire = GameControls.FireLabel, wheel = GameControls.WheelLabel, item = GameControls.PadName(PadLayout.Item);
+            string light = GameControls.PadName(PadLayout.Light), map = GameControls.PadName(PadLayout.MapEmote);
             return diddy
-                ? $"CONTROLLER · DIDDY\nLS Move · RS Look · LS press {SprintWord}\n[{a}] Jump · [{b}] Crouch · [{x}] Interact / pick up\n" +
-                  $"[{atk}] Axe · [{GameControls.LT}] Oil gun · [{GameControls.RB}] Oil bottle (hold: slip trap)\nTap [{y}] Next weapon · Hold [{y}] Pink cocaine\n" +
-                  $"D-pad ↑ Invisibility · ↓ TAKE THAT! · ← Spray · → Rush\n[{GameControls.LB}] X-ray · RS press Flashlight · Hold [{view}] Emote\n[{GameControls.PauseLabel}] Pause"
-                : $"CONTROLLER · GUEST\nLS Move · RS Look · LS press Dodge\n[{a}] Jump / vault · [{b}] Crouch (cover) · [{x}] Interact\n" +
-                  $"[{atk}] Attack · [{GameControls.LT}] Freeze ray · [{GameControls.RB}] Gadget / cooking oil\nTap [{y}] Next weapon\n" +
-                  $"D-pad ↑ Decoy · ↓ Heal · ← Energy drink · → Ping\n[{GameControls.LB}] Reveal · RS press Flashlight · Hold [{view}] Emote\n[{view}] Spectate when out · [{GameControls.PauseLabel}] Pause";
+                ? $"CONTROLLER · DIDDY\nLeft stick Move · Right stick Look · [{GameControls.PadName(PadLayout.Sprint)}] {PadSprintWord}\n[{a}] Jump · [{b}] Crouch · [{use}] Use / pick up / carry\n" +
+                  $"[{swing}] Axe · [{fire}] Oil gun · [{GameControls.LockOnLabel}] Lock on from further\n" +
+                  $"[{item}] Bottle (hold: slip trap) · [{wheel}] WEAPON WHEEL\n" +
+                  $"D-pad ↑ X-ray · ↓ TAKE THAT! · ← Spray · → Rush\n[{light}] Flashlight · [{map}] Tap: Map, hold: Emote · [{GameControls.PauseLabel}] Pause"
+                : $"CONTROLLER · GUEST\nLeft stick Move · Right stick Look · [{item}] Dodge\n[{a}] Jump / vault · [{b}] Crouch (cover) · [{use}] Use / photograph / upload\n" +
+                  $"[{swing}] Bat · [{fire}] Fire / use what you're holding · [{GameControls.PadHold(PadLayout.Focus)}] Aim\n" +
+                  $"[{wheel}] WEAPON WHEEL\n" +
+                  $"D-pad ↑ Reveal · ↓ Medkit · ← Decoy · → Ping\n[{light}] Flashlight · [{map}] Tap: Map, hold: Emote\n[{map}] Next camera when out · [{GameControls.PauseLabel}] Pause";
         }
 
         // The second column: the on-screen controls on phones and tablets (a pad still gets the first), else the keyboard.

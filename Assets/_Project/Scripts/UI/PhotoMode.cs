@@ -298,7 +298,7 @@ namespace ProjectHollywood.UI
                 if (child.name != "PhotoFlash" && child.name != "PhotoToast") child.gameObject.SetActive(!_hideUi);
             _status.text = $"FILTER  {PhotoModeRules.FilterNames[_filter]}     DEPTH OF FIELD  {PhotoModeRules.DepthNames[_depth]}     FIELD OF VIEW  {_fov:0}°     ROLL  {_roll:+0;-0;0}°";
             _hint.text = pad
-                ? $"LS Move · RS Look · LT/RT Down/up · LB/RB Roll · D-pad ↑↓ Zoom, ←→ Filter · [Y] Depth · [{GameControls.West}] Hide this · [{GameControls.South}] TAKE PHOTO · [{GameControls.East}] Back"
+                ? $"LS Move · RS Look · {GameControls.LT}/{GameControls.RT} Down/up · {GameControls.LB}/{GameControls.RB} Roll · D-pad ↑↓ Zoom, ←→ Filter · [{GameControls.North}] Depth · [{GameControls.West}] Hide this · [{GameControls.South}] TAKE PHOTO · [{GameControls.East}] Back"
                 : "WASD Move · Mouse Look · Q/E Down/up · Z/C Roll · Wheel Zoom · F Filter · V Depth · H Hide this · R Reset · Space/Click TAKE PHOTO · Esc Back";
             float flash = 1f - Mathf.Clamp01((Time.unscaledTime - _flashAt) / .35f);
             _flash.color = new Color(1f, 1f, 1f, flash * .85f);

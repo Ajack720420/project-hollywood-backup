@@ -19,11 +19,13 @@ namespace ProjectHollywood.UI
     [DefaultExecutionOrder(-200)]
     public sealed partial class PlayerMenuUI : MonoBehaviour
     {
-        private enum Page { Closed, Pause, Video, Controls, DisplayConfirmation, LeaveConfirmation, Keyboard, Voice, Stats, HowToPlay, Gameplay, Map, RestartConfirmation, Hangout, HangoutFriends, HangoutGames, HangoutTv, HangoutTvScreen, HangoutTvSettings, HangoutTvKeyboard, HangoutScores }
+        private enum Page { Closed, Pause, Video, Controls, DisplayConfirmation, LeaveConfirmation, Keyboard, Voice, Stats, Characters, HowToPlay, Gameplay, Map, RestartConfirmation, Hangout, HangoutFriends, HangoutGames, HangoutTv, HangoutTvScreen, HangoutTvSettings, HangoutTvRecent, HangoutTvKeyboard, HangoutScores, ControllerMap }
         public static PlayerMenuUI Instance { get; private set; }
         public static bool IsOpen => Instance != null && Instance._page != Page.Closed;
         /// <summary>The HANGOUT TV screen page is up: the TV keeps drawing wherever you stand (HangoutTvPresenter).</summary>
         public static bool TvScreenOpen => Instance != null && Instance._page == Page.HangoutTvScreen;
+        /// <summary>That page's picture is filling the phone (full screen).</summary>
+        public static bool TvScreenBig => TvScreenOpen && Instance._tvBig;
         public static bool BlocksGameplay => IsOpen || PhotoMode.Active || Time.frameCount <= _blockThroughFrame;
         public static bool HasInputFocus => Application.isFocused
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -110,7 +112,8 @@ namespace ProjectHollywood.UI
                     if (remaining <= 0) { RevertDisplay(); return; }
                 }
                 if (!HasInputFocus) return;
-                if (GameControls.BackPressed || GameControls.Pressed(UnityEngine.InputSystem.Gamepad.current?.startButton)) { Back(); return; }
+                // (On the TV's screen page, Start is the address bar: TvScreenPad.)
+                if (GameControls.BackPressed || (_page != Page.HangoutTvScreen && GameControls.Pressed(UnityEngine.InputSystem.Gamepad.current?.startButton))) { Back(); return; }
                 // M shuts the map it opened (from the pause menu's MAP button it goes back there, like Back).
                 if (_page == Page.Map && GameControls.MapPressed) { Back(); return; }
                 if (_page == Page.HangoutTvScreen) TvScreenPad();   // a controller drives this page like a mouse
@@ -133,7 +136,7 @@ namespace ProjectHollywood.UI
             if (!focused && TouchControls.Enabled) CancelTouchInput();
             // The system's own sheets (sharing an invite, the mic prompt) take focus for a moment; that isn't stepping away.
             if (focused) { ProjectHollywood.Platform.PlatformServices.SystemSheetOpen = false; return; }
-            if (ProjectHollywood.Platform.PlatformServices.SystemSheetOpen || VoiceMicrophone.Asking) return;
+            if (ProjectHollywood.Platform.PlatformServices.SystemSheetOpen || VoiceMicrophone.Asking || ProjectHollywood.Ads.PostMatchAds.Showing) return;
             if (!HasInputFocus && _page == Page.Closed && NetworkPlayerCharacter.LocalPlayer != null) OpenPause();
         }
 
@@ -143,7 +146,7 @@ namespace ProjectHollywood.UI
         {
             if (!paused || RuntimePlayerSettings.DesktopDisplay) return;
             CancelTouchInput();
-            if (ProjectHollywood.Platform.PlatformServices.SystemSheetOpen || VoiceMicrophone.Asking) return;
+            if (ProjectHollywood.Platform.PlatformServices.SystemSheetOpen || VoiceMicrophone.Asking || ProjectHollywood.Ads.PostMatchAds.Showing) return;
             if (_page == Page.Closed && NetworkPlayerCharacter.LocalPlayer != null) OpenPause();
         }
 
@@ -240,6 +243,13 @@ namespace ProjectHollywood.UI
 
         private void Finish(string preferred = null) => UiNavigation.Wire(_panel, preferred);
 
+        private static bool UnstickAvailable(NetworkPlayerCharacter me)
+        {
+            var match = MatchStateNetwork.Instance;
+            return me != null && me.IsSpawned && !me.IsBot.Value && me.IsAlive.Value && me.Role.Value != PlayerRole.Spectator &&
+                match != null && match.IsSpawned && match.Phase.Value == MatchPhase.Playing;
+        }
+
         private void ShowPause()
         {
             Build("PAUSED", Page.Pause);
@@ -248,7 +258,11 @@ namespace ProjectHollywood.UI
             Label((SoloMatch.Active ? $"Solo match paused · {SoloMatch.Difficulty}. Diddy is frozen mid-step until you resume."
                 : hangout ? "Hangout · everyone keeps going while this menu is open. Invite people from HANGOUT."
                 : "The multiplayer match continues while this menu is open.") + dare, .045f, .78f, .96f, .89f, dare.Length > 0 ? 15 : 17);
-            Button("ResumeButton", "RESUME GAME", .15f, .68f, .85f, .77f, () => Close());
+            // Wedged in the map? UNSTICK ME asks the host for clear ground a few metres off (UnstuckRules), from anywhere in a running match.
+            var me = NetworkPlayerCharacter.LocalPlayer;
+            bool unstick = UnstickAvailable(me);
+            Button("ResumeButton", "RESUME GAME", .15f, .68f, unstick ? .62f : .85f, .77f, () => Close());
+            if (unstick) Button("UnstickButton", "UNSTICK ME", .64f, .68f, .85f, .77f, () => { Close(); if (me != null && me.IsSpawned) me.RequestUnstuckRpc(); });
             // Three settings pages side by side; then the map (once the match has one) beside the stats.
             Button("VisualSettingsButton", "VISUAL SETTINGS", .15f, .55f, .37f, .64f, () => { ReadDisplayOptions(); ShowVideo(); });
             Button("ControlsButton", "CONTROLS & AUDIO", .39f, .55f, .61f, .64f, ShowControls);
@@ -256,8 +270,20 @@ namespace ProjectHollywood.UI
             bool soloMatch = SoloMatch.Active && MatchStateNetwork.Instance != null && MatchStateNetwork.Instance.IsSpawned &&
                 MatchStateNetwork.Instance.Phase.Value != MatchPhase.WaitingForPlayers;
             bool map = MapAvailable;
-            if (map) Button("MapButton", "MAP", .15f, .42f, .49f, .51f, () => ShowMap(false));
-            Button("StatsButton", "STATS & ACHIEVEMENTS", map ? .51f : .15f, .42f, .85f, .51f, ShowStats);
+            // A pad gets its button map here too.
+            bool padMap = GameControls.UsingController;
+            if (map && padMap)
+            {
+                Button("MapButton", "MAP", .15f, .42f, .37f, .51f, () => ShowMap(false));
+                Button("ControllerMapButton", "CONTROLLER", .39f, .42f, .61f, .51f, ShowControllerMap);
+                Button("StatsButton", "STATS", .63f, .42f, .85f, .51f, ShowStats);
+            }
+            else
+            {
+                if (map) Button("MapButton", "MAP", .15f, .42f, .49f, .51f, () => ShowMap(false));
+                else if (padMap) Button("ControllerMapButton", "CONTROLLER", .15f, .42f, .49f, .51f, ShowControllerMap);
+                Button("StatsButton", "STATS & ACHIEVEMENTS", map || padMap ? .51f : .15f, .42f, .85f, .51f, ShowStats);
+            }
             Button hudButton = null;
             bool photo = PhotoMode.Available;
             string HudButtonLabel() => GameControls.UsingController
@@ -505,9 +531,34 @@ namespace ProjectHollywood.UI
             Label($"ACHIEVEMENTS   {unlockedCount} / {ProgressionRules.Achievements.Count}", .44f, .80f, .955f, .86f, 17);
             var list = Label(lines.ToString().TrimEnd(), .44f, .19f, .955f, .79f, 14);
             list.alignment = TextAnchor.UpperLeft; list.lineSpacing = 1.3f;
-            Label("Counts finished matches only. Saved on this PC.", .36f, .065f, .955f, .16f, 13);
+            Button("CharactersButton", "CHARACTERS", .36f, .065f, .60f, .16f, ShowCharacters);
+            Label("Counts finished matches only. Saved on this PC.", .62f, .065f, .955f, .16f, 13);
             Button("StatsBackButton", "BACK", .045f, .065f, .34f, .16f, Back);
             Finish("StatsBackButton");
+        }
+
+        // Every survivor: who you can pick, and what each locked one asks for (CharacterUnlockRules). BACK returns to stats.
+        private void ShowCharacters()
+        {
+            Build("CHARACTERS", Page.Characters);
+            var s = PlayerProgress.Stats;
+            int pick = PlayerProgress.PlayableSurvivor;
+            Label($"UNLOCKED   {CharacterUnlockRules.UnlockedCount(s)} / {SurvivorCharacters.Count}", .045f, .80f, .955f, .86f, 17);
+            var lines = new System.Text.StringBuilder();
+            for (int i = 0; i < SurvivorCharacters.Count; i++)
+            {
+                bool unlocked = CharacterUnlockRules.IsUnlocked(s, i);
+                lines.Append(unlocked ? "<color=#8EE59B>+ " : "<color=#8B9096>- ").Append(SurvivorCharacters.Name(i)).Append("</color>");
+                if (i == pick) lines.Append("   <color=#F5C740>YOUR PICK</color>");
+                if (!unlocked)
+                    lines.Append("   <color=#8B9096>").Append(CharacterUnlockRules.RequirementWithProgress(CharacterUnlockRules.ForIndex(i), s)).Append("</color>");
+                lines.Append('\n');
+            }
+            var list = Label(lines.ToString().TrimEnd(), .045f, .19f, .955f, .79f, 17);
+            list.alignment = TextAnchor.UpperLeft; list.lineSpacing = 1.5f;
+            Label("Pick yours with CHARACTER (solo) or CHANGE CHARACTER (lobby). Everyone in the match sees who you play.", .36f, .065f, .955f, .16f, 13);
+            Button("CharactersBackButton", "BACK", .045f, .065f, .34f, .16f, Back);
+            Finish("CharactersBackButton");
         }
 
         // Other people in this match, under the name Vivox shows them by.
@@ -656,11 +707,14 @@ namespace ProjectHollywood.UI
             if (_displayPending) { RevertDisplay(); return; }
             if (_page == Page.HangoutFriends || _page == Page.HangoutGames) { ShowHangout(); return; }
             if (_page == Page.HangoutTv) { ShowHangoutGames(); return; }
-            if (_page == Page.HangoutTvScreen || _page == Page.HangoutTvSettings) { ShowHangoutTv(); return; }
+            if (_page == Page.HangoutTvScreen && _tvBig) { ExitTvBig(); return; }
+            if (_page == Page.HangoutTvScreen || _page == Page.HangoutTvSettings || _page == Page.HangoutTvRecent) { ShowHangoutTv(); return; }
             if (_page == Page.HangoutScores) { ShowHangoutGames(); return; }
             if (_page == Page.HangoutTvKeyboard) { LeaveTvKeyboard(); if (_tvKeyBack != null) _tvKeyBack(); else ShowHangoutTv(); return; }
             if (_page == Page.LeaveConfirmation || _page == Page.RestartConfirmation || _page == Page.Hangout) { ShowPause(); return; }
             if (_page == Page.Voice) { ShowControls(); return; }
+            if (_page == Page.Characters) { ShowStats(); return; }
+            if (_page == Page.ControllerMap) { ShowPause(); return; }
             // The map M opened shuts back into the match; the one from the pause menu returns to it.
             if (_page == Page.Map && _mapDirect) { Close(); return; }
             if ((_page == Page.Video || _page == Page.Controls || _page == Page.Stats || _page == Page.HowToPlay || _page == Page.Gameplay || _page == Page.Map) && _fromPause) { ShowPause(); return; }

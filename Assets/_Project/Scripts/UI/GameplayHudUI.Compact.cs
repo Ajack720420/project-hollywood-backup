@@ -179,17 +179,24 @@ namespace ProjectHollywood.UI
             if (cells[0].KeyCap == null) cells[0].Background.color = new Color(.06f, .075f, .08f, .9f);
             if (hunter)
             {
-                cells[0].Title.text = local.ActiveHunterEquipment.Value switch { HunterEquipment.OilGun => "FIRE OIL", HunterEquipment.Throwable => "THROW OIL", _ => "AXE" };
-                if (!local.ActionBusy && local.ActiveHunterEquipment.Value == HunterEquipment.Throwable)
+                // A pad's swing button is always the axe: the wheel's picks show on the fire ticket next door.
+                bool pad = GameControls.UsingController;
+                cells[0].Title.text = pad ? "AXE" : local.WheelUseSet ? WeaponWheelRules.Name(local.EquippedWeaponSlot)
+                    : local.ActiveHunterEquipment.Value switch { HunterEquipment.OilGun => "FIRE OIL", HunterEquipment.Throwable => "THROW OIL", _ => "AXE" };
+                if (pad) { if (!local.ActionBusy) cells[0].Status.text = "READY"; }
+                else if (local.WheelUseSet) cells[0].Status.text = local.WheelStatus(local.EquippedWeaponSlot, out _);
+                else if (!local.ActionBusy && local.ActiveHunterEquipment.Value == HunterEquipment.Throwable)
                     cells[0].Status.text = local.BabyOilCount.Value > 0 ? HudNumbers.LeftReady(local.BabyOilCount.Value) : "NO BOTTLES";
                 else if (!local.ActionBusy && local.ActiveHunterEquipment.Value == HunterEquipment.OilGun)
                     cells[0].Status.text = local.OilGunPressure.Value <= 0 ? "RECHARGING" : local.OilFireCooldown.Value > 0 ? HudNumbers.Seconds(local.OilFireCooldown.Value) : "READY";
-                _hunterAbilities[1].Title.text = "QUICK OIL";
+                _hunterAbilities[1].Title.text = pad ? (local.WheelUseSet ? WeaponWheelRules.Name(local.EquippedWeaponSlot) : "OIL GUN") : "QUICK OIL";
+                if (pad && local.WheelUseSet) _hunterAbilities[1].Status.text = local.WheelStatus(local.EquippedWeaponSlot, out _);
                 _identityObjective.text = MatchStateNetwork.Instance.ReceiptMode.Value ? ReceiptPrimaryAction(MatchStateNetwork.Instance, local) : "Track every survivor";
             }
             else
             {
                 cells[0].Title.text = MatchStateNetwork.HangoutLive ? (local.HangoutGunHeld == HangoutGun.Fists ? "FISTS" : "GUN")
+                    : GameControls.UsingController ? "BAT"
                     : local.EquippedSurvivorWeapon.Value switch { SurvivorWeapon.FreezeRay => "FREEZE RAY", SurvivorWeapon.TimeGun => "TIME GUN", _ => "BAT" };
                 _survivorAbilities[4].Title.text = local.HeldGadget.Value switch
                 {
@@ -197,8 +204,11 @@ namespace ProjectHollywood.UI
                     _ => local.GreaseCharges.Value > 0 ? "FRYER OIL" : "GADGET"
                 };
                 _identityObjective.text = MatchStateNetwork.Instance.ReceiptMode.Value ? ReceiptPrimaryAction(MatchStateNetwork.Instance, local)
-                    : MatchStateNetwork.HangoutLive ? HangoutRules.Objective(GameControls.UsingController, TouchControls.Active, GameControls.InteractLabel, YNArsenalControls.NorthLabel(GameControls.PlayStation)) : "Hide · heal · outlast the hunter";
+                    : MatchStateNetwork.HangoutLive ? HangoutRules.Objective(GameControls.UsingController, TouchControls.Active, GameControls.InteractLabel, GameControls.PadName(PadLayout.Wheel)) : "Hide · heal · outlast the hunter";
             }
+            // The first ticket is whatever the attack button uses right now, picture and all.
+            if (cells[0].Icon != null && !MatchStateNetwork.HangoutLive)
+                cells[0].Icon.Draw(HudIcons.ForSlot(GameControls.UsingController ? (hunter ? WeaponSlot.Axe : WeaponSlot.Bat) : local.EquippedWeaponSlot));
             if (cells[0].Status.text.StartsWith("NO ") || cells[0].Status.text.Contains("EMPTY")) cells[0].Status.color = new Color(.95f, .62f, .47f);
             SkinTickets(cells, accent);
             foreach (var cell in cells) FlashWhenReady(cell, accent);
@@ -301,7 +311,7 @@ namespace ProjectHollywood.UI
             var match = MatchStateNetwork.Instance;
             if (prompt.Length == 0 && local.IsFreeGuest && match != null && match.FedsSmokeOffer(local.transform.position))
             {
-                string emote = GameControls.Hint(GameControls.PlayStation ? "Share" : "View", "EMOTE", "J");
+                string emote = GameControls.Hint(GameControls.PadName(PadLayout.MapEmote), "EMOTE", "J");
                 prompt = $"[{emote}] Hold for emotes · choose POINT to call smoke at the gate";
             }
             bool visible = !PlayerMenuUI.IsOpen && IsEssentialHudVisible && MatchStateNetwork.Instance != null && MatchStateNetwork.Instance.Phase.Value == MatchPhase.Playing && prompt.Length > 0;

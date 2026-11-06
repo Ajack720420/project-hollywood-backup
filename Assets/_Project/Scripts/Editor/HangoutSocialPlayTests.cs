@@ -373,9 +373,10 @@ namespace ProjectHollywood.Editor.Tests
                     StringAssert.Contains("POP-UP BLOCKER: OFF", popup.GetComponentInChildren<Text>().text);
                     GameObject.Find("HangoutTvPictureButton").GetComponent<Button>().onClick.Invoke();
                     Assert.AreNotEqual(picture, HangoutTvPresenter.CompatiblePicture);
+                    popup.onClick.Invoke();
+                    Assert.IsTrue(HangoutTvPresenter.BlockPopups, "and back on");
                     GameObject.Find("HangoutTvSettingsBackButton").GetComponent<Button>().onClick.Invoke();
-                    GameObject.Find("HangoutTvPopupButton").GetComponent<Button>().onClick.Invoke();
-                    Assert.IsTrue(HangoutTvPresenter.BlockPopups, "the remote's quick switch is the same setting");
+                    Assert.IsNull(GameObject.Find("HangoutTvPopupButton"), "the switch lives in TV SETTINGS, not on the remote");
                 }
                 finally { HangoutTvPresenter.BlockPopups = blocker; HangoutTvPresenter.CompatiblePicture = picture; }
                 PlayerMenuUI.Instance.Close();
@@ -388,6 +389,9 @@ namespace ProjectHollywood.Editor.Tests
                 Assert.IsFalse(match.SetHangoutTvUrlServer(friend, "https://example.com/next", true), "only the remote holder's browsing moves the room");
                 Assert.AreEqual(HangoutTvRules.QuickSites[0], match.HangoutTvUrl.Value.ToString());
                 Assert.IsTrue(match.SetHangoutTvUrlServer(local, "https://m.youtube.com/watch?v=abc", true));
+                Assert.AreEqual("https://m.youtube.com/watch?v=abc", match.HangoutTvUrl.Value.ToString());
+                yield return WaitGame(cooldown);
+                Assert.IsFalse(match.SetHangoutTvUrlServer(local, "https://accounts.google.com/signin?continue=x", true), "a sign-in page stays on the phone that opened it");
                 Assert.AreEqual("https://m.youtube.com/watch?v=abc", match.HangoutTvUrl.Value.ToString());
 
                 yield return WaitGame(cooldown);
@@ -413,6 +417,100 @@ namespace ProjectHollywood.Editor.Tests
                 Assert.IsFalse(match.HangoutTv.Value.placed);
                 Assert.IsTrue(match.HangoutTvUrl.Value.IsEmpty, "a real match has no TV");
                 yield return Until(() => GameObject.Find(HangoutTvPresenter.TvName) == null, "the TV stayed up in a real match", 3);
+            }
+            finally { Object.Destroy(floor); }
+        }
+
+        [UnityTest, Timeout(300000)]
+        public IEnumerator HangoutTvScreenPageWorksWithTouch()
+        {
+            TouchControls.EditorForce = true;
+            try { yield return HangoutTvScreenPageFitsGoesFullScreenAndTakesATypedAddress(); }
+            finally { TouchControls.EditorForce = false; TouchControls.Reset(); }
+        }
+
+        // The screen page only stays open with a browser (Android), so its layout is built here without one and checked inside a
+        // single frame: a frame later the page notices and goes back to the remote.
+        [UnityTest, Timeout(300000)]
+        public IEnumerator HangoutTvScreenPageFitsGoesFullScreenAndTakesATypedAddress()
+        {
+            yield return StartHangoutForTest(18852);
+            var match = MatchStateNetwork.Instance;
+            var local = NetworkPlayerCharacter.LocalPlayer;
+            var floor = SocialFloor();
+            var menu = PlayerMenuUI.Instance;
+            const BindingFlags hidden = BindingFlags.NonPublic | BindingFlags.Instance;
+            var type = typeof(PlayerMenuUI);
+            string suffix = PhoneHudLayout.Compact ? "_phone" : "";
+            bool capture = SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null;
+            void Press(string name) => GameObject.Find(name).GetComponent<Button>().onClick.Invoke();
+            try
+            {
+                Assert.IsTrue(match.SetHangoutTvUrlServer(local, "https://www.espn.com/nba", false));
+                menu.OpenPause();
+                type.GetMethod("BuildTvScreen", hidden).Invoke(menu, new object[] { null });
+                Assert.IsTrue(PlayerMenuUI.TvScreenOpen);
+                Assert.IsFalse(PlayerMenuUI.TvScreenBig);
+
+                // The longest things this page shows: the pad's legend and a long private address.
+                var usingController = typeof(GameControls).GetProperty(nameof(GameControls.UsingController));
+                usingController.SetValue(null, true);
+                string legend = (string)type.GetMethod("TvLegendText", hidden).Invoke(menu, null);
+                usingController.SetValue(null, false);
+                ((Text)type.GetField("_tvLegend", hidden).GetValue(menu)).text = legend + " and the longer PlayStation names";
+                ((Text)type.GetField("_tvAddress", hidden).GetValue(menu)).text = HangoutTvRules.AddressBarText("https://accounts.example.com/" + new string('x', 200));
+                CheckHangoutMenuText();
+                if (capture) CaptureMenu("hangout_tv_screen" + suffix);
+
+                // FULL SCREEN: the picture fills the phone and everything else goes, and EXIT brings it all back.
+                var area = GameObject.Find("HangoutTvScreenArea").GetComponent<RectTransform>();
+                var panel = GameObject.Find("PlayerMenuPanel").GetComponent<RectTransform>();
+                float panelWidth = panel.rect.width, areaHeight = area.rect.height;
+                Press("HangoutTvPlayTool3");
+                Assert.IsTrue(PlayerMenuUI.TvScreenBig);
+                Assert.Greater(panel.rect.width, panelWidth, "the panel fills the screen");
+                Assert.AreEqual(panel.rect.width, area.rect.width, 1f, "and the picture fills the panel");
+                Assert.AreEqual(panel.rect.height, area.rect.height, 1f);
+                Assert.IsNull(GameObject.Find("HangoutTvTool0"), "no toolbar over the picture");
+                Assert.IsNull(GameObject.Find("HangoutTvAddressBar"), "no address bar over the picture");
+                Assert.IsNotNull(GameObject.Find("HangoutTvExitFull"), "a finger needs a way out");
+                if (capture) CaptureMenu("hangout_tv_screen_full" + suffix);
+                Press("HangoutTvExitFull");
+                Assert.IsFalse(PlayerMenuUI.TvScreenBig);
+                Assert.AreEqual(panelWidth, panel.rect.width, 1f);
+                Assert.AreEqual(areaHeight, area.rect.height, 1f);
+                Assert.IsNotNull(GameObject.Find("HangoutTvTool0"));
+                Assert.IsNotNull(GameObject.Find("HangoutTvAddressBar"));
+                Assert.IsNull(GameObject.Find("HangoutTvExitFull"));
+
+                Press("HangoutTvPlayTool3");
+                type.GetMethod("Back", hidden).Invoke(menu, null);
+                Assert.IsTrue(PlayerMenuUI.TvScreenOpen, "back leaves full screen first, not the page");
+                Assert.IsFalse(PlayerMenuUI.TvScreenBig);
+
+                // The address bar's keyboard: what you type goes straight to that address, with no search in between.
+                Press("HangoutTvAddressBar");
+                CheckHangoutMenuText();
+                if (capture) CaptureMenu("hangout_tv_address_keyboard" + suffix);
+                Press("TvKeyWww"); Press("TvKey_1_0"); Press("TvKeyCom");
+                yield return WaitGame(HangoutTvRules.RemoteCooldown + .05f);
+                Press("TvKeyGo");
+                yield return Until(() => match.HangoutTvUrl.Value.ToString() == "https://www.q.com", "the typed address never reached the host", 4);
+
+                // A selected address (as the bar opens with the current page): the first key replaces it, and DEL clears it.
+                string typed = null;
+                System.Action<string, bool> done = (text, go) => typed = text;
+                var open = type.GetMethod("OpenTvKeyboard", hidden);
+                open.Invoke(menu, new object[] { "T", "https://www.espn.com/nba", null, done, "", true });
+                Press("TvKey_1_0"); Press("TvKeyDone");
+                Assert.AreEqual("q", typed);
+                open.Invoke(menu, new object[] { "T", "https://www.espn.com/nba", null, done, "", true });
+                Press("TvKeyDelete"); Press("TvKeyDone");
+                Assert.AreEqual("", typed);
+                open.Invoke(menu, new object[] { "T", "abc", null, done, "", false });
+                Press("TvKey_1_0"); Press("TvKeyDone");
+                Assert.AreEqual("abcq", typed, "ordinary text is added to, not replaced");
+                menu.Close();
             }
             finally { Object.Destroy(floor); }
         }

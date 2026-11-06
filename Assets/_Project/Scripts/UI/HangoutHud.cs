@@ -102,11 +102,11 @@ namespace ProjectHollywood.UI
             string hint = "";
             if (car != null)
                 hint = car.SeatOf(_player) == 0
-                    ? GameControls.UsingController ? $"[{GameControls.RT}] gas  ·  [{GameControls.LT}] reverse  ·  [{GameControls.South}] handbrake  ·  [{GameControls.RB}] horn  ·  [{GameControls.West}] get out"
+                    ? GameControls.UsingController ? $"[{GameControls.PadName(PadLayout.Fire)}] gas  ·  [{GameControls.PadName(PadLayout.Focus)}] reverse  ·  [{GameControls.PadName(PadLayout.Jump)}] handbrake  ·  [{GameControls.PadName(PadLayout.Item)}] horn  ·  [{GameControls.InteractLabel}] get out"
                         : touch ? "" : "[W A S D] drive  ·  [Space] handbrake  ·  [Click] horn  ·  [F] get out"
                     : $"Riding with {car.DriverName}  ·  [{GameControls.InteractLabel}] get out";
             else if (live && !_player.IsHidden.Value && !touch)
-                hint = HangoutGunRules.Hint(gun, GameControls.UsingController, false);
+                hint = HangoutGunRules.Hint(gun, GameControls.UsingController, false, GameControls.PlayStation);
             if (hint != _hintShown) { _hintShown = hint; _hint.text = hint; }
 
             UpdateTag(live);

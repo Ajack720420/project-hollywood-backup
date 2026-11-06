@@ -62,6 +62,28 @@ namespace ProjectHollywood.Gameplay
     /// page with their own WebView (HangoutTvBrowser); the room shares only the address and the playback, so each phone
     /// loads it itself. Pure rules here: which addresses are allowed, playback sync, and the TV's volume by distance.
     /// </summary>
+    /// <summary>
+    /// The host's per-guest limit on remote use (HangoutTvRules.RemoteCooldown). Browsing reports (the remote holder's phone
+    /// following its own page) have their own bucket: they come at most every SyncInterval anyway, and sharing the buttons'
+    /// bucket made a link tapped just after PLAY, BACK 10S or TV SIZE bounce off the host, after which the holder's own TV
+    /// reloaded the room's old page.
+    /// </summary>
+    public sealed class TvRemoteThrottle
+    {
+        private readonly System.Collections.Generic.Dictionary<(ulong client, bool browsing), float> _nextAt =
+            new System.Collections.Generic.Dictionary<(ulong client, bool browsing), float>();
+
+        public bool TryUse(ulong client, bool browsing, float now)
+        {
+            var key = (client, browsing);
+            if (_nextAt.TryGetValue(key, out float next) && now < next) return false;
+            _nextAt[key] = now + HangoutTvRules.RemoteCooldown;
+            return true;
+        }
+
+        public void Clear() => _nextAt.Clear();
+    }
+
     public static class HangoutTvRules
     {
         public const int Width = 1280, Height = 720;
@@ -266,6 +288,40 @@ namespace ProjectHollywood.Gameplay
                 return url.EndsWith("/") ? url.Substring(0, url.Length - 1) : url;
             }
             return string.Equals(Trim(a), Trim(b), StringComparison.Ordinal);
+        }
+
+        // Pages that are personal to whoever opened them: everyone in the room loads what the remote holder browses to, so these
+        // stay on that one phone. Sign-in and checkout pages, and addresses carrying a secret in their query.
+        private static readonly string[] PrivateHostStarts = { "accounts.", "account.", "login.", "signin.", "auth.", "sso.", "secure.", "id." };
+        private static readonly string[] PrivatePathParts = { "login", "log-in", "signin", "sign-in", "signup", "sign-up", "oauth", "oauth2", "authorize", "checkout", "password", "account", "accounts", "2fa", "mfa" };
+        private static readonly string[] PrivateQueryNames = { "token", "access_token", "id_token", "refresh_token", "auth", "session", "sessionid", "sid", "password", "passwd", "pwd", "pass", "secret", "apikey", "api_key", "otp", "signature" };
+
+        /// <summary>A page that shouldn't move the room: a sign-in or checkout page, or an address with a secret in it.</summary>
+        public static bool PrivatePage(string url)
+        {
+            if (string.IsNullOrEmpty(url) || !Uri.TryCreate(url, UriKind.Absolute, out var uri)) return false;
+            string host = uri.Host.ToLowerInvariant();
+            foreach (var start in PrivateHostStarts) if (host.StartsWith(start, StringComparison.Ordinal)) return true;
+            foreach (var part in uri.AbsolutePath.ToLowerInvariant().Split('/'))
+                if (Array.IndexOf(PrivatePathParts, part) >= 0) return true;
+            foreach (var pair in uri.Query.TrimStart('?').Split('&'))
+            {
+                int equals = pair.IndexOf('=');
+                string name = (equals >= 0 ? pair.Substring(0, equals) : pair).ToLowerInvariant();
+                if (Array.IndexOf(PrivateQueryNames, name) >= 0) return true;
+            }
+            return false;
+        }
+
+        public const int AddressBarChars = 56;
+
+        /// <summary>The address bar's line: the connection, then the real host first (so a lookalike path can't hide it).</summary>
+        public static string AddressBarText(string url)
+        {
+            if (string.IsNullOrEmpty(url) || !Uri.TryCreate(url, UriKind.Absolute, out var uri)) return "TYPE A WEBSITE";
+            string shown = uri.Host + (uri.PathAndQuery == "/" ? "" : uri.PathAndQuery);
+            string scheme = uri.Scheme == "https" ? "HTTPS" : "NOT SECURE";
+            return (PrivatePage(url) ? scheme + " · NOT SHARED · " : scheme + " · ") + Trim(shown, AddressBarChars);
         }
 
         /// <summary>The settings page's line about this phone's picture and blocker, for checking a phone in the field.</summary>

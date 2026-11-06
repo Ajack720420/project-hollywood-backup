@@ -29,13 +29,14 @@ namespace ProjectHollywood.Gameplay
             new Vector2(move.x * speed * LungeSideControl, Mathf.Max(move.y * speed, AxeLungeSpeed * factor));
 
         // Oil gun: a near miss within this lateral distance of the shot still lands (wider further out).
-        public const float OilAssistBase = .25f, OilAssistPerMetre = .022f, OilAssistMax = .6f;
+        public const float OilAssistBoost = 1.05f;
+        public const float OilAssistBase = .25f * OilAssistBoost, OilAssistPerMetre = .022f * OilAssistBoost, OilAssistMax = .6f * OilAssistBoost;
         // Aim may lead the body by this much: the body turns with the camera, the muzzle turns a little further.
         public const float MaxAimYawOffset = 25f, MinPitch = -25f, MaxPitch = 60f;
 
         // On a controller or a touch screen (2026-11-04: the user, on a pad and on the tablet, struggled to land it; asked for
-        // only a slight help): the band is a little wider, about 15 cm more at 10 m. The mouse keeps the old one.
-        public const float PadAssistBase = .34f, PadAssistPerMetre = .028f, PadAssistMax = .75f;
+        // only a slight help): the band is a little wider, about 15 cm more at 10 m. Both bands receive the same five percent relative boost.
+        public const float PadAssistBase = .34f * OilAssistBoost, PadAssistPerMetre = .028f * OilAssistBoost, PadAssistMax = .75f * OilAssistBoost;
 
         public static float OilAssistRadius(float along) => Mathf.Min(OilAssistMax, OilAssistBase + OilAssistPerMetre * Mathf.Max(0f, along));
 
@@ -63,7 +64,7 @@ namespace ProjectHollywood.Gameplay
 
         // Touch screens: the oil gun locks onto a guest anywhere the muzzle can turn to (a little inside MaxAimYawOffset,
         // since the body may still be turning when the shot leaves), so a tablet player only points roughly at them.
-        public const float TouchLockYaw = 22f;
+        public const float TouchLockYaw = 22f * OilAssistBoost;
 
         /// <summary>
         /// Whether a touch player's oil gun locks onto <paramref name="chest"/>, and how good a pick it is (lower is better:

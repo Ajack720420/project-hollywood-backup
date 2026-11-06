@@ -43,6 +43,8 @@ namespace ProjectHollywood.UI
             public Graphic Background;   // the ticket shape once the skin is on (GameplayHudUI.Skin)
             public Image Selection;
             public HudShape Flash, KeyCap;
+            /// <summary>The controller button's own mark on the keycap, drawn over its name (PadGlyphs).</summary>
+            public HudStrokes Glyph;
             public HudStrokes Icon;
             public string Key;
             public float WaitingSince = -1f, ReadyFlashAt = -10f;
@@ -292,7 +294,7 @@ namespace ProjectHollywood.UI
 
         private void UpdateHunterRoleHud(MatchStateNetwork match, NetworkPlayerCharacter player)
         {
-            _identityTitle.text = "THE HUNTER";
+            _identityTitle.text = "DIDDY";
             _identityObjective.text = match.ReceiptMode.Value
                 ? ReceiptPrimaryAction(match, player)
                 : "ELIMINATE THE SURVIVORS";
@@ -308,14 +310,12 @@ namespace ProjectHollywood.UI
             _bigNumber.Show(_statusValue, (pressure, capacity), k => BigNumber(k.value, k.max));
             _statusFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01((float)pressure / capacity), 1f);
 
-            string attackKey = GameControls.UsingController ? GameControls.RT : "LMB / V";
-            string gunKey = GameControls.UsingController ? GameControls.LT : "G / MMB";
-            string sprayKey = GameControls.UsingController ? "D-PAD L" : "R";
-            string rushKey = GameControls.UsingController ? "D-PAD R" : "T";
-            string switchKey = GameControls.UsingController
-                ? $"{GameControls.LT} + {YNArsenalControls.NorthLabel(GameControls.PlayStation)}"
-                : "X";
-            string cloakKey = GameControls.UsingController ? "D-PAD UP" : "I";
+            string attackKey = GameControls.UsingController ? GameControls.AttackLabel : "LMB / V";
+            string gunKey = GameControls.UsingController ? GameControls.FireLabel : "G / MMB";
+            string sprayKey = GameControls.UsingController ? GameControls.PadTicket(PadLayout.Left) : "R";
+            string rushKey = GameControls.UsingController ? GameControls.PadTicket(PadLayout.Right) : "T";
+            string switchKey = GameControls.UsingController ? GameControls.PadName(PadLayout.Wheel) : "X";
+            string cloakKey = GameControls.UsingController ? GameControls.PadName(PadLayout.Wheel) : "I";
 
             SetAbility(_hunterAbilities[0], attackKey, player.ActionBusy ? "BUSY" : "READY");
             // Labels with numbers come from HudNumbers (built once each, not every frame).
@@ -325,17 +325,17 @@ namespace ProjectHollywood.UI
             string switchStatus = !player.SwitchUnlocked ? DiddyPowerSetRules.LockedStatus : player.SwitchActive.Value ? HudNumbers.ActivePercentLabel(player.SwitchCharge.Value) : player.SwitchRecoveryRemaining.Value > 0 ? HudNumbers.Seconds(player.SwitchRecoveryRemaining.Value) : HudNumbers.PercentReady(player.SwitchCharge.Value);
             SetAbility(_hunterAbilities[4], switchKey, switchStatus);
             SetAbility(_hunterAbilities[5], cloakKey, player.IsCloaked.Value ? HudNumbers.ActiveSeconds(player.CloakRemaining.Value) : "READY");
-            SetAbility(_hunterAbilities[6], GameControls.UsingController ? "D-PAD DOWN" : "Z",
+            SetAbility(_hunterAbilities[6], GameControls.UsingController ? GameControls.PadTicket(PadLayout.Down) : "Z",
                 player.ShoutCooldown.Value > 0f ? HudNumbers.Seconds(player.ShoutCooldown.Value) : "READY");
-            SetAbility(_hunterAbilities[7], GameControls.UsingController ? GameControls.LB : "ENTER",
+            SetAbility(_hunterAbilities[7], GameControls.UsingController ? GameControls.PadTicket(PadLayout.Vision) : "ENTER",
                 player.XRayOn ? HudNumbers.ActiveSeconds(player.XRayRemaining.Value) : player.XRayCooldown.Value > 0f ? HudNumbers.Seconds(player.XRayCooldown.Value) : "READY");
         }
 
         private void UpdateSurvivorRoleHud(MatchStateNetwork match, NetworkPlayerCharacter player)
         {
             bool hangout = match.IsHangout;
-            _identityTitle.text = hangout ? "HANGING OUT" : "THE SURVIVOR";
-            _identityObjective.text = hangout ? HangoutRules.Objective(GameControls.UsingController, TouchControls.Active, GameControls.InteractLabel, YNArsenalControls.NorthLabel(GameControls.PlayStation)) : !match.ReceiptMode.Value ? "OUTLAST THE HUNTER" : ReceiptPrimaryAction(match, player);
+            _identityTitle.text = hangout ? "HANGING OUT" : "CIA OPERATIVE";
+            _identityObjective.text = hangout ? HangoutRules.Objective(GameControls.UsingController, TouchControls.Active, GameControls.InteractLabel, GameControls.PadName(PadLayout.Wheel)) : !match.ReceiptMode.Value ? "OUTLAST THE HUNTER" : ReceiptPrimaryAction(match, player);
             int maxHealth = GameConfig.Instance != null ? GameConfig.Instance.survivorMaxHealth : 100;
             int health = Mathf.Clamp(player.Health.Value, 0, maxHealth);
             // Arms full: say so, in the colour of a warning, so the slowdown never feels like lag.
@@ -352,12 +352,13 @@ namespace ProjectHollywood.UI
                 (k.helmet ? "  ·  HELMET" : "") + (k.grease > 0 ? $"  ·  GREASE {k.grease}" : "") + (k.rush >= 0 ? $"  ·  RUSH {k.rush}s" : ""));
             _statusFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01((float)health / Mathf.Max(1, maxHealth)), 1f);
 
-            string attackKey = GameControls.UsingController ? GameControls.RT : "LMB / V";
-            string freezeKey = GameControls.UsingController ? GameControls.LT : "G";
-            string timeKey = GameControls.UsingController
-                ? $"{YNArsenalControls.NorthLabel(GameControls.PlayStation)} → {GameControls.RT}"
-                : "Y";
-            string healKey = GameControls.UsingController ? "D-PAD DOWN" : "H";
+            // On a pad the rays and the gadget say the fire button when it would use them, else the wheel that picks them.
+            string wheelKey = GameControls.PadName(PadLayout.Wheel), fireKey = GameControls.FireLabel;
+            var firing = player.PadFireSlot;
+            string attackKey = GameControls.UsingController ? (hangout && player.HangoutGunHeld != HangoutGun.Fists ? fireKey : GameControls.AttackLabel) : "LMB / V";
+            string freezeKey = GameControls.UsingController ? (firing == WeaponSlot.FreezeRay ? fireKey : wheelKey) : "G";
+            string timeKey = GameControls.UsingController ? (firing == WeaponSlot.TimeGun ? fireKey : wheelKey) : "Y";
+            string healKey = GameControls.UsingController ? GameControls.PadTicket(PadLayout.Down) : "H";
             string primaryStatus = hangout && player.HangoutGunHeld != HangoutGun.Fists ? HangoutGunRules.Name(player.HangoutGunHeld) : player.EquippedSurvivorWeapon.Value switch
             {
                 SurvivorWeapon.FreezeRay => player.FreezeCharges.Value <= 0 ? "NO CHARGES" : player.FreezeFireCooldown.Value > 0 ? HudNumbers.Seconds(player.FreezeFireCooldown.Value) : HudNumbers.LeftReady(player.FreezeCharges.Value),
@@ -370,13 +371,13 @@ namespace ProjectHollywood.UI
             var gadget = player.HeldGadget.Value;
             // No gadget in hand: the item slot is the fryer oil, if they have some.
             if (gadget == Gadget.None && player.GreaseCharges.Value > 0)
-                SetAbility(_survivorAbilities[4], GameControls.UsingController ? GameControls.RB : "B", HudNumbers.LeftReady(player.GreaseCharges.Value));
+                SetAbility(_survivorAbilities[4], GameControls.UsingController ? wheelKey : "B", HudNumbers.LeftReady(player.GreaseCharges.Value));
             else
-                SetAbility(_survivorAbilities[4], GameControls.UsingController ? GameControls.RB : "Z",
+                SetAbility(_survivorAbilities[4], GameControls.UsingController ? (firing == WeaponSlot.Gadget ? fireKey : wheelKey) : "Z",
                     gadget == Gadget.None ? "FIND ONE" : player.GadgetCharges.Value <= 0 ? "NO CHARGES" : HudNumbers.LeftReady(player.GadgetCharges.Value));
             SetAbility(_survivorAbilities[3], healKey, player.MedkitCount.Value <= 0 ? "NO MEDKITS" : health >= maxHealth ? "FULL HEALTH" : "READY");
             // A lit beam is how the hunter spots you from afar, so the cell says so.
-            SetAbility(_survivorAbilities[5], GameControls.UsingController ? "RS PRESS" : "L", player.IsFlashlightOn.Value ? "ON · VISIBLE" : "OFF");
+            SetAbility(_survivorAbilities[5], GameControls.UsingController ? GameControls.PadTicket(PadLayout.Light) : "L", player.IsFlashlightOn.Value ? "ON · VISIBLE" : "OFF");
         }
 
         // A HUD line built from a few values, rebuilt only when they change or something else has written the text since:

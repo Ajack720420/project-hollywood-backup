@@ -50,13 +50,12 @@ namespace ProjectHollywood.UI
                     local.SetLobbyRoleRpc(role);SessionController.Instance.preferredRole=role;break;
                 }
             });
-            // Which of the four survivors to play as a guest; a character someone else picked first goes to the next free one.
+            // Which unlocked survivor to play as a guest; a character someone else picked first goes to the next free one.
             _characterButton = OnlineButton("LobbyCharacterButton","CHANGE CHARACTER",.04f,.21f,.96f,.35f,()=>
             {
                 var local=NetworkPlayerCharacter.LocalPlayer;
                 if(local==null)return;
-                ProjectHollywood.Gameplay.SurvivorCharacters.Preferred++;
-                local.RequestSurvivorCharacterRpc((byte)ProjectHollywood.Gameplay.SurvivorCharacters.Preferred);
+                local.RequestSurvivorCharacterRpc((byte)ProjectHollywood.Progression.PlayerProgress.CycleSurvivor());
             });
             _copyButton = OnlineButton("CopyJoinCodeButton","COPY CODE",.04f,.38f,.45f,.52f,CopyJoinCode);
             _inviteButton = OnlineButton("InviteButton","INVITE",.51f,.38f,.96f,.52f,InviteFriend);
@@ -133,9 +132,10 @@ namespace ProjectHollywood.UI
                 foreach(var player in match.Players) if(local!=null&&player.clientId==local.OwnerClientId)
                 {ready=player.isReady;preference=player.preferredRole;break;}
                 _readyButton.GetComponentInChildren<Text>().text=ready?"NOT READY":"READY";
-                _roleButton.interactable=match.Phase.Value==MatchPhase.WaitingForPlayers||match.Phase.Value==MatchPhase.Countdown;
+                _roleButton.interactable=!match.AiHunterMode.Value&&(match.Phase.Value==MatchPhase.WaitingForPlayers||match.Phase.Value==MatchPhase.Countdown);
+                _roleButton.GetComponentInChildren<Text>().text=match.AiHunterMode.Value?"AI DIDDY · YOU PLAY GUEST":"CHANGE ROLE";
                 _characterButton.interactable=match.Phase.Value!=MatchPhase.Playing;
-                string role=preference==PlayerRole.Hunter?"Diddy":preference==PlayerRole.Survivor?"Guest":"Any";
+                string role=match.AiHunterMode.Value?"Guest vs AI Diddy":preference==PlayerRole.Hunter?"Diddy":preference==PlayerRole.Survivor?"Guest":"Any";
                 // The build goes with the code: a friend on PC or phone needs the same one to see and join this lobby.
                 _lobbyInfo.text=$"LOBBY · {match.ReadyHumans} human players ready\nRole: {role} · Survivor: {LobbyCharacterText(local)}\n"+
                     "Friends need build "+NetBuildIdentity.DisplayLabel;
@@ -171,11 +171,13 @@ namespace ProjectHollywood.UI
 
         private static string LobbyCharacterText(NetworkPlayerCharacter local)
         {
-            int wanted=ProjectHollywood.Gameplay.SurvivorCharacters.Preferred;
+            int wanted=ProjectHollywood.Progression.PlayerProgress.PlayableSurvivor;
             if(local==null||local.Role.Value!=PlayerRole.Survivor)return ProjectHollywood.Gameplay.SurvivorCharacters.Name(wanted);
             int got=local.SurvivorLook.Value;
+            // Your pick was taken and the free character the host gave you is one you haven't unlocked: it's yours this match.
+            string loan=ProjectHollywood.Progression.PlayerProgress.IsSurvivorUnlocked(got)?"":", on loan";
             return got==wanted?ProjectHollywood.Gameplay.SurvivorCharacters.Name(got)
-                :$"{ProjectHollywood.Gameplay.SurvivorCharacters.Name(got)} ({ProjectHollywood.Gameplay.SurvivorCharacters.Name(wanted)} taken)";
+                :$"{ProjectHollywood.Gameplay.SurvivorCharacters.Name(got)} ({ProjectHollywood.Gameplay.SurvivorCharacters.Name(wanted)} taken{loan})";
         }
 
         private void UpdateHostTools(MatchStateNetwork match,bool show)

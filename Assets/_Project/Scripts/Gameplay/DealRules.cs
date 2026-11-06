@@ -10,8 +10,9 @@ namespace ProjectHollywood.Gameplay
     /// <summary>
     /// A guest's replicated 360 Deal state. <c>other</c> is the carrier's NetworkObjectId while carried and the table
     /// index while tabled; <c>since</c> is when this stage began and <c>deadline</c> when it runs out (back on your feet
-    /// when downed, wriggled free when carried, signed when tabled), both in server presentation time. <c>risen</c> is
-    /// when they last got back up off the floor, for the get-up animation.
+    /// when downed, signed when tabled), both in server presentation time. A carried guest's deadline never runs out: it is
+    /// only a struggle meter (<see cref="DealRules.CarriedMeterSeconds"/>). <c>risen</c> is when they last got back up off
+    /// the floor, for the get-up animation.
     /// </summary>
     public struct DealState : INetworkSerializable, IEquatable<DealState>
     {
@@ -47,9 +48,10 @@ namespace ProjectHollywood.Gameplay
     /// the estate and sit them down, and a contract starts counting down. Another guest can tear it up and get them out
     /// (brought back a second time, it runs out in seconds). If it runs out they sign: they get up looking like any guest
     /// who got away, but secretly work for Diddy. He gets one signature a match. Left on the floor, a guest gets back up
-    /// on their own; a teammate kneeling beside them is quicker. Any stun on Diddy while he carries someone drops them
-    /// back on their feet, and they wriggle free if he takes too long. If no loyal guest is left on their feet, everyone
-    /// still down or at a table is finished and the night is his.
+    /// on their own; a teammate kneeling beside them is quicker. Nobody frees themselves from his arms, however far he
+    /// carries them: only a teammate can, by stunning him (a bat or spatula hit, the freeze ray, an air horn, fryer oil
+    /// under his feet), which drops them back on their feet. If no loyal guest is left on their feet, everyone still down
+    /// or at a table is finished and the night is his.
     /// </summary>
     public static class DealRules
     {
@@ -60,10 +62,13 @@ namespace ProjectHollywood.Gameplay
         public const float SelfRecoverSeconds = 35f, HelpUpSeconds = 3f, HelpRange = 1.7f, GetUpSeconds = 1.2f;
         public const float RiseGraceSeconds = GetUpSeconds + 1f;   // after getting up, a lethal swing leaves them on 1 health instead
 
-        // Diddy picking them up and carrying them.
-        public const float PickUpRange = 1.9f, PickUpSeconds = .9f, CarrySpeedFactor = .88f, WriggleFreeSeconds = 16f;
-        public const float WriggleBoost = .6f;          // extra seconds of progress per second they struggle (holding a direction)
-        public const float WriggleStunSeconds = 2.5f;   // he staggers when they kick free
+        // Diddy picking them up and carrying them. A carried guest can't get free by themselves, however long the carry or hard
+        // they fight: only a stun on Diddy drops them (TickDealServer), so a teammate has to hit him or put him on the floor.
+        public const float PickUpRange = 1.9f, PickUpSeconds = .9f, CarrySpeedFactor = .88f;
+        /// <summary>A carried guest's <c>deadline</c> is only a meter for the carry animation (DealCarryPresenter shows them
+        /// fighting him while it shrinks): this far ahead, longer than any match, and never enforced.</summary>
+        public const float CarriedMeterSeconds = 3600f;
+        public const float StruggleBoost = .6f;          // meter seconds a carried guest burns per second they fight him (holding a direction)
         public const float DropStunSeconds = 1.5f;       // the guest he drops is free; he is not long behind
 
         // The tables.
@@ -93,8 +98,9 @@ namespace ProjectHollywood.Gameplay
         /// <summary>How long the contract runs for a guest sat down with <paramref name="strikes"/> earlier signings already on them.</summary>
         public static float ContractSeconds(int strikesBefore) => strikesBefore + 1 >= StrikesToSign ? LastStrikeSignSeconds : SignSeconds;
 
-        /// <summary>Carried-time progress for one tick: time passes anyway, struggling speeds it up.</summary>
-        public static float WriggleStep(float dt, bool struggling) => dt * (1f + (struggling ? WriggleBoost : 0f));
+        /// <summary>How far a carried guest's struggle meter drops in one tick while they fight him. It only shows the struggle on
+        /// every screen; it never gets them anywhere (CarriedMeterSeconds).</summary>
+        public static float StruggleStep(float dt) => dt * StruggleBoost;
 
         /// <summary>The chair a tabled guest sits in, in front of the desk at <paramref name="table"/> facing along <paramref name="yaw"/>.</summary>
         public static Vector3 ChairPoint(Vector3 table, float yaw) => table - Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * ChairBack;

@@ -57,7 +57,7 @@ namespace ProjectHollywood.Headless.Tests
         public void PublicSessionListingMirrorMatchesTheSessionBrowser()
         {
             string source = Squash(Source("Networking/MpsSessionService.Browser.cs"));
-            StringAssert.Contains("public sealed class PublicSessionListing { public string Id, Name, Map; public int Players, Capacity; }", source);
+            StringAssert.Contains("public sealed class PublicSessionListing { public string Id, Name, Map; public int Players, Capacity; public bool AiHunter; }", source);
         }
 
         [Test]

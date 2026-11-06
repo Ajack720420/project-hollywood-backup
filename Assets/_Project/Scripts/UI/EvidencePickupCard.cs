@@ -80,9 +80,9 @@ namespace ProjectHollywood.UI
             {
                 _name.text = ReceiptRules.ItemName(match.Receipts[carried].item);
                 int photos = _player.Photos.Value;
-                _caption.text = photos >= ReceiptRules.MaxPhotos ? "Phone full. Send your photos at an UPLINK."
-                    : photos > 1 ? $"{photos} photos on your phone. Nerves are slowing you down: send them at an UPLINK."
-                    : "Send it at an UPLINK. Every photo you carry makes you more nervous.";
+                _caption.text = photos >= ReceiptRules.MaxPhotos ? "Phone full. Upload your photos at a STARLINK."
+                    : photos > 1 ? $"{photos} photos on your phone. Nerves are slowing you down: upload them at a STARLINK."
+                    : "Upload it at a STARLINK. Every photo you carry makes you more nervous.";
                 _age = 0f;
                 _carried = carried;
             }

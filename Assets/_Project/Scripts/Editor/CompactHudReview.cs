@@ -104,7 +104,7 @@ namespace ProjectHollywood.Editor
                 InputSystem.QueueStateEvent(pad,new GamepadState{rightStick=new Vector2(.3f,0)});yield return null;
                 GameControls.UpdateDevice();InputSystem.QueueStateEvent(pad,new GamepadState());yield return null;
                 yield return Capture("survivor_controller");ValidateLayout("controller prompts");
-                Check(GameControls.UsingController&&TextNamed("Ability_BAT","Input").text==GameControls.RT,"Controller primary binding is shown");
+                Check(GameControls.UsingController&&TextNamed("Ability_BAT","Input").text==GameControls.AttackLabel,"Controller primary binding is shown");
                 Check(TextNamed("Ability_BAT","Status").text.Contains("READY"),"Selected time gun returns to ready with charges remaining");
                 foreach(var marker in GameObject.Find("ReceiptsHud").GetComponentsInChildren<Text>().Where(t=>t.name=="WorldMarker"&&t.IsActive()))
                 {

@@ -197,12 +197,20 @@ namespace ProjectHollywood.Networking
             int occupied = CountOccupiedHumanSlots(NetworkManager.Singleton.ConnectedClientsIds, _pendingConnections);
             var match = MatchStateNetwork.Instance;
             bool remote = request.ClientNetworkId != NetworkManager.ServerClientId;
-            if (remote && !restoring && match != null && match.IsSpawned && !match.AcceptsFreshPlayers)
+            bool playingMatch = match != null && match.IsSpawned && !match.IsHangout && match.Phase.Value == MatchPhase.Playing;
+            if (remote && !restoring && match != null && match.IsSpawned && !match.AcceptsFreshPlayers && !playingMatch)
             { response.Approved = false; response.CreatePlayerObject = false; response.Reason = NetDisconnectRules.MatchStartedReason; return; }
             int bots = 0;
             if (match != null && match.IsSpawned) foreach (var player in match.Players) if (player.isBot) bots++;
-            if (remote && !restoring && occupied + bots + _recovery.Count >= maxCapacity)
-            { response.Approved = false; response.CreatePlayerObject = false; response.Reason = NetDisconnectRules.SessionFullReason(maxCapacity); return; }
+            if (remote && !restoring)
+            {
+                int countedBots = bots - (match != null && match.IsSpawned ? match.ReservedBotJoinCount : 0);
+                int replace = NetBotSlotRules.ReplacementsForJoin(maxCapacity, occupied, countedBots, _recovery.Count, HostAiHunter);
+                if (replace < 0 || (!playingMatch && replace > 0 && (match == null || !match.IsSpawned || !match.TryRemoveLobbyBotsServer(replace))))
+                { response.Approved = false; response.CreatePlayerObject = false; response.Reason = NetDisconnectRules.SessionFullReason(maxCapacity); return; }
+                if (playingMatch && !match.TryReservePlayingBotServer(request.ClientNetworkId))
+                { response.Approved = false; response.CreatePlayerObject = false; response.Reason = "No living Survivor bot is available to take over. Join the next round."; return; }
+            }
             response.Approved = true; response.CreatePlayerObject = true;
             RecordAdmission(request.ClientNetworkId, ticket, restoring);
             if (remote) _pendingConnections.Add(request.ClientNetworkId);
@@ -238,6 +246,7 @@ namespace ProjectHollywood.Networking
         {
             if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer) { CaptureServerDeparture(clientId); CheckDepartedLobbyMember(clientId); }
             _pendingConnections.Remove(clientId);
+            MatchStateNetwork.Instance?.CancelBotJoinServer(clientId);
             if (NetworkManager.Singleton == null) return;
 
             string reason = NetworkManager.Singleton.DisconnectReason;
@@ -262,8 +271,12 @@ namespace ProjectHollywood.Networking
             }
         }
 
+        /// <summary>The hosting request's co-op mode, captured by MatchStateNetwork when its scene spawns.</summary>
+        public bool HostAiHunter { get; private set; }
+
         /// <param name="hangout">Host a HANGOUT (HangoutRules) instead of a match.</param>
-        public async Task<SessionResult> StartLocalHostAsync(string address, ushort port, string gameplayScene, bool hangout = false)
+        /// <param name="aiHunter">In a match, reserve AI Diddy and cast every human as a Survivor.</param>
+        public async Task<SessionResult> StartLocalHostAsync(string address, ushort port, string gameplayScene, bool hangout = false, bool aiHunter = false)
         {
             if (!BeginSessionOperation()) return SessionResult.Fail("A connection operation is already active.");
             try
@@ -273,6 +286,7 @@ namespace ProjectHollywood.Networking
                 selectedGameplayScene = string.IsNullOrWhiteSpace(gameplayScene) ? GameConfig.DefaultGameplayScene : gameplayScene;
                 ActiveService = _localService;
                 HangoutSession.Hosting = hangout;
+                HostAiHunter = aiHunter && !hangout;
     
                 LogStatus($"Starting {(hangout ? "LAN hangout" : "Local Host")} on {address}:{port} -> {selectedGameplayScene}...");
                 var result = await _localService.HostSessionAsync(address, port, config != null ? config.maxPlayers : 5);
@@ -307,8 +321,9 @@ namespace ProjectHollywood.Networking
         }
 
         /// <param name="hangout">Host a friends-only HANGOUT (HangoutRules): a private session, joined by code.</param>
-        public async Task<SessionResult> StartRelayHostAsync(string gameplayScene, bool hangout = false)
+        public async Task<SessionResult> StartRelayHostAsync(string gameplayScene, bool hangout = false, bool aiHunter = false)
         {
+            if (InternetPlayRefused(out var refused)) return refused;   // a modified copy, when the owner restricts it
             if (!BeginSessionOperation()) return SessionResult.Fail("A connection operation is already active.");
             try
             {
@@ -317,9 +332,10 @@ namespace ProjectHollywood.Networking
                 selectedGameplayScene = string.IsNullOrWhiteSpace(gameplayScene) ? GameConfig.DefaultGameplayScene : gameplayScene;
                 ActiveService = _mpsService;
                 HangoutSession.Hosting = hangout;
+                HostAiHunter = aiHunter && !hangout;
     
                 LogStatus(hangout ? "Opening a private hangout via Unity Multiplayer Services..." : "Creating Relay Session via Unity Multiplayer Services...");
-                var result = await _mpsService.HostSessionAsync(string.Empty, 0, config != null ? config.maxPlayers : 5);
+                var result = await _mpsService.HostSessionAsync(string.Empty, 0, (config != null ? config.maxPlayers : 5) - (HostAiHunter ? 1 : 0));
                 if (!result.success) HangoutSession.Hosting = false;
                 LogStatus(result.success ? $"Relay Join Code: {result.joinCodeOrEndpoint}" : result.errorMessage);
                 WriteTelemetry($"RELAY_HOST_START success={result.success} code={result.joinCodeOrEndpoint} error={result.errorMessage}");
@@ -332,6 +348,7 @@ namespace ProjectHollywood.Networking
 
         public async Task<SessionResult> JoinRelayByCodeAsync(string joinCode)
         {
+            if (InternetPlayRefused(out var refused)) return refused;   // a modified copy, when the owner restricts it
             if (!BeginSessionOperation()) return SessionResult.Fail("A connection operation is already active.");
             try
             {

@@ -610,7 +610,7 @@ namespace ProjectHollywood.Player
                 _emoteChoice = tap.magnitude < Mathf.Max(1, Screen.height) * .08f ? -1 : WheelSlot(tap, MechanicsRules.Emotes.Length);
                 confirm = true;
             }
-            input.look = Vector2.zero; input.attack = false;
+            input.look = Vector2.zero; input.attack = input.padSwing = input.padFire = false;
             _mechanicsSwallowsClick = _mechanicsSwallowsDigits = true;
             if (!held || confirm || !canEmote)
             {
@@ -631,9 +631,8 @@ namespace ProjectHollywood.Player
         private void SendMechanicsInput(GameplayInput input)
         {
             var tuning = MechanicsTuning.Instance;
-            bool dodge = input.dodge || (input.dodgeStick && Role.Value == PlayerRole.Survivor);
             // From the stick and the camera (EvadeRules): on a client it starts here at once and the host follows (PressDodge).
-            if (dodge && MechanicsRules.CanRoleDodge(Role.Value, tuning)) PressDodge(input.move, _localCameraYaw);
+            if (input.dodge && MechanicsRules.CanRoleDodge(Role.Value, tuning)) PressDodge(input.move, _localCameraYaw);
             if (input.drink && Role.Value == PlayerRole.Survivor) RequestDrinkRpc();
         }
 
@@ -644,7 +643,7 @@ namespace ProjectHollywood.Player
             if (IsKnockedDown) { prompt = "SLIPPED ON BABY OIL — getting up…"; return true; }
             if (IsBodyAction(BodyActionKind.SeatEnter) || IsBodyAction(BodyActionKind.SeatExit) || IsBodyAction(BodyActionKind.PushEnter) || IsBodyAction(BodyActionKind.PushExit))
             { prompt = string.Empty; return true; }
-            string f = GameControls.InteractLabel, drink = GameControls.Hint("D-pad Left", "SODA", "R");
+            string f = GameControls.InteractLabel, drink = GameControls.DrinkLabel;
             switch (Hold.Value.kind)
             {
                 case HoldKind.Seat:

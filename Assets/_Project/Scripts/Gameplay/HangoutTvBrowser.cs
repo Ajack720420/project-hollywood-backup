@@ -89,6 +89,9 @@ namespace ProjectHollywood.Gameplay
         public void Scroll(Vector2 uv, float notchesRight, float notchesDown) => Send("scroll", uv.x, uv.y, notchesRight, notchesDown);
         /// <summary>The mouse pointer over a point (hover effects).</summary>
         public void Hover(Vector2 uv) => Send("hover", uv.x, uv.y);
+        /// <summary>True while the page itself is fullscreen (YouTube's own button).</summary>
+        public bool IsFullscreen => Get("isFullscreen", false);
+        public void ExitFullscreen() => Send("exitFullscreen");
         public void Reload() => Send("reload");
         public void Forward() => Send("goForward");
 

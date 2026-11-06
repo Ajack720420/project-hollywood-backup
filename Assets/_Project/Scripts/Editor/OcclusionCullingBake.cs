@@ -63,6 +63,10 @@ namespace ProjectHollywood.Editor
         [MenuItem("ProjectHollywood/Performance/Bake occlusion culling (White Party)")]
         public static void BakeWhiteParty() => Run(bake: true, ProjectHollywood.Editor.WhiteParty.WhitePartyBuilder.ScenePath);
 
+        /// <summary>Bakes only Cristal Lake (CristalLakeBuilder rebuilds that scene, so it needs its own bake afterwards).</summary>
+        [MenuItem("ProjectHollywood/Performance/Bake occlusion culling (Cristal Lake)")]
+        public static void BakeCristalLake() => Run(bake: true, ProjectHollywood.Editor.CristalLake.CristalLakeBuilder.ScenePath);
+
         [MenuItem("ProjectHollywood/Performance/Clear occlusion culling data")]
         public static void ClearData()
         {

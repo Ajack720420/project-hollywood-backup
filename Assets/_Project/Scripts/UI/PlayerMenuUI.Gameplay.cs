@@ -38,7 +38,7 @@ namespace ProjectHollywood.UI
                 Row("AutoDoorsSetting", "Auto-open entry doors", 0, row++, () => GameplayAssistPreferences.AutoDoors ? "On" : "Off",
                     d => GameplayAssistPreferences.AutoDoors = !GameplayAssistPreferences.AutoDoors);
                 Row("ToggleSprintSetting", GameControls.UsingController ? "Controller sprint" : "Toggle sprint", 0, row++,
-                    () => GameControls.UsingController ? GameplayAssistPreferences.ToggleControllerSprint ? "Tap L3" : "Hold L3"
+                    () => GameControls.UsingController ? GameplayAssistPreferences.ToggleControllerSprint ? "Tap " + GameControls.PadName(PadLayout.Sprint) : GameControls.PadHold(PadLayout.Sprint)
                         : GameplayAssistPreferences.ToggleSprint ? "On" : "Off",
                     d => { if (GameControls.UsingController) GameplayAssistPreferences.ToggleControllerSprint = !GameplayAssistPreferences.ToggleControllerSprint;
                         else GameplayAssistPreferences.ToggleSprint = !GameplayAssistPreferences.ToggleSprint; });
@@ -64,6 +64,10 @@ namespace ProjectHollywood.UI
                     Row("InterfaceSizeSetting", "Interface size", 0, row++, () => UiScale.Names[UiScale.Setting],
                         d => UiScale.Setting = Cycle(UiScale.Setting, d, UiScale.Names.Length));
             }
+            // Under the explanation in the right column: the left column is full on a PC.
+            if (!assists)
+                Row("MatchCutsceneSetting", "Pre-match scene", 1, 5, () => MatchCutsceneDirector.EnabledPreference ? "On" : "Off",
+                    d => MatchCutsceneDirector.EnabledPreference = !MatchCutsceneDirector.EnabledPreference);
             _gameplayHeading = Label("", .53f, .73f, .955f, .80f, 18);
             _gameplayHeading.color = HollywoodUiTheme.Gold;
             _gameplayHint = Label("", .53f, .30f, .955f, .72f, 15);
@@ -105,7 +109,7 @@ namespace ProjectHollywood.UI
                     return ("AUTO-OPEN ENTRY DOORS", $"On: walking or running into a house door from outside opens it when close. From inside, opening requires {use}.\n\nOff: press {use} from either side.\n\nBraces, jams and security locks keep their usual rules.");
                 case "ToggleSprintSetting":
                     if (GameControls.UsingController)
-                        return ("CONTROLLER SPRINT", "Tap L3: click the left stick once to sprint, then release the click. Click again or stop moving to walk.\n\nHold L3: sprint only while the stick is clicked down.\n\nOnly Diddy sprints. Guests run by tilting the stick; their L3 is dodge. Keyboard sprint has its own setting.");
+                        return ("CONTROLLER SPRINT", $"Tap {GameControls.PadName(PadLayout.Sprint)}: click the left stick once to sprint, then release the click. Click again or stop moving to walk.\n\n{GameControls.PadHold(PadLayout.Sprint)}: sprint only while the stick is clicked down.\n\nOnly Diddy sprints. Guests run by tilting the stick. Keyboard sprint has its own setting.");
                     return ("TOGGLE SPRINT", $"On: press {SprintBinding()} once to sprint without holding it. Press it again, or stop moving, to walk.\n\nTap it while standing still and the sprint starts when you move off.\n\nOnly Diddy sprints. On a touch screen, pushing the stick to its rim still sprints.");
                 case "WeaponFallbackSetting":
                     return ("SWITCH FROM EMPTY WEAPON", "On: when the weapon in your hand runs out you switch to one you can still use, and an attack pressed with an empty weapon uses that one instead of doing nothing.\n\nGuests go bat, freeze ray, time gun. Diddy goes back to the axe when the oil gun or the bottles run dry.");
@@ -115,6 +119,8 @@ namespace ProjectHollywood.UI
                     return ("CAMERA DISTANCE", "Close: over the shoulder at head height, like GTA V or God of War.\n\nStandard and Far step the camera back and up, so you see more of the room round you. Aiming always follows the crosshair.");
                 case "CameraShoulderSetting":
                     return ("CAMERA SHOULDER", "Which shoulder the camera rests over. Hugging a wall, it still slides across to the other side for a moment and comes back when there's room.");
+                case "MatchCutsceneSetting":
+                    return ("PRE-MATCH SCENE", "On: a short scene of the map plays over the countdown, showing your side's objectives.\n\nOff: the briefing screen says the same in words.\n\nEither way a press skips it on your own screen. The match starts when it was going to.");
                 case "GoreSetting":
                     return ("BLOOD AND GORE", "Off: hits throw sparks instead of blood, and nothing is painted on the floor or the walls. Switching it off mid-match cleans up what's already there.");
                 case "MinimapSetting":

@@ -3,27 +3,24 @@ using UnityEngine.InputSystem;
 namespace ProjectHollywood.Player
 {
     public struct YNArsenalInput
-    { public int slot; public bool switchMode, cycleWeapon, quickTime, boostHold; }
+    { public int slot; public bool switchMode, cycleWeapon, quickTime, wheelHeld, wheelReleased; }
 
     // Read only after the shared controller has applied menu/focus/typing/phase gates.
     public static class YNArsenalControls
     {
-        /// <summary>Holding the north button this long is Diddy's boost; a shorter tap cycles the weapon on release.</summary>
-        public const float BoostHoldSeconds = .5f;
-        private static float _northDownAt = -1f;
-        private static bool _northWithTrigger, _northHeldOut;
+        private static float _wheelDownAt = -1f;
+        private static bool _wheelHeldOut;
         private static int _lastReadFrame = -1;
 
-        public static string NorthLabel(bool playStation) => playStation ? "Triangle" : "Y";
         public static YNArsenalInput Read() => Read(UnityEngine.Time.unscaledTime);
 
         public static YNArsenalInput Read(float now)
         {
             var input = new YNArsenalInput { slot = -1 };
-            // Frames went by unread (a menu was open): forget any press from before, so holding Y through the pause menu
-            // can't come back as the boost.
+            // Frames went by unread (a menu was open): forget any press from before, so holding it through the pause menu
+            // can't come back as the weapon wheel.
             int frame = UnityEngine.Time.frameCount;
-            if (_lastReadFrame >= 0 && frame - _lastReadFrame > 1) _northDownAt = -1f;
+            if (_lastReadFrame >= 0 && frame - _lastReadFrame > 1) _wheelDownAt = -1f;
             _lastReadFrame = frame;
             var kb = Keyboard.current;
             if (kb != null)
@@ -38,21 +35,19 @@ namespace ProjectHollywood.Player
             input.switchMode |= TouchControls.Consume(TouchButton.Switch);
             input.quickTime |= TouchControls.Consume(TouchButton.QuickTime);
             var pad = Gamepad.current;
-            if (pad == null) { _northDownAt = -1f; return input; }
-            var north = pad.buttonNorth;
-            if (north.wasPressedThisFrame)
+            if (pad == null) { _wheelDownAt = -1f; return input; }
+            var button = GameControls.PadButton(pad, ProjectHollywood.Gameplay.PadLayout.Wheel);
+            if (button.wasPressedThisFrame) { _wheelDownAt = now; _wheelHeldOut = false; }
+            // Held: the weapon wheel, for as long as it's held, on a finger so the thumbs stay free to move and point.
+            // Tapped: fires a waiting Switch burst or drops a picked trap; at a hangout, changes gun.
+            float hold = ProjectHollywood.Networking.MatchStateNetwork.HangoutLive ? ProjectHollywood.Gameplay.WeaponWheelRules.HangoutTapSeconds : ProjectHollywood.Gameplay.WeaponWheelRules.HoldSeconds;
+            if (button.isPressed && _wheelDownAt >= 0f && now - _wheelDownAt >= hold)
+            { _wheelHeldOut = true; input.wheelHeld = true; }
+            if (button.wasReleasedThisFrame)
             {
-                _northDownAt = now; _northHeldOut = false;
-                _northWithTrigger = GameControls.TriggerHeld(pad, false);
-                input.switchMode |= _northWithTrigger;
-            }
-            // Held: the boost, once. Tapped: cycle the weapon when it comes back up.
-            if (north.isPressed && _northDownAt >= 0f && !_northWithTrigger && !_northHeldOut && now - _northDownAt >= BoostHoldSeconds)
-            { _northHeldOut = true; input.boostHold = true; }
-            if (north.wasReleasedThisFrame)
-            {
-                input.cycleWeapon = _northDownAt >= 0f && !_northWithTrigger && !_northHeldOut;
-                _northDownAt = -1f;
+                input.cycleWeapon = _wheelDownAt >= 0f && !_wheelHeldOut;
+                input.wheelReleased = _wheelHeldOut;
+                _wheelDownAt = -1f; _wheelHeldOut = false;
             }
             return input;
         }

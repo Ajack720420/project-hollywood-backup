@@ -76,6 +76,45 @@ namespace ProjectHollywood.UI
         public static readonly Vector2[][] Chevron = { new[] { new Vector2(.2f, .9f), new Vector2(.75f, .5f), new Vector2(.2f, .1f) } };
         public static readonly Vector2[][] Cross = { new[] { new Vector2(.5f, .08f), new Vector2(.5f, .92f) }, new[] { new Vector2(.08f, .5f), new Vector2(.92f, .5f) } };
 
+        /// <summary>A target's corners, in the whole rect.</summary>
+        public static readonly Vector2[][] LockCorners =
+        {
+            new[] { new Vector2(0f, .24f), new Vector2(0f, 0f), new Vector2(.32f, 0f) }, new[] { new Vector2(.68f, 0f), new Vector2(1f, 0f), new Vector2(1f, .24f) },
+            new[] { new Vector2(1f, .76f), new Vector2(1f, 1f), new Vector2(.68f, 1f) }, new[] { new Vector2(.32f, 1f), new Vector2(0f, 1f), new Vector2(0f, .76f) },
+        };
+        public static readonly Vector2[][] Gate = { L(4, 27, 4, 7), L(26, 27, 26, 7), L(4, 7, 26, 7), L(9, 7, 9, 27), L(14, 7, 14, 18), L(19, 7, 19, 12), L(14, 18, 17, 27), L(19, 12, 24, 27), L(2, 27, 28, 27) };
+        public static readonly Vector2[][] Bottle = { L(12, 3, 18, 3, 18, 8, 12, 8, 12, 3), L(12, 8, 8, 13, 8, 27, 22, 27, 22, 13, 18, 8), L(8, 18, 22, 18) };
+        public static readonly Vector2[][] Puddle = { L(5, 20, 9, 16, 15, 17, 21, 15, 26, 19, 24, 24, 17, 25, 9, 25, 5, 20), L(13, 10, 15, 5, 17, 10, 15, 12, 13, 10) };
+        public static readonly Vector2[][] Bolt = { L(17, 3, 7, 17, 14, 17, 12, 27, 23, 12, 16, 12, 17, 3) };
+        public static readonly Vector2[][] Phone = { L(9, 3, 21, 3, 21, 27, 9, 27, 9, 3), L(12, 7, 18, 7, 18, 14, 12, 14, 12, 7), L(12, 18, 18, 18), L(12, 22, 18, 22) };
+        public static readonly Vector2[][] Can = { L(9, 6, 21, 6, 21, 27, 9, 27, 9, 6), L(11, 3, 19, 3, 21, 6), L(11, 3, 9, 6), L(9, 13, 21, 13), L(9, 20, 21, 20) };
+
+        /// <summary>The weapon wheel's art for a slot.</summary>
+        public static Vector2[][] ForSlot(ProjectHollywood.Gameplay.WeaponSlot slot)
+        {
+            switch (slot)
+            {
+                case ProjectHollywood.Gameplay.WeaponSlot.Axe: return Axe;
+                case ProjectHollywood.Gameplay.WeaponSlot.OilGun: return OilGun;
+                case ProjectHollywood.Gameplay.WeaponSlot.Bottle: return Bottle;
+                case ProjectHollywood.Gameplay.WeaponSlot.SlipTrap: return Puddle;
+                case ProjectHollywood.Gameplay.WeaponSlot.WideSpray: return Spray;
+                case ProjectHollywood.Gameplay.WeaponSlot.OilRush: return Rush;
+                case ProjectHollywood.Gameplay.WeaponSlot.Switch: return Contract;
+                case ProjectHollywood.Gameplay.WeaponSlot.Pink: return Bolt;
+                case ProjectHollywood.Gameplay.WeaponSlot.Light: return Flashlight;
+                case ProjectHollywood.Gameplay.WeaponSlot.Bat: return Bat;
+                case ProjectHollywood.Gameplay.WeaponSlot.FreezeRay: return Snowflake;
+                case ProjectHollywood.Gameplay.WeaponSlot.TimeGun: return Hourglass;
+                case ProjectHollywood.Gameplay.WeaponSlot.Gadget: return Camera;
+                case ProjectHollywood.Gameplay.WeaponSlot.FryerOil: return Bottle;
+                case ProjectHollywood.Gameplay.WeaponSlot.Decoy: return Phone;
+                case ProjectHollywood.Gameplay.WeaponSlot.Drink: return Can;
+                case ProjectHollywood.Gameplay.WeaponSlot.Medkit: return Medkit;
+                default: return Chevron;
+            }
+        }
+
         /// <summary>The icon for an ability ticket, by the name it was built with (GameplayHudUI.RoleHud).</summary>
         public static Vector2[][] ForAbility(string name)
         {

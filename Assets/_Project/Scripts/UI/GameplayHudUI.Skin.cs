@@ -518,7 +518,26 @@ namespace ProjectHollywood.UI
                 // Keycap: filled in the role colour on the equipped ticket, a gold outline elsewhere, sized to its text.
                 bool hasKey = cell.Input.text.Length > 0;
                 cell.KeyCap.gameObject.SetActive(hasKey);
-                float keyWidth = Mathf.Clamp(cell.Input.preferredWidth + 8f, 14f, 60f);
+                // A PlayStation button or a D-pad arm is drawn; an Xbox letter stays a letter, in its button's colour.
+                var glyph = hasKey && GameControls.UsingController ? PadGlyphs.ForLabel(cell.Input.text, out _) : null;
+                cell.Input.enabled = glyph == null;
+                if (glyph != null && cell.Glyph == null)
+                {
+                    cell.Glyph = Make<HudStrokes>(cell.KeyCap.transform.parent, "PadGlyph");
+                    cell.Glyph.thickness = 1.2f; cell.Glyph.raycastTarget = false;
+                }
+                if (cell.Glyph != null)
+                {
+                    cell.Glyph.gameObject.SetActive(glyph != null);
+                    if (glyph != null)
+                    {
+                        PadGlyphs.ForLabel(cell.Input.text, out Color mark);
+                        cell.Glyph.Draw(glyph);
+                        cell.Glyph.color = equipped ? new Color(.04f, .04f, .05f) : dim ? new Color(.56f, .54f, .5f) : mark;
+                        Place(cell.Glyph.rectTransform, Vector2.up, Vector2.up, new Vector2(13f, -4f), new Vector2(10f, 10f));
+                    }
+                }
+                float keyWidth = glyph != null ? 14f : Mathf.Clamp(cell.Input.preferredWidth + 8f, 14f, 60f);
                 Place(cell.KeyCap.rectTransform, Vector2.up, Vector2.up, new Vector2(13f, -4f), new Vector2(keyWidth, 12f));
                 Place(cell.Input.rectTransform, Vector2.up, Vector2.up, new Vector2(13f, -4f), new Vector2(keyWidth, 12f));
                 cell.KeyCap.fill = equipped;
@@ -526,7 +545,8 @@ namespace ProjectHollywood.UI
                 if (equipped) cell.KeyCap.Set(accent, accent).Outline(0f, Color.clear);
                 else cell.KeyCap.Outline(1f, dim ? new Color(.36f, .35f, .32f) : new Color(SkinGold.r, SkinGold.g, SkinGold.b, .7f));
                 cell.KeyCap.SetVerticesDirty();
-                cell.Input.color = equipped ? new Color(.04f, .04f, .05f) : dim ? new Color(.56f, .54f, .5f) : SkinGold;
+                cell.Input.color = equipped ? new Color(.04f, .04f, .05f) : dim ? new Color(.56f, .54f, .5f) :
+                    GameControls.UsingController && PadGlyphs.LetterColour(cell.Input.text, out Color letter) ? letter : SkinGold;
                 cell.Icon.color = dim ? new Color(.48f, .46f, .43f) : SkinPaper;
                 cell.Icon.rectTransform.anchoredPosition = new Vector2(hasKey ? 6f : 0f, -10f);
                 if (dim) cell.Title.color = new Color(.56f, .54f, .5f);

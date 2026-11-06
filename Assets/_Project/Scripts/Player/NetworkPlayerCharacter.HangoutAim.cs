@@ -9,6 +9,7 @@ namespace ProjectHollywood.Player
     /// Aiming down sights with a hangout gun (HangoutAimRules): hold the left trigger (or the right mouse button) with a gun out
     /// and the view zooms in over the shoulder, the stick slows down, a close target slows it further, and the shot is tighter.
     /// All of it is the owner's own view; the host only learns "aimed" with the shot, to tighten the spread.
+    /// A guest in a match aims the same way on a controller (PadLayout.Focus; Diddy's trigger is his lock-on).
     /// </summary>
     public partial class NetworkPlayerCharacter
     {
@@ -28,10 +29,16 @@ namespace ProjectHollywood.Player
             return mouse != null && _cursorLocked && mouse.rightButton.isPressed;
         }
 
+        private bool ReadMatchAimHeld(in GameplayInput input) =>
+            input.padFocus && Role.Value == Networking.PlayerRole.Survivor && !IsHidden.Value && IsAlive.Value && GameControls.UsingController;
+
+        /// <summary>The zoom in a match is a pistol's, the gentlest of the hangout's.</summary>
+        private HangoutGun AimZoomGun => HangoutOn ? HangoutGunHeld : HangoutGun.Pistol;
+
         // Owner, each camera update: ease toward aimed or the hip.
         private void StepHangoutAim(float dt)
         {
-            bool want = _adsHeld && HangoutOn && !PlayerMenuUI.BlocksGameplay && HangoutGunHeld != HangoutGun.Fists;
+            bool want = _adsHeld && !PlayerMenuUI.BlocksGameplay && (!HangoutOn || HangoutGunHeld != HangoutGun.Fists);
             _adsBlend = HangoutAimRules.Step(_adsBlend, want, dt);
         }
 

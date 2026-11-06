@@ -34,25 +34,33 @@ namespace ProjectHollywood.Player
         public static string South => PlayStation ? "Cross" : "A";
         public static string East => PlayStation ? "Circle" : "B";
         public static string West => PlayStation ? "Square" : "X";
+        public static string North => PlayStation ? "Triangle" : "Y";
         public static string LB => PlayStation ? "L1" : "LB";
         public static string RB => PlayStation ? "R1" : "RB";
         public static string LT => PlayStation ? "L2" : "LT";
         public static string RT => PlayStation ? "R2" : "RT";
         public static string PauseLabel => PlayStation ? "Options" : "Menu";
-        /// <summary>
-        /// In a match a pad swings (Diddy's axe, a guest's bat, the traitor's dirty work) on Square / X and interacts on the
-        /// right trigger: the user's call (2026-11-04), the trigger felt wrong for the axe. A hangout keeps the old way round,
-        /// since its right trigger is the guns' and the cars' gas and Square gets you in and out.
-        /// </summary>
-        public static bool SquareAttacks => !ProjectHollywood.Networking.MatchStateNetwork.HangoutLive;
+        /// <summary>A control's name for prompts, on the pad in use (PadLayout has them all).</summary>
+        public static string PadName(PadBinding binding) => PadLayout.Name(binding, PlayStation);
+        public static string PadHold(PadBinding binding) => PadLayout.Hold(binding, PlayStation);
+        public static string PadTicket(PadBinding binding) => PadLayout.Ticket(binding, PlayStation);
         // On touch screens the prompts name the on-screen button (TouchControlsHud) instead of a key.
-        public static string InteractLabel => UsingController ? (SquareAttacks ? RT : West) : TouchControls.Active ? "USE" : "F";
-        public static string AttackLabel => UsingController ? (SquareAttacks ? West : RT) : TouchControls.Active ? "ATTACK" : "Click";
-        public static string OilLabel => UsingController ? RB : "B";
-        public static string DecoyLabel => UsingController ? "D-pad up" : TouchControls.Active ? "DECOY" : "X";
-        public static string BoostLabel => UsingController ? (PlayStation ? "Triangle" : "Y") : TouchControls.Active ? "PINK" : "H";
-        public static string CloakLabel => UsingController ? "D-pad up" : TouchControls.Active ? "CLOAK" : "I";
-        public static string SpectateLabel => UsingController ? (PlayStation ? "Share" : "View") : TouchControls.Active ? "NEXT" : "Tab";
+        public static string InteractLabel => UsingController ? PadName(PadLayout.Use) : TouchControls.Active ? "USE" : "F";
+        /// <summary>The swing: Square / X (the user's call, 2026-11-04: the trigger felt wrong for the axe).</summary>
+        public static string AttackLabel => UsingController ? PadName(PadLayout.Swing) : TouchControls.Active ? "ATTACK" : "Click";
+        /// <summary>Fire what's in hand: the right trigger, on a pad. Elsewhere the attack button does both.</summary>
+        public static string FireLabel => UsingController ? PadName(PadLayout.Fire) : AttackLabel;
+        /// <summary>What opens the weapon wheel on a pad, for the things that only live on it.</summary>
+        public static string WheelLabel => PadHold(PadLayout.Wheel);
+        /// <summary>The traitor's baby oil: on a pad it's the wheel's oil slot, the bumper being their dodge.</summary>
+        public static string OilLabel => UsingController ? WheelLabel : "B";
+        public static string LockOnLabel => PadHold(PadLayout.Focus);
+        public static string XRayLabel => Hint(PadName(PadLayout.Vision), "X-RAY", "Enter");
+        public static string DecoyLabel => UsingController ? PadName(PadLayout.Left) : TouchControls.Active ? "DECOY" : "X";
+        public static string BoostLabel => UsingController ? WheelLabel : TouchControls.Active ? "PINK" : "H";
+        public static string CloakLabel => UsingController ? WheelLabel : TouchControls.Active ? "CLOAK" : "I";
+        public static string DrinkLabel => Hint(WheelLabel, "SODA", "R");
+        public static string SpectateLabel => UsingController ? PadName(PadLayout.MapEmote) : TouchControls.Active ? "NEXT" : "Tab";
         /// <summary>A prompt's control name: the pad's, the on-screen button's on touch screens, or the key.</summary>
         public static string Hint(string pad, string touch, string keys) => UsingController ? pad : TouchControls.Active ? touch : keys;
         public static bool Pressed(ButtonControl button) => button != null && button.wasPressedThisFrame;
@@ -88,6 +96,7 @@ namespace ProjectHollywood.Player
             var kb = Keyboard.current;
             var mouse = Mouse.current;
             if (Pressed(pad?.buttonEast)) _padEastAt = Time.unscaledTime;
+            if (Pressed(pad?.selectButton)) _padMapDownAt = Time.unscaledTime;
             Vector2 left = pad != null ? pad.leftStick.ReadValue() : Vector2.zero, right = pad != null ? pad.rightStick.ReadValue() : Vector2.zero;
             // A new controller's sticks rest where they are (ControllerRules.StickMovedFrom).
             if (pad != _restPad)
@@ -125,8 +134,62 @@ namespace ProjectHollywood.Player
 
         public static bool PausePressed => SystemBackPressed || Pressed(Gamepad.current?.startButton) || TouchControls.Consume(TouchButton.Pause);
         public static bool BackPressed => SystemBackPressed || Pressed(Gamepad.current?.buttonEast);
-        /// <summary>The full-screen map (PlayerMenuUI's MAP page). Every pad button is taken, so pads and touch open it from the pause menu.</summary>
-        public static bool MapPressed => Pressed(Keyboard.current?.mKey);
+        /// <summary>
+        /// The full-screen map (PlayerMenuUI's MAP page): M, or a tap of a pad's map button (a longer press is the emotes, and once
+        /// you're out it's the next camera). Touch opens it from the pause menu.
+        /// </summary>
+        public static bool MapPressed => Pressed(Keyboard.current?.mKey) || PadMapTapped;
+
+        private static bool PadMapTapped
+        {
+            get
+            {
+                var pad = Gamepad.current;
+                if (pad == null || !pad.selectButton.wasReleasedThisFrame || Time.unscaledTime - _padMapDownAt >= PadLayout.MapTapSeconds) return false;
+                var local = NetworkPlayerCharacter.LocalPlayer;
+                return local == null || (local.IsSpawned && local.IsAlive.Value);
+            }
+        }
+
+        private static float _padMapDownAt = float.NegativeInfinity;
+
+        /// <summary>The map button has been down long enough to be the emotes rather than a tap.</summary>
+        private static bool PadEmoteHeld(Gamepad pad) => pad.selectButton.isPressed && Time.unscaledTime - _padMapDownAt >= PadLayout.MapTapSeconds;
+
+        /// <summary>The control behind a binding (the triggers go through TriggerPressed / TriggerHeld, the rest are plain buttons).</summary>
+        public static ButtonControl PadButton(Gamepad pad, PadBinding binding)
+        {
+            if (pad == null) return null;
+            switch (binding.control)
+            {
+                case PadControl.L1: return pad.leftShoulder;
+                case PadControl.R1: return pad.rightShoulder;
+                case PadControl.North: return pad.buttonNorth;
+                case PadControl.East: return pad.buttonEast;
+                case PadControl.West: return pad.buttonWest;
+                case PadControl.South: return pad.buttonSouth;
+                case PadControl.LeftStick: return pad.leftStickButton;
+                case PadControl.RightStick: return pad.rightStickButton;
+                case PadControl.Share: return pad.selectButton;
+                case PadControl.Options: return pad.startButton;
+                case PadControl.DPad:
+                    switch (binding.dir)
+                    {
+                        case PadDir.Up: return pad.dpad.up;
+                        case PadDir.Down: return pad.dpad.down;
+                        case PadDir.Left: return pad.dpad.left;
+                        case PadDir.Right: return pad.dpad.right;
+                    }
+                    return null;
+                default: return null;
+            }
+        }
+
+        public static bool PadPressed(Gamepad pad, PadBinding binding) =>
+            binding.control == PadControl.R2 ? TriggerPressed(pad, true) : binding.control == PadControl.L2 ? TriggerPressed(pad, false) : Pressed(PadButton(pad, binding));
+
+        public static bool PadHeld(Gamepad pad, PadBinding binding) =>
+            binding.control == PadControl.R2 ? TriggerHeld(pad, true) : binding.control == PadControl.L2 ? TriggerHeld(pad, false) : Held(PadButton(pad, binding));
 
         // ------------------------------------------------------------------ controllers on Android
 
@@ -211,30 +274,24 @@ namespace ProjectHollywood.Player
                 Vector2 stick = Deadzone(pad.rightStick.ReadUnprocessedValue(), settings.stickDeadzone, true);
                 input.look = stick * settings.lookSensitivity * deltaTime;
                 input.look.y *= settings.invertLookY ? -1 : 1;
-                input.sprint = Held(pad.leftStickButton);
-                input.jump = Pressed(pad.buttonSouth);
-                input.crouch = Pressed(pad.buttonEast);
-                bool squareAttacks = SquareAttacks;
-                input.interact = squareAttacks ? TriggerPressed(pad, true) : Pressed(pad.buttonWest);
-                input.attack = squareAttacks ? Pressed(pad.buttonWest) : TriggerPressed(pad, true);
-                input.oilGun = TriggerPressed(pad, false);
-                input.oilBottle = Pressed(pad.rightShoulder);
-                input.oilBottleHeld = Held(pad.rightShoulder);
-                input.reveal = Pressed(pad.leftShoulder);
-                input.cloak = Pressed(pad.dpad.up);
-                input.heal = Pressed(pad.dpad.down);
-                input.shout = Pressed(pad.dpad.down);
-                input.gadget = Pressed(pad.rightShoulder);
-                input.spray = Pressed(pad.dpad.left);
-                input.rush = Pressed(pad.dpad.right);
-                input.ping = Pressed(pad.dpad.right);
-                input.sprintPressed = Pressed(pad.leftStickButton);
-                input.flashlight = Pressed(pad.rightStickButton);
-                input.spectate = Pressed(pad.selectButton);
-                input.emote = Held(pad.selectButton);
-                input.dodgeStick = Pressed(pad.leftStickButton);
-                input.drink = Pressed(pad.dpad.left);
-                input.decoy = Pressed(pad.dpad.up);
+                input.sprint = PadHeld(pad, PadLayout.Sprint);
+                input.sprintPressed = PadPressed(pad, PadLayout.Sprint);
+                input.jump = PadPressed(pad, PadLayout.Jump);
+                input.crouch = PadPressed(pad, PadLayout.Crouch);
+                input.interact = PadPressed(pad, PadLayout.Use);
+                input.padSwing = PadPressed(pad, PadLayout.Swing);
+                input.padFire = PadPressed(pad, PadLayout.Fire);
+                input.padFocus = PadHeld(pad, PadLayout.Focus);
+                input.padItem = PadPressed(pad, PadLayout.Item);
+                input.padItemHeld = PadHeld(pad, PadLayout.Item);
+                input.flashlight = PadPressed(pad, PadLayout.Light);
+                input.reveal = PadPressed(pad, PadLayout.Vision);
+                bool down = PadPressed(pad, PadLayout.Down), left = PadPressed(pad, PadLayout.Left), right = PadPressed(pad, PadLayout.Right);
+                input.heal = input.shout = down;
+                input.spray = input.decoy = left;
+                input.rush = input.ping = right;
+                input.spectate = PadPressed(pad, PadLayout.MapEmote);
+                input.emote = PadEmoteHeld(pad);
             }
             if (kb != null)
             {
@@ -293,8 +350,8 @@ namespace ProjectHollywood.Player
             else if (!controllerToggle || _controllerSprintUpdate != update)
             {
                 _controllerSprintUpdate = update;
-                _controllerSprinting = SprintToggleRules.Step(ref _controllerSprintLatch, controllerToggle, Pressed(pad.leftStickButton),
-                    Held(pad.leftStickButton), input.move, deltaTime);
+                _controllerSprinting = SprintToggleRules.Step(ref _controllerSprintLatch, controllerToggle, PadPressed(pad, PadLayout.Sprint),
+                    PadHeld(pad, PadLayout.Sprint), input.move, deltaTime);
             }
             input.sprint = _sprinting || _controllerSprinting;
             TouchControls.Apply(ref input, settings);

@@ -91,6 +91,28 @@ namespace ProjectHollywood.Editor.Tests
             Assert.AreEqual(FreakwoodHillsLayout.Scene, Field<string>(menu, "_soloMap"));
         }
 
+        [Test]
+        public void MenusOfferOnlyFreakwoodDetroitNewYorkAndCristalLake()
+        {
+            CollectionAssert.AreEquivalent(new[] { FreakwoodHillsLayout.Scene, "DetroitNeighborhood", WhitePartyLayout.Scene, CristalLakeLayout.Scene }, SoloRules.Maps);
+            var menu = new GameObject("Arena cycle menu").AddComponent<MainMenuUI>();
+            try
+            {
+                var toggle = typeof(MainMenuUI).GetMethod("ToggleSelectedScene", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                Assert.IsNotNull(toggle);
+                var seen = new System.Collections.Generic.HashSet<string>();
+                for (int i = 0; i < SoloRules.Maps.Length * 2; i++)
+                {
+                    toggle.Invoke(menu, null);
+                    var scene = Field<string>(menu, "_selectedScene");
+                    CollectionAssert.Contains(SoloRules.Maps, scene, "CHANGE MAP landed on a map the menu doesn't offer");
+                    seen.Add(scene);
+                }
+                Assert.AreEqual(SoloRules.Maps.Length, seen.Count, "CHANGE MAP should reach every offered map");
+            }
+            finally { Object.DestroyImmediate(menu.gameObject); }
+        }
+
         [TestCase(false, PlayerRole.Survivor)]
         [TestCase(true, PlayerRole.Survivor)]
         [TestCase(false, PlayerRole.Hunter)]
@@ -133,6 +155,8 @@ namespace ProjectHollywood.Editor.Tests
             Assert.IsFalse(Field<RectTransform>(hud, "_identityPanel").gameObject.activeInHierarchy);
             Assert.IsFalse(Field<RectTransform>(hud, "_hudTogglePanel").gameObject.activeInHierarchy);
             Assert.IsFalse(Field<RectTransform>(hud, "_objectiveStrip").gameObject.activeInHierarchy);
+            Assert.IsTrue(Field<Text>(hud, "_padObjective").gameObject.activeInHierarchy, "a pad always has the one line saying what to do");
+            Assert.IsNotEmpty(Field<Text>(hud, "_padObjective").text);
             Assert.IsTrue(Field<RectTransform>(hud, "_uploadPanel").gameObject.activeInHierarchy);
             if (role == PlayerRole.Survivor)
             {

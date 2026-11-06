@@ -18,7 +18,7 @@ namespace ProjectHollywood.Interaction
         {
             if (player == null || player.Role.Value != PlayerRole.Survivor) return string.Empty;
             if (player.SodaCount.Value >= MechanicsTuning.Instance.sodaCarryLimit)
-                return GameControls.UsingController ? "Soda in hand — [D-pad Left] Drink it" : "Soda in hand — [R] Drink it";
+                return $"Soda in hand — [{GameControls.DrinkLabel}] Drink it";
             return "[F] Pour a Combover soda";
         }
 

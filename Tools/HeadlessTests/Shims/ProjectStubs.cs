@@ -47,6 +47,7 @@ namespace ProjectHollywood.Networking
     {
         public string Id, Name, Map;
         public int Players, Capacity;
+        public bool AiHunter;
     }
 }
 

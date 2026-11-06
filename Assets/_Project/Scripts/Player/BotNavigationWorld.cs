@@ -41,6 +41,7 @@ namespace ProjectHollywood.Player
                 data = BuildCollisionData();
                 _instance._runtimeData = data;
             }
+            NavMesh.SetAreaCost(ProjectHollywood.Gameplay.SwimWater.NavArea, ProjectHollywood.Gameplay.SwimWater.NavCost);
             if (data) _instance._registration = NavMesh.AddNavMeshData(data);
             Debug.Log($"[Navigation] {scene.name}: {(baked ? "baked asset" : "built from collision")} in {watch.ElapsedMilliseconds} ms");
             return _instance._registration.valid;
@@ -80,6 +81,10 @@ namespace ProjectHollywood.Player
             // The pushable cart moves; it carves the navmesh only while parked (ShoppingCartProp), never bakes into it.
             foreach (var cart in FindObjectsByType<ShoppingCartProp>(FindObjectsSortMode.None))
                 markups.Add(new NavMeshBuildMarkup { root = cart.transform, ignoreFromBuild = true });
+            // A lake's swim surface is its own area, dear to cross (bots go round by the shore unless the water really is shorter).
+            foreach (var water in FindObjectsByType<ProjectHollywood.Gameplay.SwimWater>(FindObjectsSortMode.None))
+                if (water.slowForBots) markups.Add(new NavMeshBuildMarkup { root = water.transform, overrideArea = true, area = ProjectHollywood.Gameplay.SwimWater.NavArea });
+            NavMesh.SetAreaCost(ProjectHollywood.Gameplay.SwimWater.NavArea, ProjectHollywood.Gameplay.SwimWater.NavCost);
             var sources = new List<NavMeshBuildSource>();
             var bounds = new Bounds(Vector3.zero, Vector3.one * 20000);
             NavMeshBuilder.CollectSources(bounds, ~0, NavMeshCollectGeometry.PhysicsColliders, 0, markups, sources);

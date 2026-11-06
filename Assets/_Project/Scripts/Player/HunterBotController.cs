@@ -174,7 +174,7 @@ namespace ProjectHollywood.Player
         {
             if (!_actor.IsSpawned || !_actor.IsServer || _actor.Role.Value != PlayerRole.Hunter ||
                 (!_actor.IsBot.Value && !(_actor.IsOwner && BotMatchRequested))) return;
-            if (SoloMatch.Paused) return;
+            if (SoloMatch.Paused || SoloMatch.Practice) return;
             _drove = false;
             Think();
             WatchProgress();
@@ -357,6 +357,15 @@ namespace ProjectHollywood.Player
             if (shadesMatch != null && shadesMatch.PowerCase.Value != DiddyPower.None && !Sees(_target) && !Avoided(shadesMatch.PowerCaseAt.Value) &&
                 Vector3.Distance(shadesMatch.PowerCaseAt.Value, transform.position) < PowerCaseDetour && _route.SetDestination(shadesMatch.PowerCaseAt.Value))
             { Drive(true); return; }
+            // The camp generator (Cristal Lake) within reach and nobody in sight: go and cut the power (the guests are slow in
+            // the dark, he isn't).
+            var generator = GeneratorInteractable.Instance;
+            if (generator != null && generator.CanCutNow && !Sees(_target) && !Avoided(generator.UsePoint) &&
+                Vector3.Distance(generator.UsePoint, transform.position) < GeneratorDetour)
+            {
+                if (generator.CanInteract(_actor)) { generator.InteractServer(_actor); _route.Clear(); return; }
+                if (_route.SetDestination(generator.UsePoint)) { Drive(true); return; }
+            }
             if (BottlePickupTick()) return;
             if (_swungAt != null)
             {
@@ -583,8 +592,8 @@ namespace ProjectHollywood.Player
             return false;
         }
 
-        // Offer this guest the deal? Only while he can, and only with a free table close enough to carry them to before they
-        // wriggle out. Weighed once per down.
+        // Offer this guest the deal? Only while he can, and only with a free table close enough to carry them to (a carried guest
+        // can't get free by themselves, but a long carry gives their teammates all the longer to stun him). Weighed once per down.
         private ulong _weighedGuest = ulong.MaxValue;
         private double _weighedSince;
         private bool _weighedOffer;
@@ -726,7 +735,7 @@ namespace ProjectHollywood.Player
 
         // Hard and Nightmare solo: now and then Diddy gets a hunch about the nearest guest, hidden or not, and goes to
         // search roughly where they are. The first hunch comes one full interval into his hunt.
-        private const float PowerCaseDetour = 45f, XRayAfterLostSeconds = 10f;
+        private const float PowerCaseDetour = 45f, XRayAfterLostSeconds = 10f, GeneratorDetour = 55f;
         /// <summary>Seconds without seeing anyone before Normal's AI Diddy gets a hunch (after the party's lull sweep at ~76 s).</summary>
         public const float LullHunchSeconds = 100f;
         /// <summary>Hunches he has had this match (tests and the benchmark).</summary>

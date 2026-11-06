@@ -27,6 +27,20 @@ namespace ProjectHollywood.Headless.Tests
         }
 
         [Test]
+        public void CoopAlwaysCastsABotEvenWhenHumansAskForDiddyAndAcrossRematches()
+        {
+            var players = new List<DiddyRotationRules.Candidate> { Human(0, PlayerRole.Hunter), Human(1), Bot(9001), Bot(9000) };
+            for (int match = 0; match < 8; match++)
+            {
+                int pick = DiddyRotationRules.Pick(players, aiOnly: true);
+                Assert.IsFalse(players[pick].human);
+                var chosen = players[pick]; chosen.lastTurn = match; players[pick] = chosen;
+            }
+            Assert.AreEqual(-1, DiddyRotationRules.Pick(new[] { Human(0), Human(1, PlayerRole.Survivor) }, aiOnly: true),
+                "a missing bot must never silently force a human to be Diddy");
+        }
+
+        [Test]
         public void FriendsOnAnyTakeTurnsHostFirst()
         {
             var players = new List<DiddyRotationRules.Candidate> { Human(2), Human(0), Human(1), Bot(10005), Bot(10006) };

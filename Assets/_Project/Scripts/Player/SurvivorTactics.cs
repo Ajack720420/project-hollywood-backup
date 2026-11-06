@@ -183,6 +183,7 @@ namespace ProjectHollywood.Player
                 for (int i = 0; i < match.Gadgets.Count; i++)
                     if (match.CanGrabGadget(_actor, i)) { match.GrabGadgetServer(_actor, i); _decisionAt = 0; break; }
             if (match != null && SweepHideTick(match)) return;
+            if (GeneratorTick()) return;
             if (match != null && match.ReceiptMode.Value && ObjectiveTick(match)) return;
             if (_vault && _vault.CanInteract(_actor) && (_route.Reached || Vector3.Distance(transform.position, _destination) < .8f))
             {
@@ -400,6 +401,41 @@ namespace ProjectHollywood.Player
                 _hiding.InteractServer(_actor);
                 if (_actor.IsHidden.Value) { _hiddenAt = Time.time; _quietWanted = Random.Range(8f, 14f); Plan = SurvivorPlan.Hidden; _route.Stop(); return true; }
             }
+            _route.Tick(false);
+            return true;
+        }
+
+        // ------------------------------------------------------------------ the camp generator
+
+        // Diddy cut the power (GeneratorRules): in the dark every guest outdoors is slow. A guest close to the generator, not
+        // carrying evidence and not being hunted, goes and cranks it; one cranks at a time (the others carry on), and they
+        // stand at it until the lights come back or Diddy turns up.
+        private const float GeneratorReach = 45f;
+        private float _generatorLookAt;
+        private bool _toGenerator;
+        /// <summary>Times this bot set off to restart the generator (tests and the benchmark).</summary>
+        public int GeneratorRuns { get; private set; }
+
+        private bool GeneratorTick()
+        {
+            var generator = GeneratorInteractable.Instance;
+            if (generator == null || !generator.PowerOut || _actor.IsHidden.Value || _actor.IsDealt || _actor.UploadProgress.Value > 0f ||
+                _actor.CarriedReceipt.Value >= 0 || Threat == SurvivorThreat.Chased || _visible != null)
+            { _toGenerator = false; return false; }
+            bool mine = generator.Cranker.Value == _actor.NetworkObjectId;
+            if (!mine && generator.Cranker.Value != ulong.MaxValue) { _toGenerator = false; return false; }
+            if (mine) { _route.Stop(); _actor.SetCrouchServer(false); Plan = SurvivorPlan.Objective; return true; }
+            if (!_toGenerator)
+            {
+                if (Time.time < _generatorLookAt) return false;
+                _generatorLookAt = Time.time + 2f;
+                if (Threat == SurvivorThreat.Alert && SinceKnown < 6f) return false;
+                if (!BotNavigationWorld.Path(transform.position, generator.UsePoint, _path, out _) || BotNavigationWorld.Length(_path) > GeneratorReach) return false;
+                _toGenerator = true; GeneratorRuns++;
+            }
+            if (generator.CanInteract(_actor)) { generator.InteractServer(_actor); _route.Stop(); Plan = SurvivorPlan.Objective; return true; }
+            if (!_route.SetDestination(generator.UsePoint)) { _toGenerator = false; return false; }
+            Plan = SurvivorPlan.Objective;
             _route.Tick(false);
             return true;
         }

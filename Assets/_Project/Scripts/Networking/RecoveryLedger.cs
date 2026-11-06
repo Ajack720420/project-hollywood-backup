@@ -13,7 +13,8 @@ namespace ProjectHollywood.Networking
         // 7: the ticket and the roster carry the player's platform (PC or phone), for crossplay lobbies.
         // 8: hangouts (MatchStateNetwork.HangoutMode and the hangout RPCs).
         // 9: hangout guns and cars (HangoutGunId, the HangoutVehicle prefab and its RPCs).
-        public const string Protocol = "PH-NGO-GAMEPLAY-9";
+        // 10: the authoritative co-op AI-Hunter mode adds a MatchStateNetwork variable.
+        public const string Protocol = "PH-NGO-GAMEPLAY-10";
         public string protocol, build;
         public string name, peer, capability;
         public int role, platform;

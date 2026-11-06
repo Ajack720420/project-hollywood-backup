@@ -5,7 +5,8 @@ namespace ProjectHollywood.Gameplay
 {
     public static class GameplayPhysics
     {
-        private static readonly RaycastHit[] CameraHits = new RaycastHit[64];
+        private static RaycastHit[] CameraHits = new RaycastHit[64];
+        private const int MaxCameraHits = 1024;
 
         public static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
         public static bool IsFinite(Vector2 value) => IsFinite(value.x) && IsFinite(value.y);
@@ -44,9 +45,16 @@ namespace ProjectHollywood.Gameplay
             float distance = delta.magnitude;
             if (distance < 0.01f) return desired;
             float allowed = distance;
-            int count = Physics.SphereCastNonAlloc(pivot, 0.2f, delta / distance, CameraHits, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
-            // An overflowing query must never let an omitted wall move the camera outside the room.
-            if (count == CameraHits.Length) return pivot;
+            int count;
+            // Avatar colliders are filtered below, but can fill the initial buffer before a wall is returned.
+            // Retry with a cached larger buffer instead of collapsing a crowded spectator view to the pivot.
+            while (true)
+            {
+                count = Physics.SphereCastNonAlloc(pivot, 0.2f, delta / distance, CameraHits, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                if (count < CameraHits.Length) break;
+                if (CameraHits.Length >= MaxCameraHits) return pivot; // unknown omitted geometry: remain inside the room
+                System.Array.Resize(ref CameraHits, CameraHits.Length * 2);
+            }
             for (int i = 0; i < count; i++)
             {
                 var hit = CameraHits[i];

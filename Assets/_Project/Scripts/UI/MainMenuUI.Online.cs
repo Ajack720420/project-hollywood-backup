@@ -54,7 +54,7 @@ namespace ProjectHollywood.UI
             else for(int i=0;i<Mathf.Min(5,entries.Count);i++)
             {
                 var entry=entries[i];float y=.57f-i*.09f;
-                ActionButton("PublicLobby_"+i,$"{entry.Name} · {entry.Players}/{entry.Capacity}\n{entry.Map}",.07f,y,.92f,y+.08f,()=>JoinListing(entry));
+                ActionButton("PublicLobby_"+i,$"{entry.Name} · {entry.Players}/{entry.Capacity}\n{entry.Map} · {(entry.AiHunter?"AI Diddy / Co-op":"Player Diddy")}",.07f,y,.92f,y+.08f,()=>JoinListing(entry));
             }
             UiNavigation.Wire(_page,"FindPublicButton");
         }
@@ -71,7 +71,7 @@ namespace ProjectHollywood.UI
             if(ProjectHollywood.Audio.AudioManager.Instance!=null)ProjectHollywood.Audio.AudioManager.Instance.Play2D(ProjectHollywood.Audio.SoundCue.UiClick);
             ApplyProfileToSessionController();
             var session=SessionController.Instance;if(session==null)return;
-            await session.QuickPlayAsync(_selectedScene);
+            await session.QuickPlayAsync(_selectedScene, _selectedAiHunter);
         }
         private async void JoinListing(PublicSessionListing listing)
         {

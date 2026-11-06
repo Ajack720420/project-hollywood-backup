@@ -217,7 +217,7 @@ namespace ProjectHollywood.UI
             {
                 string pink = local.PinkRemaining.Value > 0f ? $"PINK {local.PinkRemaining.Value:0}s"
                     : local.PinkUsed.Value ? "PINK USED"
-                    : match.PastHalfway ? $"PINK READY [{GameControls.BoostLabel}{(GameControls.UsingController ? " hold" : "")}]" : "PINK AT HALFTIME";
+                    : match.PastHalfway ? $"PINK READY [{GameControls.BoostLabel}]" : "PINK AT HALFTIME";
                 string shades = !local.HasShades.Value ? "SHADES: FIND THEM"
                     : local.IsCloaked.Value ? $"INVISIBLE {local.CloakRemaining.Value:0}s [{GameControls.CloakLabel}]"
                     : $"SHADES {local.CloakRemaining.Value:0}/{DiddyPowerRules.CloakMaxSeconds:0}s [{GameControls.CloakLabel}]";

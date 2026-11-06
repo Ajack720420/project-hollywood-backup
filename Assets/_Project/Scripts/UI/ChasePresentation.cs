@@ -137,7 +137,7 @@ namespace ProjectHollywood.UI
                 {
                     _lastStinger = Time.unscaledTime; StingersPlayed++;
                     Cue(_stinger, .9f);
-                    if (hunter) Show("TARGET SPOTTED", "Run them down before they break your line of sight", new Color(1f, .45f, .25f), 1.8f);
+                    if (hunter) Show("TARGET SPOTTED", GameControls.UsingController && ControlHints.TeachLock ? $"Close guests auto-lock · {GameControls.LockOnLabel} reaches further" : "Run them down before they break your line of sight", new Color(1f, .45f, .25f), 1.8f);
                     else Show("SPOTTED!", "Run — break his line of sight", new Color(1f, .22f, .18f), 1.8f);
                 }
             }

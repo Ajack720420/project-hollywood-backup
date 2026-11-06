@@ -11,6 +11,7 @@ namespace ProjectHollywood.Networking
     {
         public string Id, Name, Map;
         public int Players, Capacity;
+        public bool AiHunter;
     }
 
     public partial class MpsSessionService
@@ -33,7 +34,8 @@ namespace ProjectHollywood.Networking
                 if (info.IsLocked || info.HasPassword || info.AvailableSlots <= 0) continue;
                 string map = info.Properties != null && info.Properties.TryGetValue("map", out var value) ? value.Value : GameConfig.DefaultGameplayScene;
                 listings.Add(new PublicSessionListing { Id = info.Id, Name = info.Name, Map = map,
-                    Players = info.MaxPlayers - info.AvailableSlots, Capacity = info.MaxPlayers });
+                    Players = info.MaxPlayers - info.AvailableSlots, Capacity = info.MaxPlayers,
+                    AiHunter = info.Properties != null && info.Properties.TryGetValue("aiHunter", out var mode) && mode.Value == "true" });
             }
             listings.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.Ordinal));
             return listings;
@@ -93,7 +95,7 @@ namespace ProjectHollywood.Networking
             if (_activeSession == null || !_activeSession.IsHost) return;
             var host = _activeSession.AsHost();
             // Keep transport admission available for credentialed reconnects. Public searches
-            // filter phase, and NGO rejects every fresh mid-match player at approval.
+            // filter joinability: an ongoing round stays visible only while a Survivor bot can be taken over.
             host.SetProperty("phase", new SessionProperty(waiting ? "lobby" : "playing", VisibilityPropertyOptions.Public, PropertyIndex.String2));
             await host.SavePropertiesAsync();
         }
@@ -105,6 +107,7 @@ namespace ProjectHollywood.Networking
         private float _nextPublicSearch;
         public async Task FindPublicSessionsAsync()
         {
+            if (InternetPlayRefused(out _)) return;   // a modified copy, when the owner restricts it
             if (UnityEngine.Time.unscaledTime < _nextPublicSearch || !BeginSessionOperation()) return;
             _nextPublicSearch = UnityEngine.Time.unscaledTime + 5;
             try
@@ -119,6 +122,7 @@ namespace ProjectHollywood.Networking
 
         public async Task<SessionResult> JoinPublicSessionAsync(PublicSessionListing listing)
         {
+            if (InternetPlayRefused(out var refused)) return refused;   // a modified copy, when the owner restricts it
             if (listing == null || !BeginSessionOperation()) return SessionResult.Fail("Choose an available lobby.");
             try
             {
@@ -136,11 +140,12 @@ namespace ProjectHollywood.Networking
         /// Find a Match: join the fullest compatible public lobby (NetQuickPlayRules); if it filled up in the
         /// meantime try the next one; if nothing is open, host an internet match on the chosen map for others.
         /// </summary>
-        public async Task<SessionResult> QuickPlayAsync(string gameplayScene)
+        public async Task<SessionResult> QuickPlayAsync(string gameplayScene, bool aiHunter = false)
         {
+            if (InternetPlayRefused(out var refused)) return refused;   // a modified copy, when the owner restricts it
             if (IsSessionBusy) return SessionResult.Fail("Already connecting.");
             await FindPublicSessionsAsync();
-            var ranked = NetQuickPlayRules.RankJoinable(PublicSessions);
+            var ranked = NetQuickPlayRules.RankJoinable(PublicSessions, aiHunter);
             for (int i = 0; i < ranked.Count && i < 3; i++)
             {
                 var result = await JoinPublicSessionAsync(ranked[i]);
@@ -148,8 +153,10 @@ namespace ProjectHollywood.Networking
                 // A failed join shuts the network down over a frame or two; wait so the next attempt can start.
                 for (int wait = 0; wait < 60 && NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening; wait++) await Task.Delay(50);
             }
-            LogStatus(NetQuickPlayRules.DescribeNoJoinable(PublicSessions));
-            return await StartRelayHostAsync(gameplayScene);
+            LogStatus(ranked.Count == 0 && PublicSessions.Count > 0
+                ? "No open lobby for the selected opponent. Hosting a new one."
+                : NetQuickPlayRules.DescribeNoJoinable(PublicSessions));
+            return await StartRelayHostAsync(gameplayScene, aiHunter: aiHunter);
         }
 
         public async void PublishLobbyPhase(bool waiting)

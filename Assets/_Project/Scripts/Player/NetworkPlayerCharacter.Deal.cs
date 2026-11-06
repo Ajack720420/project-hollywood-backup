@@ -64,7 +64,7 @@ namespace ProjectHollywood.Player
         }
 
         private NetworkPlayerCharacter _dealAssistTarget;
-        private float _wriggleBonus;
+        private float _struggleBonus;   // a carried guest's fight with Diddy, waiting to be shown on every screen (a cosmetic meter)
         private double _tripReadyAt, _lockReadyAt, _oilReadyAt, _trippedAt = double.NegativeInfinity;
         /// <summary>Seconds until the traitor's trip is ready again (0 when ready). Host only.</summary>
         public float TripCooldown => Mathf.Max(0f, (float)(_tripReadyAt - PresentationTime));
@@ -175,9 +175,10 @@ namespace ProjectHollywood.Player
         private void BeginCarriedServer(NetworkPlayerCharacter carrier)
         {
             double now = PresentationTime;
-            _wriggleBonus = 0f;
+            _struggleBonus = 0f;
+            // No clock to run out: nobody wriggles free. Only a stun on Diddy drops them (TickDealServer).
             Deal.Value = new DealState { stage = DealStage.Carried, strikes = Deal.Value.strikes, other = carrier.NetworkObjectId, since = now,
-                deadline = now + DealRules.WriggleFreeSeconds, risen = Deal.Value.risen };
+                deadline = now + DealRules.CarriedMeterSeconds, risen = Deal.Value.risen };
             ApplyCapsuleShape();
             if (_cc != null) _cc.enabled = false;
             ResetMovementEpochServer(); SendMovementSnapshot(true);
@@ -509,7 +510,8 @@ namespace ProjectHollywood.Player
                 if (!IsCarryingGuest) return;
                 var guest = CarriedGuestCharacter;
                 if (guest == null || !guest.IsCarried || guest.Deal.Value.other != NetworkObjectId) { CarriedGuest.Value = DealRules.NoOne; return; }
-                // Any stun (bat, spatula, air horn, fryer oil, the Feds) or the freeze ray knocks them loose.
+                // The only way out of his arms (nobody wriggles free, however long he carries them): a teammate hits him or puts him
+                // on the floor. Any stun (bat, spatula, air horn, fryer oil, the Feds) or the freeze ray knocks them loose.
                 if (IsStunned.Value || FrozenRemaining.Value > 0f || !IsAlive.Value) DropCarriedGuestServer(true);
                 return;
             }
@@ -541,13 +543,10 @@ namespace ProjectHollywood.Player
                 case DealStage.Carried:
                     var carrier = ById(deal.other);
                     if (carrier == null || carrier.CarriedGuest.Value != NetworkObjectId) { RiseFromDealServer(transform.position, transform.eulerAngles.y, false); break; }
-                    if (_serverMoveInput.sqrMagnitude > .25f) _wriggleBonus += DealRules.WriggleStep(dt, true) - dt;
-                    if (_wriggleBonus >= .25f) { deal.deadline -= _wriggleBonus; _wriggleBonus = 0f; Deal.Value = deal; }
-                    if (now >= Deal.Value.deadline)
-                    {
-                        carrier.DropCarriedGuestServer(true, DealRules.WriggleStunSeconds);
-                        MatchStateNetwork.Instance?.OnGuestWriggledFreeServer(this);
-                    }
+                    // They can fight him (holding a direction shows it on every screen as the meter shrinking) but they can't get
+                    // free: only a teammate can, by stunning him, which drops them (the hunter's side of this tick).
+                    if (_serverMoveInput.sqrMagnitude > .25f) _struggleBonus += DealRules.StruggleStep(dt);
+                    if (_struggleBonus >= .25f) { deal.deadline -= _struggleBonus; _struggleBonus = 0f; Deal.Value = deal; }
                     break;
                 case DealStage.Tabled:
                     if (now >= deal.deadline) SignDealServer();
@@ -574,7 +573,7 @@ namespace ProjectHollywood.Player
 
         private void ResetDealServer()
         {
-            ClearDealServer(); _wriggleBonus = 0f; _tripReadyAt = _lockReadyAt = _oilReadyAt = 0; _trippedAt = double.NegativeInfinity;
+            ClearDealServer(); _struggleBonus = 0f; _tripReadyAt = _lockReadyAt = _oilReadyAt = 0; _trippedAt = double.NegativeInfinity;
             if (IsTraitor.Value) IsTraitor.Value = false;
             if (TraitorOil.Value != 0) TraitorOil.Value = 0;
         }
@@ -695,7 +694,7 @@ namespace ProjectHollywood.Player
                         prompt = IsFalling ? "YOU'RE DOWN" : $"YOU'RE DOWN — crawl to cover or a teammate · back up on your own in {Mathf.CeilToInt(DealRemaining)}s";
                         return true;
                     case DealStage.Carried:
-                        prompt = $"DIDDY'S GOT YOU — hold a direction to wriggle free · {Mathf.CeilToInt(DealRemaining)}s · a stun on him drops you";
+                        prompt = "DIDDY'S GOT YOU — you can't break free · a teammate has to stun him to drop you";
                         return true;
                     case DealStage.Tabled:
                         prompt = Deal.Value.strikes >= DealRules.StrikesToSign

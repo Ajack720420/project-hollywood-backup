@@ -141,7 +141,7 @@ namespace ProjectHollywood.Editor
                 player.Role.Value = PlayerRole.Spectator; bot.IsCrouching.Value = true;
                 bot.TeleportServer(new Vector3(-37, .15f, 1), 0); yield return new WaitForSecondsRealtime(1);
                 Vector3 spectatorPivot = (Vector3)typeof(NetworkPlayerCharacter).GetField("_orbitPivot", Private).GetValue(player);
-                Check(Mathf.Abs(spectatorPivot.y - (bot.transform.position.y + 1.05f)) < .08f, "Spectator pivot follows the target's crouch height");
+                Check(Mathf.Abs(spectatorPivot.y - (bot.transform.position.y + CameraRigRules.PivotHeight(true, CameraRigRules.SpectatorDistance(GameplayPreferences.CameraDistance)))) < .08f, "Spectator pivot follows the target's crouch height");
                 player.Role.Value = PlayerRole.Hunter; player.TeleportServer(new Vector3(-37, .15f, 1), 90);
                 yield return new WaitForSecondsRealtime(1); Check(!Body.IsHidden, "Switching spectator targets restores the previous rig");
                 var visibility = Body;
@@ -196,7 +196,7 @@ namespace ProjectHollywood.Editor
                 Check(distance > 1.3f && distance < 1.8f, "Camera still stops before a thin wall behind the avatar");
                 var crowded = from + Vector3.right * 10;
                 for (int i = 0; i < 72; i++) Box("Dense query fixture", new Vector3(10, 1, -.3f - i * .045f), new Vector3(2, 2, .02f));
-                Physics.SyncTransforms(); Check(GameplayPhysics.ResolveCameraPosition(crowded, crowded + Vector3.back * 4, null) == crowded, "Full query buffer retracts safely instead of missing walls");
+                Physics.SyncTransforms(); Check(Vector3.Distance(crowded, GameplayPhysics.ResolveCameraPosition(crowded, crowded + Vector3.back * 4, null)) < .1f, "Dense queries still stop before the nearest wall");
                 var clear = from + Vector3.right * 20;
                 for (int i = 0; i < 100; i++) GameplayPhysics.ResolveCameraPosition(clear, clear + Vector3.back * 4, null);
                 long before = GC.GetAllocatedBytesForCurrentThread();

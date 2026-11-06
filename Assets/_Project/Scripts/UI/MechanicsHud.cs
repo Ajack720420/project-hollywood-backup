@@ -89,7 +89,7 @@ namespace ProjectHollywood.UI
             }
 
             bool soda = visible && _player.SodaCount.Value > 0 && _player.Role.Value == PlayerRole.Survivor;
-            _soda.text = soda ? $"SODA IN HAND  [{GameControls.Hint("D-pad Left", "SODA", "R")}] DRINK" : string.Empty;
+            _soda.text = soda ? $"SODA IN HAND  [{GameControls.DrinkLabel}] DRINK" : string.Empty;
         }
     }
 }

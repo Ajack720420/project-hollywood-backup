@@ -17,6 +17,12 @@ namespace ProjectHollywood.Gameplay
         public float waterline = -.07f;
         [Tooltip("World height of the pool floor at the shallow (min z) and deep (max z) ends, for the presentation.")]
         public float shallowFloor = -1.1f, deepFloor = -1.9f;
+        [Tooltip("Bots treat this water as slow ground (a lake): its swim surface is baked as NavArea, which costs NavCost a metre.")]
+        public bool slowForBots;
+
+        /// <summary>The navmesh area slow water is baked as, and what a metre of it costs a bot's route (swimming is under half pace).</summary>
+        public const int NavArea = 3;
+        public const float NavCost = 3f;
 
         private Bounds _area;   // the swim surface's top face, world space
         public float SurfaceTop => _area.max.y;

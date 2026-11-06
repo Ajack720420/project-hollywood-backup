@@ -39,6 +39,7 @@
     <Compile Include="$(ScriptsRoot)Gameplay/GameplayAssistPreferences.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/BloodRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/CameraRigRules.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/UnstuckRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/CharacterAction.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/CombatAimRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/CombatFeedback.cs" />
@@ -55,6 +56,8 @@
     <Compile Include="$(ScriptsRoot)Gameplay/AfterPartyLayout.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/WhitePartyLayout.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/FreakwoodHillsLayout.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/CristalLakeLayout.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/GeneratorRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/SubwayRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/OilTrapRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/OilArsenalRules.cs" />
@@ -66,6 +69,7 @@
     <Compile Include="$(ScriptsRoot)Gameplay/HangoutNpcRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/HangoutRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/HangoutTvRules.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/HangoutTvRecent.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/DiddyPowerSetRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/DiddyRotationRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/XRayRules.cs" />
@@ -73,6 +77,13 @@
     <Compile Include="$(ScriptsRoot)Gameplay/RateClock.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/PhoneLightRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/LockOnRules.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/MatchBriefingRules.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/MatchCutsceneRules.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/CutsceneStages.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/WeaponWheelRules.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/ControllerMapRules.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/PadLayout.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/PracticeRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/EvadeRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/MeleeAssistRules.cs" />
     <Compile Include="$(ScriptsRoot)Gameplay/RemoteMotionRules.cs" />
@@ -92,6 +103,7 @@
     <Compile Include="$(ScriptsRoot)Networking/MatchAnnouncements.cs" />
     <Compile Include="$(ScriptsRoot)Networking/NetBuildStamp.cs" />
     <Compile Include="$(ScriptsRoot)Networking/NetConnectionAdmissionPolicy.cs" />
+    <Compile Include="$(ScriptsRoot)Networking/NetBotSlotRules.cs" />
     <Compile Include="$(ScriptsRoot)Networking/NetConnectionAttemptGuard.cs" />
     <Compile Include="$(ScriptsRoot)Networking/NetDisconnectRules.cs" />
     <Compile Include="$(ScriptsRoot)Networking/NetKickRules.cs" />
@@ -113,7 +125,20 @@
     <Compile Include="$(ScriptsRoot)Platform/PcPlatformServices.cs" />
     <Compile Include="$(ScriptsRoot)Platform/PlatformServices.cs" />
     <Compile Include="$(ScriptsRoot)Platform/SteamPlatformRules.cs" />
+    <Compile Include="$(ScriptsRoot)Platform/MobilePlatformRules.cs" />
+    <Compile Include="$(ScriptsRoot)Platform/AppIntegrityRules.cs" />
+    <Compile Include="$(ScriptsRoot)Platform/AppIntegritySettings.cs" />
+    <Compile Include="$(ScriptsRoot)Editor/IosBuildRules.cs" />
+    <Compile Include="$(ScriptsRoot)Ads/AdEditionRules.cs" />
+    <Compile Include="$(ScriptsRoot)Ads/AdsProductionSettings.cs" />
+    <Compile Include="$(ScriptsRoot)Ads/AdOpportunityLedger.cs" />
+    <Compile Include="$(ScriptsRoot)Ads/InterstitialFlow.cs" />
+    <Compile Include="$(ScriptsRoot)Ads/FakeAdBackends.cs" />
+    <Compile Include="$(ScriptsRoot)Ads/AdsMainThread.cs" />
     <Compile Include="$(ScriptsRoot)Progression/ProgressionRules.cs" />
+    <Compile Include="$(ScriptsRoot)Progression/CharacterUnlockRules.cs" />
+    <Compile Include="$(ScriptsRoot)Progression/PlayerProgress.cs" />
+    <Compile Include="$(ScriptsRoot)Gameplay/SurvivorCharacters.cs" />
   </ItemGroup>
 
   <!-- The project's own EditMode tests that need nothing but the files above. They also still run in Unity. -->

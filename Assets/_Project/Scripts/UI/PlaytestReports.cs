@@ -309,6 +309,8 @@ namespace ProjectHollywood.UI
             text.AppendLine($"{Application.productName} — playtest bug report");
             text.AppendLine($"Saved: {DateTime.Now:yyyy-MM-dd HH:mm:ss} (local), {Time.realtimeSinceStartup / 60f:0.0} min after launch");
             text.AppendLine($"Build: {NetBuildIdentity.DisplayLabel}");
+            // Local only, like the rest of the report: lets the owner confirm store builds read Official (APP_SECURITY.md).
+            text.AppendLine($"Integrity: {ProjectHollywood.Platform.AppIntegrity.Verdict.Summary}");
             text.AppendLine($"Platform: {Application.platform} · {SystemInfo.operatingSystem} · {SystemInfo.deviceModel}");
             text.AppendLine($"GPU: {SystemInfo.graphicsDeviceName} ({SystemInfo.graphicsMemorySize} MiB, {SystemInfo.graphicsDeviceType})");
             text.AppendLine($"CPU: {SystemInfo.processorType} ({SystemInfo.processorCount} threads) · RAM {SystemInfo.systemMemorySize} MiB");

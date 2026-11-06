@@ -30,7 +30,8 @@ namespace ProjectHollywood.UI
         private PlatformInvite _offered;
         private float _checkAt = -1f;
 
-        private static bool Enabled => EnabledOverride ?? !Application.isBatchMode;
+        // Never on iOS, where an unprompted read shows the system's paste alert (MobilePlatformRules.ReadsClipboardUnprompted).
+        private static bool Enabled => EnabledOverride ?? (!Application.isBatchMode && MobilePlatformRules.ReadsClipboardUnprompted(MobilePlatformRules.Current));
 
         /// <summary>A code this player has been in (or shared themselves): never offered back to them.</summary>
         public static void MarkSeen(string code)

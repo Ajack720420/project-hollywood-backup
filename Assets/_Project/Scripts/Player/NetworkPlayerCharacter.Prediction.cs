@@ -285,7 +285,7 @@ namespace ProjectHollywood.Player
             if (server) IsSprinting.Value = sprinting;
             float speed = Role.Value == PlayerRole.Hunter ? (sprinting ? cfg.hunterSprintSpeed : cfg.hunterWalkSpeed)
                 : IsOilSlowed.Value ? cfg.survivorOilSlowSpeed : IsCrouching.Value ? cfg.survivorCrouchSpeed : cfg.survivorMoveSpeed;
-            speed *= ArsenalSpeedFactor() * ReceiptSpeedFactor() * ItemSpeedFactor() * MechanicsSpeedFactor() * DealSpeedFactor() * PowerSpeedFactor() * SwimSpeedFactor();
+            speed *= ArsenalSpeedFactor() * ReceiptSpeedFactor() * ItemSpeedFactor() * MechanicsSpeedFactor() * DealSpeedFactor() * PowerSpeedFactor() * SwimSpeedFactor() * GroundSpeedFactor();
             Vector3 velocity = (transform.right * move.x + transform.forward * move.y) * speed;
             // Entry is checked on the host from deliberate running input, before an axe lunge can add its own velocity.
             if (server) TryAutoOpenNearbyDoorServer(velocity);

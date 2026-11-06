@@ -21,7 +21,7 @@ namespace ProjectHollywood.Editor
         public int callbackOrder => 200;
 
         /// <summary>The maps whose mist is exponential-squared night fog.</summary>
-        public static readonly string[] Maps = { "DetroitNeighborhood", AfterPartyLayout.Scene, WhitePartyLayout.Scene, FreakwoodHillsLayout.Scene };
+        public static readonly string[] Maps = { "DetroitNeighborhood", AfterPartyLayout.Scene, WhitePartyLayout.Scene, FreakwoodHillsLayout.Scene, CristalLakeLayout.Scene };
 
         public void OnProcessScene(Scene scene, BuildReport report)
         {

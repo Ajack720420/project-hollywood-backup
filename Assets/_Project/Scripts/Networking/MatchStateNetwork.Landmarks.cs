@@ -152,7 +152,7 @@ namespace ProjectHollywood.Networking
             foreach (var c in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
                 if (_uploads.TryGetValue(c, out var upload) && upload.tip == tip) CancelUploadServer(c);
             SetTipLineServer(tip, spots[best]);
-            Announce(AnnouncementKind.PhoneMoved, $"UPLINK MOVED TO {spots[best].label}. CHECK YOUR MAP.");
+            Announce(AnnouncementKind.PhoneMoved, $"STARLINK MOVED TO {spots[best].label}. CHECK YOUR MAP.");
             SessionController.Instance?.WriteTelemetry($"TIP_LINE_MOVED tip={tip} to={spots[best].label} {spots[best].position}");
         }
 

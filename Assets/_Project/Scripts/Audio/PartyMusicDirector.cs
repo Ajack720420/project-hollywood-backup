@@ -43,6 +43,9 @@ namespace ProjectHollywood.Audio
         }
 
         public static PartyMusicDirector Instance { get; private set; }
+        /// <summary>How much of the party's level comes through (1 = all): the pre-match scene has its own music.</summary>
+        public static float DuckTo { get; set; } = 1f;
+        private float _duck = 1f, _mains = 1f;
 
         /// <summary>Where the party is loudest on the Detroit map (the speakers): the club, the lounge, the pool bar.</summary>
         public static IEnumerable<Vector3> PartySpots { get { foreach (var s in Speakers) yield return s.at; } }
@@ -155,6 +158,9 @@ namespace ProjectHollywood.Audio
             var match = MatchStateNetwork.Instance;
             bool drop = match != null && match.PartyEventOn(PartyEvent.BassDrop);
             _bass = Mathf.MoveTowards(_bass, drop ? 1f : 0f, Time.unscaledDeltaTime / (drop ? .5f : 1.5f));
+            _duck = Mathf.MoveTowards(_duck, DuckTo, Time.unscaledDeltaTime / .4f);
+            bool gridOut = match != null && match.Phase.Value == MatchPhase.Playing && ProjectHollywood.Gameplay.GeneratorRules.PowerOut;
+            _mains = Mathf.MoveTowards(_mains, gridOut ? 0f : 1f, Time.unscaledDeltaTime / (gridOut ? .6f : 2f));
 
             var listener = Camera.main;
             Vector3 ear = listener != null ? listener.transform.position : Vector3.zero;
@@ -170,7 +176,8 @@ namespace ProjectHollywood.Audio
                 float target = Mathf.Lerp(speaker.target, Clear, _bass * .5f);
                 speaker.cutoff = Mathf.Lerp(speaker.cutoff, target, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 6f));
                 speaker.filter.cutoffFrequency = speaker.cutoff;
-                speaker.source.volume = master * SpeakerVolume * speaker.volume * (1f + _bass * BassDropBoost);
+                float mains = ProjectHollywood.Gameplay.GeneratorRules.OnMains(speaker.at) ? _mains : 1f;
+                speaker.source.volume = master * SpeakerVolume * speaker.volume * (1f + _bass * BassDropBoost) * _duck * mains;
                 speaker.source.maxDistance = speaker.range * (1f + _bass * .8f);
             }
             if (_floor != null) _floor.volume = master * .3f * _bass;

@@ -216,7 +216,8 @@ namespace ProjectHollywood.Player
                 string desiredName = SessionController.Instance != null ? SessionController.Instance.localPlayerName : $"Player_{OwnerClientId}";
                 PlayerRole desiredPref = SessionController.Instance != null ? SessionController.Instance.preferredRole : PlayerRole.None;
                 RegisterPlayerIdentityServerRpc(desiredName, desiredPref);
-                RequestSurvivorCharacterRpc((byte)ProjectHollywood.Gameplay.SurvivorCharacters.Preferred);
+                // Only an unlocked character is ever asked for (a pick saved before it was locked falls back).
+                RequestSurvivorCharacterRpc((byte)ProjectHollywood.Progression.PlayerProgress.PlayableSurvivor);
             }
 
             if (IsServer)
@@ -407,6 +408,8 @@ namespace ProjectHollywood.Player
             {
                 StopLocalInputForMenu();
                 SetCursorLocked(false);
+                _wheelUseSet = false;
+                ResetLockOn();
                 return;
             }
 
@@ -418,11 +421,14 @@ namespace ProjectHollywood.Player
             if (GameControls.UsingController) Cursor.visible = false;
             var input = GameControls.Read(RuntimePlayerSettings.Data, Time.deltaTime, lookActive);
             // Aiming down a hangout gun (left trigger / right mouse): the look slows as the view zooms, and slows more on a target.
-            _adsHeld = HangoutOn && ReadHangoutAimHeld();
-            if (HangoutOn && (_adsHeld || _adsBlend > 0f)) input.look *= HangoutAimRules.LookMultiplier(_adsBlend, _adsHeld && HangoutAimOnTarget());
+            _adsHeld = HangoutOn ? ReadHangoutAimHeld() : ReadMatchAimHeld(input);
+            if (_adsHeld || _adsBlend > 0f) input.look *= HangoutAimRules.LookMultiplier(_adsBlend, _adsHeld && HangoutOn && HangoutAimOnTarget());
             else if (HangoutOn && HangoutAimOnTarget()) input.look *= HangoutAimRules.FrictionScale;
             PreprocessMechanicsInput(ref input);
+            PreprocessWeaponWheel(ref input);
+            if (SoloMatch.Practice) UI.PracticeHud.Report(input);
             ApplyLockOn(ref input);
+            if (input.look.sqrMagnitude > 1e-4f) _spectateLookAt = Time.unscaledTime;   // a spectator's own look holds their view (Camera.cs)
             _localCameraYaw = Mathf.Repeat(_localCameraYaw + input.look.x, 360f);
             _localCameraPitch = Mathf.Clamp(_localCameraPitch - input.look.y, -25f, 60f);
             if (!IsAlive.Value || Role.Value == PlayerRole.Spectator)
@@ -432,12 +438,13 @@ namespace ProjectHollywood.Player
                 return;
             }
 
+            TickStuckHint(input.move);
             if (IsRidingVehicle) QueueLocalMovement(Vector2.zero, _localCameraYaw, false, false);   // the car does the moving
             else if (!(IsServer && Role.Value == PlayerRole.Hunter && HunterBotController.BotMatchRequested))
                 QueueLocalMovement(input.move, _localCameraYaw, input.sprint, input.jump);
             // A hangout has its own guns (NetworkPlayerCharacter.Guns); a match has the arsenal.
             if (HangoutOn) { if (!_mechanicsSwallowsDigits && !IsRidingVehicle) GatherHangoutGunInput(); }
-            else if (!_mechanicsSwallowsDigits) GatherYNArsenalInput();
+            else if (!_mechanicsSwallowsDigits) GatherYNArsenalInput(ref input);
             if (input.crouch) ToggleCrouchServerRpc();
             if (input.interact) RequestInteractServerRpc();
 
@@ -454,8 +461,18 @@ namespace ProjectHollywood.Player
             if (IsRidingVehicle) { GatherVehicleInput(input, attackPressed); return; }
             // To the weapon in hand, or the one the empty-weapon fallback switches to (NetworkPlayerCharacter.WeaponFallback).
             // At a hangout the attack button is the slap, the gun in hand, or in a car the horn (NetworkPlayerCharacter.Guns / Vehicles).
-            if (HangoutOn) HangoutAttack(attackPressed, pointerOverUi);
-            else if (attackPressed) SendAttackPress();
+            // A pad's swing is a slap there, whatever's in hand; its fire button shoots, or slaps with empty hands.
+            if (HangoutOn)
+            {
+                if (input.padSwing) RequestPrimaryAttackServerRpc();
+                HangoutAttack(attackPressed || input.padFire, pointerOverUi);
+            }
+            else
+            {
+                if (attackPressed) SendAttackPress();
+                if (input.padSwing) SendPadSwing();
+                if (input.padFire) SendPadFire();
+            }
             if (!HangoutOn) TickWeaponFallback();
 
             // Oil gun and match-unlocked moves; B retains the original oil bottle.
@@ -467,7 +484,9 @@ namespace ProjectHollywood.Player
             }
             if (input.spray) RequestOilGunAtRpc(OilAimPoint(), true, PadAim);
             if (input.rush) RequestOilRushRpc();
-            if (Role.Value == PlayerRole.Hunter) HandleHunterBottleInput(input);
+            // A pad's bumper is Diddy's bottle and a guest's dodge (PadLayout.Item).
+            if (Role.Value == PlayerRole.Hunter) { input.oilBottle |= input.padItem; input.oilBottleHeld |= input.padItemHeld; HandleHunterBottleInput(input); }
+            else if (Role.Value == PlayerRole.Survivor) { input.dodge |= input.padItem; if (HangoutOn) input.drink |= input.decoy; }
             if (input.heal) RequestHealServerRpc();
             // Diddy's Reveal is his X-ray (XRayRules); a guest's still lights a beacon over him.
             if (input.reveal) { if (Role.Value == PlayerRole.Hunter) RequestXRayRpc(); else RequestSeeAbilityServerRpc(); }
@@ -499,6 +518,7 @@ namespace ProjectHollywood.Player
         {
             // Cancelling a hold for a menu/interruption is not a release-to-throw when play resumes.
             CancelHeldBottleInput();
+            CloseWeaponWheel();
             if (resetSprint) GameControls.ResetSprintToggle();
             QueueLocalMovement(Vector2.zero, _localCameraYaw, false, false);
             _queuedJump = false;
@@ -740,6 +760,7 @@ namespace ProjectHollywood.Player
                 return;
             }
 
+            if (CatchFallenServer()) return;   // dropped out of the world: back where they last stood (Unstuck.cs)
             if (TickDealMovementServer(dt)) return;
             if (TickOilMovementServer(dt)) return;
             if (TickMechanicsMovementServer(dt)) return;
@@ -796,6 +817,7 @@ namespace ProjectHollywood.Player
 
             SyncedPosition.Value = transform.position;
             _steppedOnFoot = true;
+            TrackFootholdServer();
         }
 
         private readonly RaycastHit[] _bodyGroundHits = new RaycastHit[8];
@@ -1245,6 +1267,7 @@ namespace ProjectHollywood.Player
             ResetDealServer();
             ResetStealthServer();
             ResetPowersServer();
+            ResetUnstuckServer();
             TeleportServer(spawnPos, spawnYaw);
         }
 
@@ -1287,8 +1310,11 @@ namespace ProjectHollywood.Player
             Camera cam = Camera.main;
             if (cam == null) return;
             StepHangoutAim(Mathf.Min(Time.unscaledDeltaTime, .05f));
-            cam.fieldOfView = (RuntimePlayerSettings.Data.fieldOfView + SpeedFovKick() + FovPunch(Mathf.Min(Time.unscaledDeltaTime, .05f))) *
-                HangoutAimRules.FovScale(HangoutGunHeld, _adsBlend);
+            if (MatchCutsceneDirector.OwnsCamera) return;   // the pre-match scene has it
+            bool spectating = !IsAlive.Value || Role.Value == PlayerRole.Spectator;
+            cam.fieldOfView = spectating ? RuntimePlayerSettings.Data.fieldOfView :
+                (RuntimePlayerSettings.Data.fieldOfView + SpeedFovKick() + FovPunch(Mathf.Min(Time.unscaledDeltaTime, .05f))) *
+                HangoutAimRules.FovScale(AimZoomGun, _adsBlend);
             if (PlayerMenuUI.IsOpen || PhotoMode.Active) return;   // photo mode flies the camera itself
 
             Transform targetTransform = RideCameraTarget() ?? VehicleCameraTarget() ?? transform;
@@ -1318,7 +1344,7 @@ namespace ProjectHollywood.Player
         private float _nextSpectateScan;
 
         private static bool Spectatable(NetworkPlayerCharacter player) =>
-            player != null && player.IsSpawned && player.IsAlive.Value && player.Role.Value != PlayerRole.Spectator;
+            player != null && player.IsSpawned && player.IsAlive.Value && !player.IsRecoveryProxy.Value && player.Role.Value != PlayerRole.Spectator;
 
         // Who the spectator camera follows right now, for the HUD: no scan, and it never consumes a cycle request.
         public NetworkPlayerCharacter SpectatedPlayer

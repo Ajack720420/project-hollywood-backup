@@ -24,8 +24,8 @@ namespace ProjectHollywood.Networking
         /// <summary>Any peer: a hangout is live right now (not just being set up).</summary>
         public static bool HangoutLive => Instance != null && Instance.IsHangout && Instance.Phase.Value == MatchPhase.Playing;
 
-        /// <summary>Whether someone new may come in now: before a match starts, or at any time in a hangout.</summary>
-        public bool AcceptsFreshPlayers => HangoutRules.AcceptsFreshPlayers(SessionController.AllowsFreshPlayers(Phase.Value), IsHangout);
+        /// <summary>Before the match, in a hangout, or when an ongoing round has a Survivor bot available for takeover.</summary>
+        public bool AcceptsFreshPlayers => HangoutRules.AcceptsFreshPlayers(SessionController.AllowsFreshPlayers(Phase.Value), IsHangout) || OffersBotJoin;
 
         // Server: when each downed guest went down, so they get back up after HangoutRules.RespawnSeconds.
         private readonly Dictionary<NetworkPlayerCharacter, float> _hangoutDownSince = new Dictionary<NetworkPlayerCharacter, float>();

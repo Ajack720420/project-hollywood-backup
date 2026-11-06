@@ -180,12 +180,6 @@ namespace ProjectHollywood.Networking
 
         public void OnGuestCameToServer(NetworkPlayerCharacter guest) => BackOnFeet(guest);
 
-        public void OnGuestWriggledFreeServer(NetworkPlayerCharacter guest)
-        {
-            SessionController.Instance?.WriteTelemetry($"DEAL_WRIGGLE victim={guest.PlayerNameNet.Value}");
-            // The drop already said they're back up (OnGuestDroppedServer).
-        }
-
         /// <summary>The match's one signature: the room hears what it always hears; Diddy and the traitor hear the truth.</summary>
         public void OnGuestSignedServer(NetworkPlayerCharacter guest, int table)
         {

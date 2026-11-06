@@ -28,12 +28,15 @@ namespace ProjectHollywood.Editor.Tests
         }
 
         [Test]
-        public void CarryingCostsHimTime()
+        public void CarryingCostsHimTimeButNobodyWrigglesFree()
         {
             Assert.Less(DealRules.CarrySpeedFactor, 1f);
-            Assert.Greater(DealRules.WriggleStep(1f, true), DealRules.WriggleStep(1f, false), "struggling frees you sooner");
-            float carried = DealRules.WriggleFreeSeconds * DealRules.CarrySpeedFactor * 5.25f;
-            Assert.Greater(carried, 50f, "the nearest table is reachable before they kick free");
+            // A carried guest's deadline is only the struggle meter the carry animation reads: far longer than the match, and
+            // fighting him only ever shrinks it a little. Only a stun on Diddy drops them (TheDealDownsCarriesSignsAndFrees).
+            float threeRounds = 3 * 8 * 60f;
+            Assert.Greater(DealRules.CarriedMeterSeconds, threeRounds, "longer than every round put together");
+            Assert.Greater(DealRules.StruggleStep(1f), 0f, "fighting him shows");
+            Assert.Less(DealRules.StruggleStep(threeRounds), DealRules.CarriedMeterSeconds, "even fighting him the whole match never empties the meter");
         }
 
         [Test]

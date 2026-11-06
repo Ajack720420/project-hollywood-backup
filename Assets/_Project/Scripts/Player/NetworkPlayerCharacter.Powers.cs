@@ -39,7 +39,7 @@ namespace ProjectHollywood.Player
             if (!IsServer || Role.Value != PlayerRole.Hunter || DiddyPowerSetRules.Has(DiddyPowers.Value, power)) return false;
             DiddyPowers.Value |= power;
             PlaySoundClientRpc(SoundCue.PowerCaseOpen, transform.position);
-            string key = power == DiddyPower.Switch ? "X / LT+Y" : power == DiddyPower.Spray ? "R / D-PAD LEFT" : "T / D-PAD RIGHT";
+            string key = power == DiddyPower.Switch ? "X / WEAPON WHEEL" : power == DiddyPower.Spray ? "R / D-PAD LEFT" : "T / D-PAD RIGHT";
             ItemNoticeRpc(new Unity.Collections.FixedString128Bytes($"POWER CASE — {DiddyPowerSetRules.Name(power)} UNLOCKED [{key}]"));
             return true;
         }
@@ -77,7 +77,7 @@ namespace ProjectHollywood.Player
             HasShades.Value = true;
             CloakRemaining.Value = DiddyPowerRules.CloakMaxSeconds;
             PlaySoundClientRpc(SoundCue.ItemPickup, transform.position);
-            ItemNoticeRpc(new Unity.Collections.FixedString128Bytes($"BLACKOUT SHADES — [I / D-PAD UP] TOGGLES INVISIBILITY ({DiddyPowerRules.CloakMaxSeconds:0}s METER)"));
+            ItemNoticeRpc(new Unity.Collections.FixedString128Bytes($"BLACKOUT SHADES — [I / WEAPON WHEEL] TOGGLES INVISIBILITY ({DiddyPowerRules.CloakMaxSeconds:0}s METER)"));
         }
 
         /// <summary>Server: what Diddy brought to this match (MatchVarietyRules), applied as the match starts.</summary>

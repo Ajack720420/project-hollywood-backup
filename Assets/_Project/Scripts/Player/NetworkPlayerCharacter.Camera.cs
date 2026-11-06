@@ -129,7 +129,23 @@ namespace ProjectHollywood.Player
             if (IsServer && Role.Value == Networking.PlayerRole.Hunter && HunterBotController.BotMatchRequested)
                 _localCameraYaw = transform.eulerAngles.y;
             float dt = Mathf.Min(Time.unscaledDeltaTime, .05f);
-            if (_orbitTarget != target) _orbitActor = target.GetComponent<NetworkPlayerCharacter>();
+            bool spectatorView = target != transform && (!IsAlive.Value || Role.Value == Networking.PlayerRole.Spectator);
+            bool targetChanged = _orbitTarget != target;
+            if (targetChanged)
+            {
+                _orbitActor = target.GetComponentInParent<NetworkPlayerCharacter>();
+                _cameraBodyVisibility?.Restore();
+                _cameraSwim = _orbitActor != null && _orbitActor.IsSwimming ? 1f : 0f;
+                // A new spectator target starts behind that actor, rather than inheriting a wall-facing or vertical orbit.
+                if (spectatorView && _orbitActor != null)
+                {
+                    _localCameraYaw = target.eulerAngles.y;
+                    _localCameraPitch = 12f;
+                    _shakeTrauma = _fovKick = _fovKickVelocity = 0f;
+                    _fovPunch.Reset();
+                }
+            }
+            if (spectatorView && _orbitActor != null) StepSpectatorFollow(target, targetChanged);
             bool crouching = _orbitActor != null && _orbitActor.IsCrouching.Value;
             if (_feelTarget != target) ResetCameraFeel(target);
             float landing = StepLandingDip(target, dt);
@@ -138,10 +154,14 @@ namespace ProjectHollywood.Player
             _cameraSwim = Mathf.MoveTowards(_cameraSwim, followed != null && followed.IsSwimming ? 1f : 0f, dt / Gameplay.SwimRules.BlendSeconds);
             // Eye level, close over the shoulder (GTA V / God of War framing), not a chase camera over the head.
             // Distance and the resting shoulder come from the GAMEPLAY settings page (Close, right shoulder by default).
-            int distance = GameplayPreferences.CameraDistance;
+            int distance = spectatorView && _orbitActor != null
+                ? CameraRigRules.SpectatorDistance(GameplayPreferences.CameraDistance) : GameplayPreferences.CameraDistance;
+            bool riding = followed != null ? followed.IsRidingVehicle : !spectatorView && IsRidingVehicle;
             float preferredShoulder = GameplayPreferences.PreferredShoulder;
             Vector3 pivot = target.position + Vector3.up * (CameraRigRules.PivotHeight(crouching, distance) + landing - _cameraSwim * Gameplay.SwimRules.CameraDrop) +
-                (target == transform ? _predictionCameraOffset : Vector3.zero) + (IsRidingVehicle ? Vector3.up * .9f : Vector3.zero);
+                (target == transform ? _predictionCameraOffset : Vector3.zero) + (riding ? Vector3.up * .9f : Vector3.zero);
+            if (targetChanged && spectatorView && _orbitActor != null)
+                _localCameraYaw = ClearSpectatorYaw(pivot, target, distance, _localCameraYaw);
             if (!_orbitInitialized || _orbitTarget != target || Vector3.Distance(pivot, _orbitPivot) > 5)
             {
                 _orbitInitialized = true; _orbitTarget = target; _orbitPivot = pivot;
@@ -167,8 +187,9 @@ namespace ProjectHollywood.Player
             bool sprinting = _orbitActor != null && _orbitActor.IsSprinting.Value && !crouching;
             _sprintBoom = Mathf.MoveTowards(_sprintBoom, sprinting ? 1f : 0f, dt / (sprinting ? .7f : .5f));
             // Aiming down a hangout gun pulls the camera in close over the shoulder.
-            float aimedBoom = target == transform ? HangoutAimRules.BoomScale(_adsBlend) : 1f;
-            Vector3 desired = shoulder - rotation * Vector3.forward * (CameraRigRules.BoomLength(_orbitPitch > 180f ? _orbitPitch - 360f : _orbitPitch, Mathf.SmoothStep(0f, 1f, _sprintBoom), distance) * aimedBoom + (IsRidingVehicle ? 4.6f : 0f));
+            float aimedBoom = target == transform && IsAlive.Value && Role.Value != Networking.PlayerRole.Spectator
+                ? HangoutAimRules.BoomScale(_adsBlend) : 1f;
+            Vector3 desired = shoulder - rotation * Vector3.forward * (CameraRigRules.BoomLength(_orbitPitch > 180f ? _orbitPitch - 360f : _orbitPitch, Mathf.SmoothStep(0f, 1f, _sprintBoom), distance) * aimedBoom + (riding ? 4.6f : 0f));
             Vector3 clear = GameplayPhysics.ResolveCameraPosition(shoulder, desired, target);
             float allowed = Vector3.Distance(shoulder, clear);
             _boomLength = Mathf.SmoothDamp(_boomLength, allowed, ref _boomVelocity, allowed < _boomLength ? .045f : .32f, 35, dt);
@@ -185,6 +206,41 @@ namespace ProjectHollywood.Player
             camera.nearClipPlane = .035f;
             if (_cameraBodyVisibility == null) _cameraBodyVisibility = new CloseCameraBodyVisibility();
             _cameraBodyVisibility.Present(target, camera.transform.position, pivot);
+        }
+
+        // Watching someone after being caught: once the viewer leaves the look input alone, the view drifts in behind the player
+        // being watched while they're on the move (CameraRigRules.SpectatorFollowYaw). A switch only records where they stand.
+        private Vector3 _spectateFollowLast;
+        private float _spectateLookAt;
+
+        private void StepSpectatorFollow(Transform target, bool switched)
+        {
+            Vector3 moved = target.position - _spectateFollowLast;
+            _spectateFollowLast = target.position;
+            float dt = Time.unscaledDeltaTime;
+            if (switched || dt <= 0f) return;
+            moved.y = 0f;
+            float speed = moved.magnitude < 3f ? moved.magnitude / dt : 0f;   // a rescue warp or respawn isn't a run
+            _localCameraYaw = CameraRigRules.SpectatorFollowYaw(_localCameraYaw, target.eulerAngles.y, Time.unscaledTime - _spectateLookAt, speed, Mathf.Min(dt, .05f));
+        }
+
+        // Only on a target switch: if its back is against a wall, start from a clear side instead of inside its head.
+        // Subsequent frames keep the spectator's own orbit input. Every candidate still uses ordinary wall collision.
+        private static float ClearSpectatorYaw(Vector3 pivot, Transform target, int distance, float preferred)
+        {
+            float bestYaw = preferred, bestRoom = -1f;
+            for (int i = 0; i < 4; i++)
+            {
+                float yaw = preferred + (i == 0 ? 0f : i == 1 ? 90f : i == 2 ? -90f : 180f);
+                Quaternion turn = Quaternion.Euler(12f, yaw, 0f);
+                Vector3 shoulder = GameplayPhysics.ResolveCameraPosition(pivot,
+                    pivot + turn * Vector3.right * CameraRigRules.ShoulderFor(distance), target);
+                Vector3 desired = shoulder - turn * Vector3.forward * CameraRigRules.BoomLength(12f, 0f, distance);
+                float room = Vector3.Distance(shoulder, GameplayPhysics.ResolveCameraPosition(shoulder, desired, target));
+                if (i == 0 && room >= 1.5f) return preferred;
+                if (room > bestRoom) { bestRoom = room; bestYaw = yaw; }
+            }
+            return bestYaw;
         }
 
         private void ResetOrbitPresentation()

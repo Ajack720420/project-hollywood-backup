@@ -25,6 +25,7 @@ namespace ProjectHollywood.UI
 
         private PlayerRole _selectedRolePref = PlayerRole.None;
         private string _selectedScene = GameConfig.DefaultGameplayScene;
+        private bool _selectedAiHunter;
 
         private void Start()
         {
@@ -85,10 +86,10 @@ namespace ProjectHollywood.UI
         private void ToggleSelectedScene()
         {
             if (AudioManager.Instance != null) AudioManager.Instance.Play2D(SoundCue.UiClick);
-            _selectedScene = _selectedScene == "Mansion" ? "DetroitNeighborhood"
-                : _selectedScene == "DetroitNeighborhood" ? FreakwoodHillsLayout.Scene
-                : _selectedScene == FreakwoodHillsLayout.Scene || _selectedScene == AfterPartyLayout.Scene ? WhitePartyLayout.Scene
-                : _selectedScene == WhitePartyLayout.Scene ? "NetworkTest" : "Mansion";
+            // Same list as PLAY SOLO and hangout, so the three pickers can't drift apart. A scene that isn't in it
+            // (a leftover value) starts the cycle again at the first map.
+            var maps = SoloRules.Maps;
+            _selectedScene = maps[(System.Array.IndexOf(maps, _selectedScene) + 1) % maps.Length];
             if (_sceneSelectLabel != null)
             {
                 _sceneSelectLabel.text = "Arena: " + ArenaLabel(_selectedScene);
@@ -111,6 +112,8 @@ namespace ProjectHollywood.UI
             PlayerPrefs.Save();
         }
 
+        private string OpponentLabel() => _selectedAiHunter ? "AI DIDDY · CO-OP" : "PLAYER DIDDY · CHANGE";
+
         private ushort ReadPort()
         {
             if (_portInput != null && ushort.TryParse(_portInput.text, out ushort p) && p > 0)
@@ -131,7 +134,7 @@ namespace ProjectHollywood.UI
             // The box may still hold an address pasted to join ("192.168.1.20:7777"): host on its address and port, not on
             // "192.168.1.20:7777:7777", which nobody could join.
             if (ProjectHollywood.Platform.PlatformServices.TryLanEndpointFrom(ip, out string host, out ushort sharedPort)) { ip = host; port = sharedPort; }
-            await SessionController.Instance.StartLocalHostAsync(ip, port, _selectedScene);
+            await SessionController.Instance.StartLocalHostAsync(ip, port, _selectedScene, aiHunter: _selectedAiHunter);
         }
 
         private async void OnClickJoinLocal()
@@ -153,7 +156,7 @@ namespace ProjectHollywood.UI
             if (SessionController.Instance == null) return;
 
             ApplyProfileToSessionController();
-            await SessionController.Instance.StartRelayHostAsync(_selectedScene);
+            await SessionController.Instance.StartRelayHostAsync(_selectedScene, aiHunter: _selectedAiHunter);
         }
 
         private async void OnClickJoinRelay()

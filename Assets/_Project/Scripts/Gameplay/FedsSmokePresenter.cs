@@ -107,7 +107,7 @@ namespace ProjectHollywood.Gameplay
 
         private const float PuffLifetimeMin = 4.5f, PuffLifetimeMax = 6.5f;
 
-        private static ParticleSystem Cloud(Transform parent, Vector3 at)
+        internal static ParticleSystem Cloud(Transform parent, Vector3 at)
         {
             if (_puff == null) _puff = Resources.Load<Material>("Vfx/Vfx_Puff");
             // Phones: fewer, bigger puffs (the overdraw is what costs there), and no turbulence.

@@ -85,15 +85,15 @@ namespace ProjectHollywood.Editor.Tests
                 InputSystem.QueueStateEvent(pad, new GamepadState()); InputSystem.Update();
                 GameControls.Read(settings, .5f, false);
                 var state = new GamepadState { leftStick=new Vector2(.5f, .5f), rightStick=Vector2.right, leftTrigger=1, rightTrigger=1 }
-                    .WithButton(GamepadButton.South).WithButton(GamepadButton.East).WithButton(GamepadButton.West)
+                    .WithButton(GamepadButton.South).WithButton(GamepadButton.East).WithButton(GamepadButton.West).WithButton(GamepadButton.North)
                     .WithButton(GamepadButton.LeftShoulder).WithButton(GamepadButton.RightShoulder)
                     .WithButton(GamepadButton.LeftStick).WithButton(GamepadButton.RightStick).WithButton(GamepadButton.Select)
                     .WithButton(GamepadButton.DpadUp).WithButton(GamepadButton.DpadDown).WithButton(GamepadButton.DpadLeft).WithButton(GamepadButton.DpadRight);
                 InputSystem.QueueStateEvent(pad, state); InputSystem.Update();
                 var input = GameControls.Read(settings, .5f, false);
                 Assert.IsTrue(input.jump, "Jump"); Assert.IsTrue(input.crouch, "Crouch"); Assert.IsTrue(input.interact, "Interact");
-                Assert.IsTrue(input.attack, "Attack"); Assert.IsTrue(input.oilGun, "Oil gun"); Assert.IsTrue(input.oilBottle, "Oil bottle");
-                Assert.IsTrue(input.sprint, "Sprint"); Assert.IsTrue(input.reveal, "Reveal"); Assert.IsTrue(input.cloak, "Cloak");
+                Assert.IsTrue(input.padSwing, "Swing"); Assert.IsTrue(input.padFire, "Fire"); Assert.IsTrue(input.padItem, "Bottle / dodge"); Assert.IsTrue(input.padFocus, "Lock on / aim");
+                Assert.IsTrue(input.sprint, "Sprint"); Assert.IsTrue(input.reveal, "Reveal"); Assert.IsFalse(input.cloak, "The shades are on the wheel");
                 Assert.IsTrue(input.heal, "Heal"); Assert.IsTrue(input.spray, "Spray"); Assert.IsTrue(input.rush, "Rush");
                 Assert.IsTrue(input.flashlight, "Flashlight"); Assert.IsTrue(input.spectate, "Spectate");
                 Assert.Greater(input.move.magnitude, 0); Assert.LessOrEqual(input.move.magnitude, 1);

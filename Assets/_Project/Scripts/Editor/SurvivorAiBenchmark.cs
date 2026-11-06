@@ -316,7 +316,7 @@ namespace ProjectHollywood.Editor.Tests
                 $"hits={hits} hidden={hitsHidden} shook={hitsShook} facing={hitsFighting} running={hitsOpen} shouts={shouts}",
                 $"hunterTravel={hunterTravel:F0}m hides={hides} leftOrPulledNearHunter={pulledOut} secondsWithin9mUnhidden={near.Values.Sum():F0}",
                 $"rayFinds={rayFinds} diddyFrozen={freezes} diddySlowed={slows} phoneMoves={phoneMoves} lastCall={lastCall} swings={swings} bloodLeads={(brain != null ? brain.BloodLeads : 0)} windowDives={match.WindowDives} doorsBraced={Object.FindObjectsByType<SurvivorTactics>(FindObjectsSortMode.None).Sum(t => t.DoorsBraced)} detours={Object.FindObjectsByType<SurvivorTactics>(FindObjectsSortMode.None).Sum(t => t.Detours)}",
-                $"deal: downs={downs} pickups={pickups} tablings={tablings} freedFromTable={freed} helpedUpOrCameTo={helpedOrCameTo} brokeLooseWhileCarried={carryEscapes} finishedOnTheSpot={finished} turnedTraitor={turned} knockdowns={knockdowns} lockedIn={locks}",
+                $"deal: downs={downs} pickups={pickups} tablings={tablings} freedFromTable={freed} helpedUpOrCameTo={helpedOrCameTo} droppedWhileCarried={carryEscapes} finishedOnTheSpot={finished} turnedTraitor={turned} knockdowns={knockdowns} lockedIn={locks}",
                 $"slipTraps: set={match.OilTraps.Count} chargesLeft={match.OilTrapCharges.Value} sprung={trapsSprung}",
                 $"raid: startedAt={raidAt:F0} gateOpenAt={openAt:F0} diddyTippedAt={tipAt:F0} diddyFromGateAtTip={diddyAtTip:F0}m guestsStandingAtOpen={guestsAtOpen} cordonShoves={cordonShoves} escapedSecondsAfterOpen=[{string.Join(",", escapeAfterOpen)}]",
                 $"campAnswers: secondTeamAt={secondAt:F0} escapedViaSecondGate={viaSecond} fedsSmokes={smokes}",

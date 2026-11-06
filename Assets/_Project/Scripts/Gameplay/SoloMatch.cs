@@ -57,8 +57,11 @@ namespace ProjectHollywood.Gameplay
         public const string HunterBotName = "P. Diddy (AI)";
         // Bot guests go by the character they play (SurvivorCharacters).
         public static string[] GuestBotNames => SurvivorCharacters.Names;
-        // Freakwood Hills is the Los Angeles map now; the After-Party it replaced is kept (scene AfterParty) but out of rotation.
-        public static readonly string[] Maps = { GameConfig.DefaultGameplayScene, "DetroitNeighborhood", WhitePartyLayout.Scene, "Mansion" };
+        // The maps the menus offer (online host, PLAY SOLO, hangout): Freakwood Hills (Los Angeles), Detroit, White Party (New York),
+        // Cristal Lake (the slasher woods).
+        // The After-Party (scene AfterParty), the old Mansion and the NetworkTest arena are kept in the project but are not
+        // offered anywhere in the menu; tests still load them by name.
+        public static readonly string[] Maps = { GameConfig.DefaultGameplayScene, "DetroitNeighborhood", WhitePartyLayout.Scene, CristalLakeLayout.Scene };
 
         public static string MapLabel(string scene) => MapLandmarks.For(scene) is MapLandmarks.Map map ? map.displayName + " (evidence)" : scene;
         public static string GuestBotName(int index) => GuestBotNames[Math.Abs(index) % GuestBotNames.Length];
@@ -149,6 +152,8 @@ namespace ProjectHollywood.Gameplay
         public static SoloDifficulty Difficulty { get; private set; } = SoloDifficulty.Normal;
         public static int Guests { get; private set; } = 3;
         public static bool Paused { get; private set; }
+        /// <summary>The solo page's PRACTICE CONTROLS: an AI Diddy who just stands there and a drill card (PracticeHud). Unscored.</summary>
+        public static bool Practice { get; private set; }
         /// <summary>Impact slow-motion (1 = normal): the match clock slows with it. Solo only: a
         /// shared match can't slow one machine's time.</summary>
         public static float SlowScale { get; private set; } = 1f;
@@ -169,9 +174,24 @@ namespace ProjectHollywood.Gameplay
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetForPlayMode() { End(); TimeEffectsAllowed = true; }
 
-        public static void Begin(SoloRole role, SoloDifficulty difficulty, int guests)
+        private static float _castCoin = -1f;
+
+        /// <summary>The player hunts in the coming match. Random flips once, so the briefing and the casting agree; NextCast flips again.</summary>
+        public static bool HumanHunts
+        {
+            get
+            {
+                if (_castCoin < 0f) _castCoin = UnityEngine.Random.value;
+                return SoloRules.HumanHunts(Role, _castCoin);
+            }
+        }
+
+        public static void NextCast() => _castCoin = -1f;
+
+        public static void Begin(SoloRole role, SoloDifficulty difficulty, int guests, bool practice = false)
         {
             End();
+            Practice = practice;
             Role = role; Difficulty = difficulty; Guests = Mathf.Clamp(guests, SoloRules.MinGuests, SoloRules.MaxGuests);
             LastResult = default; Active = true; _clock = default;
         }
@@ -179,7 +199,7 @@ namespace ProjectHollywood.Gameplay
         public static void End()
         {
             Paused = false; AudioListener.pause = false; SlowScale = 1f; _slowUntil = 0f;
-            Active = false; LastResult = default; _clock = default;
+            Practice = false; Active = false; LastResult = default; _clock = default;
             Time.timeScale = 1f;
             if (_ticker) UnityEngine.Object.Destroy(_ticker.gameObject);
             _ticker = null;
@@ -241,7 +261,7 @@ namespace ProjectHollywood.Gameplay
         {
             int score = SoloRules.Score(match, matchSeconds, survivedSeconds, totalSeconds, Difficulty, out string breakdown);
             int previous = Best(match.role, Difficulty);
-            bool newBest = score > previous;
+            bool newBest = !Practice && score > previous;
             if (newBest)
             {
                 PlayerPrefs.SetInt(SoloRules.BestKey(match.role, Difficulty), score);

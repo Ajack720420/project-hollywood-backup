@@ -13,7 +13,7 @@ namespace ProjectHollywood.Networking
     /// <summary>
     /// Host-authoritative match state and round coordinator ported from Bp_GameMode and Bp_GameState.
     /// Manages WaitingForPlayers -> Countdown (10s) -> Playing (Round 1 180s -> Round 2 180s -> Round 3 180s) -> Results,
-    /// role assignment (1 Hunter, up to 4 Survivors, late joiners as Spectator), AI bot filling, and clean Rematch reset.
+    /// role assignment (1 Hunter, up to 4 Survivors), AI bot filling/takeover, and clean Rematch reset.
     /// </summary>
     public partial class MatchStateNetwork : NetworkBehaviour
     {
@@ -56,6 +56,10 @@ namespace ProjectHollywood.Networking
             NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Server);
 
+        /// <summary>Co-op: every human is a Survivor; a reserved bot always plays Diddy.</summary>
+        public NetworkVariable<bool> AiHunterMode = new NetworkVariable<bool>(false,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+
         public NetworkList<PlayerSessionData> Players;
 
         private readonly List<NetworkPlayerCharacter> _spawnedBots = new List<NetworkPlayerCharacter>();
@@ -91,6 +95,7 @@ namespace ProjectHollywood.Networking
             {
                 var cfg = GameConfig.Instance;
                 HangoutMode.Value = HangoutSession.Hosting;
+                AiHunterMode.Value = !HangoutMode.Value && !SoloMatch.Active && SessionController.Instance != null && SessionController.Instance.HostAiHunter;
                 Phase.Value = MatchPhase.WaitingForPlayers;
                 CurrentRound.Value = RoundStage.None;
                 PhaseTimer.Value = cfg != null ? cfg.aiSpawnWaitSeconds : 25f;
@@ -139,7 +144,7 @@ namespace ProjectHollywood.Networking
         {
             // Every peer forgets last match's dare before the host deals the next one.
             if (newValue == MatchPhase.WaitingForPlayers || newValue == MatchPhase.Countdown) DiddyDares.Reset();
-            if (IsServer) SessionController.Instance?.PublishLobbyPhase(AcceptsFreshPlayers);
+            if (IsServer) { _lastJoinability = AcceptsFreshPlayers; SessionController.Instance?.PublishLobbyPhase(_lastJoinability.Value); }
             if (AudioManager.Instance != null)
             {
                 if (newValue == MatchPhase.Playing || newValue == MatchPhase.Results)
@@ -175,6 +180,8 @@ namespace ProjectHollywood.Networking
         {
             if (!IsSpawned || !IsServer) return;
 
+            TickJoinabilityServer();
+
             float dt = Time.deltaTime;
             var cfg = GameConfig.Instance;
 
@@ -183,6 +190,7 @@ namespace ProjectHollywood.Networking
                 case MatchPhase.WaitingForPlayers:
                     if (HangoutMode.Value) { TickHangoutLobbyServer(); break; }
                     if (SoloMatch.Active) { TickSoloLobbyServer(); break; }
+                    if (AiHunterMode.Value && !EnsureAiHunterServer()) break;
                     TickNextDiddyServer();
                     if (HunterBotController.BotMatchRequested)
                     {
@@ -265,7 +273,7 @@ namespace ProjectHollywood.Networking
         {
             if (!IsServer || character == null || character.IsRecoveryProxy.Value) return;
             // A returning player gets their own character back first (RestoreRecoveryStateServer), so nobody else's moves.
-            bool restored = TryRestorePlayerServer(character);
+            bool restored = TryRestorePlayerServer(character) || TryRestoreBotJoinServer(character);
             AssignSurvivorLooksServer(restored ? null : character);
             if (restored) return;
 
@@ -275,7 +283,7 @@ namespace ProjectHollywood.Networking
                 if (Players[i].clientId == id) return;
             }
 
-            // Mid-match a newcomer watches; at a hangout they're straight in.
+            // A bot takeover/reconnect returned above; other mid-match arrivals watch. Hangout arrivals play immediately.
             PlayerRole initialRole = HangoutRules.ArrivesAsSpectator(Phase.Value == MatchPhase.Playing, HangoutMode.Value, character.IsBot.Value)
                 ? PlayerRole.Spectator
                 : PlayerRole.Survivor;
@@ -402,6 +410,8 @@ namespace ProjectHollywood.Networking
 
             if (!AllHumansReady) { SessionController.Instance?.LogStatus("Every player must be ready before starting."); return; }
 
+            if (AiHunterMode.Value && !EnsureAiHunterServer()) return;
+
             // If only 1 player is in the room, spawn 1 AI Survivor Bot so the match has both a Hunter and a Survivor
             if (Players.Count < 2)
             {
@@ -414,8 +424,7 @@ namespace ProjectHollywood.Networking
             // In automated smoke run, use a fast 2.5s countdown so smoke verification completes quickly
             float cd = (SessionController.Instance != null && SessionController.Instance.IsAutomatedSmokeRun)
                 ? 2.0f
-                : SoloMatch.Active ? SoloCountdownSeconds
-                : (cfg != null ? cfg.countdownSeconds : 10f);
+                : SoloMatch.Practice ? SoloCountdownSeconds : Mathf.Max(MatchBriefingRules.CountdownSeconds, SoloMatch.Active ? SoloCountdownSeconds : cfg != null ? cfg.countdownSeconds : 10f);   // long enough to read the briefing (MatchBriefingHud)
             PhaseTimer.Value = cd;
             _lastWholeSecond = -1;
             Phase.Value = MatchPhase.Countdown;
@@ -434,7 +443,7 @@ namespace ProjectHollywood.Networking
             int pending = SessionController.Instance != null ? SessionController.Instance.ReservedConnectionCount : 0;
             int botCount = 0;
             foreach (var player in Players) if (player.isBot) botCount++;
-            if (NetworkManager.Singleton.ConnectedClientsIds.Count + botCount + pending + (SessionController.Instance?.RecoveryReservations ?? 0) >= maxCap) return null;
+            if (NetworkManager.Singleton.ConnectedClientsIds.Count + botCount - ReservedBotJoinCount + pending + (SessionController.Instance?.RecoveryReservations ?? 0) >= maxCap) return null;
 
             GameObject playerPrefab = NetworkManager.Singleton.NetworkConfig.PlayerPrefab;
             if (playerPrefab == null) return null;
@@ -469,9 +478,22 @@ namespace ProjectHollywood.Networking
             return botChar;
         }
 
+        private bool EnsureAiHunterServer()
+        {
+            foreach (var c in NetworkPlayerCharacter.MechanicsActors)
+                if (c != null && c.IsSpawned && c.IsBot.Value && !c.IsRecoveryProxy.Value) return true;
+            return SpawnBotSurvivorServer() != null;
+        }
+
         public void BeginPlayingMatchServer()
         {
             if (!IsServer || !AllHumansReady) return;
+            if (AiHunterMode.Value && !EnsureAiHunterServer())
+            {
+                CancelCountdownServer();
+                SessionController.Instance?.LogStatus("Co-op needs a free slot for AI Diddy. Remove a bot or player and ready up again.");
+                return;
+            }
 
             SessionController.Instance?.EndRecoveryReservations();
             ResetWorldInteractablesServer();
@@ -502,6 +524,7 @@ namespace ProjectHollywood.Networking
             // guest. Online: Diddy goes round the people in the lobby (DiddyRotationRules), asked-for-Diddy first.
             NetworkPlayerCharacter chosenHunter = SoloMatch.Active ? PickSoloHunter(characters) : null;
             if (chosenHunter == null) chosenHunter = PickRotationHunter(characters);
+            if (chosenHunter == null) throw new System.InvalidOperationException("No eligible Diddy; co-op must have a bot before casting.");
             _diddyLastTurn[chosenHunter.SessionClientId] = _matchesCast++;
             NextDiddy.Value = ulong.MaxValue;   // cast now; worked out again for the next match once this one ends
 
@@ -547,7 +570,8 @@ namespace ProjectHollywood.Networking
                     id = c.SessionClientId, human = !c.IsBot.Value, preference = GetPreferredRole(c.OwnerClientId),
                     lastTurn = _diddyLastTurn.TryGetValue(c.SessionClientId, out int last) ? last : -1,
                 });
-            return characters[Mathf.Max(0, DiddyRotationRules.Pick(_rotation))];
+            int index = DiddyRotationRules.Pick(_rotation, AiHunterMode.Value);
+            return index >= 0 ? characters[index] : null;
         }
 
         // Twice a second outside play: the same pick AssignRolesAndSpawnPlayersServer will make (same people, same
@@ -567,7 +591,7 @@ namespace ProjectHollywood.Networking
                 if (_castable.Count > 0)
                 {
                     var pick = PickRotationHunter(_castable);
-                    if (!pick.IsBot.Value) next = pick.SessionClientId;
+                    if (pick != null && !pick.IsBot.Value) next = pick.SessionClientId;
                 }
             }
             if (NextDiddy.Value != next) NextDiddy.Value = next;
@@ -779,6 +803,7 @@ namespace ProjectHollywood.Networking
                 character.ResetForMatchServer(character.Role.Value, spawn, yaw);
                 SyncPlayerStatsServer(character);
             }
+            Phase.Value = MatchPhase.WaitingForPlayers;
             StartCountdownNowServer();
         }
 

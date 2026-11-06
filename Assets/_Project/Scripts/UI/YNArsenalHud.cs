@@ -43,17 +43,19 @@ namespace ProjectHollywood.UI
                 MatchStateNetwork.Instance != null && MatchStateNetwork.Instance.Phase.Value == MatchPhase.Playing;
             bool survivor = _player.Role.Value == PlayerRole.Survivor;
             _panel.SetActive(false);
-            _reticle.enabled = playing && GameplayHudUI.IsEssentialHudVisible && survivor && !_player.IsHidden.Value && _player.EquippedSurvivorWeapon.Value != SurvivorWeapon.Bat;
+            // A pad's fire button doesn't care what's in hand, so holding aim brings the crosshair up as well.
+            _reticle.enabled = playing && GameplayHudUI.IsEssentialHudVisible && survivor && !_player.IsHidden.Value &&
+                (_player.EquippedSurvivorWeapon.Value != SurvivorWeapon.Bat || _player.HangoutAiming);
             if (!playing || !GameplayHudUI.IsEssentialHudVisible || Time.unscaledTime >= _noticeUntil) _notice.text = "";
             // The readout lives on the panel, which stays hidden (the role HUD's ability tray shows the arsenal): building
             // its text anyway was half a kilobyte of garbage every frame.
             if (!playing || !_panel.activeSelf) return;
             bool controller = GameControls.UsingController;
-            string switchKey = controller ? YNArsenalControls.NorthLabel(GameControls.PlayStation) : "X";
-            string fireKey = controller ? GameControls.RT : "LMB / V";
-            string freezeKey = controller ? GameControls.LT : "G";
-            string select = controller ? $"[{switchKey}] Cycle Bat / Freeze / Time" : "[1] Bat   [2] Freeze ray   [3] Time gun";
-            string timeKey = controller ? "Select Time + " + fireKey : "Y";
+            string switchKey = controller ? GameControls.WheelLabel : "X";
+            string fireKey = controller ? GameControls.FireLabel : "LMB / V";
+            string freezeKey = controller ? GameControls.FireLabel : "G";
+            string select = controller ? $"[{switchKey}] Pick Freeze / Time" : "[1] Bat   [2] Freeze ray   [3] Time gun";
+            string timeKey = controller ? "Pick Time + " + fireKey : "Y";
             if (survivor)
                 _readout.text = $"SURVIVOR ARSENAL · {_player.EquippedSurvivorWeapon.Value}\n{select}\n[{fireKey}] Fire selected weapon\n[{freezeKey}] Freeze: {_player.FreezeCharges.Value} shots · {Ready(_player.FreezeFireCooldown.Value)}\n[{timeKey}] Time: {_player.TimeCharges.Value} shots · {Ready(_player.TimeFireCooldown.Value)}\n2.75s freeze / 4s slow · charges per round";
             else

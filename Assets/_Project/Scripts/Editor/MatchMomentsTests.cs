@@ -86,6 +86,10 @@ namespace ProjectHollywood.Editor.Tests
             Assert.IsNotNull(GameObject.Find("HowToPlayBackButton"), "the how-to-play page opened");
             Assert.IsTrue(Object.FindObjectsByType<UnityEngine.UI.Text>(FindObjectsSortMode.None).Any(t => t.text.StartsWith("<b>AS DIDDY")), "Diddy gets Diddy's guide");
             CaptureMenu("how_to_play");
+            // It stays above the buttons, however long the guide (the type steps down to fit).
+            UnityEngine.Canvas.ForceUpdateCanvases();
+            var guide = Object.FindObjectsByType<UnityEngine.UI.Text>(FindObjectsSortMode.None).First(t => t.text.StartsWith("<b>AS DIDDY"));
+            Assert.IsTrue(guide.resizeTextForBestFit, "the guide fits its column");
             GameObject.Find("HowToPlayControlsButton").GetComponent<UnityEngine.UI.Button>().onClick.Invoke(); yield return null;
             CaptureMenu("controls_in_match_diddy");
             menu.Close(); yield return null;

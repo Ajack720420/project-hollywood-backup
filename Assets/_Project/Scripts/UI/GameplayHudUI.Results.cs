@@ -105,13 +105,14 @@ namespace ProjectHollywood.UI
             _rematchButton = UiFactory.CreateButton(_resultsOverlay, "RematchButton", "PLAY AGAIN", 15,
                 new Color(.87f, .30f, .19f, 1f), new Color(.99f, .96f, .91f, 1f),
                 new Vector2(.075f, .085f), new Vector2(.29f, .155f), Vector2.zero, Vector2.zero,
-                () => MatchStateNetwork.Instance?.RequestRematchServerRpc());
+                // Free edition: a solo PLAY AGAIN may show one interstitial first (PostMatchAds); otherwise it runs at once.
+                () => ProjectHollywood.Ads.PostMatchAds.PlayAgain(() => MatchStateNetwork.Instance?.RequestRematchServerRpc()));
             StyleResultButton(_rematchButton, true);
 
             Button menuButton = UiFactory.CreateButton(_resultsOverlay, "ResultsMenuButton", "RETURN TO MAIN MENU", 13,
                 new Color(.09f, .12f, .15f, .96f), new Color(.91f, .91f, .87f, 1f),
                 new Vector2(.305f, .085f), new Vector2(.52f, .155f), Vector2.zero, Vector2.zero,
-                () => SessionController.Instance?.LeaveSessionAndReturnToMenu());
+                () => { ProjectHollywood.Ads.PostMatchAds.LeavingResults(); SessionController.Instance?.LeaveSessionAndReturnToMenu(); });
             StyleResultButton(menuButton, false);
 
             _resultsDisplayText = ResultText(_resultsOverlay, "ResultsSignature", "FREAK OFF: THE GAME   /   REDUMBRELLA GAMES", 10,
@@ -267,7 +268,7 @@ namespace ProjectHollywood.UI
                 Text rematchLabel = _rematchButton.GetComponentInChildren<Text>();
                 if (rematchLabel != null)
                     rematchLabel.text = SoloMatch.Active ? "PLAY AGAIN" : canRematch ? "PLAY REMATCH" : "WAITING FOR HOST";
-                _rematchButton.interactable = canRematch;
+                _rematchButton.interactable = canRematch && !ProjectHollywood.Ads.PostMatchAds.Busy;
             }
         }
     }

@@ -6,6 +6,7 @@ using ProjectHollywood.Gameplay;
 using ProjectHollywood.Motion;
 using ProjectHollywood.Networking;
 using ProjectHollywood.Player;
+using ProjectHollywood.Progression;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -75,6 +76,9 @@ namespace ProjectHollywood.Editor.Tests
             CollectionAssert.AreEqual(new[] { 0, 1, 2, 3, 0 }, SurvivorCharacters.Assign(new[] { -1, -1, -1, -1, -1 }), "more guests than characters wrap");
             CollectionAssert.AreEqual(new[] { "Malik (Retail)", "Malik (Shopper)", "Nia Long", "Ice Spice" }, SurvivorCharacters.Names);
             CollectionAssert.AreEqual(SurvivorCharacters.Names, SoloRules.GuestBotNames, "bots go by the characters, no made-up names");
+            // Unlocks are saved by key: the keys must name the looks the survivor body is built from, in the same order.
+            CollectionAssert.AreEqual(CC4Survivors.Looks.Select(l => l.key), SurvivorCharacters.Keys);
+            CollectionAssert.AreEqual(CC4Survivors.Looks.Select(l => l.display), SurvivorCharacters.Names);
         }
 
         [TestCaseSource(nameof(Packs))]
@@ -156,6 +160,7 @@ namespace ProjectHollywood.Editor.Tests
         public IEnumerator APlayerPlaysTheCharacterTheyPick()
         {
             int saved = SurvivorCharacters.Preferred;
+            PlayerProgress.UseStore(MemoryProgressStore.WithEveryCharacter());   // about picking, not unlocking
             try
             {
                 SurvivorCharacters.Preferred = 3;
@@ -200,7 +205,7 @@ namespace ProjectHollywood.Editor.Tests
                 yield return null; yield return null;
                 Assert.AreEqual(0, me.WantedSurvivorLookServer, "no changing character mid-match");
             }
-            finally { SurvivorCharacters.Preferred = saved; }
+            finally { SurvivorCharacters.Preferred = saved; PlayerProgress.UseStore(null); }
         }
     }
 }

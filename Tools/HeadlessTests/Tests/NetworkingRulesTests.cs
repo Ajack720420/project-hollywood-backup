@@ -227,6 +227,20 @@ namespace ProjectHollywood.Headless.Tests
 
         // ------------------------------------------------------------------ Steam invites
 
+        [Test]
+        public void QuickPlayRespectsTheChosenCoopModeIncludingLegacyListingsAndFullLobbies()
+        {
+            var listings = new[]
+            {
+                new PublicSessionListing { Id = "pvp", Players = 3, Capacity = 5 },
+                new PublicSessionListing { Id = "coop", AiHunter = true, Players = 2, Capacity = 4 },
+                new PublicSessionListing { Id = "full-coop", AiHunter = true, Players = 4, Capacity = 4 },
+            };
+            CollectionAssert.AreEqual(new[] { "coop" }, NetQuickPlayRules.RankJoinable(listings, true).Select(l => l.Id));
+            CollectionAssert.AreEqual(new[] { "pvp" }, NetQuickPlayRules.RankJoinable(listings, false).Select(l => l.Id));
+            Assert.IsEmpty(NetQuickPlayRules.RankJoinable(new[] { listings[0] }, true));
+        }
+
         [TestCase("+ph_join ABCD12", true, "ABCD12", true)]
         [TestCase("+ph_join abcd12", true, "ABCD12", true)]
         [TestCase("+PH_LAN 192.168.1.20:7777", true, "192.168.1.20:7777", false)]

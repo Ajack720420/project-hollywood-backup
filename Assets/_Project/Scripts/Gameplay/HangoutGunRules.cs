@@ -85,9 +85,9 @@ namespace ProjectHollywood.Gameplay
             return new Vector2(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius);
         }
 
-        public static string Hint(HangoutGun gun, bool controller, bool touch)
+        public static string Hint(HangoutGun gun, bool controller, bool touch, bool playStation = false)
         {
-            string keys = controller ? "Y cycle  ·  LT aim  ·  RT fire" : touch ? "GUN button changes it" : "1 FISTS  2 PISTOL  3 SMG  4 SHOTGUN  ·  RIGHT CLICK aim";
+            string keys = controller ? $"{PadLayout.Name(PadLayout.Wheel, playStation)} cycle  ·  {PadLayout.Name(PadLayout.Focus, playStation)} aim  ·  {PadLayout.Name(PadLayout.Fire, playStation)} fire  ·  {PadLayout.Name(PadLayout.Swing, playStation)} slap" : touch ? "GUN button changes it" : "1 FISTS  2 PISTOL  3 SMG  4 SHOTGUN  ·  RIGHT CLICK aim";
             return Name(gun) + "  ·  " + keys;
         }
     }

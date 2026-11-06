@@ -122,8 +122,7 @@ namespace ProjectHollywood.UI
         }
 
         /// <summary>Where a friend finds their reports, in words for the toast (Android hides the long path).</summary>
-        public static string WhereToFind(bool phone, string folder) => phone
-            ? "On a PC over USB: Android/data/<the game>/files/BugReports"
-            : folder;
+        public static string WhereToFind(bool phone, string folder) =>
+            ProjectHollywood.Platform.MobilePlatformRules.BugReportLocation(ProjectHollywood.Platform.MobilePlatformRules.Current, phone, folder);
     }
 }

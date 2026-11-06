@@ -78,7 +78,8 @@ namespace ProjectHollywood.Headless.Tests
             Assert.IsFalse(XRayRules.Shows(true, true, false, diddy, Vector3.forward), "escaped");
             Assert.IsFalse(XRayRules.Shows(true, false, true, diddy, Vector3.forward), "on a signing table");
             Assert.Greater(XRayRules.Range, 18f, "a little past his sight, not the whole block");
-            Assert.Less(XRayRules.Range, 30f);
+            Assert.AreEqual(40f, XRayRules.Range);
+            Assert.AreEqual(17f, XRayRules.Seconds);
         }
 
         [Test]

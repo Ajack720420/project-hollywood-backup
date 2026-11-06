@@ -40,6 +40,7 @@ namespace ProjectHollywood.UI
         private Button _rematchButton;
         private CanvasGroup _hudInput;
         private MatchPhase? _navigationPhase;
+        private bool _padAskedForHud;
 
         private void Start()
         {
@@ -263,12 +264,39 @@ namespace ProjectHollywood.UI
                 UpdateRoleHud(match, local);
                 UpdateReceiptHud(match, local);
                 UpdatePhoneHud(match, local);
+            }
+
+            if (local != null && local.IsSpawned)
+            {
+                UpdateLocalPlayerHud(local);
+            }
+        }
+
+        // Where a controller's focus rests, after the match's own Update: the event system runs early in a frame, so a phase that
+        // changes this frame has to have let go of the old focus by the time it next looks. A press landing on that very frame would
+        // otherwise hit READY or START MATCH.
+        private void LateUpdate()
+        {
+            var match = MatchStateNetwork.Instance;
+            var local = NetworkPlayerCharacter.LocalPlayer;
+            if (match != null && match.IsSpawned)
+            {
                 bool playing=match.Phase.Value==MatchPhase.Playing;
-                _hudInput.interactable=!PlayerMenuUI.IsOpen;
-                _hudInput.blocksRaycasts=!PlayerMenuUI.IsOpen;
+                // The pre-match scene or briefing has the screen, and a press skips it. That press mustn't land on the button
+                // underneath as well: in a lobby that's READY, and un-readying cancels everyone's countdown.
+                bool presenting=MatchCutsceneDirector.OwnsCamera||MatchBriefingHud.OnScreen;
+                _hudInput.interactable=!PlayerMenuUI.IsOpen&&!presenting;
+                _hudInput.blocksRaycasts=!PlayerMenuUI.IsOpen&&!presenting;
+                // Once a countdown is on, players are pressing buttons ready to go, and a controller's focus would catch them: PAUSE is all
+                // a solo match has there, and online it's READY, where un-readying calls everyone's countdown off. The D-pad brings the
+                // lobby's buttons back for someone who wants them (a rematch has no other time to change role or character).
+                bool counting=match.Phase.Value==MatchPhase.Countdown;
+                var pad=UnityEngine.InputSystem.Gamepad.current;
+                _padAskedForHud=counting&&(_padAskedForHud||(!presenting&&!PlayerMenuUI.IsOpen&&pad!=null&&pad.dpad.ReadValue()!=Vector2.zero));
+                bool padOffHud=playing||presenting||(counting&&!MatchBriefingRules.PadOnHudInCountdown(SoloMatch.Active,_padAskedForHud,match.PhaseTimer.Value));
                 var system=UnityEngine.EventSystems.EventSystem.current;
-                if(system!=null)system.sendNavigationEvents=!playing||PlayerMenuUI.IsOpen;
-                if(!PlayerMenuUI.IsOpen && !playing)
+                if(system!=null)system.sendNavigationEvents=!padOffHud||PlayerMenuUI.IsOpen;
+                if(!PlayerMenuUI.IsOpen && !padOffHud)
                 {
                     if(_navigationPhase!=match.Phase.Value)
                         UiNavigation.Wire(match.Phase.Value==MatchPhase.Results?_resultsOverlay:HudRoot,match.Phase.Value==MatchPhase.Results?ResultsDefaultSelection:"ReadyButton");
@@ -278,13 +306,8 @@ namespace ProjectHollywood.UI
                     _lobbyNavigationDirty=false;
                     local?.SetCursorLocked(false);
                 }
-                else if(playing&&!PlayerMenuUI.IsOpen && system!=null)system.SetSelectedGameObject(null);
+                else if(padOffHud&&!PlayerMenuUI.IsOpen && system!=null)system.SetSelectedGameObject(null);
                 _navigationPhase=match.Phase.Value;
-            }
-
-            if (local != null && local.IsSpawned)
-            {
-                UpdateLocalPlayerHud(local);
             }
         }
 
@@ -382,6 +405,7 @@ namespace ProjectHollywood.UI
         private string _lobbyBannerText;
         private string LobbyBannerText(MatchStateNetwork match, NetworkPlayerCharacter local, PlayerRole known, PlayerRole preference)
         {
+            if (match != null && match.AiHunterMode.Value) return "CO-OP — SURVIVE AI DIDDY TOGETHER";
             ulong next = match != null ? match.NextDiddy.Value : ulong.MaxValue;
             string name = next != ulong.MaxValue ? match.NextDiddyName : null;
             var key = (known, preference, SoloMatch.Active, next, name, local.SessionClientId);

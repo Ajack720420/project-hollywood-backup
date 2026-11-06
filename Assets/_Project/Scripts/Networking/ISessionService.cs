@@ -226,6 +226,7 @@ namespace ProjectHollywood.Networking
                     {
                         ["protocol"] = new SessionProperty(NetBuildIdentity.CompatibilityKey, VisibilityPropertyOptions.Public, PropertyIndex.String1),
                         ["phase"] = new SessionProperty("lobby", VisibilityPropertyOptions.Public, PropertyIndex.String2),
+                        ["aiHunter"] = new SessionProperty(SessionController.Instance != null && SessionController.Instance.HostAiHunter ? "true" : "false", VisibilityPropertyOptions.Public),
                         ["map"] = new SessionProperty(SessionController.Instance != null ? SessionController.Instance.selectedGameplayScene : GameConfig.DefaultGameplayScene)
                     }
                 }.WithRelayNetwork();

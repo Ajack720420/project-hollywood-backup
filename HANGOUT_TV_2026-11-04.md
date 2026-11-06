@@ -27,8 +27,28 @@ Every phone in the room loads what anyone puts on, so the remote and the host bo
 - Other schemes are refused, including `javascript:`, `data:`, `file:`, `intent:` and `market:`. Addresses with a username or password are refused too.
 - Local addresses are refused: localhost, `.local` names, and private, loopback and link-local IPs. This stops anyone pointing everyone's phone at a home router.
 
-The WebView has file and content access off and opens no popups. It refuses app, store and intent links. A page's own
-fullscreen button is ignored, because the TV is already the fullscreen.
+The WebView has file and content access off and opens no popups. It refuses app, store and intent links.
+
+## Security layer (always on, whatever the pop-up switch says)
+
+Kept deliberately light: it costs almost nothing while browsing.
+
+- **Google Safe Browsing** turns back phishing and malware sites (no report is sent).
+- **Nothing on the phone's own network:** every navigation and every request a page makes is checked, not only typed addresses.
+- **HTTPS only:** a whole page asked for over `http://` is upgraded, and a bad certificate is refused with no way past it.
+- **Nothing is kept:** third-party cookies and autofill are off, and cookies, site storage, cache and history are wiped whenever the
+  browser closes (TV off, or leaving the hangout).
+- **Sign-in pages stay yours:** the room follows the remote holder's browsing, except sign-in and checkout pages and addresses with a
+  secret in them. The on-screen keyboard also never types into password boxes.
+- **A crashing page can't take the game down:** only the TV reloads, once, and stays blank if the page keeps doing it.
+
+## Full screen and the address bar
+
+- A page's own fullscreen button (YouTube's) really goes fullscreen: the page's fullscreen view is drawn into the TV's picture, and the
+  picture fills the phone. **FULL SCREEN** on the toolbar (R2 on a pad) fills the phone on any page, and a playing video then fills the
+  picture. **EXIT** (Circle / B) comes back.
+- The **address bar** above the picture shows `HTTPS · the real host/path`. Press it (Options / Menu on a pad) to type an address straight
+  in. The current one starts selected, so typing replaces it; `www.` and `.com` are keys. Plain words still search YouTube.
 
 Nothing is built in for unlicensed streaming sites: no presets and no workarounds. The browser is general-purpose,
 though, so it can't stop someone typing in an address.
@@ -129,3 +149,18 @@ jumps to 3 s from its newest part, a recorded video follows the room clock, and 
 - Frame rate and battery with the TV on.
 - Two phones staying in sync.
 - The blocker on pop-up-heavy pages.
+
+## RECENT and each phone's own address check (follow-up, November 5)
+
+- **RECENT** on the remote (between USE THE SCREEN and TV SETTINGS) lists the last 8 things the room watched on this phone, newest
+  first, named by the page's title once it has loaded (or the search words for a YouTube search). One tap puts it back on for
+  everyone, through the same checks as a typed address. **CLEAR RECENT** empties it. It's saved on this phone only
+  (`HangoutTvRecent`), and sign-in pages, checkout pages and addresses with a secret in them are never kept. Page titles are shown as
+  plain text, on one line, with invisible characters removed, so a page can't restyle the remote.
+- **Every phone checks the room's address itself.** The host is just another player, so the remote's and host's checks
+  weren't enough on their own: a modified host could have sent everyone a `javascript:` address or their home router's page. Now each
+  phone runs `HangoutTvRules.CleanUrl` on the replicated address before showing or loading it (once per address, not per frame),
+  and the Android plugin refuses anything but a public web page in `loadUrl` (`HangoutTvSites.roomAddress`, which reads the host the
+  way a browser does, so an `@` or a backslash can't hide it). A refused address shows "The host put on an address this TV won't open".
+- Checked: `HangoutTvRecentTests` (headless), 20 new `roomAddress` checks in `HangoutTvSitesTest`, and the plugins compiled against
+  the Android 16 framework jar. Not yet tried in Unity or on a phone.

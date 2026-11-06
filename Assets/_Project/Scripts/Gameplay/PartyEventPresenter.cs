@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using ProjectHollywood.Config;
+using ProjectHollywood.Interaction;
 using ProjectHollywood.Networking;
 using ProjectHollywood.Player;
 using ProjectHollywood.UI;
@@ -59,7 +60,11 @@ namespace ProjectHollywood.Gameplay
         private readonly List<(Light light, float intensity, bool directional)> _lights = new List<(Light, float, bool)>();
         private SphericalHarmonicsL2 _ambient;
         private float _ambientIntensity, _dark;
-        private bool _blackout, _holdingExposure, _exposureWasAuto;
+        private bool _blackout, _holdingExposure, _exposureWasAuto, _gridShown;
+        // A camp generator's cut (GeneratorRules) takes out the mains, not the moon: the sky keeps most of its light.
+        private float _keepAmbient = KeepAmbient;
+        private bool _gridOnly;
+        private const ulong GeneratorPing = 0xC0FFEEUL;
         private Scene _blackoutScene;
         private SceneExposureBridge _exposure;
 
@@ -117,14 +122,37 @@ namespace ProjectHollywood.Gameplay
             }
             Pings.RemoveAll(p => p.until <= Time.time);
             if (!playing) Pings.Clear();
+            // The camp generator (Cristal Lake): Diddy cut the power. The same blackout, but on the mains only.
+            bool gridOut = playing && GeneratorRules.PowerOut;
+            if (gridOut != _gridShown)
+            {
+                if (gridOut && now != PartyEvent.Blackout) Stinger(PartyEvent.Blackout);
+                else if (!gridOut && playing && now != PartyEvent.Blackout) PlayClip("Event_PowerBack", .8f);
+                _gridShown = gridOut;
+            }
+            var generator = GeneratorInteractable.Instance;
+            if (gridOut && generator != null && local != null && local.Role.Value == PlayerRole.Survivor && !local.IsTraitor.Value)
+                Hold(new EventPing { at = generator.UsePoint + Vector3.up * 2.4f, label = "GENERATOR", color = BlackoutColor, until = Time.time + .25f, forDiddy = false, sender = GeneratorPing });
 
-            TickBlackout(now == PartyEvent.Blackout);
+            TickBlackout(now == PartyEvent.Blackout || gridOut, gridOut && now != PartyEvent.Blackout);
             TickPartyLights(now == PartyEvent.BassDrop);
 
-            bool chip = now != PartyEvent.None && local != null && local.IsSpawned && !PlayerMenuUI.IsOpen;
+            bool chip = (now != PartyEvent.None || gridOut) && local != null && local.IsSpawned && !PlayerMenuUI.IsOpen;
             if (_chip.gameObject.activeSelf != chip) _chip.gameObject.SetActive(chip);
             if (!chip) return;
             bool diddy = local.Role.Value == PlayerRole.Hunter || local.IsTraitor.Value;
+            if (now == PartyEvent.None)
+            {
+                float back = generator != null ? generator.BackIn : 0f;
+                _chipTitle.text = $"POWER CUT  {Mathf.CeilToInt(back)}s";
+                _chipTitle.color = BlackoutColor;
+                _chipHint.text = diddy ? "THEY CAN'T SEE THE TRAIL. THEY'RE SLOW." : "RESTART THE GENERATOR (IT'S LOUD)";
+                _chipHint.color = HollywoodUiTheme.Paper;
+                _chipFill.color = BlackoutColor;
+                _chipFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(back / GeneratorRules.MaxOutSeconds), 1f);
+                _chip.localScale = Vector3.one;
+                return;
+            }
             Color color = ColorOf(now);
             float left = match.PartyEventLeft.Value, duration = PartyEventRules.Duration(now);
             _chipTitle.text = $"{PartyEventRules.Title(now)}  {Mathf.CeilToInt(left)}s";
@@ -216,9 +244,9 @@ namespace ProjectHollywood.Gameplay
 
         // ------------------------------------------------------------------ blackout
 
-        private void TickBlackout(bool on)
+        private void TickBlackout(bool on, bool gridOnly = false)
         {
-            if (on && !_blackout) BeginBlackout();
+            if (on && !_blackout) BeginBlackout(gridOnly);
             if (!_blackout) return;
             _dark = Mathf.MoveTowards(_dark, on ? 1f : 0f, Time.deltaTime / FlickerSeconds);
             // Flicker on the way down and back up: the power stutters before it gives out (and before it holds).
@@ -227,15 +255,17 @@ namespace ProjectHollywood.Gameplay
             if (!on && _dark <= 0f) Restore();
         }
 
-        private void BeginBlackout()
+        private void BeginBlackout(bool gridOnly = false)
         {
             _blackout = true; _dark = 0f;
+            _gridOnly = gridOnly; _keepAmbient = gridOnly ? .8f : KeepAmbient;
             _blackoutScene = SceneManager.GetActiveScene();
             _lights.Clear();
             _fires = null;
             // Lights the phone light budget has parked go dark too, so none comes back at full strength mid-blackout.
             foreach (var light in FindObjectsByType<Light>(FindObjectsSortMode.None))
-                if ((light.enabled || PhoneLightBudget.IsParked(light)) && RunsOnMains(light)) _lights.Add((light, light.intensity, light.type == LightType.Directional));
+                if ((light.enabled || PhoneLightBudget.IsParked(light)) && RunsOnMains(light) && !(gridOnly && light.type == LightType.Directional))
+                    _lights.Add((light, light.intensity, light.type == LightType.Directional));
             _ambient = RenderSettings.ambientProbe;
             _ambientIntensity = RenderSettings.ambientIntensity;
             _exposure = FindFirstObjectByType<SceneExposureBridge>();
@@ -252,7 +282,7 @@ namespace ProjectHollywood.Gameplay
         public bool RunsOnMains(Light light)
         {
             if (light == null || light.GetComponentInParent<NetworkPlayerCharacter>() != null || light.transform.IsChildOf(transform) ||
-                light.GetComponent<FlashFade>() != null) return false;
+                light.GetComponent<FlashFade>() != null || light.GetComponentInParent<OffGridLight>() != null) return false;
             if (_fires == null)
             {
                 _fires = new HashSet<Light>();
@@ -266,7 +296,7 @@ namespace ProjectHollywood.Gameplay
         {
             foreach (var (light, intensity, directional) in _lights)
                 if (light) light.intensity = intensity * Mathf.Lerp(1f, directional ? KeepDirectional : KeepOther, dark);
-            SetAmbient(Mathf.Lerp(1f, KeepAmbient, dark));
+            SetAmbient(Mathf.Lerp(1f, _keepAmbient, dark));
         }
 
         // Detroit's ambient is a trilight sky colour, and Unity derives the ambient probe from the colours, so the colours

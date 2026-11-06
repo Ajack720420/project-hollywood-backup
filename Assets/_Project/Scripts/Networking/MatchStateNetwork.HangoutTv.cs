@@ -20,18 +20,16 @@ namespace ProjectHollywood.Networking
         public NetworkVariable<HangoutTvState> HangoutTv = new NetworkVariable<HangoutTvState>(default,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
-        private readonly Dictionary<ulong, float> _tvRemoteNextAt = new Dictionary<ulong, float>();
+        private readonly TvRemoteThrottle _tvRemote = new TvRemoteThrottle();
         private double _tvPageSince;
 
         private double TvNow => NetworkManager != null ? NetworkManager.ServerTime.Time : Time.timeAsDouble;
 
-        private bool TvRemoteReady(NetworkPlayerCharacter who)
+        // Buttons and browsing reports are limited separately (TvRemoteThrottle), so a press never swallows the next page.
+        private bool TvRemoteReady(NetworkPlayerCharacter who, bool browsing = false)
         {
             if (!IsServer || !HangoutLive || who == null || !who.IsSpawned || who.IsRecoveryProxy.Value) return false;
-            ulong id = who.SessionClientId;
-            if (_tvRemoteNextAt.TryGetValue(id, out float next) && Time.unscaledTime < next) return false;
-            _tvRemoteNextAt[id] = Time.unscaledTime + HangoutTvRules.RemoteCooldown;
-            return true;
+            return _tvRemote.TryUse(who.SessionClientId, browsing, Time.unscaledTime);
         }
 
         /// <summary>
@@ -40,13 +38,15 @@ namespace ProjectHollywood.Networking
         /// </summary>
         public bool SetHangoutTvUrlServer(NetworkPlayerCharacter who, string typed, bool browsing)
         {
-            if (!TvRemoteReady(who) || !HangoutTv.Value.placed) return false;
+            if (!TvRemoteReady(who, browsing) || !HangoutTv.Value.placed) return false;
             if (browsing && HangoutTv.Value.driver != who.SessionClientId) return false;
             if (!HangoutTvRules.CleanUrl(typed, out string url))
             {
                 if (!browsing) who.ItemNoticeRpc(new FixedString128Bytes("THE TV CAN'T OPEN THAT"));
                 return false;
             }
+            // A sign-in page or an address with a secret in it stays on the phone that opened it (the remote still can, on purpose).
+            if (browsing && HangoutTvRules.PrivatePage(url)) return false;
             if (url == HangoutTvUrl.Value.ToString()) { TakeHangoutTvRemoteServer(who); return true; }
             HangoutTvUrl.Value = new FixedString512Bytes(url);
             _tvPageSince = TvNow;
@@ -145,7 +145,7 @@ namespace ProjectHollywood.Networking
         {
             HangoutTvUrl.Value = default;
             HangoutTv.Value = default;
-            _tvRemoteNextAt.Clear();
+            _tvRemote.Clear();
             _tvPageSince = 0;
         }
 

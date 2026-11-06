@@ -306,6 +306,56 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             Quad(P(w, 0, -d), P(0, height, -d), P(0, height, d), P(w, 0, d), slopeR);
         }
 
+        /// <summary>A triangle with a normal at each corner (soft-lit foliage, rounded hulls): wound to face the corners' average.</summary>
+        public void TriSmooth(Vector3 a, Vector3 b, Vector3 c, Vector3 na, Vector3 nb, Vector3 nc)
+        {
+            var cross = Vector3.Cross(b - a, c - a);
+            if (cross.sqrMagnitude < 1e-14f) return;
+            if (Vector3.Dot(cross, na + nb + nc) < 0f) { var s = b; b = c; c = s; var sn = nb; nb = nc; nc = sn; }
+            na.Normalize(); nb.Normalize(); nc.Normalize();
+            int i = Vert(a, na, Project(a, na)), j = Vert(b, nb, Project(b, nb)), k = Vert(c, nc, Project(c, nc));
+            t.Add(i); t.Add(j); t.Add(k);
+        }
+
+        /// <summary>
+        /// A smooth surface through rows of points (every row the same length; rows run along, points across): normals
+        /// averaged from the faces round each point, so a hull or a car body shades round instead of in facets. UVs run along
+        /// and across in metres. <paramref name="outward"/> is any point inside the shape: faces are turned away from it.
+        /// </summary>
+        public void Loft(IList<Vector3[]> rows, Vector3 inside)
+        {
+            int nr = rows.Count, nc = rows[0].Length;
+            var normals = new Vector3[nr, nc];
+            for (int r = 0; r + 1 < nr; r++)
+                for (int c = 0; c + 1 < nc; c++)
+                {
+                    var face = Vector3.Cross(rows[r + 1][c] - rows[r][c], rows[r][c + 1] - rows[r][c]);
+                    var mid = (rows[r][c] + rows[r + 1][c + 1]) * .5f;
+                    if (Vector3.Dot(face, mid - inside) < 0f) face = -face;
+                    normals[r, c] += face; normals[r + 1, c] += face; normals[r, c + 1] += face; normals[r + 1, c + 1] += face;
+                }
+            var along = new float[nr, nc]; var across = new float[nr, nc];
+            for (int r = 0; r < nr; r++)
+                for (int c = 0; c < nc; c++)
+                {
+                    along[r, c] = r == 0 ? 0f : along[r - 1, c] + Vector3.Distance(rows[r][c], rows[r - 1][c]);
+                    across[r, c] = c == 0 ? 0f : across[r, c - 1] + Vector3.Distance(rows[r][c], rows[r][c - 1]);
+                }
+            int start = v.Count;
+            for (int r = 0; r < nr; r++)
+                for (int c = 0; c < nc; c++)
+                    Vert(rows[r][c], normals[r, c].sqrMagnitude > 1e-12f ? normals[r, c].normalized : Vector3.up, new Vector2(along[r, c], across[r, c]) / tile);
+            for (int r = 0; r + 1 < nr; r++)
+                for (int c = 0; c + 1 < nc; c++)
+                {
+                    int a = start + r * nc + c, b = a + 1, d = a + nc, e = d + 1;
+                    Vector3 pa = v[a], pb = v[b], pd = v[d];
+                    var face = Vector3.Cross(pd - pa, pb - pa);
+                    if (Vector3.Dot(face, n[a] + n[b] + n[d]) >= 0f) { t.Add(a); t.Add(d); t.Add(b); t.Add(b); t.Add(d); t.Add(e); }
+                    else { t.Add(a); t.Add(b); t.Add(d); t.Add(b); t.Add(e); t.Add(d); }
+                }
+        }
+
         /// <summary>A soft blob (shrub tops, clipped topiary balls), squashed by <paramref name="scale"/>.</summary>
         public void Blob(Vector3 centre, Vector3 scale, int rings = 6, int segments = 10)
         {

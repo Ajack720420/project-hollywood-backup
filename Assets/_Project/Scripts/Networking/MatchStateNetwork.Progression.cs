@@ -58,7 +58,19 @@ namespace ProjectHollywood.Networking
         private void MatchResultRpc(MatchResultSummary summary, RpcParams rpcParams = default)
         {
             ProjectHollywood.Gameplay.DiddyDares.Judged(summary.dare, summary.dareDone);
-            PlayerProgress.RecordMatch(summary);
+            PlayerProgress.RecordMatch(summary, PlayedWithOthers());
+            // Free edition only, on this phone only: the finished match may earn one between-match ad (after it is recorded).
+            ProjectHollywood.Ads.PostMatchAds.ResultRecorded();
+        }
+
+        // For unlocks that ask for playing with other people: anyone else on the roster, online or on the same Wi-Fi.
+        // Solo is you and bots. Read from the replicated roster, so the match result itself is unchanged on the wire.
+        private bool PlayedWithOthers()
+        {
+            if (ProjectHollywood.Gameplay.SoloMatch.Active) return false;
+            int people = 0;
+            foreach (var p in Players) if (!p.isBot) people++;
+            return people >= 2;
         }
     }
 }

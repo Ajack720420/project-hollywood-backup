@@ -14,14 +14,14 @@ namespace ProjectHollywood.Networking
         /// PLAY SOLO: hosts a match only this PC can be in. It listens on loopback, touches no online service (relay, lobby,
         /// voice), the player is ready at once, and MatchStateNetwork fills the house with bots and starts the countdown.
         /// </summary>
-        public async Task<SessionResult> StartSoloAsync(string gameplayScene, SoloRole role, SoloDifficulty difficulty, int guests, ushort port = SoloPort)
+        public async Task<SessionResult> StartSoloAsync(string gameplayScene, SoloRole role, SoloDifficulty difficulty, int guests, ushort port = SoloPort, bool practice = false)
         {
             if (!BeginSessionOperation()) return SessionResult.Fail("A connection operation is already active.");
             try
             {
                 preferredRole = role == SoloRole.Hunter ? PlayerRole.Hunter : role == SoloRole.Survivor ? PlayerRole.Survivor : PlayerRole.None;
                 PrepareNewHost();
-                SoloMatch.Begin(role, difficulty, guests);
+                SoloMatch.Begin(role, difficulty, guests, practice);
                 PrepareConnectionPayload();
                 _ticket.autoReady = true;
                 NetworkManager.Singleton.NetworkConfig.ConnectionData = _ticket.Encode();
