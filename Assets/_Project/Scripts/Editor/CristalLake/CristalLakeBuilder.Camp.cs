@@ -76,7 +76,8 @@ namespace ProjectHollywood.Editor.CristalLake
             set[Mat("BoothGlass", new Color(.4f, .5f, .55f, .3f), .95f)].Box(boothAt + new Vector3(-.62f, 1.5f, 0f), new Vector3(.02f, 1f, 1.1f));
             set[blackPaint].Cylinder(boothAt + Vector3.up * .05f, .02f, 1.5f, 5);
             set[steel].Box(boothAt + Vector3.up * 1.56f, new Vector3(.06f, .14f, .06f));
-            for (int k = 0; k < 3; k++) Record(set, new Vector3(83.2f + k * 1.6f, S(2.1f), z0 + t + .02f), Vector3.forward, (k + index) % 2 == 0, .48f);
+            // (Clear of the south window at x 85.5..86.6.)
+            foreach (var (k, x) in new[] { (0, 83.2f), (1, 84.6f), (2, 88f) }) Record(set, new Vector3(x, S(2.1f), z0 + t + .02f), Vector3.forward, (k + index) % 2 == 0, .48f);
             Record(set, new Vector3(x1 - t - .02f, S(2.1f), c), Vector3.left, index % 2 == 1, .6f);
             SignText(house, index switch { 0 => "#1 SINGLE", 1 => "4X PLATINUM", 2 => "TAKE 47", _ => "WRITTEN BY: ?" }, new Vector3(x1 - t - .03f, S(1.5f), c), 90f, .03f, new Color(.95f, .85f, .55f));
             PointLight(house, name + " lamp", new Vector3(86.5f, top - .5f, c), new Color(1f, .8f, .55f), 1.1f, 7f);
@@ -85,6 +86,7 @@ namespace ProjectHollywood.Editor.CristalLake
             if (index == 0) Pickup("Cabin_Medkit", PickupItemType.Medkit, new Vector3(83.3f, S(.06f), z0 + .6f));
             if (index == 2) Pickup("Cabin_Bat", PickupItemType.BaseballBat, new Vector3(83.3f, S(.06f), z1 - .6f));
             if (index == 3) Pickup("Cabin_Helmet", PickupItemType.Helmet, new Vector3(83.3f, S(.06f), z0 + .6f));
+            CabinDressing(set, boxes, house, name, index, c);
             EmitHouse(walls, house, name + " walls");
             Emit(set, house, name);
             Colliders(house, name, boxes);

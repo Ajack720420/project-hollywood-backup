@@ -379,7 +379,7 @@ namespace ProjectHollywood.Editor.CristalLake
             rugRed = Mat("WoolRug", new Color(.42f, .1f, .08f), .05f, 0f, Tex(WpTex + "Carpet001", "_Color"), null);
             leather = Mat("BrownLeather", new Color(.22f, .12f, .07f), .45f);
             whiteLeather = Mat("WhiteLeather", new Color(.86f, .84f, .8f), .5f);
-            canvas = Mat("MarqueeCanvas", new Color(.9f, .9f, .88f), .15f, 0f, null, Tex(WpTex + "Fabric076", "_NormalGL"), null, .3f);
+            canvas = Mat("MarqueeCanvas", new Color(.86f, .85f, .82f), .15f, 0f, null, Tex(WpTex + "Fabric076", "_NormalGL"), null, .3f);
             glowWarm = Mat("BulbWarm", new Color(1f, .82f, .55f), .3f, 0f, null, null, new Color(2.2f, 1.4f, .65f));
             glowDead = Mat("BulbDead", new Color(.08f, .07f, .06f), .9f);
             // Oil and battery lanterns: they stay lit when Diddy cuts the camp's power (GeneratorRules).

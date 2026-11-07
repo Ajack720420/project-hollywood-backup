@@ -325,6 +325,8 @@ namespace ProjectHollywood.Editor.CristalLake
                 ("03_carpet_into_woods", new Vector3(-41.5f, 1.7f, 45.5f), new Vector3(-60f, 1.2f, 59f), false),
                 ("04_lodge_from_lake", new Vector3(0f, 1.8f, 45.5f), new Vector3(0f, 4f, 72f), false),
                 ("05_marquee", new Vector3(14f, 1.8f, 50f), new Vector3(0f, 2f, 59f), false),
+                ("05b_marquee_inside", new Vector3(-9.5f, 1.7f, 56f), new Vector3(5f, 3.3f, 61f), false),
+                ("05c_balloon_arch", new Vector3(3f, 1.7f, 47f), new Vector3(0f, 2.2f, 55f), false),
                 ("06_great_room", new Vector3(4.5f, 2f, 70.5f), new Vector3(-6f, 1.5f, 73f), true),
                 ("06b_great_room_piano", new Vector3(-4.2f, 2f, 71.2f), new Vector3(4.6f, 1.1f, 75.6f), true),
                 ("06c_back_bar", new Vector3(-.6f, 1.9f, 73.6f), new Vector3(-4.6f, 1.9f, 77.9f), true),

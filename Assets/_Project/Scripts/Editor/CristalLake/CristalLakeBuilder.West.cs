@@ -159,13 +159,14 @@ namespace ProjectHollywood.Editor.CristalLake
             Hide("Ranger station gear locker", new Vector3(-36.9f, floor, -74.85f), 180f, 1.05f, new Vector3(1.2f, 2.1f, 1.1f));
             set[steel].Bevel(new Vector3(-36.9f, S(1.05f), -74.6f), new Vector3(1.1f, 2.1f, .6f), Quaternion.identity, .02f);
             boxes.Add((new Vector3(-36.9f, S(1.05f), -74.6f), new Vector3(1.1f, 2.1f, .6f), Quaternion.identity));
-            set[cream].Box(new Vector3(-41f, S(1.7f), z1 - t - .02f), new Vector3(2.2f, 1.4f, .02f));
-            SignText(house, "CRISTAL LAKE\nTRAIL MAP", new Vector3(-41f, S(2.1f), z1 - t - .04f), 180f, .03f, new Color(.2f, .15f, .1f));
+            set[cream].Box(new Vector3(-43.4f, S(1.7f), z1 - t - .02f), new Vector3(2.2f, 1.4f, .02f));   // (off the north window at x -41.6..-40.4)
+            SignText(house, "CRISTAL LAKE\nTRAIL MAP", new Vector3(-43.4f, S(2.1f), z1 - t - .04f), 180f, .03f, new Color(.2f, .15f, .1f));
             PointLight(house, "Ranger station light", new Vector3(-41f, top - .5f, -78f), new Color(1f, .86f, .65f), 1.1f, 8f);
             PointLight(house, "Ranger station porch practical", new Vector3(x1 + .6f, S(2.4f), -78f), new Color(1f, .8f, .5f), 1f, 7f);
             set[glowWarm].Box(new Vector3(x1 + .12f, S(2.4f), -79.6f), Vector3.one * .16f);
             InteriorMarker(new Vector3(-38.5f, floor, -76f));
             guestSpawns.Add(new Vector3(-41.5f, floor + .08f, -76.8f));
+            RangerDressing(set, boxes, house);
             EmitHouse(walls, house, "Ranger station walls");
             Emit(set, house, "Ranger station");
             Colliders(house, "Ranger station", boxes);

@@ -193,22 +193,12 @@ namespace ProjectHollywood.Editor.CristalLake
             for (int bay = 0; bay < 3; bay++)
             {
                 float bx0 = m.minX + bay * (m.maxX - m.minX) / 3f, bx1 = bx0 + (m.maxX - m.minX) / 3f, bxm = (bx0 + bx1) * .5f;
-                var apex = new Vector3(bxm, peak, zm);
-                var c00 = new Vector3(bx0, eave, m.minZ); var c10 = new Vector3(bx1, eave, m.minZ); var c11 = new Vector3(bx1, eave, m.maxZ); var c01 = new Vector3(bx0, eave, m.maxZ);
-                foreach (var (p, q) in new[] { (c00, c10), (c10, c11), (c11, c01), (c01, c00) })
-                {
-                    var n = Vector3.Cross(q - p, apex - p).normalized; if (n.y < 0) n = -n;
-                    set[canvas].Tri(p, q, apex, n); set[canvas].Tri(p, q, apex, -n);
-                }
+                // (The canopy itself is PartyDressing's tension peak.)
                 set[whitePaint].Cylinder(new Vector3(bxm, 0f, zm), .1f, peak, 8);
                 boxes.Add((new Vector3(bxm, peak * .5f, zm), new Vector3(.24f, peak, .24f), Quaternion.identity));
             }
-            // Valances round the eave.
-            foreach (var (a, b2) in new[] { (new Vector3(m.minX, eave, m.minZ), new Vector3(m.maxX, eave, m.minZ)), (new Vector3(m.minX, eave, m.maxZ), new Vector3(m.maxX, eave, m.maxZ)) })
-            {
-                set[canvas].Quad(a, b2, b2 + Vector3.down * .35f, a + Vector3.down * .35f, Vector3.back);
-                set[canvas].Quad(a, b2, b2 + Vector3.down * .35f, a + Vector3.down * .35f, Vector3.forward);
-            }
+            // Canopies, scalloped valances, drapes, chandeliers, the balloon arch, roses, the step-and-repeat's truss and ropes.
+            PartyDressing(set, boxes, eave, peak);
             foreach (float z in new[] { m.minZ + 1.2f, zm, m.maxZ - 1.2f })
                 foreach (var p in Sag(new Vector3(m.minX + .3f, eave - .1f, z), new Vector3(m.maxX - .3f, eave - .1f, z), .35f, 26)) set[glowWarm].Box(p + Vector3.down * .06f, Vector3.one * .08f);
             // The dance floor (black and white), the DJ on the lodge side facing the lake, white lounge sets.
