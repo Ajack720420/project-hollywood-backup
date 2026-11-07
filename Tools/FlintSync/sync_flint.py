@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Copies Flint's cinematic module from the local Flint checkout into the game.
+"""Copies Flint's cinematic module (and its PBR texture import rules) from the local Flint checkout into the game.
 
 Flint as a whole is not installed in this project: its package pulls in glTFast and Draco, and glTFast would take over the
 project's .glb imports. The cinematic module needs neither, so just those files are kept in Assets/_Project/Scripts/Vendor/Flint,
@@ -30,7 +30,7 @@ RUNTIME = [
     "FlintInspectorAttributes.cs",
 ]
 EDITOR_FOLDERS = ["Toolkit/Cinematics"]
-EDITOR_FILES = ["Toolkit/FlintToolkitPaths.cs"]
+EDITOR_FILES = ["Toolkit/FlintToolkitPaths.cs", "FlintBuiltInTexturePostprocessor.cs"]
 
 
 def pairs(flint):

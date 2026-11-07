@@ -192,7 +192,7 @@ namespace ProjectHollywood.Editor.CristalLake
             boxes.Add((chair + Vector3.up * .45f, new Vector3(.45f, .9f, .45f), Quaternion.Euler(0f, 10f, 0f)));
             // A corkboard of hook ideas on the north wall, red pins.
             float wallN = 84.68f - .02f;
-            set[Mat("Cork", new Color(.6f, .45f, .28f), .1f)].Box(new Vector3(7.6f, S(1.7f), wallN), new Vector3(1.3f, .8f, .03f));
+            set[Flint(Mat("Cork", new Color(.9f, .82f, .72f), .1f), "AIGenCork001", tiling: 3f)].Box(new Vector3(7.6f, S(1.7f), wallN), new Vector3(1.3f, .8f, .03f));
             set[frame].Box(new Vector3(7.6f, S(1.7f), wallN + .003f), new Vector3(1.36f, .86f, .025f));
             for (int k = 0; k < 6; k++)
             {

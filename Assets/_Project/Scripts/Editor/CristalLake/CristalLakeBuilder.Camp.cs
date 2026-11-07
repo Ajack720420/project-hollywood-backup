@@ -49,16 +49,18 @@ namespace ProjectHollywood.Editor.CristalLake
             Door(name + " door", fW.At(2.8f, floor, -.1f), Vector3.back, 1.4f, 2.2f, Vector3.right, "cabin" + (index + 1), Vector3.left);
             Floor(set, boxes, x0, z0, x1, z1, floor);
             Ceiling(set, boxes, x0 + t, z0 + t, x1 - t, z1 - t, top);
-            GableRoof(set, x0, z0, x1, z1, top + .02f, 34f, .7f, true, shingle, logWall);
+            float ridge = GableRoof(set, x0, z0, x1, z1, top + .02f, 34f, .7f, true, shingle, logWall);
             // The porch: a step, two posts, a lean-to over the door; the cabin's name on a board.
-            set[planks].Box(new Vector3(x0 - .9f, floor * .5f, c), new Vector3(1.8f, floor, 3.2f));
+            set[deckBoards].Box(new Vector3(x0 - .9f, floor * .5f, c), new Vector3(1.8f, floor, 3.2f));
             boxes.Add((new Vector3(x0 - .9f, floor * .5f, c), new Vector3(1.8f, floor, 3.2f), Quaternion.identity));
             foreach (int s in new[] { -1, 1 })
             {
                 set[logEnd].Cylinder(new Vector3(x0 - 1.65f, floor, c + s * 1.45f), .1f, 2.55f, 7);
                 boxes.Add((new Vector3(x0 - 1.65f, floor + 1.3f, c + s * 1.45f), new Vector3(.22f, 2.6f, .22f), Quaternion.identity));
             }
-            set[shingle].Quad(new Vector3(x0 - 1.9f, S(2.55f), c - 1.8f), new Vector3(x0 - 1.9f, S(2.55f), c + 1.8f), new Vector3(x0, S(2.95f), c + 1.8f), new Vector3(x0, S(2.95f), c - 1.8f), new Vector3(-.3f, .95f, 0));
+            ShingledPlane(set[shingle], new Vector3(x0 - 1.9f, S(2.55f), c - 1.8f), new Vector3(x0 - 1.9f, S(2.55f), c + 1.8f), new Vector3(x0, S(2.95f), c - 1.8f), new Vector3(x0, S(2.95f), c + 1.8f), new Vector3(-.3f, .95f, 0), index);
+            set[ceilingWood].Quad(new Vector3(x0 - 1.9f, S(2.49f), c - 1.8f), new Vector3(x0 - 1.9f, S(2.49f), c + 1.8f), new Vector3(x0, S(2.89f), c + 1.8f), new Vector3(x0, S(2.89f), c - 1.8f), new Vector3(.3f, -.95f, 0));
+            CabinExterior(set, boxes, index, x0, x1, z0, z1, c, floor, top, ridge);
             set[signBoard].Box(new Vector3(x0 - .05f, S(2.62f), c), new Vector3(.06f, .42f, 2.6f));
             SignText(house, name, new Vector3(x0 - .1f, S(2.62f), c), 270f, .045f, new Color(.92f, .82f, .58f));
             // Inside: the couch and the desk on the north wall, the vocal booth in the south-east corner, records all round.
@@ -113,7 +115,10 @@ namespace ProjectHollywood.Editor.CristalLake
             {
                 float a = deg * Mathf.Deg2Rad; var p = pit + new Vector3(Mathf.Cos(a) * 3.6f, 0f, Mathf.Sin(a) * 3.6f);
                 var tangent = new Vector3(-Mathf.Sin(a), 0, Mathf.Cos(a));
-                Tube(set[logEnd], p - tangent * 1.2f + Vector3.up * .25f, p + tangent * 1.2f + Vector3.up * .25f, .22f, 9);
+                // Bark round the log, cut rings at the ends (the end-grain photo stretched along it read as planks).
+                Tube(set[bark], p - tangent * 1.2f + Vector3.up * .25f, p + tangent * 1.2f + Vector3.up * .25f, .22f, 9, false);
+                foreach (int s in new[] { -1, 1 }) set[Mat("StumpRings", new Color(.55f, .42f, .3f), .15f)].Disc(p + tangent * (s * 1.2f) + Vector3.up * .25f, .22f, 9, tangent * s);
+                set[planks].Box(p + Vector3.up * .45f, new Vector3(.32f, .03f, 2.1f), Quaternion.LookRotation(tangent));
                 boxes.Add((p + Vector3.up * .25f, new Vector3(2.4f, .5f, .45f), Quaternion.LookRotation(Vector3.Cross(tangent, Vector3.up))));
             }
             var flag = new Vector3(79.5f, 0f, -18f);
@@ -124,6 +129,7 @@ namespace ProjectHollywood.Editor.CristalLake
             SignText(root, "CL", flag + new Vector3(-.03f, 7.3f, .9f), 90f, .1f, new Color(.95f, .8f, .4f));
             YardMarker(new Vector3(74f, 0f, 6f)); YardMarker(new Vector3(78f, 0f, -26f)); YardMarker(new Vector3(74f, 0f, 28f));
             guestSpawns.Add(new Vector3(73.5f, .1f, -8f));
+            CampGreenDressing(set, boxes);
             Emit(set, root, "Camp green");
             Colliders(root, "Camp green", boxes);
             KeepClear(pit, 5f); KeepClear(flag, 1.5f);
@@ -152,7 +158,7 @@ namespace ProjectHollywood.Editor.CristalLake
             Door("Boathouse east door", fS.At(12.6f, floor, -.1f), Vector3.right, 1.4f, 2.2f, Vector3.forward, "boathouse_east", Vector3.back);
             Floor(set, boxes, x0, z0, x1, z1, floor);
             Ceiling(set, boxes, x0 + t, z0 + t, x1 - t, z1 - t, top);
-            GableRoof(set, x0, z0, x1, z1, top + .02f, 30f, .8f, true, shingle, logWall);
+            float ridge = GableRoof(set, x0, z0, x1, z1, top + .02f, 30f, .8f, true, shingle, logWall);
             // Canoes hung from the beams, life jackets on pegs, a workbench, a life-jacket locker to hide in.
             var canoe = Mat("CanoeRed", new Color(.45f, .08f, .06f), .5f);
             foreach (float x in new[] { -6f, -3.5f, 5.5f })
@@ -174,6 +180,7 @@ namespace ProjectHollywood.Editor.CristalLake
             InteriorMarker(new Vector3(-2.5f, floor, -48.6f));
             guestSpawns.Add(new Vector3(-6.5f, floor + .08f, -47.5f));
             Pickup("Boathouse_CookingOil", PickupItemType.CookingOil, new Vector3(8.45f, S(.98f), -48.2f));
+            BoathouseDressing(set, boxes, root, ridge);
             Emit(walls, root, "Boathouse walls");
             Emit(set, root, "Boathouse");
             Colliders(root, "Boathouse", boxes);
@@ -222,6 +229,7 @@ namespace ProjectHollywood.Editor.CristalLake
             SmallHull(set, Mat("RowboatGreen", new Color(.12f, .2f, .16f), .4f), planks, boat + Vector3.down * .12f, br * Vector3.forward, 3.8f, 1.35f, .5f, true);
             set[planks].Box(boat + Vector3.up * .42f, new Vector3(1.1f, .05f, .3f), br);
             Tube(set[planks], boat + br * new Vector3(-.5f, .45f, .4f), boat + br * new Vector3(-1.7f, .1f, 1.4f), .03f, 5);
+            DockDressing(set, boxes, root);
             Emit(set, root, "Dock");
             Colliders(root, "Dock", boxes);
             YardMarker(new Vector3(0f, y, -31f));

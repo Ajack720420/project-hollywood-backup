@@ -185,7 +185,7 @@ namespace ProjectHollywood.Editor.CristalLake
             {
                 var p = OnGround(L.Trail(deg) - TrailNormal(deg) * (L.TrailHalf + 1.2f));
                 var face = -TrailNormal(deg);
-                Sofa(set, boxes, p, face, 1.8f, Mat("BenchSlats", new Color(.36f, .27f, .2f), .3f));
+                Sofa(set, boxes, p, face, 1.8f, Flint(Mat("BenchSlats", new Color(.45f, .44f, .46f), .3f), "Wood095"));
             }
             var yard = new[] { 20f, 160f, 215f, 300f, 340f };
             foreach (float deg in yard) YardMarker(L.Trail(deg) - TrailNormal(deg) * (L.TrailHalf + 3.2f));

@@ -17,7 +17,7 @@ namespace ProjectHollywood.Editor.CristalLake
         {
             float floor = L.LodgeFloor, top = L.LodgeWallTop;
             float S(float y) => floor + y;
-            var walnut = Mat("Walnut", new Color(.3f, .19f, .12f), .45f, 0f, Tex(WpTex + "WoodFloor054", "_Color"), null);
+            var walnut = walnutOr();
 
             // ---------------------------------------------------------------- the great room
             GrandPiano(set, boxes, new Vector3(4.6f, floor, 74.55f), 0f);
@@ -213,7 +213,7 @@ namespace ProjectHollywood.Editor.CristalLake
             boxes.Add((P(0f, .5f, .95f), new Vector3(1.55f, 1f, 2.05f), r));
             // The bench.
             set[black].Bevel(P(0f, .5f, -.7f), new Vector3(.85f, .07f, .36f), r, .02f);
-            set[Mat("BenchLeather", new Color(.04f, .04f, .045f), .55f)].Bevel(P(0f, .56f, -.7f), new Vector3(.8f, .06f, .32f), r, .025f);
+            set[Flint(Mat("BenchLeather", new Color(.04f, .04f, .045f), .55f), "AIGenLeather001", albedo: false, tiling: 4f)].Bevel(P(0f, .56f, -.7f), new Vector3(.8f, .06f, .32f), r, .025f);
             foreach (int sx in new[] { -1, 1 }) foreach (int sz in new[] { -1, 1 }) set[black].Box(P(sx * .37f, .23f, -.7f + sz * .14f), new Vector3(.04f, .46f, .04f), r);
             boxes.Add((P(0f, .3f, -.7f), new Vector3(.85f, .6f, .38f), r));
         }
@@ -254,7 +254,7 @@ namespace ProjectHollywood.Editor.CristalLake
         {
             var antler = Mat("Antler", new Color(.75f, .7f, .6f), .3f);
             var side = Vector3.Cross(Vector3.up, outward).normalized;
-            set[Mat("Walnut", new Color(.3f, .19f, .12f), .45f, 0f, Tex(WpTex + "WoodFloor054", "_Color"), null)].Bevel(centre + outward * .03f, new Vector3(.38f, .5f, .06f), Quaternion.LookRotation(outward), .02f);
+            set[walnutOr()].Bevel(centre + outward * .03f, new Vector3(.38f, .5f, .06f), Quaternion.LookRotation(outward), .02f);
             set[antler].Blob(centre + outward * .1f, new Vector3(.12f, .1f, .12f), 3, 8);
             foreach (int s in new[] { -1, 1 })
             {
@@ -292,7 +292,7 @@ namespace ProjectHollywood.Editor.CristalLake
         static void ProducerChair(GeoSet set, List<Box> boxes, Vector3 foot, float yaw)
         {
             var r = Quaternion.Euler(0f, yaw, 0f);
-            var leatherBlack = Mat("ChairLeather", new Color(.03f, .03f, .035f), .55f);
+            var leatherBlack = Flint(Mat("ChairLeather", new Color(.03f, .03f, .035f), .55f), "AIGenLeather001", albedo: false, tiling: 4f);
             for (int i = 0; i < 5; i++)
             {
                 var d = Quaternion.Euler(0f, yaw + i * 72f, 0f) * Vector3.forward;
@@ -377,7 +377,7 @@ namespace ProjectHollywood.Editor.CristalLake
             boxes.Add((P(0f, .6f, 0f), new Vector3(.85f, 1.2f, .8f), r));
         }
 
-        static Material walnutOr() => Mat("Walnut", new Color(.3f, .19f, .12f), .45f, 0f, Tex(WpTex + "WoodFloor054", "_Color"), null);
+        static Material walnutOr() => Flint(Mat("Walnut", new Color(.23f, .15f, .1f), .45f), "Wood095");
     }
 }
 #endif

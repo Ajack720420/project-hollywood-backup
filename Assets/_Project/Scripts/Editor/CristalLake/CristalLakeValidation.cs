@@ -340,6 +340,8 @@ namespace ProjectHollywood.Editor.CristalLake
                 ("12_camp_green", new Vector3(70f, 2f, -16f), new Vector3(86f, 2f, 8f), false),
                 ("13_cabin_inside", new Vector3(83.2f, 1.9f, 6.2f), new Vector3(89.5f, 1.2f, 11f), true),
                 ("14_boathouse_dock", new Vector3(-14f, 2f, -30f), new Vector3(0f, 1f, -40f), false),
+                ("14b_dock_walk", new Vector3(0f, 1.7f, -42f), new Vector3(0f, 1.4f, -24f), false),
+                ("12b_fire_pit_chairs", new Vector3(70.5f, 1.8f, -3f), new Vector3(76f, .6f, 1.5f), false),
                 ("15_dock_end_yacht", new Vector3(0f, 1.9f, -26f), new Vector3(2f, 2.5f, 6f), false),
                 ("16_yacht_close", Y(-24f, 2.5f, -10f), Y(0f, 2f, 0f), false),
                 ("17_yacht_salon", Y(-7f, L.YachtDeck + 1.6f, 0f), Y(4f, L.YachtDeck + .8f, 0f), true),
@@ -361,6 +363,12 @@ namespace ProjectHollywood.Editor.CristalLake
                 ("30_east_woods", new Vector3(62f, 1.6f, 70f), new Vector3(40f, 1.5f, 85f), false),
                 ("31_gate_north", new Vector3(0f, 1.8f, 92f), new Vector3(0f, 2f, 106f), false),
                 ("32_trail_plaques", T(150f, 0f, 1.6f), T(135f, 2f, 2f), false),
+                ("50_lodge_entry", new Vector3(-12f, 1.7f, 63.9f), new Vector3(0f, 4.2f, 66.5f), false),
+                ("50b_lodge_entry_gable", new Vector3(-7.5f, 1.7f, 63.9f), new Vector3(0f, 4.4f, 65.3f), false),
+                ("51_lodge_roof", new Vector3(-22f, 11f, 58f), new Vector3(0f, 5.5f, 72f), false),
+                ("52_cabin_porch", new Vector3(76.5f, 1.7f, 4.5f), new Vector3(82f, 2.2f, 9f), false),
+                ("53_cabin_back", new Vector3(97.5f, 2.2f, 15f), new Vector3(91.5f, 3.6f, 9f), false),
+                ("54_ranger_porch", new Vector3(-30.5f, 1.7f, -82.5f), new Vector3(-36f, 2.2f, -78f), false),
             };
             bool jpg = Environment.GetEnvironmentVariable("CL_SHOT_JPG") == "1";
             var only = (Environment.GetEnvironmentVariable("CL_SHOT_ONLY") ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);

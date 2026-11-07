@@ -131,30 +131,28 @@ namespace ProjectHollywood.Editor.CristalLake
 
             // The porch: a deck along the front, posts, a rail with a gap for the steps, a shed roof.
             var porch = L.LodgePorch;
-            Floor(set, boxes, porch.minX, porch.minZ, porch.maxX, z0, floor, planks, 1.2f);
-            set[planks].Box(new Vector3(0f, floor * .5f, porch.minZ - .35f), new Vector3(6f, floor * .5f, .7f));
+            Floor(set, boxes, porch.minX, porch.minZ, porch.maxX, z0, floor, deckBoards, 1.2f);
+            set[deckBoards].Box(new Vector3(0f, floor * .5f, porch.minZ - .35f), new Vector3(6f, floor * .5f, .7f));
             boxes.Add((new Vector3(0f, floor * .25f, porch.minZ - .35f), new Vector3(6f, floor * .5f, .7f), Quaternion.identity));
-            float roofLow = 3.3f, roofHigh = top + .2f;
-            for (float x = porch.minX + .3f; x <= porch.maxX - .2f; x += 3.8f)
+            float roofLow = 3.3f, roofHigh = top + .2f, postZ = porch.minZ + .25f;
+            // Posts in pairs either side of the steps (the entry gable stands in front of the middle pair).
+            var porchPosts = new[] { -15.6f, -11.5f, -7.4f, -3.3f, 3.3f, 7.4f, 11.5f, 15.6f };
+            foreach (float x in porchPosts)
             {
-                set[logEnd].Cylinder(new Vector3(x, floor, porch.minZ + .25f), .14f, roofLow - floor, 8);
-                boxes.Add((new Vector3(x, (floor + roofLow) * .5f, porch.minZ + .25f), new Vector3(.3f, roofLow - floor, .3f), Quaternion.identity));
+                set[logEnd].Cylinder(new Vector3(x, floor, postZ), .14f, roofLow - floor, 8);
+                boxes.Add((new Vector3(x, (floor + roofLow) * .5f, postZ), new Vector3(.3f, roofLow - floor, .3f), Quaternion.identity));
             }
-            set[shingle].Quad(new Vector3(porch.minX - .4f, roofLow, porch.minZ - .4f), new Vector3(porch.maxX + .4f, roofLow, porch.minZ - .4f), new Vector3(porch.maxX + .4f, roofHigh, z0), new Vector3(porch.minX - .4f, roofHigh, z0), new Vector3(0, .95f, -.3f));
+            ShingledPlane(set[shingle], new Vector3(porch.minX - .4f, roofLow, porch.minZ - .4f), new Vector3(porch.maxX + .4f, roofLow, porch.minZ - .4f), new Vector3(porch.minX - .4f, roofHigh, z0), new Vector3(porch.maxX + .4f, roofHigh, z0), new Vector3(0, .95f, -.3f), 5);
             set[ceilingWood].Quad(new Vector3(porch.minX - .4f, roofLow - .08f, porch.minZ - .4f), new Vector3(porch.maxX + .4f, roofLow - .08f, porch.minZ - .4f), new Vector3(porch.maxX + .4f, roofHigh - .08f, z0), new Vector3(porch.minX - .4f, roofHigh - .08f, z0), new Vector3(0, -.95f, .3f));
-            foreach (var (ra, rb) in new[] { (porch.minX + .3f, -3.2f), (3.2f, porch.maxX - .3f) })
-            {
-                Tube(set[logEnd], new Vector3(ra, floor + .95f, porch.minZ + .25f), new Vector3(rb, floor + .95f, porch.minZ + .25f), .06f, 6);
-                Tube(set[logEnd], new Vector3(ra, floor + .45f, porch.minZ + .25f), new Vector3(rb, floor + .45f, porch.minZ + .25f), .045f, 6);
-                boxes.Add((new Vector3((ra + rb) * .5f, floor + .55f, porch.minZ + .25f), new Vector3(rb - ra, 1.1f, .2f), Quaternion.identity));
-            }
+            foreach (var (ra, rb) in new[] { (porch.minX + .3f, -3.3f), (3.3f, porch.maxX - .3f) })
+                TwigRail(set, boxes, new Vector3(ra, 0f, postZ), new Vector3(rb, 0f, postZ), floor);
             foreach (float x in new[] { porch.minX + .25f, porch.maxX - .25f })
-                boxes.Add((new Vector3(x, floor + .55f, (porch.minZ + z0) * .5f), new Vector3(.2f, 1.1f, z0 - porch.minZ), Quaternion.identity));
-            foreach (float x in new[] { -12f, -6.5f, 6.5f, 12f }) Sofa(set, boxes, new Vector3(x, floor, z0 - .7f), Vector3.back, 1.8f, Mat("RockerWood", new Color(.3f, .2f, .13f), .3f));
+                TwigRail(set, boxes, new Vector3(x, 0f, postZ), new Vector3(x, 0f, z0 - .15f), floor);
+            foreach (float x in new[] { -12f, -6.5f, 6.5f, 12f }) Sofa(set, boxes, new Vector3(x, floor, z0 - .7f), Vector3.back, 1.8f, Flint(Mat("RockerWood", new Color(.37f, .33f, .3f), .3f), "Wood095"));
             for (float x = porch.minX; x <= porch.maxX + .1f; x += 1.4f) set[glowWarm].Box(new Vector3(x, roofLow - .25f - Mathf.Sin((x - porch.minX) / 1.4f * Mathf.PI) * .05f, porch.minZ - .2f), Vector3.one * .07f);
             PointLight(house, "Lodge porch practical", new Vector3(0f, roofLow - .4f, 66.8f), new Color(1f, .8f, .5f), 1.4f, 10f);
-            SignText(house, "CRISTAL LAKE LODGE", new Vector3(0f, top + 1.2f, z0 - .2f), 0f, .1f, new Color(.95f, .86f, .6f));
-            set[signBoard].Box(new Vector3(0f, top + 1.2f, z0 - .14f), new Vector3(5.4f, .8f, .08f));
+            // The entry gable over the steps, the porch beam and braces, lanterns, shutters, dormers, the chimney crown.
+            LodgeExterior(set, boxes, house, ridge, roofLow, roofHigh, porchPosts);
 
             EmitHouse(walls, house, "Lodge walls");
             Emit(set, house, "Lodge");

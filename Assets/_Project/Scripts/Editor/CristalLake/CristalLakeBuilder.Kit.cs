@@ -88,7 +88,7 @@ namespace ProjectHollywood.Editor.CristalLake
         /// <summary>A floor slab: plank top at <paramref name="y"/>, collision down into the ground.</summary>
         static void Floor(GeoSet set, List<Box> boxes, float x0, float z0, float x1, float z1, float y, Material top = null, float depth = 1.4f)
         {
-            set[top ?? planks].Quad(new Vector3(x0, y + .005f, z0), new Vector3(x1, y + .005f, z0), new Vector3(x1, y + .005f, z1), new Vector3(x0, y + .005f, z1), Vector3.up);
+            set[top ?? floorBoards].Quad(new Vector3(x0, y + .005f, z0), new Vector3(x1, y + .005f, z0), new Vector3(x1, y + .005f, z1), new Vector3(x0, y + .005f, z1), Vector3.up);
             // The slab's sides above the ground (it stands on the terrain).
             set[fieldStone].Box(new Vector3((x0 + x1) * .5f, y - .5f, (z0 + z1) * .5f), new Vector3(x1 - x0, 1f, z1 - z0), Quaternion.identity, false, false);
             boxes.Add((new Vector3((x0 + x1) * .5f, y - depth * .5f, (z0 + z1) * .5f), new Vector3(x1 - x0, depth, z1 - z0), Quaternion.identity));

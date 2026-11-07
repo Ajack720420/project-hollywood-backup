@@ -143,7 +143,7 @@ namespace ProjectHollywood.Editor.CristalLake
             Ceiling(set, boxes, x0 + t, z0 + t, x1 - t, z1 - t, top);
             GableRoof(set, x0, z0, x1, z1, top + .02f, 30f, .7f, false, shingle, logWall);
             // The porch, a flagpole, the sign.
-            set[planks].Box(new Vector3(x1 + .8f, floor * .5f, -78f), new Vector3(1.6f, floor, 4f));
+            set[deckBoards].Box(new Vector3(x1 + .8f, floor * .5f, -78f), new Vector3(1.6f, floor, 4f));
             boxes.Add((new Vector3(x1 + .8f, floor * .5f, -78f), new Vector3(1.6f, floor, 4f), Quaternion.identity));
             set[signBoard].Box(new Vector3(x1 + .05f, S(2.55f), -78f), new Vector3(.06f, .4f, 2.6f));
             SignText(house, "RANGER STATION", new Vector3(x1 + .1f, S(2.55f), -78f), 90f, .045f, new Color(.92f, .82f, .58f));
@@ -163,7 +163,7 @@ namespace ProjectHollywood.Editor.CristalLake
             SignText(house, "CRISTAL LAKE\nTRAIL MAP", new Vector3(-43.4f, S(2.1f), z1 - t - .04f), 180f, .03f, new Color(.2f, .15f, .1f));
             PointLight(house, "Ranger station light", new Vector3(-41f, top - .5f, -78f), new Color(1f, .86f, .65f), 1.1f, 8f);
             PointLight(house, "Ranger station porch practical", new Vector3(x1 + .6f, S(2.4f), -78f), new Color(1f, .8f, .5f), 1f, 7f);
-            set[glowWarm].Box(new Vector3(x1 + .12f, S(2.4f), -79.6f), Vector3.one * .16f);
+            RangerExterior(set, boxes, x0, x1, z0, z1, floor, top);
             InteriorMarker(new Vector3(-38.5f, floor, -76f));
             guestSpawns.Add(new Vector3(-41.5f, floor + .08f, -76.8f));
             RangerDressing(set, boxes, house);
@@ -179,8 +179,8 @@ namespace ProjectHollywood.Editor.CristalLake
             var root = Group(westRoot, "The generator shed");
             var set = new GeoSet(1.5f); var boxes = new List<Box>();
             var c = L.GeneratorShed; float x0 = c.x - 2f, x1 = c.x + 2f, z0 = c.z - 1.5f, z1 = c.z + 1.5f;
-            var tin = Mat("CorrugatedTin", new Color(.6f, .5f, .42f), .35f, .3f, Tex(WpTex + "Rust001", "_Color"), Tex(WpTex + "Rust001", "_NormalGL"));
-            var galv = Mat("GalvanisedTin", new Color(.78f, .79f, .77f), .42f, .2f, Tex(WpTex + "Steel001", "_Color"), null);
+            var tin = Flint(Mat("CorrugatedTin", new Color(.6f, .5f, .42f), .35f, .3f), "Rust001");
+            var galv = Flint(Mat("GalvanisedTin", new Color(.72f, .74f, .74f), .42f, .2f), "Metal055B");
             set[Mat("ShedSlab", new Color(.4f, .4f, .38f), .2f)].Span(new Vector3(x0 - .2f, -.2f, z0 - .2f), new Vector3(x1 + .6f, .08f, z1 + .2f));
             foreach (var (a, b2) in new[] { (new Vector3(x0, 0, z1), new Vector3(x0, 0, z0)), (new Vector3(x0, 0, z0), new Vector3(x1, 0, z0)), (new Vector3(x1, 0, z1), new Vector3(x0, 0, z1)) })
             {
@@ -423,6 +423,7 @@ namespace ProjectHollywood.Editor.CristalLake
                 for (float u = -half; u <= half + .01f; u += 2f) set[logEnd].Cylinder(c + side * (s * width * .52f) + dir * u + Vector3.up * (deckY - .1f), .08f, 1.15f - deckY + .2f, 6);
                 boxes.Add(((r0 + r1) * .5f + Vector3.up * .75f, new Vector3(.14f, 1f, half * 2f), rot));
             }
+            BridgeDressing(set, c, dir, side, half, width, deckY);
             Marker("Bridge_mid", c + Vector3.up * (deckY + .08f));
             // The culvert where the creek leaves through the fence.
             var exit = new Vector3(L.Fence - .6f, L.CreekBed, -87.5f);

@@ -15,7 +15,7 @@ namespace ProjectHollywood.Editor.CristalLake
         static void ModelMaterials()
         {
             needlesB = Mat("PineNeedlesBlue", new Color(.105f, .15f, .14f), .06f, 0f, Tex(ExtTex + "Foliage001", "_Color"), null);
-            logRound = Mat("LogRound", new Color(.66f, .5f, .36f), .22f, 0f, Tex(WpTex + "WoodFloor054", "_Color"), Tex(WpTex + "WoodFloor054", "_NormalGL"), null, .6f);
+            logRound = Flint(Mat("LogRound", new Color(.52f, .44f, .37f), .22f), "Wood095");
         }
 
         // ---------------------------------------------------------------- pines

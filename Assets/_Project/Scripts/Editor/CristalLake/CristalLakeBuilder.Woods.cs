@@ -121,7 +121,7 @@ namespace ProjectHollywood.Editor.CristalLake
                 Fern(Under(p)[undergrowth], f, s, rng.Next());
             }
             // ---- stumps and boulders
-            var boulder = Mat("Boulder", new Color(.42f, .42f, .4f), .25f, 0f, Tex(ExtTex + "Rock022", "_Color"), Tex(ExtTex + "Rock022", "_NormalGL"));
+            var boulder = Flint(Mat("Boulder", new Color(.42f, .42f, .4f), .25f), "Rock022");
             for (int i = 0, placed = 0; i < 2000 && placed < 46; i++)
             {
                 var p = new Vector3(Rand(-L.Fence, L.Fence), 0, Rand(-L.Fence, L.Fence));

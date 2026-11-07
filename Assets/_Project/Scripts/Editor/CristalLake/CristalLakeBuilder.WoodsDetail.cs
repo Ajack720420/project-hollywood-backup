@@ -21,7 +21,7 @@ namespace ProjectHollywood.Editor.CristalLake
             var litterDark = Mat("NeedleLitterDark", new Color(.17f, .12f, .08f), .1f, 0f, Tex(ApTex + "Ground068", "_Color"), null);
             var stalk = Mat("MushroomStalk", new Color(.8f, .76f, .66f), .3f);
             var caps = new[] { Mat("MushroomCapRed", new Color(.5f, .12f, .06f), .45f), Mat("MushroomCapTan", new Color(.55f, .42f, .26f), .35f) };
-            var stone = Mat("Boulder", new Color(.42f, .42f, .4f), .25f, 0f, Tex(ExtTex + "Rock022", "_Color"), Tex(ExtTex + "Rock022", "_NormalGL"));
+            var stone = Flint(Mat("Boulder", new Color(.42f, .42f, .4f), .25f), "Rock022");
             int patches = 0, branches = 0, mushrooms = 0, pebbles = 0;
             Vector3 NearTree(float min, float max)
             {

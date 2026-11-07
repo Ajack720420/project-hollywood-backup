@@ -264,6 +264,8 @@ namespace ProjectHollywood.Editor.CristalLake
             m.SetTexture("_BaseMap", albedo); m.SetTextureScale("_BaseMap", Vector2.one);
             if (normal) { m.SetTexture("_BumpMap", normal); m.SetFloat("_BumpScale", normalScale); m.EnableKeyword("_NORMALMAP"); }
             else { m.SetTexture("_BumpMap", null); m.DisableKeyword("_NORMALMAP"); }
+            // (Flint() adds these back for materials that take a Flint PBR set.)
+            m.SetTexture("_MetallicGlossMap", null); m.DisableKeyword("_METALLICSPECGLOSSMAP"); m.SetTexture("_OcclusionMap", null); m.DisableKeyword("_OCCLUSIONMAP");
             if (emission.HasValue)
             {
                 m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", emission.Value);
@@ -346,6 +348,7 @@ namespace ProjectHollywood.Editor.CristalLake
         const string ExtTex = "Assets/_Project/MansionExterior20261019/Textures/", WpTex = "Assets/_Project/WhiteParty/Textures/", ApTex = "Assets/_Project/AfterParty/Textures/";
 
         // Buildings.
+        static Material floorBoards, deckBoards;
         static Material logWall, logEnd, planks, wetPlanks, deckPlanks, shingle, fieldStone, chinking, glass, frame, iron, gold, platinum, brass, steel, rust;
         static Material whitePaint, blackPaint, cream, plaster, ceilingWood, rugRed, leather, whiteLeather, canvas, glowWarm, glowDead, glowRed, glowPink, glowScreen, lanternGlow;
         // Ground and the woods.
@@ -353,32 +356,33 @@ namespace ProjectHollywood.Editor.CristalLake
 
         static void Materials()
         {
-            var woodFloor = WpTex + "WoodFloor054";
             logWall = Mat("LogWall", new Color(.8f, .68f, .56f), .22f, 0f, Sheet("LogWall_v1", 512, 512, LogWallPixels, true));
-            logEnd = Mat("LogEnds", new Color(.62f, .5f, .38f), .2f, 0f, Tex(WpTex + "Bark001", "_Color"), null);
+            logEnd = Flint(Mat("LogEnds", new Color(.48f, .4f, .35f), .2f), "Wood095");
             chinking = Mat("Chinking", new Color(.42f, .4f, .36f), .1f);
-            planks = Mat("WeatheredPlanks", new Color(.62f, .55f, .47f), .28f, 0f, Tex(woodFloor, "_Color"), Tex(woodFloor, "_NormalGL"), null, .6f);
+            planks = Flint(Mat("WeatheredPlanks", new Color(.5f, .47f, .46f), .26f), "Wood095", normalScale: .8f);
+            floorBoards = Flint(Mat("FloorBoards", new Color(.62f, .55f, .47f), .3f), "WoodFloor054", normalScale: .7f);
+            deckBoards = Flint(Mat("DeckBoards", new Color(.92f, .88f, .84f), .24f), "WoodSiding006", tiling: 2f);
             // Only the carpet, the dock and the mud are wet.
-            wetPlanks = Mat("WetDockPlanks", new Color(.42f, .36f, .3f), .74f, 0f, Tex(woodFloor, "_Color"), Tex(woodFloor, "_NormalGL"), null, .8f);
-            deckPlanks = Mat("TeakDeck", new Color(.66f, .5f, .36f), .55f, 0f, Tex(woodFloor, "_Color"), Tex(woodFloor, "_NormalGL"), null, .5f);
-            shingle = Mat("CedarShingles", new Color(.42f, .34f, .3f), .22f, 0f, Tex(ApTex + "RoofingTiles014B", "_Color"), Tex(ApTex + "RoofingTiles014B", "_NormalGL"));
-            fieldStone = Mat("FieldStone", new Color(.62f, .62f, .6f), .2f, 0f, Tex(ExtTex + "Rock022", "_Color"), Tex(ExtTex + "Rock022", "_NormalGL"));
+            wetPlanks = Flint(Mat("WetDockPlanks", new Color(.32f, .28f, .25f), .72f), "Wood095", contrast: .6f);
+            deckPlanks = Flint(Mat("TeakDeck", new Color(.5f, .39f, .3f), .55f), "Wood095");
+            shingle = Flint(Mat("CedarShingles", new Color(.42f, .34f, .3f), .22f), "RoofingTiles014B");
+            fieldStone = Flint(Mat("FieldStone", new Color(.78f, .76f, .72f), .22f), "Cobblestone001");
             glass = Mat("WindowGlass", new Color(.08f, .11f, .14f, .42f), .95f);
             frame = Mat("BlackFrame", new Color(.05f, .045f, .04f), .4f);
-            iron = Mat("BlackIron", new Color(.03f, .03f, .034f), .35f, .55f);
+            iron = Flint(Mat("BlackIron", new Color(.03f, .03f, .034f), .35f, .55f), "Metal055B", albedo: false);
             gold = Mat("GoldRecord", new Color(1f, .78f, .38f), .82f, 1f);
             platinum = Mat("PlatinumRecord", new Color(.86f, .88f, .92f), .86f, 1f);
             brass = Mat("Brass", new Color(.86f, .66f, .34f), .6f, .9f);
-            steel = Mat("GalvanisedSteel", new Color(.46f, .48f, .5f), .5f, .7f, Tex(WpTex + "Steel001", "_Color"), null);
-            rust = Mat("RustedSteel", new Color(.7f, .55f, .45f), .3f, .2f, Tex(WpTex + "Rust001", "_Color"), Tex(WpTex + "Rust001", "_NormalGL"));
+            steel = Flint(Mat("GalvanisedSteel", new Color(.5f, .52f, .54f), .45f, .35f), "Metal055B", albedo: false);
+            rust = Flint(Mat("RustedSteel", new Color(.7f, .55f, .45f), .3f, .2f), "Rust001");
             whitePaint = Mat("WhitePaint", new Color(.86f, .86f, .84f), .55f);
             blackPaint = Mat("BlackEnamel", new Color(.02f, .02f, .024f), .6f, .2f);
             cream = Mat("CreamPaint", new Color(.8f, .74f, .6f), .3f);
-            plaster = Mat("PineBoardInterior", new Color(.78f, .62f, .44f), .25f, 0f, Tex(woodFloor, "_Color"), null);
-            ceilingWood = Mat("CeilingBoards", new Color(.55f, .42f, .3f), .2f, 0f, Tex(woodFloor, "_Color"), null);
+            plaster = Flint(Mat("PineBoardInterior", new Color(.59f, .48f, .37f), .25f), "Wood095");
+            ceilingWood = Flint(Mat("CeilingBoards", new Color(.41f, .33f, .25f), .2f), "Wood095");
             rugRed = Mat("WoolRug", new Color(.42f, .1f, .08f), .05f, 0f, Tex(WpTex + "Carpet001", "_Color"), null);
-            leather = Mat("BrownLeather", new Color(.22f, .12f, .07f), .45f);
-            whiteLeather = Mat("WhiteLeather", new Color(.86f, .84f, .8f), .5f);
+            leather = Flint(Mat("BrownLeather", new Color(.22f, .12f, .07f), .45f), "AIGenLeather001", albedo: false, tiling: 4f);
+            whiteLeather = Flint(Mat("WhiteLeather", new Color(.86f, .84f, .8f), .5f), "AIGenLeather001", albedo: false, tiling: 4f);
             canvas = Mat("MarqueeCanvas", new Color(.86f, .85f, .82f), .15f, 0f, null, Tex(WpTex + "Fabric076", "_NormalGL"), null, .3f);
             glowWarm = Mat("BulbWarm", new Color(1f, .82f, .55f), .3f, 0f, null, null, new Color(2.2f, 1.4f, .65f));
             glowDead = Mat("BulbDead", new Color(.08f, .07f, .06f), .9f);
@@ -387,6 +391,7 @@ namespace ProjectHollywood.Editor.CristalLake
             glowRed = Mat("RecordingLight", new Color(1f, .1f, .08f), .4f, 0f, null, null, new Color(6f, .2f, .15f));
             glowPink = Mat("YachtPink", new Color(1f, .45f, .7f), .4f, 0f, null, null, new Color(2.4f, .5f, 1.3f));
             glowScreen = Mat("ScreenGlow", new Color(.5f, .6f, .8f), .8f, 0f, null, null, new Color(.35f, .45f, .7f));
+            ExteriorMaterials();
 
             bark = Mat("PineBark", new Color(.42f, .36f, .3f), .1f, 0f, Tex(WpTex + "Bark001", "_Color"), Tex(WpTex + "Bark001", "_NormalGL"));
             var foliage = Tex(ExtTex + "Foliage001", "_Color");
@@ -394,13 +399,13 @@ namespace ProjectHollywood.Editor.CristalLake
             needlesFar = Mat("PineNeedlesFar", new Color(.06f, .085f, .07f), .02f);
             undergrowth = Mat("Undergrowth", new Color(.1f, .135f, .085f), .04f, 0f, foliage, Tex(ExtTex + "Foliage001", "_NormalGL"));
             moss = Mat("MossyLog", new Color(.32f, .34f, .22f), .15f, 0f, Tex(WpTex + "Bark001", "_Color"), Tex(WpTex + "Bark001", "_NormalGL"));
-            wetMud = Mat("WetMud", new Color(.11f, .09f, .07f), .78f, 0f, Tex(ApTex + "Ground068", "_Color"), Tex(ApTex + "Ground068", "_NormalGL"), null, .8f);
+            wetMud = Flint(Mat("WetMud", new Color(.11f, .09f, .07f), .78f), "Ground068", normalScale: .8f, contrast: .5f);
             // The red carpet: a deep wet red, near enough to a trail of blood (the photo is already a deep red).
             redCarpet = Mat("WetRedCarpet", new Color(.5f, .06f, .07f), .62f, 0f, Tex(WpTex + "Carpet001", "_Color"), Tex(WpTex + "Carpet001", "_NormalGL"), null, .5f);
             velvet = Mat("VelvetRope", new Color(.36f, .02f, .04f), .35f);
             chainLink = Mat("ChainLinkFence", new Color(.5f, .48f, .45f), .4f, .5f, Sheet("ChainLink_v1", 256, 256, ChainLinkPixels, true, true), null, null, 1f, .5f);
             signPaint = Mat("SignPaint", new Color(.84f, .76f, .56f), .3f);
-            signBoard = Mat("SignBoard", new Color(.2f, .14f, .1f), .3f, 0f, Tex(woodFloor, "_Color"), null);
+            signBoard = Flint(Mat("SignBoard", new Color(.15f, .11f, .085f), .3f), "Wood095");
             ModelMaterials();
         }
 
@@ -756,11 +761,13 @@ namespace ProjectHollywood.Editor.CristalLake
             return list;
         }
 
-        /// <summary>A gable roof over a rectangle (ridge along x when <paramref name="ridgeAlongX"/>), shingled, with fascia boards.</summary>
+        /// <summary>A gable roof over a rectangle (ridge along x when <paramref name="ridgeAlongX"/>): shingle courses, a soffit, fascia
+        /// boards, gable walls right up to the soffit, a frieze closing the slot over each eave wall, and the trim (RoofTrim).</summary>
         static float GableRoof(GeoSet set, float x0, float z0, float x1, float z1, float eave, float pitchDeg, float overhang, bool ridgeAlongX, Material roof, Material gableFace)
         {
-            float span = ridgeAlongX ? z1 - z0 : x1 - x0; float rise = Mathf.Tan(pitchDeg * Mathf.Deg2Rad) * (span * .5f + overhang);
-            float ridgeY = eave + rise;
+            float tan = Mathf.Tan(pitchDeg * Mathf.Deg2Rad);
+            float span = ridgeAlongX ? z1 - z0 : x1 - x0; float rise = tan * (span * .5f + overhang);
+            float ridgeY = eave + rise, atWall = eave + tan * overhang - .1f;
             var g = set[roof]; var face = set[gableFace];
             if (ridgeAlongX)
             {
@@ -771,12 +778,18 @@ namespace ProjectHollywood.Editor.CristalLake
                     float ze = s < 0 ? z0 - overhang : z1 + overhang;
                     var e0 = new Vector3(x0 - overhang, eave, ze); var e1 = new Vector3(x1 + overhang, eave, ze);
                     var n = Vector3.Cross(e1 - e0, r0 - e0).normalized; if (n.y < 0) n = -n;
-                    g.Quad(e0, e1, r1, r0, n);
+                    ShingledPlane(g, e0, e1, r0, r1, n, s + 3);
                     g.Quad(e0 + Vector3.down * .12f, e1 + Vector3.down * .12f, r1 + Vector3.down * .12f, r0 + Vector3.down * .12f, -n);
                     g.Quad(e0, e1, e1 + Vector3.down * .12f, e0 + Vector3.down * .12f, new Vector3(0, 0, s));
+                    float zw = s < 0 ? z0 - .01f : z1 + .01f;
+                    face.Quad(new Vector3(x0, eave - .06f, zw), new Vector3(x1, eave - .06f, zw), new Vector3(x1, atWall, zw), new Vector3(x0, atWall, zw), new Vector3(0, 0, s));
                 }
                 foreach (float x in new[] { x0, x1 })
-                    face.Tri(new Vector3(x, eave, z0), new Vector3(x, eave, z1), new Vector3(x, ridgeY - Mathf.Tan(pitchDeg * Mathf.Deg2Rad) * overhang, zm), new Vector3(x < (x0 + x1) * .5f ? -1 : 1, 0, 0));
+                {
+                    var n = new Vector3(x < (x0 + x1) * .5f ? -1 : 1, 0, 0);
+                    Vector3 a = new Vector3(x, eave, z0), b = new Vector3(x, eave, z1), a2 = new Vector3(x, atWall, z0), b2 = new Vector3(x, atWall, z1), apex = new Vector3(x, ridgeY - .1f, zm);
+                    face.Tri(a, b, apex, n); face.Tri(b, b2, apex, n); face.Tri(a2, a, apex, n);
+                }
             }
             else
             {
@@ -787,13 +800,20 @@ namespace ProjectHollywood.Editor.CristalLake
                     float xe = s < 0 ? x0 - overhang : x1 + overhang;
                     var e0 = new Vector3(xe, eave, z0 - overhang); var e1 = new Vector3(xe, eave, z1 + overhang);
                     var n = Vector3.Cross(e1 - e0, r0 - e0).normalized; if (n.y < 0) n = -n;
-                    g.Quad(e0, e1, r1, r0, n);
+                    ShingledPlane(g, e0, e1, r0, r1, n, s + 5);
                     g.Quad(e0 + Vector3.down * .12f, e1 + Vector3.down * .12f, r1 + Vector3.down * .12f, r0 + Vector3.down * .12f, -n);
                     g.Quad(e0, e1, e1 + Vector3.down * .12f, e0 + Vector3.down * .12f, new Vector3(s, 0, 0));
+                    float xw = s < 0 ? x0 - .01f : x1 + .01f;
+                    face.Quad(new Vector3(xw, eave - .06f, z0), new Vector3(xw, eave - .06f, z1), new Vector3(xw, atWall, z1), new Vector3(xw, atWall, z0), new Vector3(s, 0, 0));
                 }
                 foreach (float z in new[] { z0, z1 })
-                    face.Tri(new Vector3(x0, eave, z), new Vector3(x1, eave, z), new Vector3(xm, ridgeY - Mathf.Tan(pitchDeg * Mathf.Deg2Rad) * overhang, z), new Vector3(0, 0, z < (z0 + z1) * .5f ? -1 : 1));
+                {
+                    var n = new Vector3(0, 0, z < (z0 + z1) * .5f ? -1 : 1);
+                    Vector3 a = new Vector3(x0, eave, z), b = new Vector3(x1, eave, z), a2 = new Vector3(x0, atWall, z), b2 = new Vector3(x1, atWall, z), apex = new Vector3(xm, ridgeY - .1f, z);
+                    face.Tri(a, b, apex, n); face.Tri(b, b2, apex, n); face.Tri(a2, a, apex, n);
+                }
             }
+            RoofTrim(set, x0, z0, x1, z1, eave, ridgeY, overhang, ridgeAlongX);
             return ridgeY;
         }
 
