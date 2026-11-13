@@ -9,6 +9,8 @@ namespace ProjectHollywood.Player
     public sealed class BotPathFollower : MonoBehaviour
     {
         private const float DoorWaitLimit = .95f;
+        // Ground covered toward the next corner since the last progress that counts as progress in itself (Tick).
+        private const float CoveredGround = .35f;
         // Drive() will not steer toward a point this close, so CornerPassed() must retire any
         // corner inside it. A gap between the two thresholds stranded the bot permanently.
         private const float ArrivalRadius = .1f;
@@ -26,7 +28,7 @@ namespace ProjectHollywood.Player
         private CapsuleCollider _clearanceProbe;
         private Vector3[] _corners;
         private int _corner;
-        private float _planAfter, _progressAt, _bestRemaining, _recoverUntil;
+        private float _planAfter, _progressAt, _bestRemaining, _recoverUntil, _tickedAt = -100f;
         private Vector3 _destination, _recoveryPoint, _lastSafe, _previousSafe;
         private DoorInteractable _door;
         private BuiltInClosetDoor _closetDoor;
@@ -44,6 +46,20 @@ namespace ProjectHollywood.Player
         public Vector3 Destination => _destination;
         public bool Recovering => Time.time < _recoverUntil;
         public bool CrossingDoor => _door != null || _closetDoor != null;
+
+        /// <summary>
+        /// The way still ahead on the route being walked, read-only: where the bot stands, then every corner it has yet to
+        /// pass (a brain weighing whether the route still makes sense must look at this, not at a straight line to where
+        /// the route ends). False, and nothing in <paramref name="into"/>, when there is no route or it is walked out.
+        /// </summary>
+        public bool RouteAhead(System.Collections.Generic.List<Vector3> into)
+        {
+            into.Clear();
+            if (_corners == null || _corner >= _corners.Length) return false;
+            into.Add(transform.position);
+            for (int i = _corner; i < _corners.Length; i++) into.Add(_corners[i]);
+            return true;
+        }
         public int Recoveries { get; private set; }
         public int DoorsOpened { get; private set; }
         public int DoorsCrossed { get; private set; }
@@ -65,13 +81,13 @@ namespace ProjectHollywood.Player
             if (Recovering) { _destination = destination; return true; }
             if (!force && _corners != null && Vector3.Distance(destination, _destination) < .9f) return true;
             if (!force && Time.time < _planAfter) return HasRoute;
-            _planAfter = Time.time + .35f;
+            _planAfter = Time.time + .35f; _stallPlans++;
             if (!BotNavigationWorld.Path(transform.position, destination, _path, out var sampled))
             {
                 _destination = destination; _corners = null; Stop();
                 // An opening leaf may carve navigation under the controller. Physically
                 // back out to connected ground instead of waiting forever off the mesh.
-                if (!NavMesh.SamplePosition(transform.position,out _,.15f,NavMesh.AllAreas)) Recover();
+                if (!NavMesh.SamplePosition(transform.position,out _,.15f,NavMesh.AllAreas)) Recover("no path, start off mesh");
                 return Recovering;
             }
             bool startingRoute = _corners == null;
@@ -79,7 +95,7 @@ namespace ProjectHollywood.Player
             _destination = sampled; _corners = BotNavigationWorld.Corners(_path); _corner = _corners.Length > 1 ? 1 : 0;
             CentreRequiredDoorways();
             _bestRemaining = Remaining();
-            if (startingRoute) _progressAt = Time.time;
+            if (startingRoute) MarkProgress();
             return true;
         }
 
@@ -185,7 +201,7 @@ namespace ProjectHollywood.Player
                 _swingDoor = door;
                 _recoverUntil = Time.time + 1.5f;
             }
-            else Recover();
+            else Recover("door swing");
             return false;
         }
 
@@ -207,7 +223,7 @@ namespace ProjectHollywood.Player
             // Open from the safe position before replanning. Otherwise the new path can send
             // the bot back into this same closed leaf's sweep and repeat the retreat forever.
             var door=_swingDoor; _swingDoor=null; _preciseRecovery=false; _recoverUntil=0;
-            Stop(); OpenDoor(door); SetDestination(_destination,true); _progressAt=Time.time;
+            Stop(); OpenDoor(door); SetDestination(_destination,true); MarkProgress();
             return true;
         }
 
@@ -227,13 +243,20 @@ namespace ProjectHollywood.Player
 
         public void Tick(bool sprint)
         {
-            if (!_actor.CanActServer || _actor.IsHidden.Value || _actor.FrozenRemaining.Value > 0) { Stop(); _progressAt = Time.time; return; }
-            if (_actor.ActionBusy || _actor.IsVaulting) { Stop(); _progressAt = Time.time; return; }
+            // A route the brain left alone for a while (AI Diddy swinging, throwing, aiming the oil gun, standing watch at
+            // a payphone, then carrying on the same way) hasn't stalled: it wasn't being walked. Without this the progress
+            // clock ran on through the pause and the first step after it backed him off a metre for nothing, 10 to 15
+            // times a minute.
+            if (Time.time - _tickedAt > .2f) { MarkProgress(); _bestRemaining = Remaining(); }
+            _tickedAt = Time.time; _stallTicks++;
+            if (_actor.TryGetComponent<CharacterController>(out var body)) { var v = body.velocity; v.y = 0f; _stallSpeed = Mathf.Max(_stallSpeed, v.magnitude); }
+            if (!_actor.CanActServer || _actor.IsHidden.Value || _actor.FrozenRemaining.Value > 0) { Stop(); MarkProgress(); return; }
+            if (_actor.ActionBusy || _actor.IsVaulting) { Stop(); MarkProgress(); return; }
             if (_recoverUntil > 0 && Time.time >= _recoverUntil)
             {
                 if (_preciseRecovery && FinishSwingRetreat()) return;
                 _recoverUntil = 0; _preciseRecovery = false; _swingDoor = null;
-                SetDestination(_destination, true); _progressAt = Time.time;
+                SetDestination(_destination, true); MarkProgress();
             }
             if (Recovering)
             {
@@ -246,7 +269,7 @@ namespace ProjectHollywood.Player
                 if (!Recovering)
                 {
                     if (_preciseRecovery && FinishSwingRetreat()) return;
-                    _preciseRecovery = false; _swingDoor = null; SetDestination(_destination, true); _progressAt = Time.time;
+                    _preciseRecovery = false; _swingDoor = null; SetDestination(_destination, true); MarkProgress();
                 }
                 return;
             }
@@ -258,9 +281,9 @@ namespace ProjectHollywood.Player
             if (_closetDoor)
             {
                 if (Time.time > _doorDeadline)
-                { if (_recoveryStarted < 0) _recoveryStarted = _doorDeadline - DoorWaitLimit; _closetDoor = null; Recover(); return; }
+                { if (_recoveryStarted < 0) _recoveryStarted = _doorDeadline - DoorWaitLimit; _closetDoor = null; Recover("closet door wait"); return; }
                 if (!_closetDoor.IsOpen.Value) _closetDoor.RequestOpenServer(_actor);
-                if (!_closetDoor.HasTraversalClearance) { Stop(); _progressAt = Time.time; return; }
+                if (!_closetDoor.HasTraversalClearance) { Stop(); MarkProgress(); return; }
                 if (!ReplanOpenDoor()) return;
                 if (Vector3.Distance(transform.position, _closetDoor.transform.position) > 3.1f) _closetDoor = null;
             }
@@ -279,20 +302,27 @@ namespace ProjectHollywood.Player
                 // Diddy at a braced door keeps kicking until it gives (RequestOpenServer lands each kick) instead of giving up.
                 if (_door.Braced && _actor.Role.Value == Networking.PlayerRole.Hunter) _doorDeadline = Mathf.Max(_doorDeadline, Time.time + .5f);
                 if (Time.time > _doorDeadline)
-                { if (_recoveryStarted < 0) _recoveryStarted = _doorDeadline - DoorWaitLimit; _door = null; Recover(); return; }
+                { if (_recoveryStarted < 0) _recoveryStarted = _doorDeadline - DoorWaitLimit; _door = null; Recover("door wait"); return; }
                 if (!_door.IsOpen.Value)
                 {
                     if (!ClearDoorSwing(_door)) return;
                     _door.RequestOpenServer(_actor);
                 }
-                if (!_door.HasTraversalClearance) { Stop(); _progressAt = Time.time; return; }
+                if (!_door.HasTraversalClearance) { Stop(); MarkProgress(); return; }
                 if (!ReplanOpenDoor()) return;
                 if (Vector3.Distance(transform.position, _door.transform.position) > 3.1f) _door = null;
             }
             float remaining = Remaining();
-            if (remaining < _bestRemaining - .12f)
+            // Progress is getting nearer the end of the route, or covering ground toward the next corner. The second is what
+            // counts while the route's end keeps moving: AI Diddy chasing a guest who runs as fast as he does re-plans every
+            // .35 s and is never any nearer the end, and this check used to call that "stuck" and back him off a metre in the
+            // middle of the chase (62 of 66 back-offs in two Detroit matches, 10 to 15 a minute). Sliding along a wall
+            // doesn't cover ground toward the corner, so it still counts as stuck.
+            Vector3 toCorner = _corners[_corner] - _stallFrom, moved = transform.position - _stallFrom; toCorner.y = moved.y = 0f;
+            bool covered = toCorner.sqrMagnitude > .01f && Vector3.Dot(moved, toCorner.normalized) >= CoveredGround;
+            if (remaining < _bestRemaining - .12f || covered)
             {
-                _bestRemaining = remaining; _progressAt = Time.time;
+                _bestRemaining = remaining; MarkProgress();
                 if (CrossingDoor) _doorDeadline = Time.time + DoorWaitLimit;
                 if (_recoveryStarted >= 0 && Vector3.Dot(transform.position-_blockedPosition,_blockedDirection)>.4f)
                 {
@@ -302,7 +332,7 @@ namespace ProjectHollywood.Player
                 }
                 if (Vector3.Distance(transform.position, _lastSafe) > .7f) { _previousSafe = _lastSafe; _lastSafe = transform.position; }
             }
-            if (Time.time - _progressAt > .65f) { Recover(); return; }
+            if (Time.time - _progressAt > .65f) { Recover(_lastBlocker == "controller contact" ? "no progress" : "no progress, blocked"); return; }
             Drive(_corners[_corner], sprint, true);
         }
 
@@ -329,7 +359,7 @@ namespace ProjectHollywood.Player
             float turned = Mathf.MoveTowardsAngle(transform.eulerAngles.y, yaw, 300 * Time.deltaTime);
             float alignment = Mathf.Abs(Mathf.DeltaAngle(turned, yaw));
             if (!allowDoor) { turned = transform.eulerAngles.y; alignment = 0; }
-            if (alignment > 48) { _actor.SetBotInputServer(Vector2.zero, turned, false); _progressAt = Time.time; return; }
+            if (alignment > 48) { _actor.SetBotInputServer(Vector2.zero, turned, false); MarkProgress(); return; }
             float lookAhead = Mathf.Min(direction.magnitude, sprint ? .9f : .65f);
             var blocker = BotCollisionSteering.Blocker(transform.position,direction,lookAhead,transform,_clearanceProbe);
             _lastBlocker=blocker ? blocker.name : "controller contact";
@@ -366,6 +396,7 @@ namespace ProjectHollywood.Player
             var local = Quaternion.Inverse(Quaternion.Euler(0,turned,0)) * direction.normalized;
             // This input runs for every physics step until the next Tick, however long the frame. Let it carry the bot
             // no further than the point (so it stops on a corner, not past it) and the stretch Blocker just checked.
+            _stallMoves++;
             _actor.SetBotInputServer(new Vector2(local.x,local.z) * (allowDoor && alignment > 20 ? .55f : 1), turned, sprint && alignment < 20, lookAhead);
         }
 
@@ -389,15 +420,34 @@ namespace ProjectHollywood.Player
         {
             if (_doorReplanned) return true;
             if (_doorClearAt <= 0) _doorClearAt = Time.time + .12f;
-            if (Time.time < _doorClearAt) { Stop(); _progressAt = Time.time; return false; }
+            if (Time.time < _doorClearAt) { Stop(); MarkProgress(); return false; }
             _doorReplanned = true;
             if (!SetDestination(_destination, true)) return false;
             if (!HasRoute || Recovering) return false;
             return true;
         }
 
-        private void Recover()
+        /// <summary>Why the follower backed off, and how often each reason came up (tests and the benchmark).</summary>
+        public readonly System.Collections.Generic.Dictionary<string, int> BackOutReasons = new System.Collections.Generic.Dictionary<string, int>();
+
+        // What the bot did since its last progress, to tell why a "no progress" back-off happened (diagnostics only).
+        private Vector3 _stallFrom; private int _stallTicks, _stallMoves, _stallPlans; private float _stallSpeed;
+        private void MarkProgress() { _progressAt = Time.time; _stallFrom = transform.position; _stallTicks = _stallMoves = _stallPlans = 0; _stallSpeed = 0f; }
+
+        private string StallKind()
         {
+            Vector3 moved = transform.position - _stallFrom; moved.y = 0f;
+            float m = moved.magnitude;
+            string how = m < .25f ? "still" : m < 1f ? "shuffled" : "moved";
+            string drove = _stallTicks == 0 ? "untick" : _stallMoves * 2 < _stallTicks ? "mostlyStopped" : "driving";
+            string speed = _stallSpeed < .5f ? "slow" : "fast";
+            return $"{how} {drove} {speed} plans{Mathf.Min(_stallPlans, 3)}";
+        }
+
+        private void Recover(string reason)
+        {
+            if (reason.StartsWith("no progress")) reason += " " + StallKind();
+            BackOutReasons[reason] = BackOutReasons.TryGetValue(reason, out int seen) ? seen + 1 : 1;
             _preciseRecovery = false;
             _swingDoor = null;
             if (_recoveryStarted < 0)
@@ -407,7 +457,7 @@ namespace ProjectHollywood.Player
                 _blockedDirection.y=0; _blockedDirection.Normalize();
             }
             SessionController.Instance?.WriteTelemetry($"BOT_ROUTE_BLOCKED actor={_actor.NetworkObjectId} seconds={Time.time - _recoveryStarted:0.000} collider={_lastBlocker} position={transform.position} destination={_destination}");
-            Recoveries++; Stop(); _door = null; _closetDoor = null; _progressAt = Time.time;
+            Recoveries++; Stop(); _door = null; _closetDoor = null; MarkProgress();
             // Choose only a complete reachable back-out/side route. Never rotate movement into a wall.
             var probe = new NavMeshPath();
             for (int i = 0; i < 9; i++)

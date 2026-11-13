@@ -96,6 +96,51 @@ namespace ProjectHollywood.Gameplay
         /// </summary>
         public const float SwitchRest = 30f;
 
+        // ---------------------------------------------------------------- a guest up on something
+        // A guest AI Diddy can see but no path leads to: up on a car bonnet or a table, out on a ledge. He goes to the ground
+        // beside them and swings when the blade reaches from there; when it doesn't, he backs off to where the oil gun has a
+        // line and pulls them down; and when nothing works he leaves them up there for a while (they have to come down to
+        // do anything). He used to drop them after 1.2 s and stroll off with them in plain view.
+
+        /// <summary>
+        /// How far above or below him a guest can be and still be swung at: just inside what the blade itself reaches
+        /// (MeleeAssistRules.MaxHeightGap). The bot used to refuse anything over .8 m, so a guest stood on a table a player's
+        /// Diddy could hit was safe from the AI.
+        /// </summary>
+        public const float SwingHeightGap = MeleeAssistRules.MaxHeightGap - .15f;
+        /// <summary>Stood on the ground this close (flat) to a perched guest, his swing takes them: his own reach, less the
+        /// little way short of the spot he may stop.</summary>
+        public const float PerchAxeReach = CombatAimRules.BotSwingDistance - .8f;
+
+        public static bool AxeReachesPerch(Vector3 ground, Vector3 guest) =>
+            Flat(ground, guest) < PerchAxeReach && Mathf.Abs(guest.y - ground.y) < SwingHeightGap;
+
+        /// <summary>How close he stands to hose a guest off a perch, and the furthest out that is still well inside the gun's range.</summary>
+        public const float StandOffNear = 6.5f, StandOffFar = OilArsenalRules.Range - 3f;
+        /// <summary>The steepest the muzzle is asked to point up, a little inside what it can (CombatAimRules.MinPitch).</summary>
+        public const float StandOffTilt = -CombatAimRules.MinPitch - 3f;
+
+        /// <summary>
+        /// How far out (flat) to stand to put a stream on a guest whose chest is <paramref name="rise"/> metres above the
+        /// muzzle: the gun only tilts so far, so the higher the perch the further back. False when they are too high for it
+        /// from anywhere in range.
+        /// </summary>
+        public static bool StandOffRadius(float rise, out float radius)
+        {
+            radius = Mathf.Max(StandOffNear, Mathf.Max(0f, rise) / Mathf.Tan(StandOffTilt * Mathf.Deg2Rad));
+            return radius <= StandOffFar;
+        }
+
+        /// <summary>How long he works at a perched guest before leaving them: longest with the oil gun to pull them down,
+        /// a few swings' worth with only the axe in reach, a look and no more with neither.</summary>
+        public static float PerchPatience(bool gun, bool axeReaches) => gun ? 7f : axeReaches ? 4.5f : 2.5f;
+
+        /// <summary>A guest left up there isn't worth another go for this long, unless they move this far.</summary>
+        public const float OutOfReachSeconds = 20f, OutOfReachMoved = 2f;
+
+        public static bool StillOutOfReach(Vector3 leftAt, Vector3 now, float sinceLeft) =>
+            sinceLeft < OutOfReachSeconds && Flat(leftAt, now) < OutOfReachMoved && Mathf.Abs(now.y - leftAt.y) < 1f;
+
         // ---------------------------------------------------------------- the heartbeat, for guest bots
         // A player feels Diddy within StealthAudioRules.FeltRadius through walls, and hears the beat further out with a clear
         // line, but never which way he is. A bot gets the same: a rough distance (in steps, as the beat's pace tells it, with

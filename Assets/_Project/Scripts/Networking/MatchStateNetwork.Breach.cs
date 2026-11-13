@@ -259,6 +259,8 @@ namespace ProjectHollywood.Networking
         {
             float landAt = Time.time + delay + FedsSmokeRules.FlightSeconds;
             while (Time.time < landAt) yield return null;
+            // The match (or the host) can end while it is in the air.
+            if (!IsSpawned || NetworkManager == null || !NetworkManager.IsListening) yield break;
             PlaySoundRpc(SoundCue.Explosion, landing);
             foreach (var c in NetworkPlayerCharacter.MechanicsActors)
                 if (c != null && c.IsSpawned && c.IsAlive.Value && c.Role.Value == PlayerRole.Hunter &&

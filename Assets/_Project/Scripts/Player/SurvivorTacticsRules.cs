@@ -8,7 +8,8 @@ using UnityEngine;
 namespace ProjectHollywood.Player
 {
     public enum SurvivorThreat { Calm, Alert, Chased }
-    public enum SurvivorPlan { Wander, Objective, Pickup, Flee, Vault, Hide, Hidden, Fight, Down, Rescue, Interfere, Traitor, Cover }
+    // Cornered: chased with nowhere to run (SurvivorTactics.CorneredTick). New plans go on the end: tools log them by name.
+    public enum SurvivorPlan { Wander, Objective, Pickup, Flee, Vault, Hide, Hidden, Fight, Down, Rescue, Interfere, Traitor, Cover, Cornered }
 
     /// <summary>
     /// The judgement calls behind a survivor bot, kept free of scene state so they can be tested: how loud Diddy is,
@@ -96,6 +97,64 @@ namespace ProjectHollywood.Player
             }
             return margin;
         }
+
+        /// <summary>
+        /// A flee route he can be waiting on (a negative InterceptMargin) loses this much: more than everything else a
+        /// route can score put together, so it is only run when there is nothing he can't cut off. Without it such a route
+        /// still won on where it ended (far from him, out of his sight, near a closet), and the guest ran into him.
+        /// </summary>
+        public const float CutOffPenalty = 100f;
+
+        /// <summary>What a flee route's lead over him (InterceptMargin) is worth: a little either way for a few metres more
+        /// or less, and CutOffPenalty off the moment he can be standing on it first.</summary>
+        public static float MarginScore(float margin) =>
+            Mathf.Clamp(margin - ReachMargin, -12f, 8f) * 2.5f - (margin < 0f ? CutOffPenalty : 0f);
+
+        /// <summary>A route counts as walking into him when it passes this close to where he stands (his swing starts at
+        /// 2.9 m and the lunge carries it in) within its first IntoHimHorizon metres.</summary>
+        public const float IntoHimReach = 3.5f, IntoHimHorizon = 12f;
+
+        /// <summary>
+        /// Does this route walk into a Diddy the guest can see? True when, early on, it comes inside his reach and a good
+        /// stride nearer him than where it starts: through the doorway he is standing in, round the car he is behind.
+        /// That is never a way out (the guest turns to face him instead, SurvivorTactics.CorneredTick). A route that only
+        /// starts inside his reach (he is already on top of us) and leads away is not one of these, and stretches a storey
+        /// above or below him don't count.
+        /// </summary>
+        public static bool LeadsIntoHim(IList<Vector3> corners, Vector3 hunter, float reach = IntoHimReach, float horizon = IntoHimHorizon)
+        {
+            if (corners == null || corners.Count < 2) return false;
+            float within = Mathf.Min(reach, Flat(corners[0], hunter) - 1f), travelled = 0f;
+            if (within <= 0f) return false;
+            for (int i = 1; i < corners.Count && travelled < horizon; i++)
+            {
+                Vector3 a = corners[i - 1], b = corners[i];
+                float leg = Flat(a, b);
+                // Only as much of this leg as is left of the horizon.
+                if (leg > horizon - travelled) b = Vector3.Lerp(a, b, (horizon - travelled) / leg);
+                Vector2 ab = new Vector2(b.x - a.x, b.z - a.z), ah = new Vector2(hunter.x - a.x, hunter.z - a.z);
+                float t = ab.sqrMagnitude > .0001f ? Mathf.Clamp01(Vector2.Dot(ah, ab) / ab.sqrMagnitude) : 0f;
+                if ((ah - ab * t).magnitude < within && OnHisLevel(Mathf.Lerp(a.y, b.y, t), hunter.y)) return true;
+                travelled += leg;
+            }
+            return false;
+        }
+
+        // Getting up from a throw (or a slip) with him standing over them: a player rolls clear the moment they can, and
+        // the throw's grace (MechanicsRules.LaunchGrace) covers the roll. How often a bot manages it goes with the
+        // difficulty: about 3 in 5 on Normal, not every time.
+        public const float RiseRollRange = 6f;
+
+        public static float RiseRollChance(float dodgeSkill) => Mathf.Clamp01(.2f + .8f * dodgeSkill);
+
+        /// <summary>Roll away on getting up? Only from a Diddy who is close, in the clear and able to swing, and only when
+        /// the bot's nerve holds (<paramref name="roll01"/> is a uniform random value).</summary>
+        public static bool RollAwayOnRising(float hunterDistance, bool hunterDangerous, bool clearLine, float dodgeSkill, float roll01) =>
+            hunterDangerous && clearLine && hunterDistance < RiseRollRange && roll01 < RiseRollChance(dodgeSkill);
+
+        /// <summary>Cornered, a guest with the nerve for it (RiseRollChance, once per cornering) rolls across his line once
+        /// he is this close: just outside where his swing starts.</summary>
+        public const float CornerRollRange = 3f;
 
         /// <summary>
         /// A spot is worth getting into when he is unlikely to hear it and is not watching, or as a gamble once he has lost

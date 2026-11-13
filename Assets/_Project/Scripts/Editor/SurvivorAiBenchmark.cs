@@ -124,9 +124,11 @@ namespace ProjectHollywood.Editor.Tests
             log.Add($"start: Diddy {hunter.transform.position:F0}; tip lines {match.TipLine(0):F0} {match.TipLine(1):F0}; required {match.ReceiptsRequired.Value}");
             foreach (var r in match.Receipts) log.Add($"  receipt {r.state} at {r.position:F0}");
             foreach (var g in guests) log.Add($"  guest {g.PlayerNameNet.Value} at {g.transform.position:F0}");
+            float began = Time.time;
+            // What a spectator would laugh at (BotBehaviourAudit): DUMB lines in the log, counted in the summary.
+            var audit = new BotBehaviourAudit(match, hunter, guests, () => $"{Time.time - began,6:F1}s", log);
             int leaked = match.ReceiptsLeaked.Value;
             float traceAt = 0;
-            float began = Time.time;
             string T() => $"{Time.time - began,6:F1}s";
             var health = guests.ToDictionary(g => g, g => g.Health.Value);
             var alive = guests.ToDictionary(g => g, g => true);
@@ -156,9 +158,11 @@ namespace ProjectHollywood.Editor.Tests
             {
                 yield return null;
                 pilot?.Step();
+                audit.Frame(Time.deltaTime);
                 if (Mathf.Abs(Time.timeScale - scale) > .01f && Time.timeScale > 0) Time.timeScale = scale;   // hold the editor benchmark's explicitly requested speed
                 if (Time.time < next) continue;
                 float dt = Time.time - next + step; next = Time.time + step;
+                audit.Step(dt);
                 if (hunter.ShoutCooldown.Value > lastShout + 1f) { shouts++; log.Add($"{T()} SHOUT"); }
                 lastShout = hunter.ShoutCooldown.Value;
                 if (!piloted && Time.time >= traceAt)
@@ -168,7 +172,7 @@ namespace ProjectHollywood.Editor.Tests
                     var receiptStates = new System.Text.StringBuilder();
                     for (int r = 0; r < match.Receipts.Count; r++) receiptStates.Append(match.Receipts[r].state.ToString()[0]);
                     log.Add($"{T()} DIDDY {brain.State} at {hunter.transform.position:F0} sprinting {hunter.IsSprinting.Value} watch {F(brain, "_watchTip")} post {F(brain, "_watchPost")} next {F(brain, "_nextWatchAt")} patrol {F(brain, "_patrolIndex")} lead {F(brain, "_followingLead")} receipts {receiptStates} | guests " +
-                        string.Join(" ", guests.Where(g => g.IsAlive.Value).Select(g => { var t = g.GetComponent<SurvivorTactics>(); return $"{g.transform.position:F0}{(g.IsHidden.Value ? "H" : "")} {t.Threat}/{t.Plan} up {match.IsUploading(g)}"; })));
+                        string.Join(" ", guests.Where(g => g.IsAlive.Value).Select(g => { var t = g.GetComponent<SurvivorTactics>(); return $"{g.transform.position:F0}{(g.IsHidden.Value ? "H" : "")} {t.Threat}/{t.Plan} up {match.IsUploading(g)} ph{g.Photos.Value}"; })));
                 }
                 if (match.ReceiptsLeaked.Value != leaked) { leaked = match.ReceiptsLeaked.Value; log.Add($"{T()} LEAKED total {leaked}"); }
                 if (match.Raid.Value != raidStage)
@@ -326,9 +330,17 @@ namespace ProjectHollywood.Editor.Tests
                 "guestSecondsByPlace " + string.Join(" ", placeSeconds.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key.Replace(' ', '_')}={kv.Value:F0}")),
                 "receiptsByPlace " + string.Join(" ", receiptPlaces.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key.Replace(' ', '_')}={kv.Value}")),
             };
+            var tacticsAll = Object.FindObjectsByType<SurvivorTactics>(FindObjectsSortMode.None);
+            summary.Add($"footing: diddyStepDowns={(brain != null ? brain.StepDowns : 0)} diddyPutBacks={(brain != null ? brain.PutBacks : 0)} diddyIslandRescues={(brain != null ? brain.IslandRescues : 0)} " +
+                $"perchedChases={(brain != null ? brain.PerchedChases : 0)} perchedGiveUps={(brain != null ? brain.PerchedGiveUps : 0)} guestStepDowns={tacticsAll.Sum(t => t.StepDowns)} guestPutBacks={tacticsAll.Sum(t => t.PutBacks)} " +
+                $"guestIslandRescues={tacticsAll.Sum(t => t.IslandRescues)} riseRolls={tacticsAll.Sum(t => t.RiseRolls)} corners={tacticsAll.Sum(t => t.Corners)} cornerRolls={tacticsAll.Sum(t => t.CornerRolls)} hidesGivenUp={tacticsAll.Sum(t => t.HidesGivenUp)}");
+            summary.AddRange(audit.Summary(total));
             foreach (var line in summary) Debug.Log("[SurvivorBench] " + line);
-            Directory.CreateDirectory("Recordings/SurvivorAi_2026-10-20");
-            File.WriteAllLines($"Recordings/SurvivorAi_2026-10-20/bench_{label}.txt", summary.Concat(new[] { "" }).Concat(log));
+            // BENCH_DIR says where the files go (the old folder by default, so earlier labels stay comparable).
+            string folder = System.Environment.GetEnvironmentVariable("BENCH_DIR");
+            if (string.IsNullOrEmpty(folder)) folder = "Recordings/SurvivorAi_2026-10-20";
+            Directory.CreateDirectory(folder);
+            File.WriteAllLines($"{folder}/bench_{label}.txt", summary.Concat(new[] { "" }).Concat(log));
         }
     }
 

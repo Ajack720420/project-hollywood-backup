@@ -9,7 +9,7 @@ namespace ProjectHollywood.Player
 {
     public enum HunterBrainState { Patrol, Investigate, Chase, ApproachDoor, Attack, Recover, Search, Carry, Guard }
     [RequireComponent(typeof(NetworkPlayerCharacter), typeof(BotPathFollower))]
-    public sealed class HunterBotController : MonoBehaviour
+    public sealed partial class HunterBotController : MonoBehaviour
     {
         // How long a fresh sighting is chased to where the survivor was heading before searching around it.
         private const float InvestigateSeconds = 7f;
@@ -241,6 +241,7 @@ namespace ProjectHollywood.Player
         private void Unstuck()
         {
             Unstucks++;
+            _footing.Suspect();
             Vector3 goal = _route.Destination;
             SessionController.Instance?.WriteTelemetry($"HUNTER_UNSTUCK state={State} position={transform.position} goal={goal} pacing={_noProgressFor > NoProgressSeconds}");
             Avoid(goal); Avoid(transform.position);
@@ -346,6 +347,9 @@ namespace ProjectHollywood.Player
             if (Time.time >= _senseAt) Sense();
             if (_actor.ActionBusy) { State = HunterBrainState.Attack; _route.Stop(); return; }
             if (SwitchTick()) return;
+            // Up on something the navmesh doesn't cover (a lunge carried him onto a bed), or on a part of it nothing leads
+            // off: back onto the map before anything else.
+            if (FootingTick()) return;
             if (StepOffTick()) return;
             if (DealTick(MatchStateNetwork.Instance)) return;
             // The Blackout Shades nearby and nobody in sight: go and pick them up.
@@ -381,6 +385,8 @@ namespace ProjectHollywood.Player
             // Raid: the way out is all that matters. Only a guest near it is worth leaving the gate for.
             bool raid = match != null && match.ReceiptMode.Value && match.DiddysBreach >= 0;
             if (raid && visible && !NearAKnownExit(match, _target.transform.position)) visible = false;
+            // Working at a guest who is up on something (PerchedTick) only goes on while it is that guest, still in view.
+            if (_perchedSince >= 0f && (_perchedOn != _target || Time.time - _perchTouchedAt > 1.5f)) EndPerch();
             if (raid && !visible)
             {
                 GuardExit(match, out bool guardSprint, out bool holding);
@@ -389,7 +395,7 @@ namespace ProjectHollywood.Player
             }
             if (visible)
             {
-                _investigating = true; _followingLead = false; _patrolling = false; _searchQueue.Clear();
+                _investigating = true; _followingLead = false; _patrolling = false; _searchQueue.Clear(); _investigateBlockedAt = -1f;
                 Vector3 delta = _target.transform.position - transform.position; delta.y = 0;
                 float distance = delta.magnitude;
                 float facing = distance > .01f ? Vector3.Dot(transform.forward, delta / distance) : 1;
@@ -401,15 +407,22 @@ namespace ProjectHollywood.Player
                 // Two whiffs in a row (the lunge stopped short) and he spends a moment closing right in before the next one.
                 if (distance > CombatAimRules.BotSwingDistance + 1.5f) { _whiffs = 0; _closeInUntil = -1f; }
                 if (_whiffs >= 2) { _whiffs = 0; _closeInUntil = Time.time + 2.5f; }
-                float swingFrom = Time.time < _closeInUntil ? CombatAimRules.BotCloseSwingDistance : CombatAimRules.BotSwingDistance;
+                // (A guest up on something can't be closed right in on: he gets as near as the ground beside them goes.)
+                bool perched = _perchedSince >= 0f;
+                if (perched) _perchTouchedAt = Time.time;
+                float swingFrom = Time.time >= _closeInUntil ? CombatAimRules.BotSwingDistance : perched ? BotKitRules.PerchAxeReach + .3f : CombatAimRules.BotCloseSwingDistance;
                 bool close = distance < CombatAimRules.BotSwingDistance;
-                if (distance < swingFrom && Mathf.Abs(_target.transform.position.y - transform.position.y) < .8f &&
+                // As far above or below him as the blade itself reaches (BotKitRules.SwingHeightGap): a guest stood on a table
+                // or a car bonnet is in it, and he used to stand under them without swinging.
+                if (distance < swingFrom && Mathf.Abs(_target.transform.position.y - transform.position.y) < BotKitRules.SwingHeightGap &&
                     GameplayPhysics.HasLineOfSight(transform.position + Vector3.up * .9f, _target.transform.position + Vector3.up * .9f, transform, _target.transform))
                 {
+                    // Swinging at them up there all this while and they are still up there: it isn't going to work.
+                    if (perched && Time.time - _perchedSince > PerchSwingLimit) { LeavePerched(); return; }
                     // Keep running at them while the swing winds up, as a player does: stopping to square up hands a 6 m/s
                     // guest the gap, and the lunge carries the axe in.
                     State = HunterBrainState.Attack;
-                    if (distance > 1.3f && _route.SetDestination(_target.transform.position)) _route.Tick(true);
+                    if (distance > 1.3f && !perched && _route.SetDestination(_target.transform.position)) _route.Tick(true);
                     else
                     {
                         float yaw = Quaternion.LookRotation(delta.sqrMagnitude > .01f ? delta : transform.forward).eulerAngles.y;
@@ -461,12 +474,23 @@ namespace ProjectHollywood.Player
                 State = HunterBrainState.Chase;
                 // Cut the corner they are running for (Sense only predicts a walkable point, else their position); up close,
                 // go straight for them.
-                if (_route.SetDestination(close ? _target.transform.position : _chasePoint)) _unreachableAt = -1;
-                else if (_unreachableAt < 0) _unreachableAt = Time.time;
-                else if (Time.time - _unreachableAt > 1.2f)
+                Vector3 chase = close ? _target.transform.position : _chasePoint;
+                bool way;
+                if (!perched) way = _route.SetDestination(chase);
+                else
                 {
-                    _memory.Resolve(_lastSeen, HunterSearchMemory.MergeRadius);
-                    _target = null; _seenAt = -100; _investigating = false; _patrolAt = 0; _route.Clear();
+                    // Already working at them up there: look for a way to them again now and then, without throwing away
+                    // the route to the ground beside them each time there still isn't one.
+                    way = false;
+                    if (Time.time >= _perchRetestAt) { _perchRetestAt = Time.time + 1f; way = PathLength(chase) >= 0f && _route.SetDestination(chase, true); }
+                }
+                if (way) EndPerch();
+                else
+                {
+                    if (_unreachableAt < 0) _unreachableAt = Time.time;
+                    // No way to them for a moment, and they are right there: up on something. He used to give them up here
+                    // and walk off; now he gets at them from the ground beside it, or with the oil gun (PerchedTick).
+                    if (Time.time - _unreachableAt > PerchAfter && PerchedTick(distance, delta)) return;
                 }
                 // Flat out for as long as the guest is in sight: inside four metres is exactly where a walk gave them the gap
                 // (the swing branch above takes over once he is in reach).
@@ -475,13 +499,17 @@ namespace ProjectHollywood.Player
             else if (_investigating)
             {
                 State = HunterBrainState.Investigate; _patrolling = false;
-                _route.SetDestination(_chasePoint);
+                // No way to where they were last seen (they dropped out of sight while up on something): he used to stand
+                // looking at it until the trail went cold. The search starts from here instead.
+                if (_route.SetDestination(_chasePoint)) _investigateBlockedAt = -1f;
+                else if (_investigateBlockedAt < 0f) _investigateBlockedAt = Time.time;
+                bool noWay = _investigateBlockedAt >= 0f && Time.time - _investigateBlockedAt > .75f;
                 float remaining = Vector3.Distance(transform.position, _chasePoint);
                 // Search where they vanished once there, or when the trail has gone cold on the way.
-                if (remaining < 1.2f || (_route.Reached && remaining < 2.5f) || Time.time - _seenAt >= InvestigateSeconds)
+                if (remaining < 1.2f || (_route.Reached && remaining < 2.5f) || Time.time - _seenAt >= InvestigateSeconds || noWay)
                 {
                     // This search covers their last sighting; only fresh sounds should bring the hunter back.
-                    _investigating = false;
+                    _investigating = false; _investigateBlockedAt = -1f;
                     PourWhereTheyVanished();
                     if (_target) _memory.Forget((long)_target.NetworkObjectId);
                     BeginSearch(_chasePoint, CurrentVelocity(_target));
@@ -642,8 +670,10 @@ namespace ProjectHollywood.Player
                 NetworkPlayerCharacter best = null; float bestCost = float.PositiveInfinity;
                 foreach (var candidate in everyone)
                 {
-                    if (!Sees(candidate)) continue;
-                    float cost = PathLength(candidate.transform.position);
+                    // A guest no path leads to (up on a car, out on a ledge) is still worth going for, after any he can
+                    // walk to (WalkToGuest). Only one he has just had to leave up there is passed over, for a while.
+                    if (!Sees(candidate) || OutOfReach(candidate)) continue;
+                    float cost = WalkToGuest(candidate);
                     if (cost >= 0 && cost < bestCost) { bestCost = cost; best = candidate; }
                 }
                 _target = best;
@@ -1312,7 +1342,8 @@ namespace ProjectHollywood.Player
                     // Long enough to get there at a jog, however far across the map it is.
                     _patrolIndex = next; _patrolAt = Time.time + Mathf.Max(35f, PathLength(_patrolPoints[next]) / 3.5f + 10f);
                 }
-                else _patrolAt = Time.time + 1;
+                // Nowhere on the whole map he can walk to: more likely him than the map (BotFooting looks now).
+                else { _patrolAt = Time.time + 1; _footing.Suspect(); }
             }
         }
     }

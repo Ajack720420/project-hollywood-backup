@@ -118,6 +118,56 @@ namespace ProjectHollywood.Editor.Tests
             Assert.Greater(SurvivorTacticsRules.RouteScore(30f, 220f, 0f, false), 8.5f);
             Assert.Greater(SurvivorTacticsRules.RouteScore(30f, 40f, 0f, false), SurvivorTacticsRules.RouteScore(30f, 90f, 0f, false), "nearer still wins");
         }
+
+        [Test]
+        public void ARouteHeCanBeWaitingOnOnlyWinsWhenThereIsNothingElse()
+        {
+            // Everything else a flee route can score (SurvivorTactics.EscapeScore): at best about +56 (ends far from him,
+            // out of his sight, indoors, with ways on and a closet), at worst about -40 (a long way to a dead end by a friend).
+            const float BestOfTheRest = 56f, WorstOfTheRest = -40f;
+            Assert.Less(SurvivorTacticsRules.MarginScore(-.1f) + BestOfTheRest, SurvivorTacticsRules.MarginScore(0f) + WorstOfTheRest,
+                "a route he can cut off loses to any he can't");
+            Assert.Greater(SurvivorTacticsRules.MarginScore(6f), SurvivorTacticsRules.MarginScore(1f), "more of a lead still scores more");
+            Assert.Greater(SurvivorTacticsRules.MarginScore(-1f), SurvivorTacticsRules.MarginScore(-8f), "among the cut-off ones the least bad wins");
+            Assert.AreEqual(SurvivorTacticsRules.MarginScore(20f), SurvivorTacticsRules.MarginScore(40f), 1e-4f, "a big lead is a big lead");
+        }
+
+        [Test]
+        public void ARouteThroughTheDoorwayHeStandsInIsNotAWayOut()
+        {
+            var hunter = new Vector3(0, 0, 8);
+            // Out of the room past him, then away down the corridor.
+            Assert.IsTrue(SurvivorTacticsRules.LeadsIntoHim(new[] { Vector3.zero, new Vector3(1.5f, 0, 8), new Vector3(20, 0, 8) }, hunter));
+            Assert.IsFalse(SurvivorTacticsRules.LeadsIntoHim(new[] { Vector3.zero, new Vector3(0, 0, -15) }, hunter), "away from him");
+            Assert.IsFalse(SurvivorTacticsRules.LeadsIntoHim(new[] { Vector3.zero, new Vector3(12, 0, 2) }, hunter), "across in front of him, well out of reach");
+            // He is already on top of us: running off is not running into him.
+            var onUs = new Vector3(0, 0, 1.5f);
+            Assert.IsFalse(SurvivorTacticsRules.LeadsIntoHim(new[] { Vector3.zero, new Vector3(0, 0, -10) }, onUs));
+            Assert.IsFalse(SurvivorTacticsRules.LeadsIntoHim(new[] { Vector3.zero, new Vector3(6, 0, 0) }, onUs), "nor is going sideways from under his nose");
+            Assert.IsTrue(SurvivorTacticsRules.LeadsIntoHim(new[] { Vector3.zero, new Vector3(0, 0, 6) }, new Vector3(0, 0, 3)), "straight through him is");
+            // Passing where he stands only far along the route doesn't count: both will have moved by then.
+            var later = new[] { Vector3.zero, new Vector3(-16, 0, 0), new Vector3(-16, 0, 8), new Vector3(0, 0, 8) };
+            Assert.IsFalse(SurvivorTacticsRules.LeadsIntoHim(later, hunter));
+            // The subway under the street he stands in passes under him, not into him.
+            Assert.IsFalse(SurvivorTacticsRules.LeadsIntoHim(new[] { new Vector3(0, -6, 0), new Vector3(0, -6, 16) }, hunter));
+            Assert.IsFalse(SurvivorTacticsRules.LeadsIntoHim(new[] { Vector3.zero }, hunter));
+            Assert.IsFalse(SurvivorTacticsRules.LeadsIntoHim(null, hunter));
+        }
+
+        [Test]
+        public void GettingUpUnderHimTheyRollClearMoreOftenTheSharperTheyAre()
+        {
+            Assert.AreEqual(.6f, SurvivorTacticsRules.RiseRollChance(.5f), 1e-4f, "Normal: about three times in five");
+            Assert.Less(SurvivorTacticsRules.RiseRollChance(.3f), SurvivorTacticsRules.RiseRollChance(.5f), "Easy less often");
+            Assert.Greater(SurvivorTacticsRules.RiseRollChance(.8f), SurvivorTacticsRules.RiseRollChance(.65f), "Nightmare most often");
+            Assert.Less(SurvivorTacticsRules.RiseRollChance(.8f), 1f, "and never every time");
+            Assert.IsTrue(SurvivorTacticsRules.RollAwayOnRising(2f, true, true, .5f, .3f));
+            Assert.IsFalse(SurvivorTacticsRules.RollAwayOnRising(2f, true, true, .5f, .7f), "their nerve went");
+            Assert.IsFalse(SurvivorTacticsRules.RollAwayOnRising(9f, true, true, .5f, .3f), "he is nowhere near: just run");
+            Assert.IsFalse(SurvivorTacticsRules.RollAwayOnRising(2f, false, true, .5f, .3f), "stunned, frozen or carrying someone, he can't swing");
+            Assert.IsFalse(SurvivorTacticsRules.RollAwayOnRising(2f, true, false, .5f, .3f), "a wall between them already");
+            Assert.Greater(SurvivorTacticsRules.CornerRollRange, ProjectHollywood.Gameplay.CombatAimRules.BotSwingDistance, "a cornered roll starts before his swing does");
+        }
     }
 }
 #endif
