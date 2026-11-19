@@ -34,6 +34,8 @@ namespace ProjectHollywood.Gameplay
 
         public NetworkVariable<byte> Model = new NetworkVariable<byte>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         public NetworkVariable<VehicleSeats> Seats = new NetworkVariable<VehicleSeats>(VehicleSeats.Empty, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        /// <summary>The radio's preset (CarRadioRules; 0 = off). It stays as the last rider left it and plays while anyone sits in the car.</summary>
+        public NetworkVariable<byte> Station = new NetworkVariable<byte>(CarRadioRules.Off, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
         public static readonly List<HangoutVehicle> All = new List<HangoutVehicle>();
 
@@ -43,6 +45,8 @@ namespace ProjectHollywood.Gameplay
         private readonly List<GameObject> _doors = new List<GameObject>();
         private PhysicsMaterial _slick;
         private AudioSource _engine;
+        private CarRadio _radio;
+        private float _nextTune;
         private Light[] _lights;
         private GameObject _visual;
         private int _visualModel = -1;
@@ -66,6 +70,8 @@ namespace ProjectHollywood.Gameplay
         /// <summary>Signed speed along the car's heading, m/s (negative reversing).</summary>
         public float SpeedMetresPerSecond => _speedShown;
         public Vector3 Home => _home;
+        /// <summary>This peer's speaker for the car's radio (null on a host with nobody to play to).</summary>
+        public CarRadio Radio => _radio;
 
         public override void OnNetworkSpawn()
         {
@@ -310,6 +316,15 @@ namespace ProjectHollywood.Gameplay
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         private void HonkRpc() => GunSfx.Horn(transform.position);
 
+        /// <summary>Server: a rider turns the dial (+1 next preset, -1 back; OFF is on the dial too). Anyone in the car may.</summary>
+        public bool TuneServer(NetworkPlayerCharacter rider, int step)
+        {
+            if (!IsServer || step == 0 || SeatOf(rider) < 0 || Time.unscaledTime < _nextTune) return false;
+            _nextTune = Time.unscaledTime + CarRadioRules.TuneCooldownSeconds;
+            Station.Value = CarRadioRules.Step(Station.Value, step);
+            return true;
+        }
+
         // The thump when a car meets someone: the same hit sound as a bat, heavier.
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         private void RamRpc(Vector3 at) => AudioManager.Instance?.Play3D(SoundCue.MeleeHit, at, 40f, 1.4f);
@@ -419,6 +434,11 @@ namespace ProjectHollywood.Gameplay
             _speedShown = Mathf.Lerp(_speedShown, speed, 1f - Mathf.Exp(-12f * dt));
             bool driven = HasDriver;
             UpdateEngine(driven);
+            if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+            {
+                if (_radio == null) _radio = CarRadio.Attach(this);
+                _radio.Tick(Time.unscaledDeltaTime);
+            }
             if (_lights != null) foreach (var l in _lights) if (l) l.enabled = driven;
         }
 

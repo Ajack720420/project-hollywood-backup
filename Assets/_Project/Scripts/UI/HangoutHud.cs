@@ -24,6 +24,13 @@ namespace ProjectHollywood.UI
         private bool _reticleOn;
         private bool _chillOn;
         private bool? _touchLayout;
+        // The car radio's line (CarRadioRules): what's on, and a little pop when the station changes or you get in.
+        private Text _radio;
+        private string _radioShown = "";
+        private HangoutVehicle _radioCar;
+        private byte _radioStation = byte.MaxValue;
+        private float _radioPopAt = -10f, _nextRadioAt;
+        private static readonly Color RadioColor = new Color(.97f, .9f, .72f), RadioPopColor = new Color(1f, .78f, .38f);
 
         public static void Attach(NetworkPlayerCharacter player)
         {
@@ -59,8 +66,12 @@ namespace ProjectHollywood.UI
             HollywoodUiTheme.ApplyDisplayFont(_scores, true);
             _scores.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, .9f);
             HollywoodUiTheme.ApplyDisplayFont(_tag, true);
+            _radio = UiFactory.CreateText(transform, "Car radio", "", 17, TextAnchor.MiddleCenter, RadioColor,
+                new Vector2(.25f, .30f), new Vector2(.75f, .345f), Vector2.zero, Vector2.zero);
+            _radio.supportRichText = false;
+            HollywoodUiTheme.ApplyDisplayFont(_radio, true);
             // Over a dark street or a bright window alike.
-            foreach (var text in new[] { _hint, _speed, _reticle, _chill, _tag }) text.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, .9f);
+            foreach (var text in new[] { _hint, _speed, _reticle, _chill, _tag, _radio }) text.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, .9f);
             foreach (var graphic in GetComponentsInChildren<Graphic>()) graphic.raycastTarget = false;
             _reticle.enabled = false;
             _chill.enabled = false;
@@ -71,6 +82,9 @@ namespace ProjectHollywood.UI
         {
             var tag = _tag.rectTransform;
             tag.anchorMin = new Vector2(.2f, touch ? .70f : .795f); tag.anchorMax = new Vector2(.8f, touch ? .745f : .84f);
+            // The radio sits over the driving hint on a desktop; on a touch screen (no hint line, thumbs at the bottom) under the tag line.
+            var radio = _radio.rectTransform;
+            radio.anchorMin = new Vector2(.25f, touch ? .655f : .30f); radio.anchorMax = new Vector2(.75f, touch ? .70f : .345f);
             var rect = _speed.rectTransform;
             if (touch) { rect.anchorMin = new Vector2(.38f, .76f); rect.anchorMax = new Vector2(.62f, .84f); _speed.alignment = TextAnchor.MiddleCenter; _speed.fontSize = 28; }
             else { rect.anchorMin = new Vector2(.74f, .07f); rect.anchorMax = new Vector2(.975f, .17f); _speed.alignment = TextAnchor.MiddleRight; _speed.fontSize = 34; }
@@ -111,9 +125,39 @@ namespace ProjectHollywood.UI
 
             UpdateTag(live);
             UpdateScores(live);
+            UpdateRadio(car, touch);
 
             string speed = car != null && car.SeatOf(_player) == 0 ? Mathf.RoundToInt(Mathf.Abs(car.SpeedMetresPerSecond) * 3.6f) + " km/h" : "";
             if (speed != _speedShown) { _speedShown = speed; _speed.text = speed; }
+        }
+
+        // The car radio while riding: "97.9  THE PULL UP  ·  Bouncy Trap Run  ·  [R] next station". The text is rebuilt only when
+        // the station changes or a few times a second (a playlist moving on to its next song); the pop runs every frame.
+        private void UpdateRadio(HangoutVehicle car, bool touch)
+        {
+            byte station = car != null ? car.Station.Value : CarRadioRules.Off;
+            bool changed = car != _radioCar || station != _radioStation;
+            if (changed && car != null) _radioPopAt = Time.unscaledTime;
+            _radioCar = car; _radioStation = car != null ? station : byte.MaxValue;
+            if (changed || Time.unscaledTime >= _nextRadioAt)
+            {
+                _nextRadioAt = Time.unscaledTime + .5f;
+                string text = "";
+                if (car != null)
+                {
+                    bool on = CarRadioRules.Valid(station);
+                    string what = on ? "next station" : "turn it on";
+                    string controls = touch ? "" : GameControls.UsingController ? $"[{GameControls.PadName(PadLayout.Right)}] {what}" : $"[R] {what}";
+                    text = CarRadioRules.NowPlaying(station, CarRadio.Now);
+                    if (controls.Length > 0) text += "  ·  " + controls;
+                }
+                if (text != _radioShown) { _radioShown = text; _radio.text = text; }
+            }
+            float pop = car != null ? Mathf.Clamp01(1f - (Time.unscaledTime - _radioPopAt) / .35f) : 0f;
+            float scale = 1f + .16f * pop;
+            if (_radio.rectTransform.localScale.x != scale) _radio.rectTransform.localScale = new Vector3(scale, scale, 1f);
+            var colour = Color.Lerp(RadioColor, RadioPopColor, pop);
+            if (_radio.color != colour) _radio.color = colour;
         }
 
         // The NBA score chip: the favourite team's game as one line, coloured by who's ahead. A few times a second.

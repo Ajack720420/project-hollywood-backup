@@ -45,6 +45,8 @@ namespace ProjectHollywood.Player
         Ping,
         // Diddy's slip trap (OilTrapRules): poured just in front of him. The bottle's hold still pours one too.
         Trap,
+        // A hangout car's radio (CarRadioRules): each tap turns to the next preset, OFF included. Any rider has it.
+        Radio,
     }
 
     /// <summary>What the player has and is doing, as far as the on-screen buttons show it (TouchControlsHud fills it each frame).</summary>
@@ -61,6 +63,8 @@ namespace ProjectHollywood.Player
         /// <summary>At a hangout: whether the player is in a car (and drives it), and the gun in their hands.</summary>
         public bool hangout, riding, driver;
         public HangoutGun gun;
+        /// <summary>The radio preset of the car being ridden (CarRadioRules; 0 = off).</summary>
+        public byte radio;
         /// <summary>Diddy's slip traps ready to pour (MatchStateNetwork.OilTrapCharges).</summary>
         public int oilTraps;
     }
@@ -92,8 +96,8 @@ namespace ProjectHollywood.Player
         public static bool ShowPhoneContext(TouchButton button, bool expanded) =>
             expanded || button == TouchButton.Dodge || button == TouchButton.Spectate || button == TouchButton.Flashlight ||
             button == TouchButton.OilGun || button == TouchButton.Trap ||
-            // A hangout's gun button and a driver's pedals are always in reach (HangoutTouchRules).
-            button == TouchButton.Gun || button == TouchButton.Gas || button == TouchButton.Reverse;
+            // A hangout's gun button, a driver's pedals and a rider's radio are always in reach (HangoutTouchRules).
+            button == TouchButton.Gun || button == TouchButton.Gas || button == TouchButton.Reverse || button == TouchButton.Radio;
 
         /// <summary>
         /// Where LIGHT sits in the thumb cluster (from its bottom-right corner): Diddy's beside PINK, a guest's above REVEAL

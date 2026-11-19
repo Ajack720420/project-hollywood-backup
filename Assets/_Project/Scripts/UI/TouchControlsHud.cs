@@ -257,6 +257,7 @@ namespace ProjectHollywood.UI
             var state = new TouchPlayerState
             {
                 hangout = hangout, riding = ridden != null, driver = ridden != null && ridden.SeatOf(_player) == 0, gun = _player.HangoutGunHeld,
+                radio = ridden != null ? ridden.Station.Value : CarRadioRules.Off,
                 role = role,
                 hunterEquipment = _player.ActiveHunterEquipment.Value,
                 survivorWeapon = _player.EquippedSurvivorWeapon.Value,

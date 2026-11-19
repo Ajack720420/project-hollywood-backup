@@ -75,6 +75,9 @@ namespace ProjectHollywood.Player
                 float heading = car.transform.eulerAngles.y + (car.SpeedMetresPerSecond < 0f ? 180f : 0f);
                 _localCameraYaw = Mathf.MoveTowardsAngle(_localCameraYaw, heading, 85f * Time.deltaTime);
             }
+            // Anyone in the car works the radio (CarRadioRules): R, the D-pad's right and left, or RADIO on a touch screen.
+            int tune = RadioStepPressed();
+            if (tune != 0) RequestRadioRpc(tune);
             if (car.SeatOf(this) == 0)
             {
                 var kb = Keyboard.current; var pad = Gamepad.current;
@@ -117,6 +120,24 @@ namespace ProjectHollywood.Player
         {
             var car = RidingVehicle;
             if (car != null && car.SeatOf(this) == 0) car.HonkServer();
+        }
+
+        // +1 for the next preset, -1 for the one before, 0 for no press this frame.
+        private static int RadioStepPressed()
+        {
+            var kb = Keyboard.current; var pad = Gamepad.current;
+            if (TouchControls.Consume(TouchButton.Radio)) return 1;
+            if (kb != null && GameControls.Pressed(kb.rKey)) return 1;
+            if (pad != null && GameControls.PadPressed(pad, PadLayout.Right)) return 1;
+            if (pad != null && GameControls.PadPressed(pad, PadLayout.Left)) return -1;
+            return 0;
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        private void RequestRadioRpc(int step)
+        {
+            var car = RidingVehicle;
+            if (car != null) car.TuneServer(this, step);
         }
 
         private string VehiclePrompt() => $"[{GameControls.InteractLabel}] Get out";

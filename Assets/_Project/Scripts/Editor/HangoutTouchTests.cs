@@ -72,14 +72,17 @@ namespace ProjectHollywood.Editor.Tests
         }
 
         [Test]
-        public void InACarOnlyTheDriversPedalsShowAndAPassengerHasNothing()
+        public void InACarTheDriverGetsThePedalsAndEveryoneAboardGetsTheRadio()
         {
             var list = new List<TouchButton> { TouchButton.Flashlight, TouchButton.Dodge, TouchButton.Emote };
             HangoutTouchRules.FilterContext(list, true, true, true);
-            CollectionAssert.AreEqual(new[] { TouchButton.Gas, TouchButton.Reverse }, list);
+            CollectionAssert.AreEqual(new[] { TouchButton.Gas, TouchButton.Reverse, TouchButton.Radio }, list);
             list = new List<TouchButton> { TouchButton.Flashlight, TouchButton.Emote };
             HangoutTouchRules.FilterContext(list, true, true, false);
-            Assert.IsEmpty(list);
+            CollectionAssert.AreEqual(new[] { TouchButton.Radio }, list, "a passenger only has the radio");
+            list = new List<TouchButton> { TouchButton.Flashlight, TouchButton.Emote };
+            HangoutTouchRules.FilterContext(list, true, false, false);
+            Assert.IsFalse(list.Contains(TouchButton.Radio), "no radio on foot");
             list = new List<TouchButton> { TouchButton.Spectate };
             HangoutTouchRules.FilterContext(list, true, false, false);
             CollectionAssert.AreEqual(new[] { TouchButton.Spectate }, list, "someone who is down keeps just the camera cycle");
@@ -88,7 +91,7 @@ namespace ProjectHollywood.Editor.Tests
         [Test]
         public void PhonesAlwaysShowTheGunAndPedalsAndAbilityCellsMapToAttack()
         {
-            foreach (var button in new[] { TouchButton.Gun, TouchButton.Gas, TouchButton.Reverse })
+            foreach (var button in new[] { TouchButton.Gun, TouchButton.Gas, TouchButton.Reverse, TouchButton.Radio })
                 Assert.IsTrue(TouchControlRules.ShowPhoneContext(button, false), button + " must not hide behind MORE");
             Assert.IsFalse(TouchControlRules.ShowPhoneContext(TouchButton.Decoy, false));
             Assert.AreEqual(TouchButton.Attack, TouchControlRules.ForAbility("GUN"));
@@ -117,7 +120,7 @@ namespace ProjectHollywood.Editor.Tests
             var spots = new List<(string name, Vector2 at, float size)>
             {
                 ("GAS", HangoutTouchRules.GasSpot, HangoutTouchRules.GasSize), ("REVERSE", HangoutTouchRules.ReverseSpot, HangoutTouchRules.ReverseSize),
-                ("USE", new Vector2(-132f, 338f), 84f),
+                ("USE", new Vector2(-132f, 338f), 84f), ("RADIO", HangoutTouchRules.RadioSpot, HangoutTouchRules.RadioSize),
             };
             HangoutTouchRules.CoreSpot(TouchButton.Attack, true, out var horn, out float hornSize); spots.Add(("HORN", horn, hornSize));
             HangoutTouchRules.CoreSpot(TouchButton.Jump, true, out var drift, out float driftSize); spots.Add(("DRIFT", drift, driftSize));
@@ -263,6 +266,15 @@ namespace ProjectHollywood.Editor.Tests
                 Assert.AreEqual(HangoutTouchRules.GasSpot, TouchButtonNamed(local, "GAS button").anchoredPosition);
                 StringAssert.StartsWith("GET OUT", TouchLabel(local, "USE button"));
 
+                // RADIO turns the dial through the owner's own input: each tap is the next preset (OFF is on the dial too).
+                Assert.IsTrue(TouchButtonNamed(local, "RADIO button").gameObject.activeInHierarchy, "RADIO shows for anyone in a car");
+                StringAssert.StartsWith("RADIO", TouchLabel(local, "RADIO button"));
+                byte tunedFrom = car.Station.Value;
+                TouchControls.Press(TouchButton.Radio);
+                yield return Until(() => car.Station.Value == CarRadioRules.Step(tunedFrom, 1), "a tap on RADIO did not change the station", 3);
+                yield return GameSeconds(.3f);
+                StringAssert.Contains(CarRadioRules.ButtonDetail(car.Station.Value), TouchLabel(local, "RADIO button"), "the button names the new station");
+
                 // GAS held drives the car through the owner's real input; JUMP held (the handbrake) stops it.
                 Vector3 from = car.transform.position;
                 TouchControls.SetHeld(TouchButton.Gas, true);
@@ -283,6 +295,7 @@ namespace ProjectHollywood.Editor.Tests
                 yield return Until(() => !local.IsRidingVehicle, "USE did not get the driver out", 4);
                 yield return GameSeconds(.5f);
                 Assert.IsFalse(TouchButtonNamed(local, "GAS button").gameObject.activeInHierarchy);
+                Assert.IsFalse(TouchButtonNamed(local, "RADIO button").gameObject.activeInHierarchy, "no radio on foot");
                 Assert.IsTrue(TouchButtonNamed(local, "GUN button").gameObject.activeInHierarchy);
                 StringAssert.StartsWith("SMG", TouchLabel(local, "ATTACK button"));
                 Assert.AreEqual(HangoutTouchRules.AttackSpot, TouchButtonNamed(local, "ATTACK button").anchoredPosition, "ATTACK is back on its big spot");

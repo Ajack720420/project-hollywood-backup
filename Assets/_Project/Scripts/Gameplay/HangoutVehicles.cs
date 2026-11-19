@@ -57,6 +57,8 @@ namespace ProjectHollywood.Gameplay
             var vehicle = go.GetComponent<HangoutVehicle>();
             go.GetComponent<NetworkObject>().Spawn(true);
             vehicle.Model.Value = (byte)Mathf.Clamp(model, 0, Mathf.Max(0, vehicle.models.Length - 1));
+            // Whoever parked it left the radio on something: getting in starts the music.
+            vehicle.Station.Value = CarRadioRules.StartStation(UnityEngine.Random.value);
             vehicle.ApplyModel();   // the host draws it now (a change from model 0 would also, a change to 0 would not)
             return vehicle;
         }

@@ -23,6 +23,9 @@ namespace ProjectHollywood.Player
         /// <summary>In a car ATTACK becomes the horn and JUMP the handbrake, moved clear of the pedals.</summary>
         public static readonly Vector2 HornSpot = new Vector2(-392f, 150f), DriftSpot = new Vector2(-276f, 252f);
         public const float HornSize = 72f, DriftSize = 76f;
+        /// <summary>RADIO, for anyone in a car, takes the dodge's spot beside USE (nobody dodges from a seat).</summary>
+        public static readonly Vector2 RadioSpot = new Vector2(-258f, 362f);
+        public const float RadioSize = 76f;
 
         /// <summary>The aim assist's half-angle on a touch screen: a thumb dragging the camera only has to point near a friend.</summary>
         public const float TouchAssistDegrees = 7f;
@@ -46,13 +49,14 @@ namespace ProjectHollywood.Player
                     return new TouchButtonLook("GUN", HangoutGunRules.Name(s.gun), true, s.gun != HangoutGun.Fists);
                 case TouchButton.Gas: return new TouchButtonLook("GAS", "", true, false);
                 case TouchButton.Reverse: return new TouchButtonLook("REVERSE", "", true, false);
+                case TouchButton.Radio: return new TouchButtonLook("RADIO", CarRadioRules.ButtonDetail(s.radio), s.riding, CarRadioRules.Valid(s.radio));
                 default: return null;
             }
         }
 
         /// <summary>
         /// Trims and extends the context buttons for a hangout: no decoys, pings or reveal (there's no Diddy), the GUN button, and
-        /// in a car only the pedals for the driver and nothing for a passenger. Anyone who is down keeps just the camera cycle.
+        /// in a car only the pedals for the driver and the radio for everyone aboard. Anyone who is down keeps just the camera cycle.
         /// </summary>
         public static void FilterContext(List<TouchButton> buttons, bool hangout, bool riding, bool driver)
         {
@@ -61,6 +65,7 @@ namespace ProjectHollywood.Player
             {
                 buttons.Clear();
                 if (driver) { buttons.Add(TouchButton.Gas); buttons.Add(TouchButton.Reverse); }
+                buttons.Add(TouchButton.Radio);
                 return;
             }
             if (buttons.Contains(TouchButton.Spectate)) return;

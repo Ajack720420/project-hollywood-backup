@@ -20,7 +20,9 @@ namespace ProjectHollywood.UI
             // The pedals are held: gas for as long as the thumb is down.
             _context[TouchButton.Gas] = Button(_cluster, TouchButton.Gas, "GAS", BottomRight, HangoutTouchRules.GasSpot, HangoutTouchRules.GasSize, hold: true);
             _context[TouchButton.Reverse] = Button(_cluster, TouchButton.Reverse, "REVERSE", BottomRight, HangoutTouchRules.ReverseSpot, HangoutTouchRules.ReverseSize, hold: true);
-            foreach (var button in new[] { TouchButton.Gun, TouchButton.Gas, TouchButton.Reverse }) _context[button].SetActive(false);
+            // A tap turns the car radio to the next preset (CarRadioRules), for the driver and passengers alike.
+            _context[TouchButton.Radio] = Button(_cluster, TouchButton.Radio, "RADIO", BottomRight, HangoutTouchRules.RadioSpot, HangoutTouchRules.RadioSize);
+            foreach (var button in new[] { TouchButton.Gun, TouchButton.Gas, TouchButton.Reverse, TouchButton.Radio }) _context[button].SetActive(false);
         }
 
         // Each frame, after the context buttons: in a car only USE, and for the driver the horn and the handbrake (ATTACK and

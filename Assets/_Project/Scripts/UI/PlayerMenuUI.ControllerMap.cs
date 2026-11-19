@@ -53,7 +53,7 @@ namespace ProjectHollywood.UI
             if (HangoutLive)
             {
                 diddy = false;
-                var extra = Label($"AT A HANGOUT: [{GameControls.PadName(PadLayout.Wheel)}] changes gun · [{GameControls.PadName(PadLayout.Swing)}] slaps · [{GameControls.PadName(PadLayout.Use)}] gets in a car · in a car [{GameControls.PadName(PadLayout.Fire)}] gas, [{GameControls.PadName(PadLayout.Focus)}] reverse, [{GameControls.PadName(PadLayout.Item)}] horn",
+                var extra = Label($"AT A HANGOUT: [{GameControls.PadName(PadLayout.Wheel)}] changes gun · [{GameControls.PadName(PadLayout.Swing)}] slaps · [{GameControls.PadName(PadLayout.Use)}] gets in a car · in a car [{GameControls.PadName(PadLayout.Fire)}] gas, [{GameControls.PadName(PadLayout.Focus)}] reverse, [{GameControls.PadName(PadLayout.Item)}] horn, [{GameControls.PadName(PadLayout.Right)}] radio",
                     .28f, .065f, .955f, .15f, 13);
                 extra.alignment = TextAnchor.MiddleLeft;
             }

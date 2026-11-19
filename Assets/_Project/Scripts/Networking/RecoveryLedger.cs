@@ -14,7 +14,8 @@ namespace ProjectHollywood.Networking
         // 8: hangouts (MatchStateNetwork.HangoutMode and the hangout RPCs).
         // 9: hangout guns and cars (HangoutGunId, the HangoutVehicle prefab and its RPCs).
         // 10: the authoritative co-op AI-Hunter mode adds a MatchStateNetwork variable.
-        public const string Protocol = "PH-NGO-GAMEPLAY-10";
+        // 13: hangout car radio (HangoutVehicle.Station and the RequestRadioRpc).
+        public const string Protocol = "PH-NGO-GAMEPLAY-13";
         public string protocol, build;
         public string name, peer, capability;
         public int role, platform;
