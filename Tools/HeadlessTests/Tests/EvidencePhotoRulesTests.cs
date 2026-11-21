@@ -59,8 +59,8 @@ namespace ProjectHollywood.Headless.Tests
         public void TheFeedSaysPhotosNotReceipts()
         {
             string one = ReceiptRules.SentLine("NIA", 1, "HALLWAY CAM TAPE", 2, 5);
-            Assert.AreEqual("NIA SENT A PHOTO OF THE HALLWAY CAM TAPE! 2/5.", one);
-            StringAssert.Contains("SENT 2 PHOTOS! 4/5. ONE MORE OPENS A GATE!", ReceiptRules.SentLine("NIA", 2, "X", 4, 5));
+            Assert.AreEqual("NIA UPLOADED A PHOTO OF THE HALLWAY CAM TAPE! 2/5.", one);
+            StringAssert.Contains("UPLOADED 2 PHOTOS! 4/5. ONE MORE OPENS A GATE!", ReceiptRules.SentLine("NIA", 2, "X", 4, 5));
             foreach (string name in ReceiptRules.ItemNames) StringAssert.DoesNotContain("RECEIPT", name);
         }
     }

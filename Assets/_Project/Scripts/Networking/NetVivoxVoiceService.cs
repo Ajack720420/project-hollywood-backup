@@ -15,6 +15,7 @@ namespace ProjectHollywood.Networking
     {
         private const string EnabledPrefKey = "ph.voice.enabled";
         private const string PushToTalkPrefKey = "ph.voice.push_to_talk";
+        private const string PadMicPrefKey = "ph.voice.pad_mic_open";
         private const string OutputMutedPrefKey = "ph.voice.output_muted";
         private const string HudVisiblePrefKey = "ph.voice.hud_visible";
         private const string HudAutoHidePrefKey = "ph.voice.hud_auto_hide";
@@ -64,10 +65,18 @@ namespace ProjectHollywood.Networking
         public bool DesiredEnabled => VoiceEnabledSetting;
         /// <summary>The saved voice on/off choice, readable before a voice session exists (the menus ask for the mic with it).</summary>
         public static bool VoiceEnabledSetting => PlayerPrefs.GetInt(EnabledPrefKey, 1) != 0;
-        /// <summary>What to do for push-to-talk: hold the N key, or tap the on-screen TALK button on touch screens.</summary>
-        public static string TalkHint => ProjectHollywood.Player.TouchControls.Active ? "Tap TALK" : "Hold " + TalkKey;
-        private static string TalkKey => ProjectHollywood.Player.TouchControls.Active ? "TALK" : "N";
+        /// <summary>
+        /// What to do for push-to-talk: hold the N key, tap the on-screen TALK button on touch screens, or on a controller
+        /// switch the mic on from the pause menu (VoiceInputRules.TalkHint).
+        /// </summary>
+        public static string TalkHint => VoiceInputRules.TalkHint(ProjectHollywood.Player.GameControls.UsingController, ProjectHollywood.Player.TouchControls.Active);
         public bool PushToTalk => PlayerPrefs.GetInt(PushToTalkPrefKey, 1) != 0;
+        /// <summary>
+        /// A controller's mic switch under push-to-talk (VoiceInputRules.PushToTalkHeld). Off unless the player turned it
+        /// on; saved, so someone who wants an open mic on a pad sets it once. Readable before a voice session exists.
+        /// </summary>
+        public static bool PadMicOpen => PlayerPrefs.GetInt(PadMicPrefKey, 0) != 0;
+        public static void SetPadMicOpen(bool open) => SetVoicePref(PadMicPrefKey, open);
         public bool IsConnected => connected;
         public bool IsConnecting => joining;
         public bool IsMicMuted => currentMicMuted;
@@ -233,6 +242,14 @@ namespace ProjectHollywood.Networking
             }
         }
 
+        /// <summary>The controller's mic switch (the pause menu's MIC button): flipped, and applied at once.</summary>
+        public void TogglePadMic()
+        {
+            SetPadMicOpen(!PadMicOpen);
+            ApplyEffectiveInputMuted();
+            lastStatus = connected ? (PadMicOpen ? "Controller mic on." : "Controller mic off.") : lastStatus;
+        }
+
         public void ToggleManualMic()
         {
             if (PushToTalk)
@@ -318,7 +335,7 @@ namespace ProjectHollywood.Networking
         {
             string mode = DesiredEnabled ? "ON" : "OFF";
             string connect = joining ? "connecting" : (connected ? "connected" : "idle");
-            string mic = !VoiceMicrophone.CanTalk ? "not allowed" : currentMicMuted ? (PushToTalk ? "hold " + TalkKey : "muted") : "live";
+            string mic = !VoiceMicrophone.CanTalk ? "not allowed" : currentMicMuted ? (PushToTalk ? TalkHint : "muted") : "live";
             string output = currentOutputMuted ? "speaker muted" : "speaker live";
             return "Voice " + mode + " | " + connect + " | mic " + mic + " | " + output + " | " + lastStatus;
         }
@@ -535,7 +552,7 @@ namespace ProjectHollywood.Networking
             }
 
             object activeChannels = NetCloudReflection.GetMember(service, "ActiveChannels");
-            ApplyParticipantMutePreferences(TryGetDictionaryValue(activeChannels, activeChannelName), groupOutputMuted);
+            ApplyParticipantMutePreferences(TryGetDictionaryValue(activeChannels, activeChannelName), groupOutputMuted && ProximityAvailable);
             if (proximityJoined) ApplyParticipantMutePreferences(TryGetDictionaryValue(activeChannels, ProximityChannelName), false);
         }
 
@@ -629,12 +646,11 @@ namespace ProjectHollywood.Networking
 
         private static bool IsPushToTalkHeld()
         {
-            // Controllers have no spare button yet, so controller players get an open mic.
-            if (ProjectHollywood.Player.GameControls.UsingController) return true;
-            // Touch screens tap the on-screen TALK button on and off.
-            if (ProjectHollywood.Player.TouchControls.TalkHeld) return true;
+            // A controller has no button to hold: its mic is a switch, off until the player turns it on (it used to be
+            // always open). Touch screens tap the on-screen TALK button on and off; a keyboard holds N.
             var keyboard = Keyboard.current;
-            return keyboard != null && keyboard.nKey.isPressed;
+            return VoiceInputRules.PushToTalkHeld(ProjectHollywood.Player.GameControls.UsingController, PadMicOpen,
+                ProjectHollywood.Player.TouchControls.TalkHeld, keyboard != null && keyboard.nKey.isPressed);
         }
 
         private static void SetVoicePref(string key, bool enabled)

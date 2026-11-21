@@ -106,6 +106,18 @@ namespace ProjectHollywood.Progression
         }
 
         /// <param name="withOthers">Someone else played in this match, online or on the same Wi-Fi (not solo, not only bots).</param>
+        public static bool RecordMatchOnce(string resultId, MatchResultSummary match, bool withOthers)
+        {
+            if (!Guid.TryParseExact(resultId, "N", out _) || !ProgressionRules.CountsForProgress(match.reason)) return false;
+            var stats = Stats;
+            if (stats.recordedMatchResults.Contains(resultId)) return false;
+            stats.recordedMatchResults.Add(resultId);
+            if (stats.recordedMatchResults.Count > PlayerStatsData.MaxRecordedMatchResults) stats.recordedMatchResults.RemoveAt(0);
+            RecordMatch(match, withOthers); // Save the receipt and its earned progress together.
+            return true;
+        }
+
+        /// <param name="withOthers">Someone else played in this match, online or on the same Wi-Fi (not solo, not only bots).</param>
         public static IReadOnlyList<AchievementDefinition> RecordMatch(MatchResultSummary match, bool withOthers = false)
         {
             var stats = Stats;
@@ -140,6 +152,14 @@ namespace ProjectHollywood.Progression
         /// the first unlocked one. Every request to the host goes through this, so a locked pick is never asked for.
         /// </summary>
         public static int PlayableSurvivor => CharacterUnlockRules.Playable(Stats, SurvivorCharacters.Preferred);
+
+        /// <summary>Browsing never saves a pick; only an explicit confirmation of an unlocked survivor does.</summary>
+        public static bool SelectSurvivor(int index)
+        {
+            if (!IsSurvivorUnlocked(index)) return false;
+            SurvivorCharacters.Preferred = index;
+            return true;
+        }
 
         /// <summary>CHANGE CHARACTER: steps the saved pick to the next unlocked survivor and returns it.</summary>
         public static int CycleSurvivor(int step = 1)

@@ -27,6 +27,8 @@ namespace ProjectHollywood.Networking
             public string action; public int variant; public uint sequence; public float elapsed, duration;
             public string hold; public int holdId; public int stamina, soda, health;
             public float x, y, z, yaw, seatFit;
+            // How this client draws the body turned from the look (BodyFacing, locomotion plan phase 2).
+            public float bodyOff;
             // The local guest's own prediction: dodges stepped ahead of the host, corrections the host made, the last error.
             public int predictedDodges, corrections; public float predictionError;
         }
@@ -89,6 +91,7 @@ namespace ProjectHollywood.Networking
                 while (manager && (manager.IsListening || manager.ShutdownInProgress)) yield return null;
                 var join = SessionController.Instance.JoinLocalAsync("127.0.0.1", _port);
                 while (!join.IsCompleted) yield return null;
+                Debug.Log("[MechanicsReviewProbe] NETCONFIG attempt " + attempt + "\n" + NetConfigReport.Describe(manager));
                 if (!join.Result.success) { _error = "join failed: " + join.Result.errorMessage; yield return new WaitForSecondsRealtime(3); continue; }
                 // Until the local player spawns, or the attempt ends (approval timed out, refused) and the client stops listening.
                 while (NetworkPlayerCharacter.LocalPlayer == null && manager && manager.IsListening) yield return null;
@@ -174,6 +177,7 @@ namespace ProjectHollywood.Networking
                         hold = p.Hold.Value.kind.ToString(), holdId = p.Hold.Value.id, stamina = p.StaminaPercent.Value, soda = p.SodaCount.Value, health = p.Health.Value,
                         x = p.transform.position.x, y = p.transform.position.y, z = p.transform.position.z, yaw = p.transform.eulerAngles.y,
                         motionKey = motion?.CurrentKey ?? "", layerKey = motion?.MechanicsLayerKey ?? "", seatFit = motion?.SeatAlignment ?? 0,
+                        bodyOff = p.GetComponent<SkeletalActionPresentation>()?.BodyYawOffset ?? 0f,
                         prompt = p == me ? p.CurrentInteractionPrompt : "",
                         predictedDodges = p == me ? p.OwnDodgesPredicted : 0, corrections = p == me ? p.PredictionCorrections : 0,
                         predictionError = p == me ? p.LastPredictionError : 0,

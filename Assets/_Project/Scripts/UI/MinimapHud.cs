@@ -27,7 +27,7 @@ namespace ProjectHollywood.UI
         /// <summary>The match's minimap, whose snapshot the full map (PlayerMenuUI's MAP page) shows too.</summary>
         public static MinimapHud Active { get; private set; }
         /// <summary>The top-down picture of the whole map, once taken; WorldMin/WorldSpan say what part of the world it covers.</summary>
-        public Texture Snapshot => _snapshotTaken ? _snapshot : null;
+        public Texture Snapshot => !_snapshotTaken ? null : _worldMap != null ? (Texture)_worldMap : _snapshot;
         public Vector2 WorldMin => _min;
         public float WorldSpan => _span;
         private readonly List<MapMarker> _markers = new List<MapMarker>();
@@ -47,6 +47,11 @@ namespace ProjectHollywood.UI
         private readonly List<Image> _icons = new List<Image>();
         private int _iconsUsed;
         private RenderTexture _snapshot;
+        // The open world (HangoutWorldLayout) has no navmesh to photograph and is kilometres across: a drawn road map
+        // (WorldMapTexture) instead, and a wider view round the player so a car at 40 m/s doesn't leave it in a second.
+        private Texture2D _worldMap;
+        private const float WorldViewRadius = 240f;
+        private float ViewRadiusNow => _worldMap != null ? WorldViewRadius : ViewRadius;
         private Vector2 _min; private float _span;
         // The minimap lives in the match scene and goes with it, so one snapshot per instance is one per scene.
         private bool _snapshotTaken;
@@ -133,12 +138,12 @@ namespace ProjectHollywood.UI
             if (_snapshotTaken && _snapshot != null && !_snapshot.IsCreated()) _snapshotTaken = false;
             // Taken even with the corner map switched off (GAMEPLAY settings): the full map uses the same picture.
             if (show && !_snapshotTaken && Time.unscaledTime >= _retryAt) TakeSnapshot();
-            show &= _snapshot != null && GameplayPreferences.Minimap && !PhoneHudLayout.MatchHud;
+            show &= (_snapshot != null || _worldMap != null) && GameplayPreferences.Minimap && !PhoneHudLayout.MatchHud;
             if (_canvas.enabled != show) _canvas.enabled = show;
             if (!show) return;
             Place(local.Role.Value == PlayerRole.Hunter);
 
-            float ppm = FrameSize * .5f / ViewRadius;
+            float ppm = FrameSize * .5f / ViewRadiusNow;
             Vector3 me = local.transform.position;
             float camYaw = cam.transform.eulerAngles.y;
             _map.sizeDelta = Vector2.one * _span * ppm;
@@ -230,6 +235,13 @@ namespace ProjectHollywood.UI
         private void TakeSnapshot()
         {
             _snapshotTaken = true;
+            if (gameObject.scene.name == HangoutWorldLayout.Scene || UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == HangoutWorldLayout.Scene)
+            {
+                _worldMap = WorldMapTexture.Get();
+                HangoutWorldLayout.MapBounds(out _min, out _span);
+                _mapImage.texture = _worldMap;
+                return;
+            }
             // Only the server registers the navmesh for its own sake (for the bots), so a client that joined someone's
             // game had none and its minimap never came up: load the map's navigation here too (a no-op on the host).
             BotNavigationWorld.EnsureReady();

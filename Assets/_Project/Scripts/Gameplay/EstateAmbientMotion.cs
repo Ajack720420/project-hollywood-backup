@@ -18,9 +18,11 @@ namespace ProjectHollywood.Gameplay
         public Light[] lights = new Light[0];
 
         static readonly int BaseMapSt = Shader.PropertyToID("_BaseMap_ST");
+        static readonly int BumpMapSt = Shader.PropertyToID("_BumpMap_ST");
         Renderer _renderer;
         MaterialPropertyBlock _block;
         Vector4 _st;
+        Vector4 _bumpSt;
         float[] _baseIntensity;
         Vector3 _baseScale;
         float _seed;
@@ -31,6 +33,7 @@ namespace ProjectHollywood.Gameplay
             _block = new MaterialPropertyBlock();
             var material = _renderer ? _renderer.sharedMaterial : null;
             _st = material && material.HasProperty(BaseMapSt) ? material.GetVector(BaseMapSt) : new Vector4(1, 1, 0, 0);
+            _bumpSt = material && material.HasProperty(BumpMapSt) ? material.GetVector(BumpMapSt) : _st;
             _baseIntensity = new float[lights.Length];
             for (int i = 0; i < lights.Length; i++) _baseIntensity[i] = lights[i] ? lights[i].intensity : 0;
             _baseScale = transform.localScale;
@@ -44,8 +47,10 @@ namespace ProjectHollywood.Gameplay
             {
                 if (!_renderer) return;
                 var offset = new Vector2(_st.z, _st.w) + flow * t;
+                var bumpOffset = new Vector2(_bumpSt.z, _bumpSt.w) + flow * t;
                 _renderer.GetPropertyBlock(_block);
                 _block.SetVector(BaseMapSt, new Vector4(_st.x, _st.y, offset.x % 1f, offset.y % 1f));
+                _block.SetVector(BumpMapSt, new Vector4(_bumpSt.x, _bumpSt.y, bumpOffset.x % 1f, bumpOffset.y % 1f));
                 _renderer.SetPropertyBlock(_block);
                 return;
             }

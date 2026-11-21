@@ -19,13 +19,15 @@ namespace ProjectHollywood.Networking
                 foreach (var listing in listings)
                     if (ValidateJoinCandidate(listing) == null && (!aiHunter.HasValue || listing.AiHunter == aiHunter.Value)) ranked.Add(listing);
             ranked.Sort((a, b) => IsPreferred(a, b) ? -1 : IsPreferred(b, a) ? 1 : 0);
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            ranked.RemoveAll(listing => !seen.Add(listing.Id));
             return ranked;
         }
 
         /// <summary>Null when the listing can be joined, otherwise why not.</summary>
         public static string ValidateJoinCandidate(PublicSessionListing listing)
         {
-            if (listing == null || string.IsNullOrEmpty(listing.Id)) return "unavailable";
+            if (listing == null || string.IsNullOrWhiteSpace(listing.Id) || listing.Capacity <= 0 || listing.Players <= 0) return "unavailable";
             if (listing.Capacity > 0 && listing.Players >= listing.Capacity) return "full";
             return null;
         }

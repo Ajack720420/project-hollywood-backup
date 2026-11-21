@@ -21,7 +21,7 @@ namespace ProjectHollywood.Editor
         public int callbackOrder => 200;
 
         /// <summary>The maps whose mist is exponential-squared night fog.</summary>
-        public static readonly string[] Maps = { "DetroitNeighborhood", AfterPartyLayout.Scene, WhitePartyLayout.Scene, FreakwoodHillsLayout.Scene, CristalLakeLayout.Scene };
+        public static readonly string[] Maps = { "DetroitNeighborhood", AfterPartyLayout.Scene, WhitePartyLayout.Scene, FreakwoodHillsLayout.Scene, CristalLakeLayout.Scene, HangoutWorldLayout.Scene };
 
         public void OnProcessScene(Scene scene, BuildReport report)
         {
@@ -34,7 +34,9 @@ namespace ProjectHollywood.Editor
             {
                 var bounds = WorldBounds(list[i]);
                 spheres[i] = new Vector4(bounds.center.x, bounds.center.y, bounds.center.z, bounds.extents.magnitude);
-                classes[i] = (byte)Mathf.Min(FogCullRules.SizeClass(bounds.size.magnitude), FogCullRules.ClassCount - 1);
+                // Pieces too big for the mist rule (the far clip's) are listed for the normals prepass skip only.
+                classes[i] = bounds.size.magnitude > FogCullRules.LargestSize ? FogDetailCulling.PrepassOnly
+                    : (byte)Mathf.Min(FogCullRules.SizeClass(bounds.size.magnitude), FogCullRules.ClassCount - 1);
                 tops[i] = bounds.max.y;
             }
             var go = new GameObject("Fog detail culling");
@@ -51,7 +53,8 @@ namespace ProjectHollywood.Editor
             return name.StartsWith("Universal Render Pipeline/", StringComparison.Ordinal) && !name.Contains("Particles")
                 || name.StartsWith("Shader Graphs/", StringComparison.Ordinal)
                 || name == "ProjectHollywood/Detroit Ground Surface" || name == "ProjectHollywood/Detroit Lawn Blades"
-                || name == "ProjectHollywood/Mobile Lawn Blades" || name == "ProjectHollywood/Printed Item Text";
+                || name == "ProjectHollywood/Mobile Lawn Blades" || name == "ProjectHollywood/Printed Item Text"
+                || name == "ProjectHollywood/World Ground";
         }
 
         /// <summary>
@@ -77,7 +80,6 @@ namespace ProjectHollywood.Editor
                     if ((GameObjectUtility.GetStaticEditorFlags(renderer.gameObject) & StaticEditorFlags.OccludeeStatic) == 0) continue;
                     if (OcclusionCullingBake.Moves(renderer.transform)) continue;   // flagged before it was made to move
                     if (!renderer.TryGetComponent<MeshFilter>(out var filter) || filter.sharedMesh == null) continue;
-                    if (WorldBounds(renderer).size.magnitude > FogCullRules.LargestSize) continue;
                     bool fogged = true;
                     foreach (var material in renderer.sharedMaterials)
                         if (material == null || !TakesFog(material.shader) || Glows(material)) { fogged = false; break; }

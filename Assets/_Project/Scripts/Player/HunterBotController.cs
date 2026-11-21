@@ -29,7 +29,13 @@ namespace ProjectHollywood.Player
         private const float FarLeadAfterSeconds = 55f, ColdWatchReach = 150f, HotSpotRadius = 28f, HotSpotBonus = 40f;
         private bool Cold => Time.time - _seenAt > FarLeadAfterSeconds;
 
-        private struct Track { public Vector3 position, velocity; public float at; }
+        private struct Track
+        {
+            public Vector3 position, velocity;
+            public float at, landingUntil, landingImpact;
+            public LandingTracker landing;
+        }
+        private static readonly RaycastHit[] FloorHits = new RaycastHit[4];
 
         private NetworkPlayerCharacter _actor, _target;
         private BotPathFollower _route;
@@ -266,7 +272,7 @@ namespace ProjectHollywood.Player
             _stepOffUntil = PickStepOff(goal) ? Time.time + StepOffSeconds : -1f;
         }
 
-        private const int RescueAfterRepeats = 2;
+        private const int RescueAfterRepeats = 1;
         private int _unstuckRepeats;
         private Vector3 _lastUnstuck = Vector3.positiveInfinity;
         /// <summary>Times he had to be put back on walkable ground (tests and the benchmark).</summary>
@@ -385,6 +391,7 @@ namespace ProjectHollywood.Player
             // Raid: the way out is all that matters. Only a guest near it is worth leaving the gate for.
             bool raid = match != null && match.ReceiptMode.Value && match.DiddysBreach >= 0;
             if (raid && visible && !NearAKnownExit(match, _target.transform.position)) visible = false;
+            if (!visible) _closeSince = -1f;
             // Working at a guest who is up on something (PerchedTick) only goes on while it is that guest, still in view.
             if (_perchedSince >= 0f && (_perchedOn != _target || Time.time - _perchTouchedAt > 1.5f)) EndPerch();
             if (raid && !visible)
@@ -412,9 +419,22 @@ namespace ProjectHollywood.Player
                 if (perched) _perchTouchedAt = Time.time;
                 float swingFrom = Time.time >= _closeInUntil ? CombatAimRules.BotSwingDistance : perched ? BotKitRules.PerchAxeReach + .3f : CombatAimRules.BotCloseSwingDistance;
                 bool close = distance < CombatAimRules.BotSwingDistance;
+                // The oil gun first (BotKitRules.StreamMin, PullBeforeSwing): it reaches down to just past the axe lunge, and a
+                // guest beyond the lunge who is running off gets pulled in with a stream rather than swung at.
+                float awaySpeed = Vector3.Dot(CurrentVelocity(_target), delta / Mathf.Max(distance, .01f));
+                float pitch = 0f;
+                bool inGunBand = SoloMatch.Tuning.hunterUsesOilGun && distance > BotKitRules.StreamMin && distance < OilArsenalRules.Range - 2f &&
+                    _actor.OilGunPressure.Value > 0;
+                bool lineOpen = inGunBand && _actor.HasOpenOilLineTo(_target, out pitch);
+                bool rested = BotKitRules.StreamReady(Time.time - _streamAt, SoloMatch.Tuning.hunterOilRest);
+                bool gunLine = lineOpen && rested && !_target.IsOilSliding.Value && _actor.OilFireCooldown.Value <= 1f;
+                bool gunNow = gunLine && facing > BotKitRules.StreamTurn && _actor.OilFireCooldown.Value <= 0;
+                if (inGunBand) NoteGunWindow(lineOpen, rested, gunNow);
+                LoopTick(distance, delta);
+                bool pullFirst = gunNow && BotKitRules.PullBeforeSwing(distance, awaySpeed);
                 // As far above or below him as the blade itself reaches (BotKitRules.SwingHeightGap): a guest stood on a table
                 // or a car bonnet is in it, and he used to stand under them without swinging.
-                if (distance < swingFrom && Mathf.Abs(_target.transform.position.y - transform.position.y) < BotKitRules.SwingHeightGap &&
+                if (!pullFirst && distance < swingFrom && Mathf.Abs(_target.transform.position.y - transform.position.y) < BotKitRules.SwingHeightGap &&
                     GameplayPhysics.HasLineOfSight(transform.position + Vector3.up * .9f, _target.transform.position + Vector3.up * .9f, transform, _target.transform))
                 {
                     // Swinging at them up there all this while and they are still up there: it isn't going to work.
@@ -442,11 +462,7 @@ namespace ProjectHollywood.Player
                 // A guest out of reach but in range of the oil gun: square up and pull them in, as a player would. A turn of up
                 // to a right angle is a blink at his turning speed. The line is tested toward the guest, not along the way he
                 // faces: tested along his facing, it was only clear when he already had them dead ahead, so he hardly ever fired.
-                float pitch = 0f;
-                bool gunLine = SoloMatch.Tuning.hunterUsesOilGun && distance > 4 && distance < OilArsenalRules.Range - 2f && !_target.IsOilSliding.Value &&
-                    _actor.OilFireCooldown.Value <= 1f && _actor.OilGunPressure.Value > 0 && _actor.HasOpenOilLineTo(_target, out pitch) &&
-                    BotKitRules.StreamReady(Time.time - _streamAt, SoloMatch.Tuning.hunterOilRest);
-                if (gunLine && facing > BotKitRules.StreamTurn && _actor.OilFireCooldown.Value <= 0)
+                if (gunNow)
                 {
                     if (facing > .985f)
                     {
@@ -469,6 +485,9 @@ namespace ProjectHollywood.Player
                         return;
                     }
                 }
+                // Close quarters: a slip trap poured where they're about to run (BotKitRules.ChaseTrapSpot). Pouring is instant,
+                // so the chase goes on below in the same moment.
+                ChaseTrapTick(match);
                 // Getting away, and the oil gun no use: a baby-oil bottle lobbed where they're about to be.
                 if (BottleTick(distance, delta, gunLine)) return;
                 State = HunterBrainState.Chase;
@@ -701,9 +720,10 @@ namespace ProjectHollywood.Player
             SweepPatrolPoints();
         }
 
-        // Ground velocity from successive sense samples; used to lead a chase and to aim a search.
+        // Ground velocity and heavy landings from successive sense samples; used to lead a chase and to aim a search.
         private void TrackSurvivors(NetworkPlayerCharacter[] everyone)
         {
+            float now = Time.time;
             foreach (var survivor in everyone)
             {
                 if (!survivor || !survivor.IsSpawned || survivor.Role.Value != PlayerRole.Survivor) continue;
@@ -714,21 +734,47 @@ namespace ProjectHollywood.Player
                     continue;
                 }
                 Vector3 position = survivor.transform.position;
-                if (_tracks.TryGetValue(survivor, out var track) && Time.time - track.at > .05f && Time.time - track.at < 1f)
+                bool hadTrack = _tracks.TryGetValue(survivor, out var track);
+                track.landing ??= new LandingTracker();
+                float dt = hadTrack ? now - track.at : 0f;
+                if (hadTrack && dt >= 1f)
                 {
-                    Vector3 velocity = (position - track.position) / (Time.time - track.at); velocity.y = 0;
+                    track.velocity = Vector3.zero;
+                    track.landing.Reset();
+                    track.landingImpact = 0f;
+                    track.position = position;
+                    track.at = now;
+                }
+                else if (hadTrack && dt > .05f)
+                {
+                    Vector3 velocity = (position - track.position) / dt; velocity.y = 0;
                     // A teleport (spawn, hide, vault) is not running speed.
                     if (velocity.magnitude > 15f) velocity = Vector3.zero;
                     track.velocity = Vector3.Lerp(track.velocity, velocity, .6f);
+                    track.position = position;
+                    track.at = now;
                 }
-                else track.velocity = Vector3.zero;
-                track.position = position; track.at = Time.time;
+                else if (!hadTrack)
+                {
+                    track.velocity = Vector3.zero;
+                    track.position = position;
+                    track.at = now;
+                }
+
+                float impact = survivor.IsSwimming ? 0f : track.landing.Sample(position.y, now);
+                if (impact > .15f)
+                {
+                    track.landingUntil = now + .65f;
+                    track.landingImpact = Mathf.Max(track.landingImpact, impact);
+                }
+                else if (now > track.landingUntil) track.landingImpact = 0f;
+
                 _tracks[survivor] = track;
             }
             if (_tracks.Count > everyone.Length)
             {
                 var gone = new List<NetworkPlayerCharacter>();
-                foreach (var entry in _tracks) if (!entry.Key || Time.time - entry.Value.at > 2f) gone.Add(entry.Key);
+                foreach (var entry in _tracks) if (!entry.Key || now - entry.Value.at > 2f) gone.Add(entry.Key);
                 foreach (var key in gone) _tracks.Remove(key);
             }
         }
@@ -740,27 +786,63 @@ namespace ProjectHollywood.Player
         private void Listen(NetworkPlayerCharacter[] everyone)
         {
             Vector3 ear = transform.position + Vector3.up * 1.35f;
+            float now = Time.time;
             foreach (var survivor in everyone)
             {
                 if (!survivor || !survivor.IsSpawned || !survivor.IsAlive.Value ||
-                    survivor.Role.Value != PlayerRole.Survivor || survivor.IsHidden.Value) continue;
+                    survivor.Role.Value != PlayerRole.Survivor || survivor.IsHidden.Value ||
+                    survivor.IsRecoveryProxy.Value || survivor.IsSwimming) continue;
                 long subject = (long)survivor.NetworkObjectId;
                 // Someone in view other than the chase target is remembered for after the chase.
                 if (Sees(survivor))
                 {
-                    if (survivor != _target) _memory.Report(survivor.transform.position, HunterLeadSource.Sight, 1f, Time.time, subject);
+                    if (survivor != _target) _memory.Report(survivor.transform.position, HunterLeadSource.Sight, 1f, now, subject);
                     continue;
                 }
+                bool heavyLanding = _tracks.TryGetValue(survivor, out var track) && now <= track.landingUntil && track.landingImpact > .15f;
+                if (!heavyLanding && !HasFootstepFloor(survivor)) continue;
                 float speed = CurrentVelocity(survivor).magnitude;
+                float effectiveSpeed = heavyLanding ? Mathf.Max(speed, 4.5f) : speed;
+                bool crouching = !heavyLanding && survivor.IsCrouching.Value;
+                bool loudSprint = survivor.IsSprinting.Value || heavyLanding;
                 float distance = Vector3.Distance(survivor.transform.position, transform.position);
                 float hearing = SoloMatch.Tuning.hunterHearing * MatchStateNetwork.HearingFactor;
-                if (distance > HunterSearchMemory.HearingRange(speed, survivor.IsCrouching.Value, survivor.IsSprinting.Value, true) * hearing) continue;
+                if (distance > HunterSearchMemory.HearingRange(effectiveSpeed, crouching, loudSprint, true) * hearing) continue;
                 bool open = GameplayPhysics.HasLineOfSight(ear, survivor.transform.position + Vector3.up, transform, survivor.transform);
-                float range = HunterSearchMemory.HearingRange(speed, survivor.IsCrouching.Value, survivor.IsSprinting.Value, open) * hearing;
+                float range = HunterSearchMemory.HearingRange(effectiveSpeed, crouching, loudSprint, open) * hearing;
                 if (distance > range) continue;
                 Vector3 heard = HunterSearchMemory.PerceivedPosition(survivor.transform.position, transform.position, Random.value, Random.value);
-                _memory.Report(heard, HunterLeadSource.Footstep, 1f - .6f * distance / range, Time.time, subject);
+                if (TryPreviousLead(subject, HunterLeadSource.Footstep, out Vector3 prevHeard))
+                    heard = Vector3.Lerp(prevHeard, heard, .55f);
+                _memory.Report(heard, HunterLeadSource.Footstep, 1f - .6f * distance / range, now, subject);
             }
+        }
+
+        private bool TryPreviousLead(long subject, HunterLeadSource source, out Vector3 position)
+        {
+            var leads = _memory.Leads;
+            for (int i = 0; i < leads.Count; i++)
+            {
+                if (leads[i].subject == subject && leads[i].source == source) { position = leads[i].position; return true; }
+            }
+            position = default;
+            return false;
+        }
+
+        private static bool HasFootstepFloor(NetworkPlayerCharacter survivor)
+        {
+            Vector3 origin = survivor.transform.position + Vector3.up * .35f;
+            int hits = Physics.RaycastNonAlloc(origin, Vector3.down, FloorHits, .85f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < hits; i++)
+            {
+                var hit = FloorHits[i];
+                if (hit.collider == null || hit.normal.y < .45f) continue;
+                if (hit.transform.IsChildOf(survivor.transform)) continue;
+                if (hit.collider.GetComponentInParent<NetworkPlayerCharacter>() != null) continue;
+                if (hit.collider.TryGetComponent<SwimWater>(out _)) continue;
+                return true;
+            }
+            return false;
         }
 
         // Hard and Nightmare solo: now and then Diddy gets a hunch about the nearest guest, hidden or not, and goes to
@@ -1311,6 +1393,61 @@ namespace ProjectHollywood.Player
             for (int i = 0; i < match.OilTraps.Count; i++) covered.Add(match.OilTraps[i].position);
             if (OilTrapRules.TooClose(at, covered) || !UnityEngine.AI.NavMesh.SamplePosition(at, out var ground, 1.5f, UnityEngine.AI.NavMesh.AllAreas)) return;
             if (match.PlaceOilTrapServer(_actor, ground.position, out _)) TrapsPoured++;
+        }
+
+        // ---------------------------------------------------------------- close quarters (2026-11-17)
+        // How long the guest he's after has kept within BotKitRules.LoopRange of him, and how far round him their bearing has
+        // swept meanwhile (circling a table or a car sweeps it; a straight chase doesn't), for BotKitRules.Looping.
+        private float _closeSince = -1f, _loopSweep, _lastBearing, _chaseTrapAt = -100f;
+        private NetworkPlayerCharacter _loopTarget;
+        private readonly List<Vector3> _trapSpots = new List<Vector3>();
+        /// <summary>Slip traps he poured mid-chase (BotKitRules.ChaseTrapSpot); TrapsPoured counts them too.</summary>
+        public int ChaseTraps { get; private set; }
+        /// <summary>Seconds a guest he could see stood inside the oil gun's band with oil in the tank, and of those: with an open
+        /// line, rested (BotTuning.hunterOilRest), and able to fire there and then. The benchmark reads what holds the gun back.</summary>
+        public float GunWindowSeconds { get; private set; }
+        public float GunLineSeconds { get; private set; }
+        public float GunRestedSeconds { get; private set; }
+        public float GunReadySeconds { get; private set; }
+
+        private void NoteGunWindow(bool lineOpen, bool rested, bool ready)
+        {
+            float dt = Time.deltaTime;
+            GunWindowSeconds += dt;
+            if (lineOpen) GunLineSeconds += dt;
+            if (rested) GunRestedSeconds += dt;
+            if (ready) GunReadySeconds += dt;
+        }
+
+        private void LoopTick(float distance, Vector3 delta)
+        {
+            float bearing = Mathf.Atan2(delta.x, delta.z) * Mathf.Rad2Deg;
+            if (distance > BotKitRules.LoopRange) { _closeSince = -1f; return; }
+            if (_closeSince < 0f || _loopTarget != _target)
+            {
+                _loopTarget = _target; _closeSince = Time.time; _loopSweep = 0f; _lastBearing = bearing;
+                return;
+            }
+            _loopSweep += Mathf.Abs(Mathf.DeltaAngle(_lastBearing, bearing)); _lastBearing = bearing;
+        }
+
+        private bool Looping => _closeSince >= 0f && _loopTarget == _target && BotKitRules.Looping(Time.time - _closeSince, _loopSweep);
+
+        // A guest dodging about near him gets a slip trap poured where they're about to run (BotKitRules.ChaseTrapSpot). Not on
+        // Easy; one look every ChaseTrapRest seconds whether it pours or not (a wall in the way, a table top).
+        private void ChaseTrapTick(MatchStateNetwork match)
+        {
+            if (!SoloMatch.Tuning.hunterUsesKit || match == null || match.OilTraps == null || match.OilTrapCharges.Value <= 0 ||
+                Time.time - _chaseTrapAt < BotKitRules.ChaseTrapRest || !match.CanPourOilTrap(_actor)) return;
+            if (!BotKitRules.ChaseTrapSpot(transform.position, transform.forward, _target.transform.position, CurrentVelocity(_target), Looping, out Vector3 spot)) return;
+            if (!UnityEngine.AI.NavMesh.SamplePosition(spot, out var ground, 1f, UnityEngine.AI.NavMesh.AllAreas) ||
+                Mathf.Abs(ground.position.y - transform.position.y) > OilTrapRules.MaxPourRise) return;
+            _trapSpots.Clear();
+            for (int i = 0; i < match.OilTraps.Count; i++) _trapSpots.Add(match.OilTraps[i].position);
+            if (OilTrapRules.TooClose(ground.position, _trapSpots)) return;
+            _chaseTrapAt = Time.time;
+            if (!match.PlaceOilTrapServer(_actor, ground.position, out _)) return;
+            TrapsPoured++; ChaseTraps++; _closeSince = -1f;
         }
 
         private void Patrol()

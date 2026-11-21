@@ -66,6 +66,7 @@ namespace ProjectHollywood.UI
         private readonly List<(Light light, float born, float peak, float seconds)> _flashes = new List<(Light, float, float, float)>();
         private Transform _evidence;
         private GameObject _van;
+        private RaidFlashVisual _vanFlash;
         private Light _key, _rim;
         private AudioSource _music;
         private Volume _volume;
@@ -246,6 +247,7 @@ namespace ProjectHollywood.UI
             bool sirens = !_diddy && shot == _script.stepShots[2];
             // Only in its own shot: its lettering isn't fogged, so it'd hang in the distance of a shot down the same street.
             if (_van != null && _van.activeSelf != sirens) _van.SetActive(sirens);
+            if (_vanFlash != null) _vanFlash.DriveAt(t, sirens);
             foreach (var light in _flashers) if (light != null) light.enabled = sirens && SirenOn(t, light.color.r > .5f);
             foreach (var (glow, red) in _sirenGlows) if (glow != null) glow.enabled = sirens && SirenOn(t, red);
             _hud.SetPicture(MatchCutsceneRules.PictureHeight(ScreenAspect));
@@ -267,7 +269,7 @@ namespace ProjectHollywood.UI
                 foreach (var puppet in _puppets.Values) puppet.Destroy();
                 _puppets.Clear();
                 if (_stageRoot != null) Destroy(_stageRoot);
-                _flashers.Clear(); _flashes.Clear(); _sirenGlows.Clear(); _evidence = null; _van = null;
+                _flashers.Clear(); _flashes.Clear(); _sirenGlows.Clear(); _evidence = null; _van = null; _vanFlash = null;
                 foreach (var material in _ownedMaterials) if (material != null) Destroy(material);
                 _ownedMaterials.Clear();
                 if (_key != null) _key.enabled = false;
@@ -431,23 +433,35 @@ namespace ProjectHollywood.UI
             }
         }
 
-        // The Feds' van the other side of the gate, side on, and a lot of flashing light through the smoke.
+        // The Feds' van the other side of the gate, angled diagonally with perimeter flares & floodlight through the smoke.
         private void BuildVan(Vector3 at, float yaw)
         {
             var van = ReceiptWorldPresenter.BuildRaidVan(_stageRoot.transform);
             van.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f));
             _van = van.gameObject;
-            // The smoke doesn't take light, so the sirens reach it as two glows in the air between it and the lens.
+            _vanFlash = van.GetComponent<RaidFlashVisual>();
+
+            if (_stage != null)
+            {
+                Vector3 outward = Quaternion.Euler(0f, _stage.gate.yaw, 0f) * Vector3.forward;
+                Vector3 inward = -outward;
+                Vector3 along = Vector3.Cross(Vector3.up, inward);
+                Vector3 gateSpot = _stage.gate.World(0f, 0f, 3.8f);
+                gateSpot.y = Ground(gateSpot);
+                FbiRaidVisuals.BuildRaidPerimeter(van, gateSpot, inward, along, _vanFlash, null, _flashers, compactForCutscene: true);
+            }
+
+            // The smoke doesn't take light, so the sirens reach it as two roof-level glows through the haze without washing out the van body.
             var facing = Quaternion.Euler(0f, yaw - 90f, 0f);
-            SirenGlow(at + facing * new Vector3(-3.6f, 3.4f, -3.5f), facing, new Color(1f, .1f, .07f, .62f), true);
-            SirenGlow(at + facing * new Vector3(3.6f, 3.4f, -3.5f), facing, new Color(.1f, .28f, 1f, .7f), false);
+            SirenGlow(at + facing * new Vector3(-2.6f, 3.35f, -3.1f), facing, new Color(1f, .10f, .07f, .46f), true);
+            SirenGlow(at + facing * new Vector3(2.6f, 3.35f, -3.1f), facing, new Color(.10f, .32f, 1f, .52f), false);
             for (int i = 0; i < 4; i++)
             {
                 var light = new GameObject("Flasher").AddComponent<Light>();
                 light.transform.SetParent(van, false);
-                light.transform.localPosition = new Vector3(i % 2 == 0 ? -.6f : .6f, 2.6f, 1.4f - (i < 2 ? 0f : 2.6f));
+                light.transform.localPosition = new Vector3(i % 2 == 0 ? -.68f : .68f, 2.75f, 1.02f - (i < 2 ? 0f : 3.45f));
                 light.type = LightType.Point; light.range = 20f; light.intensity = 9f; light.shadows = LightShadows.None;
-                light.color = i % 2 == 0 ? new Color(1f, .1f, .1f) : new Color(.15f, .3f, 1f);
+                light.color = i % 2 == 0 ? new Color(1f, .1f, .1f) : new Color(.15f, .35f, 1f);
                 _flashers.Add(light);
             }
         }
@@ -619,9 +633,8 @@ namespace ProjectHollywood.UI
         private const float MusicStart = 11.61f;
         private float MusicLevel()
         {
-            float master = AudioManager.Instance != null ? AudioManager.Instance.masterVolume : 1f;
             float end = _script != null ? Mathf.Clamp01((_script.Duration - _clock) / .5f) : 0f;
-            return .62f * master * end;
+            return .62f * end;
         }
 
         // ------------------------------------------------------------------------------------------------ keeping out of the way

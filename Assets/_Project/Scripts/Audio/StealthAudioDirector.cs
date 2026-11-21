@@ -22,13 +22,22 @@ namespace ProjectHollywood.Audio
             public uint epoch;
         }
 
+        private readonly struct SurfaceKey : System.IEquatable<SurfaceKey>
+        {
+            public readonly Collider collider;
+            public readonly int submesh;
+            public SurfaceKey(Collider collider, int submesh) { this.collider = collider; this.submesh = submesh; }
+            public bool Equals(SurfaceKey other) => ReferenceEquals(collider, other.collider) && submesh == other.submesh;
+            public override int GetHashCode() => ((!ReferenceEquals(collider, null) ? collider.GetHashCode() : 0) * 397) ^ submesh;
+        }
+
         private static StealthAudioDirector _instance;
         private readonly Dictionary<NetworkPlayerCharacter, ActorTrack> _actors = new Dictionary<NetworkPlayerCharacter, ActorTrack>(10);
         private readonly List<NetworkPlayerCharacter> _stale = new List<NetworkPlayerCharacter>(10);
         private readonly RaycastHit[] _groundHits = new RaycastHit[16];
         private readonly RaycastHit[] _occlusionHits = new RaycastHit[32];
-        private readonly Dictionary<Collider, FootSurface> _surfaces = new Dictionary<Collider, FootSurface>(256);
-        private double _nextThreatSample, _nextHeartbeat;
+        private readonly Dictionary<SurfaceKey, FootSurface> _surfaces = new Dictionary<SurfaceKey, FootSurface>(256);
+        private double _nextThreatSample, _lastHeartbeat = double.NegativeInfinity;
         private float _targetThreat, _threat;
         private bool _wasPlaying, _wasMuted, _felt, _rumbling;
         private double _lastBeat = double.NegativeInfinity;
@@ -59,7 +68,7 @@ namespace ProjectHollywood.Audio
             if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
                 AudioManager.Instance?.WarmStealthAudio();
             var track = new ActorTrack { variation = unchecked((int)actor.NetworkObjectId), epoch = actor.MovementEpoch.Value };
-            track.cadence.Reset(actor.SyncedPosition.Value, Time.unscaledTimeAsDouble);
+            track.cadence.Reset(actor.IsOwner ? actor.transform.position : actor.SyncedPosition.Value, Time.unscaledTimeAsDouble);
             _instance._actors.Add(actor, track);
         }
 
@@ -84,7 +93,8 @@ namespace ProjectHollywood.Audio
 
         private void StopPresentation()
         {
-            _targetThreat = _threat = 0f; _nextHeartbeat = _nextThreatSample = 0; _felt = false;
+            _targetThreat = _threat = 0f; _nextThreatSample = 0; _felt = false;
+            _lastHeartbeat = double.NegativeInfinity;
             StopRumble();
             AudioManager.Instance?.StopStealthAudio(); _wasPlaying = false;
         }
@@ -130,12 +140,15 @@ namespace ProjectHollywood.Audio
             // Match relative sound direction to the avatar while retaining camera-facing stereo.
             Vector3 listenerOffset = camera != null ? camera.transform.position - body : Vector3.zero;
             double now = Time.unscaledTimeAsDouble;
+            bool bassDrop = match.PartyEventOn(PartyEvent.BassDrop);
             _stale.Clear();
             foreach (var pair in _actors)
             {
                 var actor = pair.Key; var track = pair.Value;
                 if (actor == null || !actor.IsSpawned) { _stale.Add(actor); continue; }
-                Vector3 feet = actor.SyncedPosition.Value;
+                Vector3 feet = (actor == viewer && actor.IsOwner && actor.IsAlive.Value && !actor.IsRecoveryProxy.Value)
+                    ? actor.transform.position
+                    : actor.SyncedPosition.Value;
                 if (!GameplayPhysics.IsFinite(feet)) { track.cadence.Reset(Vector3.zero, now); continue; }
                 if (track.epoch != actor.MovementEpoch.Value)
                 { track.epoch = actor.MovementEpoch.Value; track.cadence.Reset(feet, now); track.landing.Reset(); continue; }
@@ -143,20 +156,22 @@ namespace ProjectHollywood.Audio
                 // A human Diddy hears everyone else's steps with sharper ears (his own are not boosted).
                 bool hunterEars = viewer.Role.Value == PlayerRole.Hunter && actor != viewer;
                 profile = StealthAudioRules.HeardBy(profile, hunterEars);
-                bool active = actor.IsAlive.Value && !actor.IsHidden.Value && !actor.IsRecoveryProxy.Value && !actor.IsStunned.Value && !actor.IsSwimming &&
+                if (bassDrop && actor != viewer)
+                    profile = new StealthStepProfile(profile.Stride, profile.Range * PartyEventRules.BassDropHearingFactor, profile.Gain * .65f);
+                bool active = actor.IsAlive.Value && !actor.IsHidden.Value && !actor.IsRecoveryProxy.Value && !actor.IsStunned.Value && !actor.IsSwimming && !actor.IsRidingScooter &&
                     (actor.Role.Value == PlayerRole.Hunter || actor.Role.Value == PlayerRole.Survivor);
                 bool inRange = (feet - body).sqrMagnitude <= profile.Range * profile.Range;
-                Collider ground = null;
-                bool grounded = active && inRange && Grounded(actor, feet, out ground);
+                RaycastHit groundHit = default;
+                bool grounded = active && inRange && Grounded(actor, feet, out groundHit);
                 float impact = track.landing.Sample(feet.y, now);
                 bool landed = impact > 0f && grounded;
                 if (landed) track.cadence.Reset(feet, now);
                 else if (!track.cadence.Sample(feet, now, active, grounded, profile.Stride)) continue;
-                bool clear = actor == viewer || ClearSoundPath(body + Vector3.up * 1.2f,
-                    feet + Vector3.up * .8f, viewer.transform, actor.transform);
+                bool clear = actor == viewer || ClearSoundPath(body + Vector3.up * 1.4f,
+                    feet + Vector3.up * (actor.IsCrouching.Value ? .85f : 1.3f), viewer.transform, actor.transform);
                 float gain = profile.Gain * (clear ? 1f : StealthAudioRules.WallGain(hunterEars)) * (actor == viewer ? .4f : 1f);
                 Vector3 point = feet + Vector3.up * .05f + listenerOffset;
-                var surface = SurfaceOf(ground);
+                var surface = SurfaceOf(groundHit);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
                 LastStepSurface = surface;
                 if (landed) { LandingsPlayed++; LastLandingImpact = impact; }
@@ -184,7 +199,12 @@ namespace ProjectHollywood.Audio
             // The rumble is a short kick on each felt beat.
             if (_rumbling && Time.unscaledTimeAsDouble - _lastBeat > .09) StopRumble();
             if (!viewer.IsAlive.Value || viewer.Role.Value != PlayerRole.Survivor || viewer.IsRecoveryProxy.Value || viewer.IsTraitor.Value)
-            { _threat = _targetThreat = 0; _felt = false; audio?.StopStealthHeartbeat(); return; }
+            {
+                _threat = _targetThreat = 0; _felt = false;
+                _lastHeartbeat = double.NegativeInfinity;
+                audio?.StopStealthHeartbeat();
+                return;
+            }
             if (now >= _nextThreatSample)
             {
                 _nextThreatSample = now + .1; _targetThreat = 0f; _felt = false;
@@ -206,12 +226,18 @@ namespace ProjectHollywood.Audio
                 }
             }
             _threat = Mathf.MoveTowards(_threat, _targetThreat, Time.unscaledDeltaTime * 1.5f);
-            // Nerves: unsent photos on your own phone keep a heartbeat going with Diddy nowhere near. Audio only: the red
-            // screen-edge throb (ScreenEffectsDirector reads HeartbeatThreat) stays his alone.
-            float beat = Mathf.Max(_threat, ReceiptRules.NervesHeartbeat(viewer.Photos.Value));
-            if (beat <= .03f) { audio?.StopStealthHeartbeat(); _nextHeartbeat = now; return; }
-            if (now < _nextHeartbeat) return;
-            _nextHeartbeat = now + StealthAudioRules.HeartbeatInterval(beat);
+            // Unsent photos give the occasional nervous beat before the raid. Nearby danger can immediately speed it up.
+            float nerves = match.Raid.Value == RaidStage.None ? ReceiptRules.NervesHeartbeat(viewer.Photos.Value) : 0f;
+            float beat = Mathf.Max(_threat, nerves);
+            if (beat <= .03f)
+            {
+                audio?.StopStealthHeartbeat();
+                _lastHeartbeat = double.NegativeInfinity;
+                return;
+            }
+            float interval = _threat > .03f ? StealthAudioRules.HeartbeatInterval(beat) : StealthAudioRules.NervesHeartbeatInterval(nerves);
+            if (now - _lastHeartbeat < interval) return;
+            _lastHeartbeat = now;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             HeartbeatDecisions++;
 #endif
@@ -229,30 +255,51 @@ namespace ProjectHollywood.Audio
             }
         }
 
-        private bool Grounded(NetworkPlayerCharacter actor, Vector3 feet, out Collider ground)
+        private bool Grounded(NetworkPlayerCharacter actor, Vector3 feet, out RaycastHit groundHit)
         {
-            ground = null;
-            int hits = Physics.RaycastNonAlloc(feet + Vector3.up * .25f, Vector3.down, _groundHits, .55f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            groundHit = default;
+            int hits = Physics.RaycastNonAlloc(feet + Vector3.up * .30f, Vector3.down, _groundHits, .75f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             float nearest = float.MaxValue;
             for (int i = 0; i < hits; i++)
             {
                 var hit = _groundHits[i];
-                if (hit.normal.y < .45f || hit.transform.IsChildOf(actor.transform) ||
-                    hit.collider.GetComponentInParent<NetworkPlayerCharacter>() != null) continue;
+                if (!ValidFloorHit(actor, hit)) continue;
                 // RaycastNonAlloc is unordered; the closest hit is the floor actually underfoot (a rug over a floor).
-                if (hit.distance < nearest) { nearest = hit.distance; ground = hit.collider; }
+                if (hit.distance < nearest) { nearest = hit.distance; groundHit = hit; }
             }
-            return ground != null;
+            if (groundHit.collider != null) return true;
+
+            // Center ray missed a hairline seam or curb edge: sweep with a small foot-radius sphere.
+            hits = Physics.SphereCastNonAlloc(feet + Vector3.up * .35f, .18f, Vector3.down, _groundHits, .65f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            nearest = float.MaxValue;
+            for (int i = 0; i < hits; i++)
+            {
+                var hit = _groundHits[i];
+                if (!ValidFloorHit(actor, hit)) continue;
+                if (hit.distance < nearest) { nearest = hit.distance; groundHit = hit; }
+            }
+            return groundHit.collider != null;
         }
 
-        // Classification reads names, so it runs once per collider and is cached.
-        private FootSurface SurfaceOf(Collider ground)
+        private static bool ValidFloorHit(NetworkPlayerCharacter actor, in RaycastHit hit)
         {
+            if (hit.collider == null || hit.normal.y < .45f) return false;
+            if (hit.transform.IsChildOf(actor.transform)) return false;
+            if (hit.collider.GetComponentInParent<NetworkPlayerCharacter>() != null) return false;
+            return !hit.collider.TryGetComponent<SwimWater>(out _);
+        }
+
+        // Classification reads names, so it runs once per collider+submesh and is cached.
+        private FootSurface SurfaceOf(in RaycastHit groundHit)
+        {
+            var ground = groundHit.collider;
             if (ground == null) return FootSurface.Concrete;
-            if (_surfaces.TryGetValue(ground, out var surface)) return surface;
+            int submesh = FootSurfaceProbe.SubmeshIndexOf(ground, groundHit.triangleIndex);
+            var key = new SurfaceKey(ground, submesh);
+            if (_surfaces.TryGetValue(key, out var surface)) return surface;
             if (_surfaces.Count > 4096) _surfaces.Clear();
-            surface = FootSurfaceProbe.Resolve(ground);
-            _surfaces[ground] = surface;
+            surface = FootSurfaceProbe.Resolve(groundHit);
+            _surfaces[key] = surface;
             return surface;
         }
 

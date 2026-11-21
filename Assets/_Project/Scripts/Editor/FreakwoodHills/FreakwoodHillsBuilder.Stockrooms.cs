@@ -120,16 +120,64 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             set[Silver].Box(new Vector3(48.16f, 1.34f, zc + 2.6f), new Vector3(.04f, .02f, 1.9f));
             foreach (int k in new[] { 0, 1, 2 }) set[k == 0 ? ledRedMat : k == 1 ? RackBlue : blackPaint].Box(new Vector3(48.16f, 2.1f - k * .22f, zc + 2.1f + k * .3f), new Vector3(.006f, .02f, .8f - k * .15f));
             set[whitePaint].Lathe(new Vector3(48.12f, 3.5f, zc + 2.6f), new[] { new Vector2(.22f, 0f), new Vector2(.22f, .03f) }, 16, true, false);
-            // Strip lights on the ceiling, an exit sign over the alley door, an extinguisher beside it, a yellow safety pad on the floor.
+            // Strip lights in industrial steel troffer housings, framed illuminated EXIT box, safety tool board, dado rail & ceiling C-beam frieze.
             var tube = Mat("StripLight", new Color(.9f, .95f, 1f), .5f, 0f, null, null, new Color(1.5f, 1.55f, 1.6f));
+            var beamSteel = Mat("StockroomBeam", new Color(.14f, .15f, .17f), .5f, .35f);
+            var corkBoard = Mat("StockroomCork", new Color(.58f, .42f, .24f), .1f);
+            var matCharcoal = Mat("DeskMatRubber", new Color(.06f, .06f, .07f), .15f);
             foreach (var (x, z) in new[] { (50.8f, zc - 3.5f), (50.8f, zc + 3.5f), (53.6f, zc - 3.5f), (53.6f, zc + 3.5f) })
+            {
                 set[tube].Box(new Vector3(x, ShopGround - .26f, z), new Vector3(.12f, .04f, 1.6f));
-            SignText(root, "EXIT", new Vector3(55.46f, 2.6f, zc + .65f), 90f, .09f, new Color(.3f, 1f, .45f));
+                set[Silver].Box(new Vector3(x, ShopGround - .22f, z), new Vector3(.24f, .025f, 1.66f));
+                set[beamSteel].Box(new Vector3(x, ShopGround - .205f, z), new Vector3(.26f, .016f, 1.68f));
+                foreach (float dz in new[] { -.65f, .65f })
+                    set[beamSteel].Box(new Vector3(x, (ShopGround - .2f + ShopGround) * .5f, z + dz), new Vector3(.02f, .2f, .02f));
+            }
+            // Perimeter dark-steel ceiling C-beam cornice & south-wall industrial steel bumper dado around lockers.
+            float wz = sz0 + (i == 0 ? .48f : .28f);
+            set[beamSteel].Box(new Vector3(55.44f, ShopGround - .18f, zc), new Vector3(.08f, .14f, sz1 - sz0 - .3f));
+            foreach (float pz in new[] { wz, sz1 - .28f })
+                set[beamSteel].Box(new Vector3(51.8f, ShopGround - .18f, pz), new Vector3(7.3f, .14f, .08f));
+            set[beamSteel].Box(new Vector3(54.05f, 1.15f, wz), new Vector3(2.7f, .065f, .04f));
+            set[beamSteel].Box(new Vector3(49.1f, 1.15f, wz), new Vector3(1.8f, .065f, .04f));
+            // Framed cork bulletin schedule & safety notice board mounted cleanly above the 5 staff lockers.
+            set[beamSteel].Bevel(new Vector3(51.4f, 2.75f, wz), new Vector3(1.9f, .98f, .03f), Quaternion.identity, .006f);
+            set[corkBoard].Box(new Vector3(51.4f, 2.75f, wz + .016f), new Vector3(1.78f, .86f, .015f));
+            set[Cream].Box(new Vector3(50.95f, 2.86f, wz + .028f), new Vector3(.34f, .44f, .008f));
+            set[whitePaint].Box(new Vector3(51.45f, 2.78f, wz + .028f), new Vector3(.42f, .52f, .008f));
+            set[RackBlue].Box(new Vector3(51.98f, 2.9f, wz + .028f), new Vector3(.3f, .22f, .008f));
+            // Wall-mounted steel EXIT housing backing + emergency extinguisher safety sign plaque on east wall.
+            set[beamSteel].Bevel(new Vector3(55.48f, 2.6f, zc + .65f), new Vector3(.06f, .38f, .82f), Quaternion.identity, .008f);
+            SignText(root, "EXIT", new Vector3(55.44f, 2.6f, zc + .65f), 90f, .09f, new Color(.3f, 1f, .45f));
             set[Mat("Extinguisher", new Color(.75f, .05f, .05f), .5f)].Lathe(new Vector3(55.42f, .95f, zc - 1.3f), new[] { new Vector2(.06f, 0f), new Vector2(.07f, .05f), new Vector2(.07f, .4f), new Vector2(.03f, .46f), new Vector2(.02f, .52f) }, 10, true, false);
             set[blackPaint].Box(new Vector3(55.42f, 1.5f, zc - 1.3f), new Vector3(.05f, .08f, .06f));
+            set[beamSteel].Box(new Vector3(55.45f, 1.98f, zc - 1.3f), new Vector3(.025f, .5f, .42f));
+            set[Cream].Box(new Vector3(55.435f, 1.98f, zc - 1.3f), new Vector3(.018f, .42f, .34f));
+            set[ledRedMat].Box(new Vector3(55.425f, 2.08f, zc - 1.3f), new Vector3(.012f, .12f, .24f));
+            // Anti-fatigue desk floor mat + desk blotter & paperwork trays on the stockroom desk.
+            set[matCharcoal].Bevel(desk + new Vector3(.05f, .008f, -.25f), new Vector3(1.85f, .016f, 1.55f), Quaternion.identity, .006f);
+            set[blackPaint].Box(desk + new Vector3(.1f, .8f, -.05f), new Vector3(.68f, .008f, .42f));
+            set[Silver].Box(desk + new Vector3(-.6f, .82f, .18f), new Vector3(.28f, .05f, .34f));
+            set[Cream].Box(desk + new Vector3(-.6f, .86f, .18f), new Vector3(.22f, .03f, .28f));
             var yellow = Mat("SafetyYellow", new Color(.9f, .72f, .05f), .3f);
             foreach (float dz in new[] { -1.1f, 1.1f }) set[yellow].Box(new Vector3(54.7f, .014f, zc + .65f + dz), new Vector3(1.9f, .004f, .08f));
             foreach (float dx in new[] { -.95f, .95f }) set[yellow].Box(new Vector3(54.7f + dx, .014f, zc + .65f), new Vector3(.08f, .004f, 2.2f));
+            // Steel electrical breaker cabinet on south wall + overhead galvanized conduit pipework & stainless coffee/prep bench on west wall.
+            set[beamSteel].Bevel(new Vector3(54.35f, 1.65f, wz), new Vector3(.56f, .78f, .12f), Quaternion.identity, .01f);
+            set[yellow].Box(new Vector3(54.35f, 1.82f, wz + .065f), new Vector3(.22f, .14f, .006f));
+            Rod(set, Silver, new Vector3(50.2f, 2.68f, wz - .02f), new Vector3(55.45f, 2.68f, wz - .02f), .024f, 8);
+            Rod(set, Silver, new Vector3(54.35f, 2.04f, wz), new Vector3(54.35f, 2.68f, wz - .02f), .02f, 8);
+            Rod(set, Silver, new Vector3(55.46f, 2.78f, wz - .02f), new Vector3(55.46f, 2.78f, sz1 - .26f), .024f, 8);
+            var prep = new Vector3(48.46f, 0f, zc - 5.2f);
+            set[Silver].Bevel(prep + Vector3.up * .84f, new Vector3(.55f, .04f, 1.0f), Quaternion.identity, .008f);
+            foreach (float lz in new[] { -.42f, .42f })
+                foreach (float lx in new[] { -.22f, .22f })
+                    set[Silver].Cylinder(prep + new Vector3(lx, 0f, lz), .022f, .84f, 6);
+            set[blackPaint].Bevel(prep + new Vector3(-.08f, 1.04f, -.22f), new Vector3(.28f, .36f, .32f), Quaternion.identity, .01f);
+            set[Silver].Cylinder(prep + new Vector3(.02f, .96f, -.22f), .075f, .16f, 8);
+            set[doorWood].Bevel(new Vector3(48.13f, 1.75f, zc - 5.2f), new Vector3(.025f, .55f, .72f), Quaternion.identity, .006f);
+            set[whitePaint].Box(new Vector3(48.148f, 1.75f, zc - 5.2f), new Vector3(.008f, .44f, .58f));
+            boxes.Add((prep + Vector3.up * .45f, new Vector3(.58f, .9f, 1.04f), Quaternion.identity));
             // The safe room's vault door (the jeweller's), or shaker doors on the stock cupboard (the others), on the 48.85 block's east face.
             var front = new Vector3(49.16f, 0f, sz1 - 1.1f);
             if (i == 2)

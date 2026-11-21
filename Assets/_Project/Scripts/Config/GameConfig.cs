@@ -36,6 +36,12 @@ namespace ProjectHollywood.Config
         public float jumpHeight = 1.25f;
         public float gravity = -22.0f;
 
+        [Header("Movement Weight (locomotion plan phase 6, opt-in)")]
+        [Tooltip("Seconds from standing to full speed (also how fast turns and reversals go). 0 = instant, the original movement. Try 0.15.")]
+        public float moveAccelerationSeconds = 0f;
+        [Tooltip("Seconds from full speed to a stop once the stick is let go. 0 = instant, the original movement. Try 0.12.")]
+        public float moveBrakingSeconds = 0f;
+
         [Header("Combat & Health (Bp_MasterKiller / Bp_Survivor)")]
         public int survivorMaxHealth = 100;
         public int hunterMeleeDamage = 50;
@@ -69,6 +75,8 @@ namespace ProjectHollywood.Config
         [Header("Character Definitions")]
         public CharacterDefinition hunterDefinition;
         public CharacterDefinition survivorDefinition;
+        [Tooltip("Visual-only survivor roster used by the dedicated character selection stage.")]
+        public GameObject survivorPreviewPrefab;
 
         private static GameConfig _cachedInstance;
         public static GameConfig Instance

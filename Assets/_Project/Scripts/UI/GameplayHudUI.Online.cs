@@ -55,7 +55,11 @@ namespace ProjectHollywood.UI
             {
                 var local=NetworkPlayerCharacter.LocalPlayer;
                 if(local==null)return;
-                local.RequestSurvivorCharacterRpc((byte)ProjectHollywood.Progression.PlayerProgress.CycleSurvivor());
+                SurvivorSelectionUI.Open(() =>
+                {
+                    if (local != null && local.IsSpawned)
+                        local.RequestSurvivorCharacterRpc((byte)ProjectHollywood.Progression.PlayerProgress.PlayableSurvivor);
+                }, lobby: true);
             });
             _copyButton = OnlineButton("CopyJoinCodeButton","COPY CODE",.04f,.38f,.45f,.52f,CopyJoinCode);
             _inviteButton = OnlineButton("InviteButton","INVITE",.51f,.38f,.96f,.52f,InviteFriend);
@@ -137,7 +141,7 @@ namespace ProjectHollywood.UI
                 _characterButton.interactable=match.Phase.Value!=MatchPhase.Playing;
                 string role=match.AiHunterMode.Value?"Guest vs AI Diddy":preference==PlayerRole.Hunter?"Diddy":preference==PlayerRole.Survivor?"Guest":"Any";
                 // The build goes with the code: a friend on PC or phone needs the same one to see and join this lobby.
-                _lobbyInfo.text=$"LOBBY · {match.ReadyHumans} human players ready\nRole: {role} · Survivor: {LobbyCharacterText(local)}\n"+
+                _lobbyInfo.text=$"LOBBY · {match.ReadyHumans} human {(match.ReadyHumans==1?"player":"players")} ready\nRole: {role} · Survivor: {LobbyCharacterText(local)}\n"+
                     "Friends need build "+NetBuildIdentity.DisplayLabel;
                 UpdateLobbyCode();
             }

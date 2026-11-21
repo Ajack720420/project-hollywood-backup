@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Collections;
 using ProjectHollywood.Audio;
+using ProjectHollywood.Gameplay;
 using ProjectHollywood.Networking;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -35,6 +36,65 @@ namespace ProjectHollywood.Editor
             Assert.That(cloak.Gain, Is.LessThan(walk.Gain));
         }
 
+        [Test]
+        public void SprintingSurvivorHasGreaterRangeAndGainThanWalking()
+        {
+            var walk = StealthAudioRules.StepProfile(PlayerRole.Survivor, false, false, false);
+            var sprint = StealthAudioRules.StepProfile(PlayerRole.Survivor, false, true, false);
+            Assert.That(sprint.Range, Is.GreaterThan(walk.Range));
+            Assert.That(sprint.Gain, Is.GreaterThan(walk.Gain));
+        }
+
+        [Test]
+        public void SteepStairMovementDoesNotTriggerTeleportReset()
+        {
+            var cadence = new StealthStepCadence();
+            Assert.IsFalse(cadence.Sample(Vector3.zero, 0, true, true, 1.5f));
+            // 4.5 Hz coarse snapshots down a steep staircase (1.2m horizontal + -1.0m vertical across .22s batches has
+            // 3D delta > 1.5m but valid horizontal and vertical stair deltas).
+            int steps = 0;
+            for (int i = 1; i <= 10; i++)
+                if (cadence.Sample(new Vector3(i * 1.2f, i * -1.0f, 0), i * .22, true, true, 1.5f)) steps++;
+            Assert.That(steps, Is.GreaterThanOrEqualTo(5));
+        }
+
+        [Test]
+        public void FootstepPoolStealsQuietestVoiceWhenSaturated()
+        {
+            var singleton = typeof(AudioManager).GetProperty("Instance", BindingFlags.Public | BindingFlags.Static);
+            var previous = AudioManager.Instance;
+            var go = new GameObject("FootstepVoiceStealingTest");
+            try
+            {
+                singleton.SetValue(null, null);
+                var manager = go.AddComponent<AudioManager>();
+                manager.masterVolume = 1f;
+                manager.footstepVolume = 1f;
+                manager.WarmStealthAudio();
+                var sources = (AudioSource[])typeof(AudioManager)
+                    .GetField("_footstepVoices", BindingFlags.Instance | BindingFlags.NonPublic)
+                    .GetValue(manager);
+                Assert.That(sources.Length, Is.EqualTo(12));
+
+                for (int i = 0; i < sources.Length; i++)
+                    Assert.IsTrue(manager.PlayStealthFootstep(Vector3.zero, 14f, .1f + i * .01f, i));
+                foreach (var src in sources)
+                    Assert.That(src.volume, Is.LessThan(.3f));
+
+                Assert.IsTrue(manager.PlayStealthFootstep(Vector3.zero, 14f, .85f, 99));
+                Assert.That(sources.Max(s => s.volume), Is.EqualTo(.85f).Within(.001f));
+
+                // A step quieter than every playing voice must not steal any slot.
+                Assert.IsFalse(manager.PlayStealthFootstep(Vector3.zero, 14f, .02f, 100));
+                Assert.That(sources.Min(s => s.volume), Is.GreaterThanOrEqualTo(.109f));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(go);
+                singleton.SetValue(null, previous);
+            }
+        }
+
         [TestCase(22f)]
         [TestCase(1000f)]
         [TestCase(-1f)]
@@ -53,6 +113,16 @@ namespace ProjectHollywood.Editor
             Assert.That(close, Is.GreaterThan(distant));
             Assert.That(StealthAudioRules.HeartbeatThreat(5f, false), Is.LessThan(close / 2f));
             Assert.That(StealthAudioRules.HeartbeatInterval(close), Is.LessThan(StealthAudioRules.HeartbeatInterval(distant)));
+        }
+
+        [Test]
+        public void PhotoNervesLeaveQuietBetweenBeatsUntilTheHunterIsNear()
+        {
+            float onePhoto = ReceiptRules.NervesHeartbeat(1);
+            float fullPhone = ReceiptRules.NervesHeartbeat(ReceiptRules.MaxPhotos);
+            Assert.Greater(StealthAudioRules.NervesHeartbeatInterval(onePhoto), StealthAudioRules.NervesHeartbeatInterval(fullPhone));
+            Assert.GreaterOrEqual(StealthAudioRules.NervesHeartbeatInterval(fullPhone), 2.5f);
+            Assert.Less(StealthAudioRules.HeartbeatInterval(.55f), 1f);
         }
 
         [Test]

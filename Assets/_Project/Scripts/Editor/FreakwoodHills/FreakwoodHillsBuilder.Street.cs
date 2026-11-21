@@ -116,8 +116,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
 
         static void TrashBin(GeoSet set, List<(Vector3, Vector3, Quaternion)> boxes, Vector3 foot)
         {
-            set[blackPaint].Lathe(foot, new[] { new Vector2(.25f, 0f), new Vector2(.27f, .86f), new Vector2(.3f, .88f), new Vector2(.3f, .92f), new Vector2(.22f, 1f), new Vector2(0f, 1.03f) }, 10, false, false);
-            set[gold].Lathe(foot + Vector3.up * .48f, new[] { new Vector2(.268f, 0f), new Vector2(.272f, .05f) }, 10, false, false);
+            FreakwoodHillsLuxuryShapes.LuxuryReceptacle(set, foot, blackPaint, brass, chrome);
             boxes.Add((foot + Vector3.up * .5f, new Vector3(.55f, 1f, .55f), Quaternion.identity));
         }
 

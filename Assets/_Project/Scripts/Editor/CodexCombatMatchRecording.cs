@@ -103,7 +103,7 @@ private sealed class CodexCombatMatchRecording : MonoBehaviour
         timeline = new StreamWriter(Path.Combine(folder, "cue_timeline.tsv"), false);
         foreach (var listener in FindObjectsByType<AudioListener>(FindObjectsSortMode.None)) listener.enabled = false;
         gameObject.AddComponent<AudioListener>();
-        AudioListener.pause = false; AudioListener.volume = 1;
+        AudioListener.pause = false;
         mix = gameObject.AddComponent<CodexCombatMixCapture>();
         start = Time.realtimeSinceStartup;
         mix.Begin(Path.Combine(folder, "live_game_audio.wav"));

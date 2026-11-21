@@ -261,6 +261,7 @@ namespace ProjectHollywood.Player
                 SurvivorWardrobe.Attach(this);
                 SkeletalActionPresentation.Attach(this);
                 BloodPresenter.Attach(this);
+                SwimPresentation.Attach(this);
             }
             InitializeOilPresentation();
             StealthAudioDirector.Register(this);
@@ -287,6 +288,7 @@ namespace ProjectHollywood.Player
                 _currentHidingSpot.ForceReleaseServer();
                 _currentHidingSpot = null;
             }
+            if (IsServer) DismountScooterIfRidingServer();
             if (IsServer) MatchStateNetwork.Instance?.ReleaseDepartingCarrierServer(this);
 
             if (IsServer && !IsBot.Value && !IsRecoveryProxy.Value)
@@ -373,6 +375,7 @@ namespace ProjectHollywood.Player
         private void LateUpdate()
         {
             UpdateFlashlightPresentation();
+            UpdatePresentationFlags();
             if (IsOwner && !IsBot.Value && !IsRecoveryProxy.Value)
             {
                 UpdateLocalThirdPersonCamera();
@@ -459,6 +462,16 @@ namespace ProjectHollywood.Player
                 attackPressed = false;
             }
             if (IsRidingVehicle) { GatherVehicleInput(input, attackPressed); return; }
+            if (IsRidingScooter)
+            {
+                bool ringBell = GameControls.UsingController
+                    ? GameControls.Pressed(Gamepad.current?.rightShoulder) || input.padFire
+                    : attackPressed;
+                if (ringBell) RequestScooterBellRpc();
+                if (input.flashlight) ToggleFlashlightServerRpc();
+                HandlePingInput(input);
+                return;
+            }
             // To the weapon in hand, or the one the empty-weapon fallback switches to (NetworkPlayerCharacter.WeaponFallback).
             // At a hangout the attack button is the slap, the gun in hand, or in a car the horn (NetworkPlayerCharacter.Guns / Vehicles).
             // A pad's swing is a slap there, whatever's in hand; its fire button shoots, or slaps with empty hands.
@@ -580,7 +593,7 @@ namespace ProjectHollywood.Player
         public void SetCrouchServer(bool crouch)
         {
             if (!IsServer || IsCrouching.Value == crouch) return;
-            if (!CanActServer || IsHidden.Value || Role.Value != PlayerRole.Survivor || MechanicsMovementLocked) return;
+            if (!CanActServer || IsHidden.Value || Role.Value != PlayerRole.Survivor || MechanicsMovementLocked || IsRidingScooter) return;
             if (crouch && IsSwimming) return;
             if (!crouch && !GameplayPhysics.CanOccupy(transform.position, 1.8f, _cc.radius, transform)) return;
             IsCrouching.Value = crouch;
@@ -596,6 +609,7 @@ namespace ProjectHollywood.Player
         {
             if (!CanActServer || IsRidingTrain) return;
             if (IsRidingVehicle) { RidingVehicle.ExitServer(this); return; }
+            if (TryScooterInteractServer()) return;
             if (TryDealInteractServer()) return;
             if (TryMechanicsInteractServer()) return;
 
@@ -677,6 +691,7 @@ namespace ProjectHollywood.Player
                 return;
             }
 
+            if (TryScooterPrompt(out string scooterPrompt)) { CurrentInteractionPrompt = scooterPrompt; return; }
             if (TryDealPrompt(out string dealPrompt)) { CurrentInteractionPrompt = dealPrompt; return; }
             if (TryMechanicsPrompt(out string mechanicsPrompt)) { CurrentInteractionPrompt = mechanicsPrompt; return; }
 
@@ -770,19 +785,21 @@ namespace ProjectHollywood.Player
             {
                 _vaultThroughWall = false; _vaultArc = 0f;
                 if (Vector3.Distance(transform.position, _vaultTargetPos) < 4f) transform.position = _vaultTargetPos;
+                CarryOutOfVaultServer();
                 RefreshVisualState();
             }
             if (_vaultTimer > 0f)
             {
                 _vaultTimer -= dt;
-                float t = Mathf.Clamp01(1f - _vaultTimer / _vaultDuration);
+                // Eased along the same line and arc in the same time (VaultRules.Ease), so the body slows into the hands and out.
+                float t = VaultLineShare(Mathf.Clamp01(1f - _vaultTimer / _vaultDuration));
                 Vector3 next = Vector3.Lerp(_vaultStartPos, _vaultTargetPos, t) + Vector3.up * (Mathf.Sin(t * Mathf.PI) * (_vaultArc > 0f ? _vaultArc : 0.8f));
                 if (!_vaultThroughWall && !GameplayPhysics.CanOccupy(next, _cc.height, _cc.radius, transform, _vaultObstacle))
                 {
                     _vaultTimer = 0;
                 }
                 else transform.position = next;
-                if (_vaultTimer <= 0f) { _vaultArc = 0f; _vaultThroughWall = false; RefreshVisualState(); }
+                if (_vaultTimer <= 0f) { _vaultArc = 0f; _vaultThroughWall = false; CarryOutOfVaultServer(); RefreshVisualState(); }
                 SyncedPosition.Value = transform.position;
                 return;
             }
@@ -863,7 +880,7 @@ namespace ProjectHollywood.Player
             return false;
         }
 
-        public void PerformVaultServer(Vector3 destination, Transform obstacle = null)
+        public void PerformVaultServer(Vector3 destination, Transform obstacle = null, VaultKind kind = VaultKind.Tall)
         {
             if (!CanActServer || IsHidden.Value || IsOilSliding.Value || OilRushRemaining.Value > 0 || _vaultTimer > 0f || !GameplayPhysics.IsFinite(destination)) return;
             if (Hold.Value.kind != HoldKind.None || MechanicsMovementLocked) return;
@@ -874,6 +891,7 @@ namespace ProjectHollywood.Player
                 Vector3 point = Vector3.Lerp(transform.position, destination, t) + Vector3.up * (Mathf.Sin(t * Mathf.PI) * 0.8f);
                 if (!GameplayPhysics.CanOccupy(point, _cc.height, _cc.radius, transform, obstacle)) return;
             }
+            _vaultCarrySpeed = _serverPlanar.magnitude;
             ResetMovementEpochServer();
             _vaultStartPos = transform.position;
             _vaultTargetPos = destination;
@@ -881,6 +899,7 @@ namespace ProjectHollywood.Player
             _vaultDuration = Mathf.Max(0.1f, GameConfig.Instance != null ? GameConfig.Instance.vaultDurationSeconds : 0.45f);
             _vaultTimer = _vaultDuration;
             _vaultArc = 0f; _vaultThroughWall = false;
+            ShowVaultServer(kind, _vaultStartPos, destination);
             _cc.enabled = false;
         }
 
@@ -1065,6 +1084,7 @@ namespace ProjectHollywood.Player
         {
             if (!IsServer || !IsAlive.Value || Role.Value != PlayerRole.Survivor || IsTraitor.Value) return;
 
+            DismountScooterIfRidingServer("KNOCKED OFF SCOOTER");
             HitReactionAt.Value = PresentationTime;
             Health.Value = Mathf.Max(0, Health.Value - damage);
             if (Health.Value <= 0) EliminateServer(attackerId);
@@ -1082,6 +1102,7 @@ namespace ProjectHollywood.Player
         /// <summary>Server: out of the game (the last hit outside the 360 Deal, or a signed contract).</summary>
         private void EliminateServer(ulong attackerId)
         {
+            DismountScooterIfRidingServer();
             Health.Value = 0;
             BeginCharacterActionServer(CharacterAction.Eliminate, 1.4f, 0, null);
             IsAlive.Value = false;
@@ -1107,6 +1128,7 @@ namespace ProjectHollywood.Player
         public void ApplyStunServer(float duration)
         {
             if (!IsServer || !IsAlive.Value) return;
+            DismountScooterIfRidingServer();
             CancelCombatServer();
             EndOilSlideServer();
             EndOilRushServer();
@@ -1185,6 +1207,7 @@ namespace ProjectHollywood.Player
         public void EnterHidingSpotServer(HidingSpotInteractable spot, Vector3 hidePos, Quaternion hideRot)
         {
             if (!IsServer) return;
+            DismountScooterIfRidingServer();
             _currentHidingSpot = spot;
             IsHidden.Value = true;
             TeleportServer(hidePos, hideRot.eulerAngles.y);
@@ -1209,6 +1232,7 @@ namespace ProjectHollywood.Player
         public void ResetForMatchServer(PlayerRole assignedRole, Vector3 spawnPos, float spawnYaw)
         {
             if (!IsServer) return;
+            DismountScooterIfRidingServer();
 
             if (_currentHidingSpot != null)
             {
@@ -1280,6 +1304,7 @@ namespace ProjectHollywood.Player
             // A vault in progress would otherwise carry on toward its old landing spot from the new position.
             _vaultTimer = 0f; _vaultThroughWall = false; _vaultArc = 0f;
             ResetMovementEpochServer();
+            _teleportEpoch = MovementEpoch.Value; _teleportEpochSet = true;
             if (_cc != null) _cc.enabled = false;
             transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
             if (_cc != null) _cc.enabled = IsAlive.Value && !IsHidden.Value && Role.Value != PlayerRole.Spectator;
@@ -1308,7 +1333,11 @@ namespace ProjectHollywood.Player
         private void UpdateLocalThirdPersonCamera()
         {
             Camera cam = Camera.main;
-            if (cam == null) return;
+            if (cam == null)
+            {
+                _cameraBodyVisibility?.Restore();
+                return;
+            }
             StepHangoutAim(Mathf.Min(Time.unscaledDeltaTime, .05f));
             if (MatchCutsceneDirector.OwnsCamera) return;   // the pre-match scene has it
             bool spectating = !IsAlive.Value || Role.Value == PlayerRole.Spectator;

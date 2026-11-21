@@ -58,7 +58,8 @@ namespace ProjectHollywood.Interaction
 
         private bool Near(NetworkPlayerCharacter player) =>
             player != null && Vector3.Distance(player.transform.position, UsePoint) <= GeneratorRules.UseRange &&
-            Mathf.Abs(player.transform.position.y - UsePoint.y) < 1.5f;
+            Mathf.Abs(player.transform.position.y - UsePoint.y) < 1.5f &&
+            GameplayPhysics.HasLineOfSight(player.transform.position + Vector3.up * .9f, UsePoint + Vector3.up * .9f, player.transform, transform);
 
         /// <summary>Can Diddy pull the breaker right now (no range check)?</summary>
         public bool CanCutNow => Live(out _) && !PowerOut && ReadyIn <= 0f;
@@ -114,7 +115,7 @@ namespace ProjectHollywood.Interaction
             if (Now >= PowerBackAt.Value) { RestoreServer(null, announce: true); return; }
             var cranker = CrankerCharacter();
             bool cranking = cranker != null && cranker.CanActServer && cranker.Role.Value == PlayerRole.Survivor && !cranker.IsHidden.Value && Near(cranker);
-            if (cranker != null && !cranking) Cranker.Value = ulong.MaxValue;
+            if (!cranking && Cranker.Value != ulong.MaxValue) Cranker.Value = ulong.MaxValue;
             float before = Progress.Value, now = GeneratorRules.Progress(before, Time.deltaTime, cranking);
             if (now != before) Progress.Value = now;
             if (cranking && GeneratorRules.CrankBeat(before, now))
@@ -171,12 +172,8 @@ namespace ProjectHollywood.Interaction
         private void PlayAt(AudioClip clip, float range, float volume)
         {
             if (clip == null || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
-            var go = new GameObject("Generator sound"); go.transform.position = UsePoint + Vector3.up;
-            var source = go.AddComponent<AudioSource>();
-            source.clip = clip; source.spatialBlend = 1f; source.rolloffMode = AudioRolloffMode.Linear; source.minDistance = 2f; source.maxDistance = range;
-            float master = ProjectHollywood.Audio.AudioManager.Instance != null ? ProjectHollywood.Audio.AudioManager.Instance.masterVolume : .65f;
-            source.volume = volume * master; source.Play();
-            Destroy(go, clip.length + .1f);
+            ProjectHollywood.Audio.SpatialOneShot.Play(clip, UsePoint + Vector3.up, volume, range,
+                minDistance: 2f, voiceName: "Generator sound");
         }
 
         // The diesel's idle while the power is on: a low throb you hear walking past the shed, gone when the power is.
@@ -189,8 +186,7 @@ namespace ProjectHollywood.Interaction
                 _hum.clip = HumClip; _hum.loop = true; _hum.spatialBlend = 1f; _hum.rolloffMode = AudioRolloffMode.Linear;
                 _hum.minDistance = 3f; _hum.maxDistance = humRange; _hum.volume = 0f; _hum.Play();
             }
-            float master = ProjectHollywood.Audio.AudioManager.Instance != null ? ProjectHollywood.Audio.AudioManager.Instance.masterVolume : .65f;
-            float want = IsSpawned && !PowerOut ? .55f * master : 0f;
+            float want = IsSpawned && !PowerOut ? .55f : 0f;
             _hum.volume = Mathf.MoveTowards(_hum.volume, want, Time.deltaTime * (want > _hum.volume ? .4f : 1.5f));
         }
 

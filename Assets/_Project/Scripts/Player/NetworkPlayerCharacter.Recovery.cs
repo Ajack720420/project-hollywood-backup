@@ -22,6 +22,15 @@ namespace ProjectHollywood.Player
             IsRecoveryProxy.Value = true; RestoreRecoveryStateServer(_recoveryProxyState);
         }
 
+        // The AI that takes over for a human Diddy who left mid-match (MatchStateNetwork.StandIn): a bot spawned as him,
+        // where he stood, with what he had. Unlike a recovery proxy it is a full player: it hunts, and it can be hit.
+        private RecoverablePlayerState _standInState;
+        public void ConfigureStandInBeforeSpawn(RecoverablePlayerState state, string botName)
+        { ConfigureBotBeforeSpawn(botName); _standInState = state; }
+        /// <summary>Server, once, as the stand-in spawns: the departed Diddy's state it starts from (null for anyone else).</summary>
+        internal RecoverablePlayerState TakeStandInState()
+        { var state = _standInState; _standInState = null; return state; }
+
         public RecoverablePlayerState CaptureRecoveryState() => CaptureRecoveryState(new RecoverablePlayerState());
 
         /// <summary>

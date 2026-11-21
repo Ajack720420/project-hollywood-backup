@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using ProjectHollywood.Audio;
 using ProjectHollywood.Config;
 using ProjectHollywood.Player;
 using Unity.Netcode;
@@ -394,7 +393,7 @@ namespace ProjectHollywood.Gameplay
         {
             _thunderAt = -1f;
             var clip = _thunderClips[_strikeKind];
-            if (clip != null && _thunder != null) _thunder.PlayOneShot(clip, Master() * (_strikeKind == SunShowerRules.Near ? 1f : _strikeKind == SunShowerRules.Middle ? .8f : .6f));
+            if (clip != null && _thunder != null) _thunder.PlayOneShot(clip, _strikeKind == SunShowerRules.Near ? 1f : _strikeKind == SunShowerRules.Middle ? .8f : .6f);
             if (_strikeKind == SunShowerRules.Near && NetworkPlayerCharacter.LocalPlayer != null) NetworkPlayerCharacter.LocalPlayer.Jolt(.16f);
         }
 
@@ -412,13 +411,11 @@ namespace ProjectHollywood.Gameplay
             _thunder.spatialBlend = 0f; _thunder.playOnAwake = false; _thunder.priority = 40;
         }
 
-        private static float Master() => AudioManager.Instance != null ? Mathf.Clamp01(AudioManager.Instance.masterVolume) : 1f;
-
         private void Sound(float shower, float inside)
         {
             if (_hiss == null || _hiss.clip == null) return;
             if (!_hiss.isPlaying) _hiss.Play();
-            _hiss.volume = Master() * Mathf.Lerp(.16f, .34f, shower) * Mathf.Lerp(1f, .4f, inside);
+            _hiss.volume = Mathf.Lerp(.16f, .34f, shower) * Mathf.Lerp(1f, .4f, inside);
             _hissMuffle.cutoffFrequency = Mathf.Lerp(16000f, 1400f, inside);
         }
     }

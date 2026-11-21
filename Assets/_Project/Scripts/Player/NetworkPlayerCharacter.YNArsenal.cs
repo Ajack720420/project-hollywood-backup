@@ -24,6 +24,9 @@ namespace ProjectHollywood.Player
         public NetworkVariable<int> SwitchQueuedShots = new NetworkVariable<int>(0);
         public bool SwitchBursting => _switchBurstIndex < _switchBurstCount;
         private readonly Vector2[] _switchAim = new Vector2[YNArsenalRules.MaxQueuedShots];
+        // Each queued shot's aim came from a stick or a finger (the oil gun's wider near-miss band, CombatAimRules).
+        private readonly bool[] _switchPadAim = new bool[YNArsenalRules.MaxQueuedShots];
+        private static readonly System.Collections.Generic.HashSet<ulong> s_SwitchNoneStruck = new System.Collections.Generic.HashSet<ulong>();
         private readonly RaycastHit[] _arsenalHits = new RaycastHit[32];
         private readonly Collider[] _arsenalOverlaps = new Collider[32];
         private float _switchQueueCooldown, _switchBurstTimer, _switchFieldTimer;
@@ -97,9 +100,33 @@ namespace ProjectHollywood.Player
             if (timeGun) { TimeCharges.Value--; TimeFireCooldown.Value = YNArsenalRules.TimeCooldown; }
             else { FreezeCharges.Value--; FreezeFireCooldown.Value = YNArsenalRules.FreezeCooldown; }
             Vector3 origin = ArsenalMuzzleOrigin();
-            var target = CastArsenalRay(origin, transform.eulerAngles.y + yawOffset, pitch, YNArsenalRules.RayRange, YNArsenalRules.RayRadius, out var end);
+            float shotYaw = transform.eulerAngles.y + yawOffset;
+            var target = CastArsenalRay(origin, shotYaw, pitch, YNArsenalRules.RayRange, YNArsenalRules.RayRadius, out var end);
             bool hit = target != null && target.TryApplySurvivorRayServer(timeGun);
-            PresentSurvivorRayRpc(origin, end, timeGun, hit);
+            bool npcHit = false;
+            if (!hit)
+            {
+                Vector3 direction = Quaternion.Euler(Mathf.Clamp(pitch, -25, 60), shotYaw, 0) * Vector3.forward;
+                if (TryDropNpcAlongRayServer(origin, direction, YNArsenalRules.RayRadius, ref end))
+                {
+                    npcHit = true;
+                    // Killing an ambient NPC for fun costs no charges or cooldown.
+                    if (timeGun) { TimeCharges.Value++; TimeFireCooldown.Value = 0f; }
+                    else { FreezeCharges.Value++; FreezeFireCooldown.Value = 0f; }
+                    PlaySoundClientRpc(SoundCue.MeleeHit, end);
+                }
+            }
+            PresentSurvivorRayRpc(origin, end, timeGun, hit, npcHit);
+        }
+
+        private bool TryDropNpcAlongRayServer(Vector3 origin, Vector3 direction, float radius, ref Vector3 end)
+        {
+            int npc = HangoutNpcs.FindHit(origin, direction, Vector3.Distance(origin, end), radius, out float npcDist);
+            if (npc < 0 || MatchStateNetwork.Instance == null) return false;
+            Vector3 hitPoint = origin + direction * npcDist;
+            if (!MatchStateNetwork.Instance.DropHangoutNpcServer(npc, transform.position, hitPoint)) return false;
+            end = hitPoint;
+            return true;
         }
 
         private bool TryApplySurvivorRayServer(bool timeGun)
@@ -133,9 +160,14 @@ namespace ProjectHollywood.Player
 
         private NetworkPlayerCharacter CastArsenalRay(Vector3 origin, float yaw, float pitch, float range, float radius, out Vector3 end)
         {
+            var col = CastArsenalRayCollider(origin, yaw, pitch, range, radius, out end);
+            return col != null ? col.GetComponentInParent<NetworkPlayerCharacter>() : null;
+        }
+
+        private Collider CastArsenalRayCollider(Vector3 origin, float yaw, float pitch, float range, float radius, out Vector3 end)
+        {
             Vector3 direction = Quaternion.Euler(Mathf.Clamp(pitch, -25, 60), yaw, 0) * Vector3.forward;
-            var collider = ArsenalRaycast.Cast(transform, origin, direction, range, radius, _arsenalHits, _arsenalOverlaps, out end);
-            return collider != null ? collider.GetComponentInParent<NetworkPlayerCharacter>() : null;
+            return ArsenalRaycast.Cast(transform, origin, direction, range, radius, _arsenalHits, _arsenalOverlaps, out end);
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
@@ -153,11 +185,15 @@ namespace ProjectHollywood.Player
             PlaySoundClientRpc(SoundCue.SwitchEngage, transform.position);
         }
 
-        private void QueueSwitchShotServer(float pitch)
+        // yawOffset: the crosshair's angle off the body's facing (CombatAimRules.AimAngles), as an ordinary oil shot takes it;
+        // without it a queued shot went where the body faced, well off the crosshair with the over-the-shoulder camera.
+        private void QueueSwitchShotServer(float pitch, float yawOffset = 0f, bool padAim = false)
         {
-            if (!CanActServer || !SwitchActive.Value || IsHidden.Value || !GameplayPhysics.IsFinite(pitch) || _switchQueueCooldown > 0 ||
-                !YNArsenalRules.CanQueue(SwitchCharge.Value, SwitchQueuedShots.Value, OilGunPressure.Value)) return;
-            _switchAim[SwitchQueuedShots.Value] = new Vector2(transform.eulerAngles.y, Mathf.Clamp(pitch, -25, 60));
+            if (!CanActServer || !SwitchActive.Value || IsHidden.Value || !GameplayPhysics.IsFinite(pitch) || !GameplayPhysics.IsFinite(yawOffset) ||
+                _switchQueueCooldown > 0 || !YNArsenalRules.CanQueue(SwitchCharge.Value, SwitchQueuedShots.Value, OilGunPressure.Value)) return;
+            yawOffset = Mathf.Clamp(yawOffset, -CombatAimRules.MaxAimYawOffset, CombatAimRules.MaxAimYawOffset);
+            _switchPadAim[SwitchQueuedShots.Value] = padAim;
+            _switchAim[SwitchQueuedShots.Value] = new Vector2(transform.eulerAngles.y + yawOffset, Mathf.Clamp(pitch, -25, 60));
             SwitchQueuedShots.Value++; OilGunPressure.Value--; SwitchCharge.Value -= YNArsenalRules.SwitchQueueCost;
             _switchQueueCooldown = YNArsenalRules.SwitchQueueInterval;
             if (SwitchQueuedShots.Value == YNArsenalRules.MaxQueuedShots) ReleaseSwitchServer();
@@ -208,11 +244,20 @@ namespace ProjectHollywood.Player
                 if (_switchBurstTimer <= 0)
                 {
                     _switchBurstTimer = YNArsenalRules.SwitchBurstInterval;
-                    var aim = _switchAim[_switchBurstIndex++];
+                    int shot = _switchBurstIndex++;
+                    var aim = _switchAim[shot];
                     ActiveHunterEquipment.Value = HunterEquipment.OilGun;
                     Vector3 origin = ArsenalMuzzleOrigin();
+                    Vector3 direction = Quaternion.Euler(aim.y, aim.x, 0) * Vector3.forward;
                     var target = CastArsenalRay(origin, aim.x, aim.y, OilArsenalRules.Range, OilArsenalRules.ShotRadius, out var end);
+                    // The same near-miss help an ordinary oil shot gets (ResolveOilGunServer), never through a wall.
+                    if (target == null || target.Role.Value != PlayerRole.Survivor)
+                    {
+                        var assisted = OilAssistTarget(origin, direction, Vector3.Distance(origin, end), s_SwitchNoneStruck, _switchPadAim[shot]);
+                        if (assisted != null) { target = assisted; end = assisted.transform.position + Vector3.up; }
+                    }
                     bool hit = target != null && target.BeginOilSlideServer(this);
+                    if (!hit) hit = TryDropNpcAlongRayServer(origin, direction, OilArsenalRules.ShotRadius, ref end);
                     PresentOilShotRpc(origin, end, hit);
                     SwitchQueuedShots.Value = _switchBurstCount - _switchBurstIndex;
                     OilFireCooldown.Value = OilArsenalRules.FireCooldown;
@@ -248,11 +293,12 @@ namespace ProjectHollywood.Player
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
-        private void PresentSurvivorRayRpc(Vector3 origin, Vector3 end, bool timeGun, bool hit)
+        private void PresentSurvivorRayRpc(Vector3 origin, Vector3 end, bool timeGun, bool hit, bool npcHit = false)
         {
-            GetComponent<YNArsenalPresentation>()?.Fire(origin, end, timeGun, hit);
+            GetComponent<YNArsenalPresentation>()?.Fire(origin, end, timeGun, hit || npcHit);
             if (IsOwner && !IsBot.Value && !IsRecoveryProxy.Value) UI.YNArsenalHud.Notice(this,
-                hit ? timeGun ? "DIDDY SLOWED — RUN!" : "DIDDY FROZEN — RUN!" : "SHOT SPENT — NO EFFECT");
+                hit ? (timeGun ? "DIDDY SLOWED — RUN!" : "DIDDY FROZEN — RUN!")
+                : npcHit ? "NPC DOWN — CHARGE KEPT" : "SHOT SPENT — NO EFFECT");
         }
     }
 }

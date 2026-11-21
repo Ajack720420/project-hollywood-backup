@@ -1,7 +1,7 @@
 #!/bin/bash
 # Cristal Lake Unity jobs (a copy of fh-chain.sh for the slasher-woods map), one fresh Unity process a step. Start it through start.ps1 so it outlives the Claude session.
 #   cl-chain.sh <label> <step> [step...]
-# Steps: android  windows  (crossplay dev builds, in this order)  build  occlusion  capture  playtest  survey  footage:<TestName>  footage-phone:<TestName> (windowed, phone tier emulated)
+# Steps: android  windows  (crossplay dev builds, in this order)  build  occlusion  capture  playtest  survey  footage:<TestName>  footage-phone:<TestName> (windowed, phone tier emulated)  method:<Namespace.Class.Method>
 #        tests:<name>=A,B,C (batch play tests: a bare method name is in ControllerMenuPlayTests, else Fixture.Method)
 # Output: Recordings/CristalLake_2026-11-06/jobs/<label>/ with status.txt (one line a step, checked after a crash too),
 # a log per step, and a file called done at the very end. Review shots go to shots_<label>, the survey to the usual survey.txt.
@@ -46,6 +46,7 @@ for step in "$@"; do
             "$U" -force-d3d11 -batchmode -projectPath "$P" -runTests -testPlatform EditMode -testResults "$O/$name.xml" -testFilter "${filter#;};$T.NoSuchTestPlaceholder" -logFile "$O/$name.log" ;;
         footage-phone:*) name="${step#footage-phone:}"; PH_EMULATE_PHONE=1 "$U" -force-d3d11 -projectPath "$P" -runTests -testPlatform EditMode -testResults "$O/$name-phone.xml" -testFilter "$T.$name;$T.NoSuchTestPlaceholder" -logFile "$O/$name-phone.log" ;;
         footage:*) name="${step#footage:}"; "$U" -force-d3d11 -projectPath "$P" -runTests -testPlatform EditMode -testResults "$O/$name.xml" -testFilter "$T.$name;$T.NoSuchTestPlaceholder" -logFile "$O/$name.log" ;;
+        method:*) m="${step#method:}"; "$U" -force-d3d11 -batchmode -projectPath "$P" -executeMethod "$m" -logFile "$O/${m##*.}.log" -quit ;;   # any static editor method
         *) note "unknown step $step"; continue ;;
     esac
     code=$?

@@ -126,5 +126,22 @@ namespace ProjectHollywood.Gameplay
             }
             return best;
         }
+
+        /// <summary>The index of the nearest NPC within a melee swing's reach and sweep angle, or -1.</summary>
+        public static int FirstMeleeHit(Vector3 from, Vector3 swingDirection, float reach,
+            System.Collections.Generic.IReadOnlyList<Vector3> feet, Func<int, bool> targetable)
+        {
+            int best = -1; float bestDist = float.MaxValue;
+            for (int i = 0; i < feet.Count && i < Capacity; i++)
+            {
+                Vector3 pos = feet[i];
+                if (!MeleeAssistRules.InSweep(from, swingDirection, pos, reach, false)) continue;
+                if (targetable != null && !targetable(i)) continue;
+                Vector2 flat = new Vector2(pos.x - from.x, pos.z - from.z);
+                float dist = flat.magnitude;
+                if (dist < bestDist) { bestDist = dist; best = i; }
+            }
+            return best;
+        }
     }
 }

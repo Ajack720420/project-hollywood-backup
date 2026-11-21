@@ -15,7 +15,9 @@ namespace ProjectHollywood.Editor.WhiteParty
             var ice = new PropMesh(); var carved = new PropMesh(); var plinth = new PropMesh(); var trim = new PropMesh();
             foreach (var item in new[] { (foot: V(34.6f, L.TownhouseGround, 28.4f), scale: 1.1f), (foot: V(31, .14f, 33.2f), scale: 1.5f) })
             {
-                Vector3 foot = item.foot, b = foot + Vector3.up * .8f; float s = item.scale;
+                Vector3 foot = item.foot; float s = item.scale;
+                // Seat the swan belly flush onto the marble plinth top (y = foot + 0.768) so it never hovers.
+                Vector3 b = foot + Vector3.up * (.765f - .05f * s);
                 plinth.SoftBox(foot + Vector3.up * .39f, V(.95f, .76f, .95f), .05f);
                 trim.SoftBox(foot + Vector3.up * .075f, V(1, .045f, 1), .015f);
                 trim.SoftBox(foot + Vector3.up * .75f, V(.99f, .035f, .99f), .014f);

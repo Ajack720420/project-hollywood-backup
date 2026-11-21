@@ -72,13 +72,7 @@ namespace ProjectHollywood.UI
             else if (_selectedRolePref == PlayerRole.Hunter) _selectedRolePref = PlayerRole.Survivor;
             else _selectedRolePref = PlayerRole.None;
 
-            string label = _selectedRolePref switch
-            {
-                PlayerRole.Hunter => "Preferred Role: Hunter (P. Diddy)",
-                PlayerRole.Survivor => "Preferred Role: Survivor (Guest)",
-                _ => "Preferred Role: Any"
-            };
-            if (_rolePrefLabel != null) _rolePrefLabel.text = label;
+            if (_rolePrefLabel != null) _rolePrefLabel.text = "Preferred role: " + RoleLabel();
         }
 
         public static string ArenaLabel(string scene) => MapLandmarks.For(scene)?.displayName ?? scene;
@@ -114,6 +108,42 @@ namespace ProjectHollywood.UI
 
         private string OpponentLabel() => _selectedAiHunter ? "AI DIDDY · CO-OP" : "PLAYER DIDDY · CHANGE";
 
+        public PlayerRole QuickPlayRoleChoice => _selectedRolePref;
+        public bool QuickPlayAiHunter => _selectedAiHunter;
+        public string QuickPlayScene
+        {
+            get => _selectedScene;
+            set
+            {
+                _selectedScene = value;
+                ApplyProfileToSessionController();
+                if (_sceneSelectLabel != null) _sceneSelectLabel.text = "Arena: " + ArenaLabel(_selectedScene);
+            }
+        }
+        public void CycleQuickPlayRole() => CycleRolePreference();
+        public void SetQuickPlayRole(PlayerRole role)
+        {
+            _selectedRolePref = role;
+            if (_rolePrefLabel != null) _rolePrefLabel.text = "Preferred role: " + RoleLabel();
+        }
+        public void ToggleQuickPlayOpponent()
+        {
+            if (AudioManager.Instance != null) AudioManager.Instance.Play2D(SoundCue.UiClick);
+            ApplyProfileToSessionController();
+            _selectedAiHunter = !_selectedAiHunter;
+            if (_opponentModeBtn != null)
+            {
+                var txt = _opponentModeBtn.GetComponentInChildren<Text>(true);
+                if (txt != null) txt.text = OpponentLabel();
+            }
+        }
+        public string QuickPlayRoleSummary() => RoleLabel();
+        public string QuickPlayOpponentSummary() => OpponentLabel();
+        public void BindFlowPlayerNameInput(InputField field) => _playerNameInput = field;
+        public void LaunchQuickMatchFromFlow(string scene) { _selectedScene = scene; OnClickQuickMatch(); }
+        public void LaunchHostRelayFromFlow(string scene) { _selectedScene = scene; OnClickHostRelay(); }
+        public void LaunchHostLocalFromFlow(string scene) { _selectedScene = scene; OnClickHostLocal(); }
+
         private ushort ReadPort()
         {
             if (_portInput != null && ushort.TryParse(_portInput.text, out ushort p) && p > 0)
@@ -129,7 +159,7 @@ namespace ProjectHollywood.UI
             if (SessionController.Instance == null) return;
 
             ApplyProfileToSessionController();
-            string ip = _ipAddressInput != null ? _ipAddressInput.text : "127.0.0.1";
+            string ip = _ipAddressInput != null && !string.IsNullOrWhiteSpace(_ipAddressInput.text) ? _ipAddressInput.text.Trim() : "127.0.0.1";
             ushort port = ReadPort();
             // The box may still hold an address pasted to join ("192.168.1.20:7777"): host on its address and port, not on
             // "192.168.1.20:7777:7777", which nobody could join.
@@ -143,7 +173,7 @@ namespace ProjectHollywood.UI
             if (SessionController.Instance == null) return;
 
             ApplyProfileToSessionController();
-            string ip = _ipAddressInput != null ? _ipAddressInput.text : "127.0.0.1";
+            string ip = _ipAddressInput != null && !string.IsNullOrWhiteSpace(_ipAddressInput.text) ? _ipAddressInput.text.Trim() : "127.0.0.1";
             ushort port = ReadPort();
             // A shared LAN address carries its port ("192.168.1.20:7777"); the port box is for a bare address.
             if (ProjectHollywood.Platform.PlatformServices.TryLanEndpointFrom(ip, out string host, out ushort sharedPort)) { ip = host; port = sharedPort; }
@@ -174,7 +204,8 @@ namespace ProjectHollywood.UI
         {
             if (_statusLabel != null)
             {
-                _statusLabel.text = $"Status: {message}";
+                string shown = MenuStatusRules.Friendly(message);
+                _statusLabel.text = shown.Length > 0 ? shown : "";
             }
         }
     }

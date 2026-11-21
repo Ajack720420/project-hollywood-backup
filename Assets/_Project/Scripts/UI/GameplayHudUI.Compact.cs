@@ -34,13 +34,13 @@ namespace ProjectHollywood.UI
         {
             _identityPanel.GetComponent<Image>().color = HudInk;
             _statusPanel.GetComponent<Image>().color = HudInk;
-            FitLabel(_identityTitle, 15); FitLabel(_identityObjective, 10);
-            FitLabel(_roundLabel, 9, TextAnchor.MiddleCenter); FitLabel(_timerLabel, 23, TextAnchor.MiddleCenter);
+            FitLabel(_identityTitle, 15); FitLabel(_identityObjective, 12);
+            FitLabel(_roundLabel, 11, TextAnchor.MiddleCenter); FitLabel(_timerLabel, 23, TextAnchor.MiddleCenter);
             FitLabel(_statusPrimary, 12); FitLabel(_statusSecondary, 11);
             _identityTitle.color = _statusPrimary.color = _timerLabel.color = HudPaper;
             _hudTogglePanel.GetComponent<Image>().color = Color.clear;
             _hudHintFade = _hudTogglePanel.gameObject.AddComponent<CanvasGroup>();
-            FitLabel(_hudToggleLabel, 9);
+            FitLabel(_hudToggleLabel, 11);
             _conditionPanel = Panel(_roleHudRoot, "ConditionBadge", Vector2.zero, Vector2.one, HudInk);
             _conditionText = Label(_conditionPanel, "ConditionText", "", 11, FontStyle.Bold, HudPaper, Vector2.zero, Vector2.one);
             _conditionPanel.gameObject.SetActive(false);
@@ -58,9 +58,9 @@ namespace ProjectHollywood.UI
         }
         private static void CompactAbility(RoleAbilityCell cell)
         {
-            FitLabel(cell.Input, 9, TextAnchor.MiddleCenter);
-            FitLabel(cell.Title, 11, TextAnchor.MiddleCenter);
-            FitLabel(cell.Status, 9, TextAnchor.MiddleCenter);
+            FitLabel(cell.Input, 11, TextAnchor.MiddleCenter);
+            FitLabel(cell.Title, 12, TextAnchor.MiddleCenter);
+            FitLabel(cell.Status, 11, TextAnchor.MiddleCenter);
             cell.Input.rectTransform.anchorMin = new Vector2(.02f, .73f); cell.Input.rectTransform.anchorMax = new Vector2(.98f, 1f);
             cell.Title.rectTransform.anchorMin = new Vector2(.02f, .39f); cell.Title.rectTransform.anchorMax = new Vector2(.98f, .76f);
             cell.Status.rectTransform.anchorMin = new Vector2(.02f, .08f); cell.Status.rectTransform.anchorMax = new Vector2(.98f, .40f);

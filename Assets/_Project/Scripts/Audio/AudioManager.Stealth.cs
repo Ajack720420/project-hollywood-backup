@@ -8,6 +8,7 @@ namespace ProjectHollywood.Audio
     {
         private const int FootstepVoiceLimit = 12;
         private readonly AudioSource[] _footstepVoices = new AudioSource[FootstepVoiceLimit];
+        private readonly double[] _footstepUntil = new double[FootstepVoiceLimit];
         private AudioClip[] _footstepClips;
         private AudioClip[][] _surfaceFootsteps;
         private AudioSource _heartbeatVoice;
@@ -99,21 +100,44 @@ namespace ProjectHollywood.Audio
         private bool PlayFootstepVoice(Vector3 position, float range, float gain, AudioClip clip, float pitch)
         {
             if (clip == null) return false;
+            float requestedVolume = Mathf.Clamp01(footstepVolume * gain);
+            double now = Time.realtimeSinceStartupAsDouble;
+            int stealSlot = -1;
+            float quietestVolume = requestedVolume;
             for (int offset = 0; offset < FootstepVoiceLimit; offset++)
             {
                 int slot = (_nextFootstepVoice + offset) % FootstepVoiceLimit;
                 var source = _footstepVoices[slot];
-                if (source != null && source.isPlaying) continue;
                 if (source == null) source = _footstepVoices[slot] = CreateStealthVoice("FootstepVoice_" + slot, true);
-                source.transform.position = position;
-                source.clip = clip;
-                source.maxDistance = range;
-                source.pitch = pitch;
-                source.volume = Mathf.Clamp01(masterVolume * footstepVolume * gain);
-                source.Play(); _nextFootstepVoice = (slot + 1) % FootstepVoiceLimit;
+                if (!source.isPlaying && now >= _footstepUntil[slot])
+                {
+                    AssignAndPlayFootstep(source, slot, position, range, requestedVolume, clip, pitch, now);
+                    return true;
+                }
+                if (source.volume < quietestVolume)
+                {
+                    quietestVolume = source.volume;
+                    stealSlot = slot;
+                }
+            }
+            if (stealSlot >= 0)
+            {
+                AssignAndPlayFootstep(_footstepVoices[stealSlot], stealSlot, position, range, requestedVolume, clip, pitch, now);
                 return true;
             }
             return false;
+        }
+
+        private void AssignAndPlayFootstep(AudioSource source, int slot, Vector3 position, float range, float volume, AudioClip clip, float pitch, double now)
+        {
+            source.transform.position = position;
+            source.clip = clip;
+            source.maxDistance = range;
+            source.pitch = pitch;
+            source.volume = volume;
+            source.Play();
+            _footstepUntil[slot] = now + clip.length / Mathf.Max(.2f, pitch);
+            _nextFootstepVoice = (slot + 1) % FootstepVoiceLimit;
         }
 
         // Resources/Audio/Footsteps/<FootSurface>_<n>: recorded takes per surface (Resources-owned, never destroyed).
@@ -152,14 +176,18 @@ namespace ProjectHollywood.Audio
             { _clips[SoundCue.Heartbeat] = clip = CreateHeartbeatClip(); _generatedClips.Add(clip); }
             if (_heartbeatVoice == null) _heartbeatVoice = CreateStealthVoice("PrivateHeartbeatVoice", false);
             _heartbeatVoice.clip = clip; _heartbeatVoice.pitch = 1f;
-            _heartbeatVoice.volume = Mathf.Clamp01(masterVolume * heartbeatVolume * Mathf.Lerp(.08f, .75f, threat));
+            _heartbeatVoice.volume = Mathf.Clamp01(heartbeatVolume * Mathf.Lerp(.08f, .75f, threat));
             _heartbeatVoice.Play(); return true;
         }
 
         public void StopStealthAudio()
         {
             if (_heartbeatVoice != null) _heartbeatVoice.Stop();
-            for (int i = 0; i < _footstepVoices.Length; i++) if (_footstepVoices[i] != null) _footstepVoices[i].Stop();
+            for (int i = 0; i < _footstepVoices.Length; i++)
+            {
+                _footstepUntil[i] = 0;
+                if (_footstepVoices[i] != null) _footstepVoices[i].Stop();
+            }
         }
 
         public void StopStealthHeartbeat()

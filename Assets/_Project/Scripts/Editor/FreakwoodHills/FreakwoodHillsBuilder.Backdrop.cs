@@ -373,6 +373,13 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                 if (L.Gates.Any(g => Vector3.Distance(new Vector3(g.x, 0, g.z), new Vector3(p.x, 0, p.z)) < 14f)) continue;
                 if (Chance(.55)) PalmShape(set, p, Rand(12f, 19f), trunk, crown, crownB); else CypressShape(set, p, Rand(7f, 11f));
             }
+            // Mask the abrupt dead-ends of the three exterior road strips with framing cypress/palm screens.
+            foreach (var end in new[] { new Vector3(L.ChateauX, 0, -F - 160f), new Vector3(-F - 160f, 0, 0f), new Vector3(F + 160f, 0, 0f) })
+                for (int k = 0; k < 5; k++)
+                {
+                    var off = end + new Vector3(Rand(-9f, 9f), 0, Rand(-9f, 9f));
+                    if (k % 2 == 0) CypressShape(set, off, Rand(8f, 12f)); else PalmShape(set, off, Rand(13f, 18f), trunk, crown, crownB);
+                }
             Emit(set, backdropRoot, "Streets outside", ShadowCastingMode.Off, true);
         }
 
@@ -380,7 +387,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
         {
             var set = new GeoSet(8f);
             var pastel = new[] { stucco, stuccoPink, Mat("CityTan", new Color(.86f, .78f, .64f), .1f), Mat("CityGrey", new Color(.75f, .76f, .78f), .2f) };
-            // Low city blocks east and south (two to four storeys), along the streets out of the gates.
+            // Low city blocks east and south (two to four storeys), with stepped parapets and flush wrap-around window bands.
             for (int i = 0; i < 70; i++)
             {
                 bool east = i % 2 == 0;
@@ -389,14 +396,74 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                 if (east && Mathf.Abs(p.z) < 12f) continue;
                 if (!east && Mathf.Abs(p.x - L.ChateauX) < 14f) continue;
                 float w = Rand(12f, 28f), d = Rand(12f, 24f), h = Rand(7f, 15f);
-                set[pastel[i % pastel.Length]].Box(p + Vector3.up * h * .5f, new Vector3(w, h, d), Quaternion.identity);
-                set[darkGlass].Box(p + Vector3.up * h * .55f, new Vector3(w + .05f, h * .5f, d * .6f), Quaternion.identity);
+                var wall = pastel[i % pastel.Length];
+                set[wall].Box(p + Vector3.up * h * .5f, new Vector3(w, h, d), Quaternion.identity);
+                set[trim].Box(p + Vector3.up * (h + .22f), new Vector3(w + .4f, .44f, d + .4f), Quaternion.identity);
+                foreach (float tier in h > 10f ? new[] { .35f, .68f } : new[] { .52f })
+                {
+                    set[darkGlass].Box(p + Vector3.up * (h * tier), new Vector3(w + .04f, h * .16f, d * .78f), Quaternion.identity);
+                    set[darkGlass].Box(p + Vector3.up * (h * tier), new Vector3(w * .78f, h * .16f, d + .04f), Quaternion.identity);
+                }
             }
-            // Far towers to the south-east (a Century City), hazy in the distance.
-            var glassTower = Mat("TowerGlass", new Color(.42f, .55f, .66f), .9f, .4f);
+            // Far towers to the south-east (a Century City), hazy in the distance, with stepped crowns and spandrel bands.
+            var glassTower = Mat("TowerGlass", new Color(.36f, .48f, .6f), .9f, .45f);
+            var towerSpandrel = Mat("TowerSpandrel", new Color(.22f, .27f, .34f), .65f, .35f);
             foreach (var (x, z, w, h) in new[] { (430f, -260f, 26f, 150f), (465f, -230f, 22f, 125f), (400f, -300f, 30f, 110f), (500f, -280f, 24f, 165f), (445f, -320f, 28f, 95f) })
-                set[glassTower].Box(new Vector3(x, h * .5f, z), new Vector3(w, h, w), Quaternion.Euler(0, 20f, 0));
+            {
+                var rot = Quaternion.Euler(0, 20f, 0);
+                float baseH = h * .72f, tierH = h * .22f;
+                set[glassTower].Box(new Vector3(x, baseH * .5f, z), new Vector3(w, baseH, w), rot);
+                set[glassTower].Box(new Vector3(x, baseH + tierH * .5f, z), new Vector3(w * .74f, tierH, w * .74f), rot);
+                set[towerSpandrel].Box(new Vector3(x, baseH + tierH + 2f, z), new Vector3(w * .52f, 4f, w * .52f), rot);
+                for (float fy = 18f; fy < baseH - 6f; fy += 18f)
+                    set[towerSpandrel].Box(new Vector3(x, fy, z), new Vector3(w + .6f, 2.2f, w + .6f), rot);
+                for (float fy = baseH + 14f; fy < baseH + tierH - 4f; fy += 14f)
+                    set[towerSpandrel].Box(new Vector3(x, fy, z), new Vector3(w * .74f + .6f, 1.8f, w * .74f + .6f), rot);
+                set[iron].Box(new Vector3(x, h + 6f, z), new Vector3(.9f, 18f, .9f), rot);
+            }
             Emit(set, backdropRoot, "City", ShadowCastingMode.Off, false);
+        }
+
+        public static void RebuildBackdropForP2()
+        {
+            ResetState();
+            Materials();
+            backdropRoot = GameObject.Find("13 The hills and the city all round")?.transform
+                ?? throw new System.InvalidOperationException("Missing backdrop root in FreakwoodHills.");
+            var hills = backdropRoot.Find("The hills") ?? throw new System.InvalidOperationException("Missing The hills.");
+            void ClearPrefix(Transform parent, string prefix)
+            {
+                var targets = new List<GameObject>();
+                foreach (Transform c in parent) if (c.name.StartsWith(prefix)) targets.Add(c.gameObject);
+                foreach (var go in targets)
+                {
+                    var mf = go.GetComponent<MeshFilter>();
+                    if (mf && mf.sharedMesh)
+                    {
+                        string p = UnityEditor.AssetDatabase.GetAssetPath(mf.sharedMesh);
+                        if (!string.IsNullOrEmpty(p) && p.StartsWith(Meshes)) UnityEditor.AssetDatabase.DeleteAsset(p);
+                    }
+                    Object.DestroyImmediate(go);
+                }
+            }
+            ClearPrefix(hills, "Hill scrub - ");
+            ClearPrefix(backdropRoot, "Streets outside - ");
+            ClearPrefix(backdropRoot, "City - ");
+            HillClumps(hills);
+            OutsideStreets();
+            Skyline();
+            // Overwrite safely if any target asset path wasn't linked to an old renderer.
+            UnityEditor.AssetDatabase.StartAssetEditing();
+            try
+            {
+                foreach (var (mesh, path) in pendingMeshes)
+                {
+                    var existing = UnityEditor.AssetDatabase.LoadAssetAtPath<Mesh>(path);
+                    if (existing != null) UnityEditor.AssetDatabase.DeleteAsset(path);
+                    UnityEditor.AssetDatabase.CreateAsset(mesh, path);
+                }
+            }
+            finally { UnityEditor.AssetDatabase.StopAssetEditing(); pendingMeshes.Clear(); }
         }
     }
 }

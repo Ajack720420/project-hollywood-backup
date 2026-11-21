@@ -360,6 +360,13 @@ namespace ProjectHollywood.Editor.Tests
                 foreach (var route in routes) if (route != null) foreach (var kv in route.BackOutReasons) all[kv.Key] = all.TryGetValue(kv.Key, out int n) ? n + kv.Value : kv.Value;
                 return string.Join(" ", all.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key.Replace(' ', '_').Replace(",", "")}={kv.Value}"));
             }
+            string HitchList(IEnumerable<BotPathFollower> routes)
+            {
+                var all = new Dictionary<string, int>();
+                foreach (var route in routes) if (route != null) foreach (var kv in route.Hitches) all[kv.Key] = all.TryGetValue(kv.Key, out int n) ? n + kv.Value : kv.Value;
+                return string.Join(" ", all.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key.Replace(' ', '_')}={kv.Value}"));
+            }
+            yield return "hitches diddy: " + HitchList(new[] { _diddy.route }) + " | guests: " + HitchList(_guests.Select(g => g.route));
             yield return "backOutReasons diddy: " + Reasons(new[] { _diddy.route }) + " | guests: " + Reasons(_guests.Select(g => g.route));
             yield return "diddyBackOutsByState " + string.Join(" ", _diddyBackOutStates.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key}={kv.Value}"));
             yield return "bumpCells " + string.Join(" ", _bumpCells.OrderByDescending(kv => kv.Value).Take(12).Select(kv => $"{kv.Key.Replace(' ', '_')}={kv.Value}"));

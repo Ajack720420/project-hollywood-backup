@@ -26,6 +26,48 @@ namespace ProjectHollywood.Headless.Tests
         }
 
         [Test]
+        public void TheGunPullsInAGuestRunningOffJustPastTheAxe()
+        {
+            Assert.Greater(BotKitRules.StreamMin, CombatAimRules.AxeLungeReach, "never inside the lunge: that's the axe's");
+            Assert.Less(BotKitRules.StreamMin, 3f, "but well inside the old 4 m");
+            Assert.IsTrue(BotKitRules.PullBeforeSwing(2.8f, 4f), "running off at 2.8 m: pull, don't whiff a swing");
+            Assert.IsFalse(BotKitRules.PullBeforeSwing(2.8f, -1f), "coming at him: swing");
+            Assert.IsFalse(BotKitRules.PullBeforeSwing(2f, 4f), "inside the lunge: swing");
+            Assert.IsTrue(BotKitRules.PullBeforeSwing(9f, 1f), "further out, any runner");
+        }
+
+        [Test]
+        public void ASlipTrapGoesWhereAGuestDodgingCloseByIsAboutToRun()
+        {
+            Vector3 diddy = Vector3.zero, forward = Vector3.forward;
+            // Cutting across in front of him 3 m out: where they'll be, in front of him and in reach.
+            Assert.IsTrue(BotKitRules.ChaseTrapSpot(diddy, forward, new Vector3(-2f, 0f, 3f), new Vector3(5f, 0f, 0f), false, out var spot));
+            Assert.AreEqual(1f, spot.x, .01f); Assert.AreEqual(3f, spot.z, .01f);
+            Assert.IsTrue(BotKitRules.InPouringReach(diddy, forward, spot));
+            // Coming at him from 6 m: where they'll be, in front of him.
+            Assert.IsTrue(BotKitRules.ChaseTrapSpot(diddy, forward, new Vector3(0f, 0f, 6f), new Vector3(0f, 0f, -5f), false, out spot));
+            Assert.AreEqual(3f, spot.z, .01f);
+            // Running straight off: it would lie behind them, so none...
+            Assert.IsFalse(BotKitRules.ChaseTrapSpot(diddy, forward, new Vector3(0f, 0f, 3f), new Vector3(0f, 0f, 6f), false, out _));
+            // ...unless they keep circling him: then on his own line, 1.5 m ahead.
+            Assert.IsTrue(BotKitRules.ChaseTrapSpot(diddy, forward, new Vector3(0f, 0f, 3f), new Vector3(0f, 0f, 6f), true, out spot));
+            Assert.AreEqual(1.5f, spot.z, .01f); Assert.AreEqual(0f, spot.x, .01f);
+            // Too far off to be close quarters.
+            Assert.IsFalse(BotKitRules.ChaseTrapSpot(diddy, forward, new Vector3(0f, 0f, 12f), new Vector3(0f, 0f, -5f), true, out _));
+            Assert.IsFalse(BotKitRules.InPouringReach(diddy, forward, new Vector3(0f, 0f, -3f)), "behind him");
+            Assert.IsFalse(BotKitRules.InPouringReach(diddy, forward, new Vector3(0f, 0f, .5f)), "under his own feet");
+            Assert.IsFalse(BotKitRules.InPouringReach(diddy, forward, new Vector3(0f, 0f, OilTrapRules.PlaceReach + .5f)), "beyond a pour");
+        }
+
+        [Test]
+        public void CirclingHimIsALoopAStraightChaseIsNot()
+        {
+            Assert.IsTrue(BotKitRules.Looping(3f, 180f), "round a table");
+            Assert.IsFalse(BotKitRules.Looping(3f, 20f), "a straight chase barely moves the bearing");
+            Assert.IsFalse(BotKitRules.Looping(1f, 180f), "a fly-by");
+        }
+
+        [Test]
         public void AGuestStoodAtAPhoneGetsABottleFromFurtherOut()
         {
             Assert.IsTrue(BotKitRules.ShouldThrowBottle(12f, 5f, true, false, true, 30f, 3f), "uploading: they won't see it coming");

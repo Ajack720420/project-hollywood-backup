@@ -17,28 +17,6 @@ namespace ProjectHollywood.Networking
         MultiplayerRelay = 1
     }
 
-    [Serializable]
-    public struct SessionResult
-    {
-        public bool success;
-        public string joinCodeOrEndpoint;
-        public string errorMessage;
-
-        public static SessionResult Ok(string endpointOrCode) => new SessionResult
-        {
-            success = true,
-            joinCodeOrEndpoint = endpointOrCode,
-            errorMessage = string.Empty
-        };
-
-        public static SessionResult Fail(string error) => new SessionResult
-        {
-            success = false,
-            joinCodeOrEndpoint = string.Empty,
-            errorMessage = error
-        };
-    }
-
     public interface ISessionService
     {
         SessionMode Mode { get; }
@@ -201,7 +179,7 @@ namespace ProjectHollywood.Networking
             catch (Exception) { return $"proc_r{UnityEngine.Random.Range(0, int.MaxValue)}"; }
         }
 
-        public async Task<SessionResult> HostSessionAsync(string address, ushort port, int maxPlayers)
+        public virtual async Task<SessionResult> HostSessionAsync(string address, ushort port, int maxPlayers)
         {
             int operation = _lifecycleGeneration;
             var init = await EnsureServicesInitializedAsync();

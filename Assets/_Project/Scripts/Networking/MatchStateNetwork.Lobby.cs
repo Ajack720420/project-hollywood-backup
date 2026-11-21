@@ -76,6 +76,8 @@ namespace ProjectHollywood.Networking
         {
             if (!IsServer) return;
             for (int i = Players.Count - 1; i >= 0; i--) if (Players[i].clientId == client) Players.RemoveAt(i);
+            // Their place is no longer held: an AI that was filling in for them as Diddy keeps the role for good.
+            _standIns.Remove(client);
             EvaluateMatchContinuationServer();
         }
 
@@ -99,6 +101,7 @@ namespace ProjectHollywood.Networking
             });
             if (state.role == PlayerRole.Hunter) HunterClientId.Value = character.OwnerClientId;
             TransferSessionProgressServer(state.previousClientId, character);
+            RestoreMatchResultServer(state.previousClientId, character);
             SessionController.Instance.CacheRecoveryState(character);
             return true;
         }

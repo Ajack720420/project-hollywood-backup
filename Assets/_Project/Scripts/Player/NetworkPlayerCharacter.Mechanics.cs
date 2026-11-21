@@ -35,8 +35,8 @@ namespace ProjectHollywood.Player
         public bool IsPushingCart => Hold.Value.kind == HoldKind.Cart;
         public bool IsKnockedDown => IsBodyAction(BodyActionKind.OilKnockdown);
         public bool IsDodging => IsBodyAction(BodyActionKind.Dodge);
-        // Both hands on a carton or the cart, or the right hand lifting the seated cup: weapon presenters stow held items.
-        public bool HandsOccupiedByMechanics => IsCarryingCarton || IsPushingCart || (IsBodyAction(BodyActionKind.Drink) && BodyAction.Value.variant == 1) || DealHandsBusy;
+        // Both hands on a carton, the cart, or the electric scooter handlebars: weapon presenters stow held items.
+        public bool HandsOccupiedByMechanics => IsCarryingCarton || IsPushingCart || IsRidingScooter || (IsBodyAction(BodyActionKind.Drink) && BodyAction.Value.variant == 1) || DealHandsBusy;
         public bool HoldsProp(int index) => (Hold.Value.kind == HoldKind.Carton || Hold.Value.kind == HoldKind.Cart) && Hold.Value.id == index;
         // Emotes, reactions, the oil stagger and the pocket pat give way to any new request.
         private bool IsSoftBodyAction => BodyActionBusy && (BodyAction.Value.kind == BodyActionKind.Emote || BodyAction.Value.kind == BodyActionKind.Reaction ||
@@ -66,7 +66,11 @@ namespace ProjectHollywood.Player
             if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
             {
                 MechanicsPresentation.Attach(this);
-                if (IsOwner && !IsBot.Value && !IsRecoveryProxy.Value) UI.MechanicsHud.Attach(this);
+                if (IsOwner && !IsBot.Value && !IsRecoveryProxy.Value)
+                {
+                    UI.MechanicsHud.Attach(this);
+                    UI.ScooterHud.Attach(this);
+                }
             }
         }
 
@@ -245,11 +249,12 @@ namespace ProjectHollywood.Player
             var match = MatchStateNetwork.Instance;
             if (match == null || !IsAlive.Value || IsHidden.Value || IsRecoveryProxy.Value) return;
             var reason = match.WinReason.Value;
-            bool survivorsWon = reason == MatchWinReason.SurvivorsOutlastedTimer || reason == MatchWinReason.SurvivorsEscaped || reason == MatchWinReason.PartyNeverEnds;
-            bool hunterWon = reason == MatchWinReason.HunterEliminatedAll;
-            if (!survivorsWon && !hunterWon) return;
-            bool won = Role.Value == PlayerRole.Survivor ? survivorsWon : Role.Value == PlayerRole.Hunter && hunterWon;
+            // The same winners the results screen and the stats use (ProgressionRules): the clock running out with the
+            // gates shut ("the party never ends") is Diddy's win, and his traitor wins and loses with him.
+            if (!ProjectHollywood.Progression.ProgressionRules.CountsForProgress(reason)) return;
             if (Role.Value != PlayerRole.Survivor && Role.Value != PlayerRole.Hunter) return;
+            PlayerRole side = Role.Value == PlayerRole.Survivor && IsTraitor.Value ? PlayerRole.Hunter : Role.Value;
+            bool won = ProjectHollywood.Progression.ProgressionRules.Won(side, reason);
             var emote = won ? EmoteId.Victory : EmoteId.Disappointed;
             BeginBodyActionServer(BodyActionKind.Emote, (byte)emote, MechanicsRules.EmoteSeconds(emote, MechanicsTuning.Instance));
         }
@@ -371,11 +376,11 @@ namespace ProjectHollywood.Player
             // A slip at a run keeps going: the guest slides on along the ground (capsule and body together) and gets up
             // where they stop. A stumble from a splash stays where it is.
             Vector3 running = _cc != null ? _cc.velocity : Vector3.zero; running.y = 0f;
-            _launchVelocity = variant == MechanicsRules.SlipKnockdown ? Vector3.ClampMagnitude(running * MechanicsRules.SlipCarry, MechanicsRules.SlipMaxSpeed) : Vector3.zero;
+            _launchVelocity = MechanicsRules.IsSlip(variant) ? Vector3.ClampMagnitude(running * MechanicsRules.SlipCarry, MechanicsRules.SlipMaxSpeed) : Vector3.zero;
             BeginBodyActionServer(BodyActionKind.OilKnockdown, variant, seconds);
             ResetMovementEpochServer(); SendMovementSnapshot(true);
             PlaySoundClientRpc(SoundCue.BabyOilSplash, transform.position);
-            MechanicsNoticeServer(notice ?? (variant == MechanicsRules.SlipKnockdown ? "SLIPPED ON THE BABY OIL!" : "KNOCKED FLAT BY THE BABY OIL!"));
+            MechanicsNoticeServer(notice ?? (MechanicsRules.IsSlip(variant) ? "SLIPPED ON THE BABY OIL!" : "KNOCKED FLAT BY THE BABY OIL!"));
             return true;
         }
 
@@ -394,11 +399,12 @@ namespace ProjectHollywood.Player
         /// <summary>How fast the host's capsule is going across the ground (m/s).</summary>
         public float ServerPlanarSpeed { get { if (_cc == null) return 0f; var v = _cc.velocity; v.y = 0f; return v.magnitude; } }
 
-        /// <summary>Server: a guest ran through one of Diddy's slip traps (MatchStateNetwork.OilTraps). They go flying and
-        /// carry a little oil away; false when they can't be knocked down right now (the trap is not used up).</summary>
+        /// <summary>Server: a guest ran through one of Diddy's slip traps (MatchStateNetwork.OilTraps). They go flying, stay
+        /// down twice as long as a puddle slip (MechanicsRules.TrapSlipKnockdown) and carry oil away; false when they can't be
+        /// knocked down right now (the trap is not used up).</summary>
         public bool SlipOnTrapServer()
         {
-            if (!TryKnockdownServer(MechanicsRules.SlipKnockdown, "SLIPPED ON DIDDY'S BABY OIL TRAP!")) return false;
+            if (!TryKnockdownServer(MechanicsRules.TrapSlipKnockdown, "SLIPPED ON DIDDY'S BABY OIL TRAP!")) return false;
             ApplyOilSlowServer(OilTrapRules.CoatSeconds);
             return true;
         }

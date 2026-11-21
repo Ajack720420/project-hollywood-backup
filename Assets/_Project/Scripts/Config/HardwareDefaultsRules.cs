@@ -44,13 +44,20 @@ namespace ProjectHollywood.Config
 
         /// <summary>
         /// The first window (borderless): a separate card gets the screen's own size up to its height cap (a bigger screen
-        /// keeps its shape at the cap); anything else the old 1600x900, or 1280x720 on a screen smaller than that.
+        /// keeps its shape at the cap); anything else the screen's own shape at up to 900 tall (1600x900 on a 1080p screen), or 1280x720 on a screen under 960x540.
         /// </summary>
         public static (int width, int height) Display(GpuClass gpu, int screenWidth, int screenHeight)
         {
             int cap = gpu == GpuClass.Strong ? StrongMaxHeight : gpu == GpuClass.Entry ? EntryMaxHeight : 0;
-            if (cap == 0 || screenWidth < 960 || screenHeight < 540)
-                return screenWidth >= 1600 && screenHeight >= 900 ? (1600, 900) : (1280, 720);
+            if (screenWidth < 960 || screenHeight < 540) return (1280, 720);
+            if (cap == 0)
+            {
+                // Integrated or unknown graphics: the screen's own shape, at most 900 tall (a Steam Deck's 1280x800 stays
+                // as it is rather than becoming a letterboxed 1280x720; a 1440x900-plus screen keeps its aspect at 900).
+                const int integratedMaxHeight = 900;
+                if (screenHeight <= integratedMaxHeight) return (screenWidth, screenHeight);
+                return ((int)Math.Round(screenWidth * (double)integratedMaxHeight / screenHeight / 2.0) * 2, integratedMaxHeight);
+            }
             if (screenHeight <= cap) return (screenWidth, screenHeight);
             int width = (int)Math.Round(screenWidth * (double)cap / screenHeight / 2.0) * 2;
             return (width, cap);

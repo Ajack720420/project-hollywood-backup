@@ -9,6 +9,21 @@ namespace ProjectHollywood.Networking
         // Suspension/permission always wins, regardless of the saved open-mic or push-to-talk preference.
         public static bool MustMute(bool requestedMute, bool canTalk, bool applicationActive) =>
             requestedMute || !canTalk || !applicationActive;
+
+        /// <summary>
+        /// Is push-to-talk "held"? A controller has no spare button to hold (PadLayout uses them all), and treating it
+        /// as always held gave every controller player an open mic by default: strangers in a public match heard
+        /// their room. A controller's mic is a switch instead (<paramref name="padMicOpen"/>: the pause menu's MIC
+        /// button, or VOICE CHAT's Controller mic row), off until the player turns it on. The on-screen TALK latch
+        /// counts only while the touch buttons are the ones in use (it would be an unseen open mic behind a pad),
+        /// and the keyboard's talk key always works.
+        /// </summary>
+        public static bool PushToTalkHeld(bool usingController, bool padMicOpen, bool touchTalkOn, bool talkKeyHeld) =>
+            talkKeyHeld || (usingController ? padMicOpen : touchTalkOn);
+
+        /// <summary>What a player who isn't transmitting does to talk, for the mic line and the "voice connected" note.</summary>
+        public static string TalkHint(bool usingController, bool touch) =>
+            usingController ? "Pause > MIC" : touch ? "Tap TALK" : "Hold N";
     }
 
     /// <summary>What the voice service needs from the game session (replaces Tales of a YN's YNNetworkManager).</summary>

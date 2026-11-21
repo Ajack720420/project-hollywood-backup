@@ -88,15 +88,8 @@ namespace ProjectHollywood.Player
         {
             Vector3 spot = transform.position - transform.forward * UniqueItemRules.OilSpillBehind;
             if (UnityEngine.AI.NavMesh.SamplePosition(spot, out var hit, 1.5f, UnityEngine.AI.NavMesh.AllAreas) && Mathf.Abs(hit.position.y - spot.y) < 1f) spot = hit.position;
-            SpillCookingOilRpc(spot, NetworkObjectId);
+            MatchStateNetwork.Instance?.SpawnOilSpillServer(spot, NetworkObjectId);
         }
-
-        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
-        private void SpillCookingOilRpc(Vector3 point, ulong spiller) => CookingOilSlick.Spawn(point, IsServer, spiller);
-
-        // The traitor's baby oil: a pale, quiet slick that trips guests instead of Diddy.
-        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
-        private void PourTraitorOilRpc(Vector3 point, ulong spiller) => CookingOilSlick.Spawn(point, IsServer, spiller, true);
 
         /// <summary>Server: Diddy ran into a cooking oil slick spilled by <paramref name="spiller"/>.</summary>
         public void SlipOnCookingOilServer(NetworkPlayerCharacter spiller)

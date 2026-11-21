@@ -107,6 +107,85 @@ namespace ProjectHollywood.Editor.Tests
         }
 
         [Test]
+        public void AMeleeSwingFindsTheNearestTargetInSweep()
+        {
+            var feet = new System.Collections.Generic.List<Vector3>
+            {
+                new Vector3(0f, 0f, 2.3f),   // standing ahead
+                new Vector3(0f, 0f, 1.5f),   // closer ahead
+                new Vector3(0f, 0f, -1.6f),  // behind
+                new Vector3(0f, 0f, 4.0f),   // out of reach
+            };
+            int hit = HangoutNpcRules.FirstMeleeHit(Vector3.zero, Vector3.forward, 2.75f, feet, null);
+            Assert.AreEqual(1, hit, "nearest NPC in front within reach");
+            hit = HangoutNpcRules.FirstMeleeHit(Vector3.zero, Vector3.forward, 2.75f, feet, i => i != 1);
+            Assert.AreEqual(0, hit, "skips already-down NPC and picks next in sweep");
+            hit = HangoutNpcRules.FirstMeleeHit(Vector3.zero, Vector3.forward, 2.75f, feet, i => i >= 2);
+            Assert.AreEqual(-1, hit, "ignores behind and out-of-reach NPCs");
+        }
+
+        [Test]
+        public void PlayableScenesKeepCrowdWithinMaskCapacityAndCashiersReachable()
+        {
+            foreach (string scene in new[]
+            {
+                "Assets/_Project/Scenes/DetroitNeighborhood.unity",
+                "Assets/_Project/Scenes/FreakwoodHills.unity",
+                "Assets/_Project/Scenes/WhiteParty.unity",
+                "Assets/_Project/Scenes/CristalLake.unity",
+                "Assets/_Project/Scenes/AfterParty.unity",
+            })
+            {
+                UnityEditor.SceneManagement.EditorSceneManager.OpenScene(scene, UnityEditor.SceneManagement.OpenSceneMode.Single);
+                Physics.SyncTransforms();
+                var crowd = Object.FindObjectsByType<AmbientNpc>(FindObjectsInactive.Include);
+                foreach (var n in crowd) HangoutNpcs.Register(n);
+                Debug.Log($"[NpcAudit] {scene}: {crowd.Length} AmbientNpc(s)");
+                Assert.LessOrEqual(crowd.Length, HangoutNpcRules.Capacity, scene + " exceeds HangoutNpcRules.Capacity");
+
+                foreach (var npc in crowd)
+                {
+                    if (!npc.name.Contains("cashier", System.StringComparison.OrdinalIgnoreCase)) continue;
+                    // Look for a clear customer spot near the counter facing the cashier within melee reach.
+                    Vector3 pos = npc.transform.position;
+                    bool canHit = false;
+                    float bestDist = float.MaxValue;
+                    for (int deg = 0; deg < 360 && !canHit; deg += 15)
+                    {
+                        Vector3 dir = Quaternion.Euler(0, deg, 0) * Vector3.forward;
+                        for (float dist = .8f; dist <= 2.9f; dist += .25f)
+                        {
+                            Vector3 probe = pos + dir * dist;
+                            if (!Physics.Raycast(probe + Vector3.up * 1.2f, Vector3.down, out var floor, 2f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                            Vector3 stand = floor.point + Vector3.up * .05f;
+                            if (!GameplayPhysics.CanOccupy(stand, 1.8f, .36f, null)) continue;
+                            float flat = Vector2.Distance(new Vector2(stand.x, stand.z), new Vector2(pos.x, pos.z));
+                            bestDist = Mathf.Min(bestDist, flat);
+                            Vector3 swing = pos - stand; swing.y = 0f;
+                            if (HangoutNpcs.FindMeleeHit(stand, swing.normalized, 2.9f, null, out _) >= 0)
+                            {
+                                canHit = true;
+                                break;
+                            }
+                        }
+                    }
+                    Debug.Log($"[NpcAudit]   Cashier '{npc.name}' in {scene}: pos={pos:F2}, nearestStand={bestDist:F2}m, canMeleeHit={canHit}");
+                    if (!canHit)
+                    {
+                        for (int deg = 0; deg < 360; deg += 45)
+                        {
+                            Vector3 d = Quaternion.Euler(0, deg, 0) * Vector3.forward;
+                            Vector3 a = pos + d * 1.8f + Vector3.up * 1.35f;
+                            if (Physics.Linecast(a, pos + Vector3.up * 1.35f, out var hit, ~0, QueryTriggerInteraction.Ignore))
+                                Debug.Log($"[NpcAudit]     deg={deg} blocked at y+1.35 by {hit.collider.name} ({hit.point:F2})");
+                        }
+                    }
+                    Assert.IsTrue(canHit, $"Customer in {scene} should be able to melee-reach '{npc.name}' over the counter (nearestStand={bestDist:F2}m)");
+                }
+            }
+        }
+
+        [Test]
         public void ThePersonFallsAwayFromTheShooter()
         {
             Assert.AreEqual("death_back", HangoutNpcRules.DeathClip(new Vector3(0f, 0f, 5f)), "shot from the front, they fall back");

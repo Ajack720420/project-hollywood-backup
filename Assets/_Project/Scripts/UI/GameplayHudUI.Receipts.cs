@@ -498,7 +498,7 @@ namespace ProjectHollywood.UI
                 fill = 1f; fillColor = Mathf.Repeat(Time.time, .5f) < .25f ? new Color(1f, .25f, .25f) : new Color(.3f, .45f, 1f);
             }
             _objectiveText.text = ReceiptNextAction(match, local);
-            if (_slipRow == null) _objectiveText.text += $"\nPHOTOS SENT: {leaked}/{required}";
+            if (_slipRow == null) _objectiveText.text += $"\nPHOTOS UPLOADED: {leaked}/{required}";
 
             // An upload lands as a gold flash and a small punch on the card while the bar eases up to the new count, so the
             // team's progress registers mid-chase. A drop (a new match) snaps; the HUD's first second never flashes.
@@ -657,7 +657,7 @@ namespace ProjectHollywood.UI
                 foreach (var ring in _rings)
                 {
                     if (Vector3.Distance(me, ring.position) > ring.range) continue;
-                    used = Marker(used, cam, ring.position + Vector3.up * 2f, "PHONE BUZZING", new Color(1f, .3f, .3f));
+                    used = Marker(used, cam, ring.position + Vector3.up * 2f, "SOUND HEARD", new Color(1f, .3f, .3f));
                 }
             HideMarkers(used);
         }
@@ -882,7 +882,7 @@ namespace ProjectHollywood.UI
         private static string ReceiptResultsSummary(MatchStateNetwork match)
         {
             if (!match.ReceiptMode.Value) return string.Empty;
-            return $"\n\nPhotos sent: {match.ReceiptsLeaked.Value}/{match.ReceiptsRequired.Value}  ·  Guests escaped: {match.EscapedCount.Value}/{match.EscapesNeededToWin} needed to win";
+            return $"\n\nPhotos uploaded: {match.ReceiptsLeaked.Value}/{match.ReceiptsRequired.Value}  ·  Guests escaped: {match.EscapedCount.Value}/{match.EscapesNeededToWin} needed to win";
         }
     }
 }

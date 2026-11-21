@@ -140,12 +140,21 @@ namespace ProjectHollywood.Interaction
             return false;
         }
 
-        /// <summary>Automatic entry belongs only to someone heading in through an unobstructed outside door of a building.</summary>
+        /// <summary>Automatic entry belongs to someone heading in through an unobstructed outside door, or an electric scooter rider riding straight through any unobstructed unlocked door from either side.</summary>
         public bool CanAutoOpenFromServer(NetworkPlayerCharacter player, Vector3 velocity)
         {
-            if (!IsServer || !IsSpawned || IsOpen.Value || player == null || !player.AutoDoorEntryEnabled || !player.CanActServer || !CanInteract(player) ||
+            if (!IsServer || !IsSpawned || IsOpen.Value || player == null || !player.CanActServer || !CanInteract(player) ||
                 Braced || LockedDown || Jammed || player.IsVaulting || player.IsOilSliding.Value || player.OilRushRemaining.Value > 0f ||
                 player.MechanicsMovementLocked || player.IsSwimming) return false;
+
+            if (player.IsRidingScooter)
+            {
+                if (!AutoDoorRules.ScooterApproaching(player.transform.position, TraversalCenter, TraversalNormal, velocity))
+                    return false;
+                return GameplayPhysics.HasLineOfSight(player.transform.position + Vector3.up * .9f, TraversalCenter, player.transform, transform);
+            }
+
+            if (!player.AutoDoorEntryEnabled) return false;
             if (!EntryInward(out var inward) || !AutoDoorRules.Approaching(player.transform.position, TraversalCenter, inward, velocity, player.IsCrouching.Value))
                 return false;
             return GameplayPhysics.HasLineOfSight(player.transform.position + Vector3.up * .9f, TraversalCenter, player.transform, transform);
@@ -180,6 +189,11 @@ namespace ProjectHollywood.Interaction
         private void TickKick()
         {
             if (_kickDue <= 0) return;
+            // Cancel throughout the windup, even if a brief interruption would end before contact.
+            if (!Braced || _kicker == null || !_kicker.IsSpawned || !_kicker.CanActServer ||
+                _kicker.Role.Value != Networking.PlayerRole.Hunter || !CanInteract(_kicker) ||
+                !GameplayPhysics.HasLineOfSight(_kicker.transform.position + Vector3.up * .9f, TraversalCenter, _kicker.transform, transform))
+            { _kickDue = 0; _kicker = null; return; }
             double now = MatchClock.Now(NetworkManager);
             if (now < _kickDue) return;
             var hunter = _kicker; _kickDue = 0; _kicker = null;

@@ -8,6 +8,7 @@ Shader "ProjectHollywood/Menu stage"
     //   3 LED wall equaliser bars and a sweeping scan that pump on the beat
     //   4 floor    black gloss with a glowing tile grid that fades away from the riser
     //   5 mirror   a faceted mirror ball: tinted patches that twinkle
+    //   6 shadow   soft alpha-blended contact shadow for the survivor preview
     // Blending comes from _SrcBlend/_DstBlend (opaque One/Zero, additive One/One). _MenuBeat (0..1, falls off after each
     // beat) and _MenuHue (slow colour cycle) are globals set by MainMenuStage.
     Properties
@@ -15,6 +16,7 @@ Shader "ProjectHollywood/Menu stage"
         _Color("Colour", Color) = (1,1,1,1)
         _ColorB("Second colour", Color) = (1,0,1,1)
         _Mode("Mode", Float) = 0
+        _FreezeTime("Frozen animation time (-1 follows music)", Float) = -1
         [Enum(UnityEngine.Rendering.BlendMode)] _SrcBlend("Src blend", Float) = 1
         [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend("Dst blend", Float) = 0
         [Enum(Off,0,On,1)] _ZWrite("Z write", Float) = 1
@@ -38,6 +40,7 @@ Shader "ProjectHollywood/Menu stage"
                 half4 _Color;
                 half4 _ColorB;
                 float _Mode;
+                float _FreezeTime;
                 float _SrcBlend, _DstBlend, _ZWrite, _Cull;
             CBUFFER_END
             float _MenuBeat;
@@ -69,7 +72,15 @@ Shader "ProjectHollywood/Menu stage"
 
             half4 frag(Varyings i) : SV_Target
             {
+                float stageTime = _FreezeTime >= 0 ? _FreezeTime : _Time.y;
+                float stageBeat = _FreezeTime >= 0 ? 0 : _MenuBeat;
+                float stageHue = _FreezeTime >= 0 ? .08 : _MenuHue;
                 half3 tint = _Color.rgb * i.color.rgb;
+                if (_Mode > 5.5)
+                {
+                    float fall = saturate(1 - length(i.uv - .5) * 2);
+                    return half4(_Color.rgb, fall * fall * _Color.a);
+                }
                 if (_Mode < .5) return half4(tint * i.color.a, 1);
                 if (_Mode < 1.5)
                 {
@@ -90,14 +101,14 @@ Shader "ProjectHollywood/Menu stage"
                     float2 cell = floor(i.uv * grid);
                     float2 local = frac(i.uv * grid);
                     float dot_ = smoothstep(.5, .32, length(local - .5));
-                    float t = _Time.y;
+                    float t = stageTime;
                     float centre = abs(cell.x - grid.x * .5) / (grid.x * .5);
                     float level = .18 + .32 * (.5 + .5 * sin(cell.x * .55 + t * 1.7)) + .22 * (.5 + .5 * sin(cell.x * 1.9 - t * 2.3));
-                    level = level * (1 - .35 * centre) + _MenuBeat * .28 * (1 - centre);
+                    level = level * (1 - .35 * centre) + stageBeat * .28 * (1 - centre);
                     float row = (cell.y + .5) / grid.y;
                     float lit = step(row, level);
                     float peak = step(abs(row - level - .03), .025);
-                    half3 colour = Palette(_MenuHue + cell.x / grid.x * .5 + row * .15);
+                    half3 colour = Palette(stageHue + cell.x / grid.x * .5 + row * .15);
                     float scan = smoothstep(.12, 0, abs(frac(t * .23) - i.uv.x)) * .6;
                     half3 rgb = half3(.012, .006, .02) + dot_ * (colour * (lit * (.55 + .7 * row) + peak * 1.4) + scan * half3(1, .85, .9) * .35);
                     return half4(rgb * _Color.rgb, 1);
@@ -107,9 +118,9 @@ Shader "ProjectHollywood/Menu stage"
                     // Mirror ball: patches of the sphere (in object space, so they turn with it) each get a tint and a twinkle.
                     float3 cell = floor(normalize(i.normalOS) * 9.0);
                     float h = frac(sin(dot(cell, float3(12.9898, 78.233, 37.719))) * 43758.5453);
-                    float twinkle = pow(saturate(sin(_Time.y * 2.4 + h * 40.0)), 8.0);
-                    half3 tile = Palette(_MenuHue + h * .6) * (.22 + .5 * h);
-                    half3 rgb = tile + twinkle * half3(1, .95, .9) * 2.2 + _MenuBeat * .25;
+                    float twinkle = pow(saturate(sin(stageTime * 2.4 + h * 40.0)), 8.0);
+                    half3 tile = Palette(stageHue + h * .6) * (.22 + .5 * h);
+                    half3 rgb = tile + twinkle * half3(1, .95, .9) * 2.2 + stageBeat * .25;
                     return half4(rgb * _Color.rgb, 1);
                 }
                 // Floor: glossy black tiles, grid seams that glow nearer the riser and pulse on the beat.
@@ -118,7 +129,7 @@ Shader "ProjectHollywood/Menu stage"
                 float line_ = smoothstep(.47, .5, max(seam.x, seam.y));
                 float d = length(i.uv - .5) * 2;
                 float near = saturate(1 - d * 1.15);
-                half3 glow = Palette(_MenuHue + d * .35) * line_ * near * (.35 + .65 * _MenuBeat);
+                half3 glow = Palette(stageHue + d * .35) * line_ * near * (.35 + .65 * stageBeat);
                 half3 base = half3(.016, .012, .022) + _ColorB.rgb * near * near * .35;
                 return half4(base + glow * _Color.rgb, 1);
             }

@@ -42,17 +42,6 @@ namespace ProjectHollywood.Gameplay
 
 namespace ProjectHollywood.Networking
 {
-    // Mirror of the class in Networking/MpsSessionService.Browser.cs.
-    public sealed class PublicSessionListing
-    {
-        public string Id, Name, Map;
-        public int Players, Capacity;
-        public bool AiHunter;
-    }
-}
-
-namespace ProjectHollywood.Networking
-{
     // Mirror of SessionController.AllowsFreshPlayers in Networking/SessionController.cs (the rest is engine-bound).
     public partial class SessionController
     {

@@ -4,7 +4,7 @@ namespace ProjectHollywood.Gameplay
 {
     /// <summary>
     /// A thrown decoy burner on every peer: it tumbles through the air to where it lands, then lies there with its screen
-    /// flashing while it rings (the ring itself is the match's ordinary RingRpc). Presentation only.
+    /// flashing while it rings. The match sends the positional phone cue. Presentation only.
     /// </summary>
     public sealed class DecoyBurner : MonoBehaviour
     {

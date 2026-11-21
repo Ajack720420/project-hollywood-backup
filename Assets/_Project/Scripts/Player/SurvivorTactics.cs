@@ -238,6 +238,10 @@ namespace ProjectHollywood.Player
             // ground a moment, or cornered, who thinks at the chase's own pace) weighed two dozen routes a frame until
             // something turned up. Nor is the route checked against him more often than a person could change their mind.
             bool idle = (!_route.HasRoute || _route.Reached) && Time.time >= _idleDecideAt && !(chased && Cornered);
+            // Strolling about with nothing better to do: pick the next place a couple of strides before this one, so the walk
+            // runs on instead of stopping at every spot (a stop, a turn and off again every few seconds looked like a glitch).
+            if (!idle && !chased && Plan == SurvivorPlan.Wander && _route.HasRoute && !_route.Reached && _route.RemainingDistance < WanderRunOn &&
+                Time.time >= _idleDecideAt) idle = true;
             if (!WindowCommitted() && (Time.time >= _decisionAt || idle || (chased && Time.time >= _cutOffLookAt && RouteCutOff())))
             {
                 _decisionAt = Time.time + (chased ? .6f : Threat == SurvivorThreat.Alert ? 1.5f : 3.5f) * tuning.guestDecisionScale;
@@ -298,7 +302,7 @@ namespace ProjectHollywood.Player
                 }
                 else if (sight && distance < 4f)
                 { _threat = position; _seenAt = Time.time; }   // a cloak hides him, not someone brushing past
-                else if (moved > 1f && distance < SurvivorTacticsRules.HunterAudibleRange(_hunter.IsSprinting.Value, _hunter.IsCloaked.Value, sight, hearing))
+                else if (!_hunter.IsSwimming && moved > 1f && distance < SurvivorTacticsRules.HunterAudibleRange(_hunter.IsSprinting.Value, _hunter.IsCloaked.Value, sight, hearing))
                 { _threat = HunterSearchMemory.PerceivedPosition(position, transform.position, Random.value, Random.value); _heardAt = Time.time; }
                 // His catchphrase carries across the block; it also tells us it is cooling down.
                 float cooldown = _hunter.ShoutCooldown.Value;
@@ -649,7 +653,7 @@ namespace ProjectHollywood.Player
             _hiding = null; _vault = null; _pickup = null; _detour = -1;
             _route.Clear();
             // Wedged where the navmesh says there's a way but the body can't take it (a guest bumped into the same hedge
-            // corner at Freakwood for nearly two minutes, another bounced on the White Party subway stairs): the third time
+            // corner at Freakwood for nearly two minutes, another bounced on the White Party subway stairs): the second time
             // on the same spot, put them back on clear ground nearby, as AI Diddy is (HunterBotController.Unstuck). Never
             // mid-chase: a guest caught in a corner is caught, not teleported clear.
             _unstuckRepeats = SurvivorTacticsRules.Flat(transform.position, _lastUnstuck) < 2.5f ? _unstuckRepeats + 1 : 0;
@@ -892,7 +896,11 @@ namespace ProjectHollywood.Player
         }
 
         private const float RescueAfterSeconds = 8f;
-        private const int RescueAfterRepeats = 2;
+        // A wander route is replaced this far from its end; candidates straight ahead score this much over ones behind.
+        private const float WanderRunOn = 2.5f, WanderAhead = 3f;
+        private const int RescueAfterRepeats = 1;
+        private NetworkPlayerCharacter _markOutOfReach;
+        private float _markOutOfReachUntil, _markNoWaySince = -1f;
         private float _nowhereSince = -1f;
         private int _unstuckRepeats;
         private Vector3 _lastUnstuck = Vector3.positiveInfinity;
@@ -999,9 +1007,14 @@ namespace ProjectHollywood.Player
                 Vector3 candidate = transform.position + new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * (i % 2 == 0 ? 10 : 18);
                 if (!NavMesh.SamplePosition(candidate, out var ground, 2.5f, NavMesh.AllAreas) || ground.position.y > transform.position.y + .4f ||
                     !BotNavigationWorld.Path(transform.position, ground.position, _path, out var sampled)) continue;
+                // Nobody strolls into a lake for something to do (a guest already in the water may pick any shore).
+                if ((ground.mask & (1 << SwimWater.NavArea)) != 0 && !_actor.IsSwimming) continue;
                 float length = BotNavigationWorld.Length(_path);
                 if (length < 3 || length > 30) continue;
                 float score = Random.value * 4 - length * .1f - Danger(BotNavigationWorld.Corners(_path)) * 2f;
+                // Somewhere roughly ahead: a person keeps walking the way they're going rather than doubling back each time.
+                Vector3 toward = sampled - transform.position; toward.y = 0f;
+                if (toward.sqrMagnitude > .01f) score += Vector3.Dot(toward.normalized, transform.forward) * WanderAhead;
                 if (Known(30f)) score += Mathf.Min(SurvivorTacticsRules.Flat(sampled, _threat), 30f) * (alert ? .5f : .15f);
                 foreach (var other in others) score -= Mathf.Max(0, 10f - SurvivorTacticsRules.Flat(other, sampled)) * .5f;
                 Consider(ref best, score, sampled, SurvivorPlan.Wander);
@@ -1225,7 +1238,9 @@ namespace ProjectHollywood.Player
                 {
                     // Hidden guests count: their closet can be locked.
                     if (g == null || g == _actor || !g.IsFreeGuest) continue;
-                    float d = SurvivorTacticsRules.Flat(g.transform.position, transform.position);
+                    // One they couldn't get to a moment ago (up somewhere nothing leads to) is left for the next nearest.
+                    if (g == _markOutOfReach && Time.time < _markOutOfReachUntil) continue;
+                    float d = SurvivorTacticsRules.Apart(g.transform.position, transform.position);
                     if (d < best) { best = d; _mark = g; }
                 }
                 if (_mark != was && _mark != null) { _markLast = _mark.transform.position; _markMovedAt = Time.time; _strikeStarted = -1f; }
@@ -1240,7 +1255,7 @@ namespace ProjectHollywood.Player
                 else _route.Stop();
                 return;
             }
-            float distance = SurvivorTacticsRules.Flat(_mark.transform.position, transform.position);
+            float distance = SurvivorTacticsRules.Apart(_mark.transform.position, transform.position);
             // A guest who has stopped (not to upload or hide) gets room: standing at their elbow pins them in a tight spot.
             if (SurvivorTacticsRules.Flat(_mark.transform.position, _markLast) > .75f) { _markLast = _mark.transform.position; _markMovedAt = Time.time; }
             bool markStill = Time.time - _markMovedAt > SurvivorTacticsRules.TraitorStillSeconds && _mark.UploadProgress.Value <= 0f && !_mark.IsHidden.Value;
@@ -1276,8 +1291,16 @@ namespace ProjectHollywood.Player
                     // To the stand-off distance on our side of them; hurrying when they pull away or he's about.
                     Vector3 away = transform.position - _mark.transform.position; away.y = 0;
                     Vector3 goal = _mark.transform.position + (away.sqrMagnitude > .01f ? away.normalized : -_mark.transform.forward) * SurvivorTacticsRules.TraitorStandOff(markStill);
-                    if (_route.SetDestination(goal)) _route.Tick(distance > 8f || diddyNear);
-                    else _route.Stop();
+                    // The stand-off spot can be off the floor (through a wall, over a balcony rail): then to the mark itself.
+                    if (_route.SetDestination(goal) || _route.SetDestination(_mark.transform.position)) { _markNoWaySince = -1f; _route.Tick(distance > 8f || diddyNear); }
+                    else
+                    {
+                        _route.Stop();
+                        // No way to them at all for a few seconds: shadow someone else for a while instead of standing here.
+                        if (_markNoWaySince < 0f) _markNoWaySince = Time.time;
+                        else if (Time.time - _markNoWaySince > 4f)
+                        { _markOutOfReach = _mark; _markOutOfReachUntil = Time.time + 30f; _markNoWaySince = -1f; _mark = null; _decisionAt = 0f; }
+                    }
                     return;
                 }
             }

@@ -99,8 +99,7 @@ namespace ProjectHollywood.Player
                 if (other.IsHidden.Value)
                 {
                     // Hidden guests flinch: Diddy hears a gasp from the closet.
-                    other.PlaySoundClientRpc(SoundCue.HidingSpotPing, other.transform.position);
-                    match.RingAtServer(other.transform.position);
+                    match.HiddenGuestFlinchedServer(other.transform.position);
                     continue;
                 }
                 if (!GameplayPhysics.HasLineOfSight(mouth, other.transform.position + Vector3.up * 1.2f, transform, other.transform)) continue;

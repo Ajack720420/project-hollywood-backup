@@ -95,17 +95,21 @@ namespace ProjectHollywood.UI
         private void Take(in GameplayInput input)
         {
             float dt = Time.unscaledDeltaTime;
+            var kb = Keyboard.current;
+            var mouse = Mouse.current;
             if (input.move.sqrMagnitude > .2f) _signal.moveSeconds += dt;
             if (input.look.sqrMagnitude > 1e-4f) _signal.lookSeconds += dt;
-            if (input.padFocus) _signal.focusSeconds += dt;
-            _signal.sprint |= input.sprintPressed && input.move.sqrMagnitude > .04f;
+            if (input.padFocus || (mouse != null && mouse.rightButton.isPressed)) _signal.focusSeconds += dt;
+            _signal.sprint |= (input.sprintPressed || input.sprint) && input.move.sqrMagnitude > .04f;
             _signal.jump |= input.jump;
             _signal.crouch |= input.crouch;
             _signal.use |= input.interact;
-            _signal.swing |= input.padSwing || input.attack;
+            _signal.swing |= input.padSwing || input.attack || (mouse != null && mouse.leftButton.wasPressedThisFrame);
             _signal.fire |= input.padFire || input.oilGun;
             _signal.item |= input.padItem || input.dodge || input.oilBottle;
             _signal.vision |= input.reveal;
+            if (kb != null && (kb.digit1Key.wasPressedThisFrame || kb.digit2Key.wasPressedThisFrame || kb.digit3Key.wasPressedThisFrame || kb.xKey.wasPressedThisFrame || kb.iKey.wasPressedThisFrame))
+                _signal.wheelPicked = true;
         }
 
         private void Update()
@@ -172,7 +176,9 @@ namespace ProjectHollywood.UI
             {
                 _progress.text = "";
                 _title.text = "YOU'VE GOT IT";
-                _line.text = $"The pause menu's CONTROLLER page has all of this. [{GameControls.PadName(PadLayout.Jump)}] goes back to the menu, or keep messing around.";
+                _line.text = pad
+                    ? $"The pause menu's CONTROLLER page has all of this. [{GameControls.PadName(PadLayout.Jump)}] goes back to the menu, or keep messing around."
+                    : "Press F1 anytime in a match for the full controls guide. [Space] goes back to the menu, or keep messing around.";
                 _key.text = "";
                 _glyph.Draw(null);
                 return;
@@ -183,11 +189,30 @@ namespace ProjectHollywood.UI
             _line.text = step.line;
             string name = step.stickTilt ? ControllerMapRules.Name(step.binding.control, playStation) : PadLayout.Name(step.binding, playStation);
             string label = step.stickTilt ? name : step.check == PracticeCheck.Focus || step.check == PracticeCheck.Wheel ? "Hold " + name : name;
-            _key.text = pad ? label : "PICK UP THE PAD";
+            bool diddy = _player != null && _player.Role.Value == PlayerRole.Hunter;
+            _key.text = pad ? label : KeyboardLabel(step.check, diddy);
             var strokes = PadGlyphs.ForLabel(PadLayout.Ticket(step.binding, playStation), out Color mark);
             _glyph.color = mark;
             _glyph.Draw(strokes ?? StickOrShoulder(step.binding.control));
         }
+
+        private static string KeyboardLabel(PracticeCheck check, bool diddy) => check switch
+        {
+            PracticeCheck.Move => "WASD",
+            PracticeCheck.Look => "Mouse",
+            PracticeCheck.Sprint => "Shift",
+            PracticeCheck.Jump => "Space",
+            PracticeCheck.Crouch => "C / Ctrl",
+            PracticeCheck.Use => "F",
+            PracticeCheck.Swing => "LMB / V",
+            PracticeCheck.Fire => "G / MMB",
+            PracticeCheck.Focus => "Hold RMB",
+            PracticeCheck.Item => diddy ? "B" : "Alt",
+            PracticeCheck.Vision => "Enter",
+            PracticeCheck.Wheel => "1 / 2 / 3",
+            PracticeCheck.Map => "M",
+            _ => "Key"
+        };
 
         // The buttons with no mark of their own: a stick as a ring, a shoulder button as a bar.
         private static Vector2[][] StickOrShoulder(PadControl control)

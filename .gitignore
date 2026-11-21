@@ -70,3 +70,7 @@ sysinfo.txt
 
 # Scratch output from tool sessions (review renders, compile checks, a copied Library)
 .utmp/
+
+# Footage made for review (videos too big for git) and build/capture logs left at the project root
+/Recordings_Compressed/
+/*.log

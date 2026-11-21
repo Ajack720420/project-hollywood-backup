@@ -149,6 +149,104 @@ namespace ProjectHollywood.Editor.Tests
             Assert.AreEqual(slot, receiver.CarriedReceipt.Value);
             Assert.AreEqual(receiver.NetworkObjectId, match.Receipts[slot].carrier);
         }
+
+        [UnityTest]
+        public IEnumerator CloudGuestsAndDiddyCanKillNpcsWithoutBreakingWeapons()
+        {
+            yield return StartCloudValidationMatch(1);
+            var match = MatchStateNetwork.Instance;
+            var hunter = NetworkPlayerCharacter.LocalPlayer;
+            var survivor = Object.FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None)
+                .Single(p => p.IsSpawned && p.Role.Value == PlayerRole.Survivor);
+            var tactics = survivor.GetComponent<SurvivorTactics>();
+            if (tactics != null) tactics.enabled = false;
+            Vector3 open = FindOpenSpot(hunter.transform.position, out _);
+            hunter.TeleportServer(open + new Vector3(-2f, .05f, -1.5f), 0f);
+            survivor.TeleportServer(open + Vector3.up * .05f, 0f);
+
+            // Fast-food style setup inside open space: a 1.0m counter between the survivor and cashier NPC, another NPC for
+            // Spatula/Freeze, one NPC behind a full 2.6m wall (must NOT be hit), and one NPC near Diddy for his axe.
+            var counter = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            counter.name = "FastFoodCounter";
+            counter.transform.position = open + new Vector3(0f, .5f, 1.15f);
+            counter.transform.localScale = new Vector3(2.2f, 1.0f, .4f);
+
+            var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            wall.name = "SolidWall";
+            wall.transform.position = open + new Vector3(-2.5f, 1.3f, 1.15f);
+            wall.transform.localScale = new Vector3(1.6f, 2.6f, .4f);
+
+            AmbientNpc MakeNpc(string name, Vector3 pos)
+            {
+                var go = new GameObject(name);
+                go.transform.position = pos;
+                return go.AddComponent<AmbientNpc>();
+            }
+            var cashier = MakeNpc("Combover cashier (test)", open + new Vector3(0f, .05f, 2.15f));
+            var bystander = MakeNpc("Party guest (test)", open + new Vector3(2.5f, .05f, 2.0f));
+            var frozenTarget = MakeNpc("Crowd dancer (test)", open + new Vector3(2.5f, .05f, 4.2f));
+            var walledNpc = MakeNpc("Behind wall (test)", open + new Vector3(-2.5f, .05f, 2.0f));
+            var diddyNpc = MakeNpc("Diddy victim (test)", open + new Vector3(-2f, .05f, 0.3f));
+            Physics.SyncTransforms();
+
+            try
+            {
+                // 1. Survivor with a 1-durability Baseball Bat kills the fast-food cashier across the counter without damaging the bat.
+                survivor.BatDurability.Value = 1;
+                survivor.EquippedSurvivorWeapon.Value = SurvivorWeapon.Bat;
+                yield return null;
+                survivor.PerformPrimaryAttackServer();
+                yield return Until(() => HangoutNpcs.IsDown(cashier), "Survivor with a bat could not kill NPC across counter", 2f);
+                Assert.AreEqual(1, survivor.BatDurability.Value, "Killing an NPC must not damage BatDurability");
+                Assert.IsFalse(HangoutNpcs.IsDown(walledNpc), "Solid walls must still block NPC melee hits");
+
+                // 2. NPC behind a full wall cannot be hit directly through it.
+                survivor.TeleportServer(open + new Vector3(-2.5f, .05f, 0f), 0f);
+                Physics.SyncTransforms();
+                yield return Until(() => !survivor.ActionBusy, "bat swing did not finish", 2f);
+                yield return new WaitForSecondsRealtime(1.0f);
+                survivor.PerformPrimaryAttackServer();
+                yield return Until(() => !survivor.ActionBusy, "walled swing did not finish", 2f);
+                Assert.IsFalse(HangoutNpcs.IsDown(walledNpc), "NPC behind a full wall must stay alive");
+
+                // 3. Survivor with a Spatula kills an NPC with zero SpatulaDurability loss.
+                survivor.BatDurability.Value = 0;
+                survivor.SpatulaDurability.Value = UniqueItemRules.SpatulaHits;
+                survivor.TeleportServer(open + new Vector3(2.5f, .05f, 0f), 0f);
+                Physics.SyncTransforms();
+                yield return new WaitForSecondsRealtime(1.0f);
+                survivor.PerformPrimaryAttackServer();
+                yield return Until(() => HangoutNpcs.IsDown(bystander), "Survivor with a spatula could not kill NPC", 2f);
+                Assert.AreEqual(UniqueItemRules.SpatulaHits, survivor.SpatulaDurability.Value, "Killing an NPC must not damage SpatulaDurability");
+
+                // 4. Survivor with a Freeze Ray shoots an NPC and keeps their charge.
+                survivor.FreezeCharges.Value = 2;
+                survivor.FreezeFireCooldown.Value = 0f;
+                survivor.TeleportServer(open + new Vector3(2.5f, .05f, 0f), 0f);
+                Physics.SyncTransforms();
+                yield return Until(() => !survivor.ActionBusy, "spatula swing did not finish", 2f);
+                survivor.PerformSurvivorRayServer(false, 0f, 0f);
+                yield return Until(() => HangoutNpcs.IsDown(frozenTarget), "Freeze ray did not drop NPC", 2f);
+                Assert.AreEqual(2, survivor.FreezeCharges.Value, "Shooting an NPC must refund Freeze Ray charges");
+
+                // 5. Diddy kills an NPC with his axe.
+                hunter.PerformPrimaryAttackServer();
+                yield return Until(() => HangoutNpcs.IsDown(diddyNpc), "Diddy's axe did not kill NPC", 2f);
+
+                // 6. Match reset revives killed NPCs.
+                match.HangoutNpcsDown.Value = match.HangoutNpcsDown.Value;
+                match.SendMessage("ResetHangoutNpcsServer", SendMessageOptions.DontRequireReceiver);
+                yield return null;
+                Assert.IsFalse(HangoutNpcs.IsDown(cashier), "New match reset should restore killed NPCs");
+            }
+            finally
+            {
+                if (counter) Object.Destroy(counter);
+                if (wall) Object.Destroy(wall);
+                foreach (var n in new[] { cashier, bystander, frozenTarget, walledNpc, diddyNpc })
+                    if (n) Object.Destroy(n.gameObject);
+            }
+        }
     }
 }
 #endif

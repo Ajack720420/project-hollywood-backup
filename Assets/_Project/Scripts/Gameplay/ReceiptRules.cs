@@ -43,7 +43,9 @@ namespace ProjectHollywood.Gameplay
         /// </summary>
         public static bool AnotherPhotoFirst(int photos, float toEvidence, float toUplink) =>
             photos == 1 && toEvidence <= 25f && toEvidence < toUplink * .5f;
-        public const float RingInterval = 7f, RingHearingRange = 26f, RingPingSeconds = 2.4f;
+        public const float FirstRingMinSeconds = 10f, FirstRingMaxSeconds = 14f;
+        public const float RepeatRingMinSeconds = 22f, RepeatRingMaxSeconds = 28f, PassiveRingGapSeconds = 5f;
+        public const float RingHearingRange = 26f, RingPingSeconds = 2.4f;
         // Shut in a closet, a burner's ring only carries this far: hiding with a receipt is a gamble, not a giveaway.
         public const float MuffledRingRange = 9f;
         public const float ShredRespawnSeconds = 22f;
@@ -217,10 +219,10 @@ namespace ProjectHollywood.Gameplay
             "{0} snitched with the {1}!"
         };
 
-        /// <summary>The feed line when a guest's photos go through: "NIA SENT 2 PHOTOS! 4/5."</summary>
+        /// <summary>The feed line when a guest's photos go through: "NIA UPLOADED 2 PHOTOS! 4/5."</summary>
         public static string SentLine(string who, int photos, string firstItem, int sent, int required)
         {
-            string what = photos == 1 ? $"SENT A PHOTO OF THE {firstItem}!" : $"SENT {photos} PHOTOS!";
+            string what = photos == 1 ? $"UPLOADED A PHOTO OF THE {firstItem}!" : $"UPLOADED {photos} PHOTOS!";
             string next = sent == required - 1 ? " ONE MORE OPENS A GATE!" : "";
             return $"{who} {what} {sent}/{required}.{next}";
         }

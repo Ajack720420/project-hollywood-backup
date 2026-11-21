@@ -198,8 +198,11 @@ namespace ProjectHollywood.Editor.Expansion
                     pole.transform.SetPositionAndRotation(p + Vector3.up * 3.03f, rotation);
                     Beam(edge, "Anti-climb angled arm", p + Vector3.up * 6.05f, p + Vector3.up * 6.6f + inward * .55f, .055f, steel);
                 }
-                var end = Block(edge, "Tall steel post", Vector3.zero, new Vector3(.12f, 6.15f, .12f), steel, false, 1);
-                end.transform.SetPositionAndRotation(b + Vector3.up * 3.03f, rotation);
+                if (index == NewFence.Length || (NewFence[index].a - b2).sqrMagnitude > 0.01f)
+                {
+                    var end = Block(edge, "Tall steel post", Vector3.zero, new Vector3(.12f, 6.15f, .12f), steel, false, 1);
+                    end.transform.SetPositionAndRotation(b + Vector3.up * 3.03f, rotation);
+                }
                 for (int strand = 0; strand < 3; strand++)
                 {
                     Vector3 offset = Vector3.up * (6.15f + strand * .2f) + inward * (.1f + strand * .2f);

@@ -206,8 +206,7 @@ namespace ProjectHollywood.UI
             var clip = Resources.Load<AudioClip>("Audio/Music/" + name);
             if (clip == null) return;
             if (_source == null) { _source = gameObject.AddComponent<AudioSource>(); _source.spatialBlend = 0f; _source.playOnAwake = false; }
-            float master = ProjectHollywood.Audio.AudioManager.Instance != null ? ProjectHollywood.Audio.AudioManager.Instance.masterVolume : .65f;
-            _source.PlayOneShot(clip, .9f * master);
+            _source.PlayOneShot(clip, .9f);
         }
     }
 }

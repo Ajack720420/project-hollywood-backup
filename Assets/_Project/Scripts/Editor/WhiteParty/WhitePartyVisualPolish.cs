@@ -88,6 +88,7 @@ namespace ProjectHollywood.Editor.WhiteParty
             FinishEntertainment(); FinishDiningAndService(); FinishCabinetsAndArt(); FinishWallPanels(); FinishSiteOffice(); FinishTrains();
             FinishRoomLighting();
             CivicRailings(); CivicTrackwork(); CivicSignalRoom(); CivicArrival(); CivicStreetDetails();
+            SubwayFinish();
             UpgradeBrownstoneBacks(); UpgradeStoopSteps(); UpgradeRedCarpets(); UpgradeTownhouseRear(); UpgradeCityBacks();
             AssetDatabase.StartAssetEditing();
             try { foreach (var item in pending) AssetDatabase.CreateAsset(item.mesh, item.path); }

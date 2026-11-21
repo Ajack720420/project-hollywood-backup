@@ -62,7 +62,7 @@ namespace ProjectHollywood.Player
         public bool ThrowDecoyServer(Vector3 aim)
         {
             if (!CanActServer || Role.Value != PlayerRole.Survivor || IsHidden.Value || ActionBusy || _vaultTimer > 0 || MechanicsBlocksCombat) return false;
-            if (Decoys.Value == 0) { MechanicsNoticeServer("NO DECOY BURNERS LEFT"); return false; }
+            if (Decoys.Value == 0) { MechanicsNoticeServer("NO DECOYS LEFT"); return false; }
             if (PresentationTime < _decoyReadyAt) { MechanicsNoticeServer($"DECOY READY IN {Mathf.CeilToInt((float)(_decoyReadyAt - PresentationTime))}s"); return false; }
             Vector3 flat = aim - transform.position; flat.y = 0f;
             if (!GameplayPhysics.IsFinite(aim) || flat.sqrMagnitude < .01f) flat = transform.forward;
@@ -95,7 +95,7 @@ namespace ProjectHollywood.Player
             prompt = null;
             if (Role.Value != PlayerRole.Survivor || !IsAlive.Value || IsHidden.Value || IsDealt) return false;
             if (!InCover.Value) return false;
-            prompt = Decoys.Value > 0 ? $"IN COVER — he can barely see you · [{GameControls.DecoyLabel}] throw a decoy burner ({Decoys.Value})" : "IN COVER — he can barely see you";
+            prompt = Decoys.Value > 0 ? $"IN COVER — he can barely see you · [{GameControls.DecoyLabel}] throw a decoy phone ({Decoys.Value})" : "IN COVER — he can barely see you";
             return true;
         }
     }

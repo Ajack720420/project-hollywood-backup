@@ -32,6 +32,10 @@ namespace ProjectHollywood.Editor.Tests
         [TestCase("M_Detroit_Ground", "Ground", false, FootSurface.Grass)]
         [TestCase("Flint_Ceiling_Home01", "Ground floor ceiling", false, FootSurface.Concrete)]
         [TestCase("Expansion_RoofMembrane", "Roof deck", false, FootSurface.Concrete)]
+        [TestCase("MossyStone", null, false, FootSurface.Concrete)]
+        [TestCase(null, "Deck collision", false, FootSurface.Wood)]
+        [TestCase("Fresh Snow", null, false, FootSurface.Grass)]
+        [TestCase(null, "Roof deck", false, FootSurface.Concrete)]
         [TestCase("Anything", "Anything", true, FootSurface.Grass)]
         public void SurfacesAreReadFromMaterialThenObjectNames(string material, string objectName, bool terrain, FootSurface expected)
             => Assert.AreEqual(expected, GameFeelRules.ClassifySurface(material, objectName, terrain));
@@ -54,6 +58,51 @@ namespace ProjectHollywood.Editor.Tests
                 Assert.AreEqual(FootSurface.Concrete, FootSurfaceProbe.Resolve(box), "A hard-floor material wins over a soft object name");
             }
             finally { Object.DestroyImmediate(floor); Object.DestroyImmediate(material); }
+        }
+
+        [Test]
+        public void ProbeResolvesExactSubmeshUnderFootOnMultiMaterialMesh()
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            var carpet = new Material(shader) { name = "Persian rug wool" };
+            var stone = new Material(shader) { name = "MI_Concrete_Sidewalk" };
+            var mesh = new Mesh
+            {
+                subMeshCount = 2,
+                vertices = new[]
+                {
+                    new Vector3(-2, 0, -2), new Vector3(-2, 0, 2), new Vector3(0, 0, 2), new Vector3(0, 0, -2),
+                    new Vector3(0, 0, -2), new Vector3(0, 0, 2), new Vector3(2, 0, 2), new Vector3(2, 0, -2),
+                },
+            };
+            mesh.SetTriangles(new[] { 0, 1, 2, 0, 2, 3 }, 0);
+            mesh.SetTriangles(new[] { 4, 5, 6, 4, 6, 7 }, 1);
+            mesh.RecalculateNormals();
+
+            var go = new GameObject("MultiSubmeshFloor");
+            try
+            {
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                go.AddComponent<MeshRenderer>().sharedMaterials = new[] { carpet, stone };
+                var mc = go.AddComponent<MeshCollider>();
+                mc.sharedMesh = mesh;
+                Physics.SyncTransforms();
+
+                Assert.IsTrue(mc.Raycast(new Ray(new Vector3(-1f, 1f, 0f), Vector3.down), out var hit0, 2f));
+                Assert.AreEqual(0, FootSurfaceProbe.SubmeshIndexOf(mc, hit0.triangleIndex));
+                Assert.AreEqual(FootSurface.Carpet, FootSurfaceProbe.Resolve(hit0));
+
+                Assert.IsTrue(mc.Raycast(new Ray(new Vector3(1f, 1f, 0f), Vector3.down), out var hit1, 2f));
+                Assert.AreEqual(1, FootSurfaceProbe.SubmeshIndexOf(mc, hit1.triangleIndex));
+                Assert.AreEqual(FootSurface.Concrete, FootSurfaceProbe.Resolve(hit1));
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+                Object.DestroyImmediate(mesh);
+                Object.DestroyImmediate(carpet);
+                Object.DestroyImmediate(stone);
+            }
         }
 
         // Feeds heights at 50 Hz like fixed-step movement; returns every non-zero impact.

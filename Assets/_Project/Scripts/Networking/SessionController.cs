@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.IO;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
@@ -88,6 +89,7 @@ namespace ProjectHollywood.Networking
 
             localPlayerName = $"Player_{UnityEngine.Random.Range(100, 999)}";
             InitializeOnlineSystems();
+            Application.wantsToQuit += OnWantsToQuit;   // closing the game mid-session says goodbye first (SessionController.Quit)
         }
 
         private void Start()
@@ -105,6 +107,8 @@ namespace ProjectHollywood.Networking
         {
             if (Instance == this)
             {
+                Application.wantsToQuit -= OnWantsToQuit;
+                _quickPlayCancellation?.Cancel();
                 UnbindNetworkCallbacks();
                 Instance = null;
             }
@@ -198,13 +202,17 @@ namespace ProjectHollywood.Networking
             var match = MatchStateNetwork.Instance;
             bool remote = request.ClientNetworkId != NetworkManager.ServerClientId;
             bool playingMatch = match != null && match.IsSpawned && !match.IsHangout && match.Phase.Value == MatchPhase.Playing;
+            // An open-world trip is moving everyone to another scene: a newcomer waits until the party has arrived.
+            if (remote && !restoring && OpenWorldTripRefusesJoins(match))
+            { response.Approved = false; response.CreatePlayerObject = false; response.Reason = WorldTripRules.JoinRefused; return; }
             if (remote && !restoring && match != null && match.IsSpawned && !match.AcceptsFreshPlayers && !playingMatch)
             { response.Approved = false; response.CreatePlayerObject = false; response.Reason = NetDisconnectRules.MatchStartedReason; return; }
             int bots = 0;
             if (match != null && match.IsSpawned) foreach (var player in match.Players) if (player.isBot) bots++;
             if (remote && !restoring)
             {
-                int countedBots = bots - (match != null && match.IsSpawned ? match.ReservedBotJoinCount : 0);
+                int countedBots = match != null && match.IsSpawned
+                    ? DiddyStandInRules.CountedBots(bots, match.ReservedBotJoinCount, match.HeldStandInCount) : bots;
                 int replace = NetBotSlotRules.ReplacementsForJoin(maxCapacity, occupied, countedBots, _recovery.Count, HostAiHunter);
                 if (replace < 0 || (!playingMatch && replace > 0 && (match == null || !match.IsSpawned || !match.TryRemoveLobbyBotsServer(replace))))
                 { response.Approved = false; response.CreatePlayerObject = false; response.Reason = NetDisconnectRules.SessionFullReason(maxCapacity); return; }
@@ -218,6 +226,17 @@ namespace ProjectHollywood.Networking
 
         public static bool AllowsFreshPlayers(MatchPhase phase)
             => phase == MatchPhase.WaitingForPlayers || phase == MatchPhase.Countdown;
+
+        // Between a trip's last countdown second and the party standing in the next scene (the old scene's match object is
+        // gone mid-load, so the host's own record of the trip counts too).
+        private static bool OpenWorldTripRefusesJoins(MatchStateNetwork match)
+        {
+            if (!HangoutSession.World) return false;
+            bool live = match != null && match.IsSpawned;
+            var trip = live ? match.WorldTrip.Value : WorldTripState.Idle;
+            bool loading = HangoutSession.Trip.active || !live;
+            return WorldTripRules.RefusesJoins(trip.stage, trip.secondsLeft, loading);
+        }
 
         private void HandleClientConnected(ulong clientId)
         {
@@ -254,13 +273,12 @@ namespace ProjectHollywood.Networking
 
             if (!NetworkManager.Singleton.IsServer && clientId == NetworkManager.Singleton.LocalClientId)
             {
-                string msg = string.IsNullOrWhiteSpace(reason)
-                    ? "Disconnected from host."
-                    : $"Disconnected: {reason}";
-                LogStatus(msg);
+                // The host's own words, or a plain line for a dropped link (never Netcode's transport report).
+                LogStatus(NetDisconnectRules.PlayerFacingDisconnect(reason));
                 HandleOwnerConnectionLost(reason);
 
-                if (SceneManager.GetActiveScene().name != "MainMenu")
+                // Not on the way out of the game: the goodbye's own disconnect lands here too (SessionController.Quit).
+                if (!IsQuitting && SceneManager.GetActiveScene().name != "MainMenu")
                 {
                     SceneManager.LoadScene("MainMenu");
                 }
@@ -286,11 +304,12 @@ namespace ProjectHollywood.Networking
                 selectedGameplayScene = string.IsNullOrWhiteSpace(gameplayScene) ? GameConfig.DefaultGameplayScene : gameplayScene;
                 ActiveService = _localService;
                 HangoutSession.Hosting = hangout;
+                HangoutSession.World = hangout && selectedGameplayScene == HangoutWorldLayout.Scene;
                 HostAiHunter = aiHunter && !hangout;
     
                 LogStatus($"Starting {(hangout ? "LAN hangout" : "Local Host")} on {address}:{port} -> {selectedGameplayScene}...");
                 var result = await _localService.HostSessionAsync(address, port, config != null ? config.maxPlayers : 5);
-                if (!result.success) HangoutSession.Hosting = false;
+                if (!result.success) HangoutSession.Hosting = HangoutSession.World = false;
                 LogStatus(result.success ? $"Hosting at {result.joinCodeOrEndpoint}" : result.errorMessage);
                 WriteTelemetry($"HOST_START success={result.success} endpoint={result.joinCodeOrEndpoint} error={result.errorMessage}");
                 return result;
@@ -325,25 +344,30 @@ namespace ProjectHollywood.Networking
         {
             if (InternetPlayRefused(out var refused)) return refused;   // a modified copy, when the owner restricts it
             if (!BeginSessionOperation()) return SessionResult.Fail("A connection operation is already active.");
-            try
-            {
-                PrepareNewHost();
-                PrepareConnectionPayload();
-                selectedGameplayScene = string.IsNullOrWhiteSpace(gameplayScene) ? GameConfig.DefaultGameplayScene : gameplayScene;
-                ActiveService = _mpsService;
-                HangoutSession.Hosting = hangout;
-                HostAiHunter = aiHunter && !hangout;
-    
-                LogStatus(hangout ? "Opening a private hangout via Unity Multiplayer Services..." : "Creating Relay Session via Unity Multiplayer Services...");
-                var result = await _mpsService.HostSessionAsync(string.Empty, 0, (config != null ? config.maxPlayers : 5) - (HostAiHunter ? 1 : 0));
-                if (!result.success) HangoutSession.Hosting = false;
-                LogStatus(result.success ? $"Relay Join Code: {result.joinCodeOrEndpoint}" : result.errorMessage);
-                WriteTelemetry($"RELAY_HOST_START success={result.success} code={result.joinCodeOrEndpoint} error={result.errorMessage}");
-                return result;
-            
-            }
+            try { return await StartRelayHostCoreAsync(gameplayScene, hangout, aiHunter); }
             catch (Exception ex) { LogStatus("Connection failed: " + ex.Message); return SessionResult.Fail(ex.Message); }
             finally { IsSessionBusy = false; }
+        }
+
+        // Also used by Quick Play while it holds the connection lock across search, joins and fallback hosting.
+        private async Task<SessionResult> StartRelayHostCoreAsync(string gameplayScene, bool hangout, bool aiHunter, CancellationToken cancellation = default)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            PrepareNewHost();
+            PrepareConnectionPayload();
+            selectedGameplayScene = string.IsNullOrWhiteSpace(gameplayScene) ? GameConfig.DefaultGameplayScene : gameplayScene;
+            ActiveService = _mpsService;
+            HangoutSession.Hosting = hangout;
+            HangoutSession.World = hangout && selectedGameplayScene == HangoutWorldLayout.Scene;
+            HostAiHunter = aiHunter && !hangout;
+
+            LogStatus(hangout ? "Opening a private hangout via Unity Multiplayer Services..." : "Creating Relay Session via Unity Multiplayer Services...");
+            var result = await _mpsService.HostSessionAsync(string.Empty, 0, (config != null ? config.maxPlayers : 5) - (HostAiHunter ? 1 : 0));
+            cancellation.ThrowIfCancellationRequested();
+            if (!result.success) HangoutSession.Hosting = HangoutSession.World = false;
+            LogStatus(result.success ? $"Relay Join Code: {result.joinCodeOrEndpoint}" : result.errorMessage);
+            WriteTelemetry($"RELAY_HOST_START success={result.success} code={result.joinCodeOrEndpoint} error={result.errorMessage}");
+            return result;
         }
 
         public async Task<SessionResult> JoinRelayByCodeAsync(string joinCode)
@@ -371,25 +395,18 @@ namespace ProjectHollywood.Networking
         {
             if (_leavingSession) return;
             _leavingSession = true; bool alreadyBusy = IsSessionBusy; IsSessionBusy = true;
+            bool cancelledSearch = IsFindingMatch;
+            _quickPlayCancellation?.Cancel();
             try
             {
-                _intentionalLeave = true; CancelReconnect();
-                _voluntaryLeaveConfirmed = false;
-                var local = NetworkPlayerCharacter.LocalPlayer;
-                if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer)
-                {
-                    if (MatchStateNetwork.Instance != null && MatchStateNetwork.Instance.IsSpawned)
-                        MatchStateNetwork.Instance.AnnounceHostLeavingRpc();
-                    var clients = new System.Collections.Generic.List<ulong>(NetworkManager.Singleton.ConnectedClientsIds);
-                    foreach (ulong client in clients) if (client != NetworkManager.ServerClientId)
-                        NetworkManager.Singleton.DisconnectClient(client, "The host ended the session.");
-                }
-                else if (local != null && local.IsSpawned) local.AnnounceVoluntaryLeaveRpc();
+                var local = SayGoodbye();   // guests hear "host ended"; a guest leaves on purpose (SessionController.Quit)
+                // Leaving on purpose forgets where you were: the internet lobby's id is dropped by the leave below, so a
+                // RECONNECT button left on the menu could only fail ("No internet session..."), and on a LAN it would
+                // walk a player who just chose to leave back into the host they left.
+                _lastJoinAddress = null;
                 LogStatus("Leaving session...");
                 double leaveDeadline = Time.realtimeSinceStartupAsDouble + 1.5;
-                while (local != null && local.IsSpawned && !local.IsServer && !_voluntaryLeaveConfirmed
-                    && NetworkManager.Singleton != null && NetworkManager.Singleton.IsConnectedClient
-                    && Time.realtimeSinceStartupAsDouble < leaveDeadline) await Task.Yield();
+                while (AwaitingLeaveConfirmation(local) && Time.realtimeSinceStartupAsDouble < leaveDeadline) await Task.Yield();
                 await Task.Delay(150);
                 if (ActiveService != null)
                 {
@@ -399,14 +416,21 @@ namespace ProjectHollywood.Networking
                 {
                     NetworkManager.Singleton.Shutdown();
                 }
-    
-                if (SceneManager.GetActiveScene().name != "MainMenu")
+                if (cancelledSearch) LogStatus("Match search cancelled.");
+
+                if (!IsQuitting && SceneManager.GetActiveScene().name != "MainMenu")
                 {
                     SceneManager.LoadScene("MainMenu");
                 }
             
             }
-            catch (Exception ex) { NetworkManager.Singleton?.Shutdown(); LogStatus("Session closed: " + ex.Message); }
+            catch (Exception ex)
+            {
+                NetworkManager.Singleton?.Shutdown(); LogStatus("Session closed: " + ex.Message);
+                // The pause menu has already closed and the session is gone: a failed goodbye must still end at the menu,
+                // not leave the player standing in a match scene with no session behind it.
+                if (!IsQuitting && SceneManager.GetActiveScene().name != "MainMenu") SceneManager.LoadScene("MainMenu");
+            }
             finally { _leavingSession = false; if (!alreadyBusy) IsSessionBusy = false; }
         }
 

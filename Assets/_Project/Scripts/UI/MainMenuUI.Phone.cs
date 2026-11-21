@@ -24,9 +24,10 @@ namespace ProjectHollywood.UI
         {
             if (_frontNavigation == null || _page == null) return;
             bool phone = PhoneHudLayout.Compact;
-            bool showFront = !phone || !_page.gameObject.activeSelf;
+            bool showFront = !_page.gameObject.activeSelf;
             if (_frontNavigation.gameObject.activeSelf != showFront) _frontNavigation.gameObject.SetActive(showFront);
-            if (_liveChip != null && _liveChip.gameObject.activeSelf != showFront) _liveChip.gameObject.SetActive(showFront);
+            bool showLive = !phone || !_page.gameObject.activeSelf;
+            if (_liveChip != null && _liveChip.gameObject.activeSelf != showLive) _liveChip.gameObject.SetActive(showLive);
             if (_phoneFront == phone) return;
             _phoneFront = phone;
             _frontNavigation.GetComponent<Image>().color = phone ? Color.clear : PcSideShade;

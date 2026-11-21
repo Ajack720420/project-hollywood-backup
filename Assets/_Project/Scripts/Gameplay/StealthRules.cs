@@ -21,6 +21,6 @@ namespace ProjectHollywood.Gameplay
         // Decoys.
         public const byte DecoysPerMatch = 2;
         public const float DecoyCooldownSeconds = 15f, DecoyMinThrow = 4f, DecoyMaxThrow = 18f;
-        public const float DecoyRingSeconds = 10f, DecoyRingInterval = 2.5f;
+        public const float DecoyRingSeconds = 10f, DecoyRingInterval = 5f;
     }
 }

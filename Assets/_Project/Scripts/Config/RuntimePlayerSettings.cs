@@ -59,6 +59,8 @@ namespace ProjectHollywood.Config
             {
                 bool fresh = string.IsNullOrEmpty(saved) && DesktopDisplay && !Application.isEditor;
                 result.SetPreset(fresh ? HardwareDefaultsRules.Preset(FirstRunGpu) : PlayerSettingsData.MediumPreset, !DesktopDisplay);
+                // A new desktop install syncs to the display (no tearing on 60 Hz, no wasted frames on 144 Hz); the old fixed 60 cap stays a menu choice.
+                if (fresh) result.vSync = true;
                 if (fresh) Debug.Log($"[Settings] First run on {SystemInfo.graphicsDeviceName} ({SystemInfo.graphicsMemorySize} MiB, " +
                                      $"{SystemInfo.systemMemorySize} MiB RAM): {HardwareDefaultsRules.Describe(FirstRunGpu)}, preset {PlayerSettingsData.PresetNames[result.preset]}");
                 result.defaultsVersion = PlayerSettingsData.CurrentDefaults;
@@ -86,6 +88,8 @@ namespace ProjectHollywood.Config
             Apply();
             SceneManager.sceneLoaded -= OnSceneLoaded;
             SceneManager.sceneLoaded += OnSceneLoaded;
+            SceneManager.sceneUnloaded -= OnSceneUnloaded;
+            SceneManager.sceneUnloaded += OnSceneUnloaded;
             RenderPipelineManager.beginCameraRendering -= FollowAntiAliasing;
             RenderPipelineManager.beginCameraRendering += FollowAntiAliasing;
             ApplySceneFeatures();
@@ -153,6 +157,7 @@ namespace ProjectHollywood.Config
                 Screen.currentResolution.refreshRateRatio.value);
             GameplayBrightness.Apply();
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;
+            ColorGrade.Apply(Data.colorGrade);
             if (_pipeline == null && GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset original)
             {
                 _previousPipeline = QualitySettings.renderPipeline;
@@ -184,8 +189,9 @@ namespace ProjectHollywood.Config
                 _pipeline.shadowDistance = PlayerSettingsData.ShadowDistance(Data.shadows, phone);
                 _pipeline.mainLightShadowmapResolution = PlayerSettingsData.ShadowResolution(Data.shadows, phone);
                 _pipeline.msaaSampleCount = Data.MsaaSamples(phone);
-                // Shadow cascades sharpen the near shadows: one on Low, two on Medium (one bigger map on phones), four on High.
-                _pipeline.shadowCascadeCount = PlayerSettingsData.ShadowCascades(Data.shadows, phone);
+                // Shadow cascades sharpen the near shadows: one on Low, two on Medium (one bigger map on phones), four on High
+                // (two on the maps that asked for it, PlayerSettingsData.TwoCascadeMaps).
+                _pipeline.shadowCascadeCount = PlayerSettingsData.ShadowCascades(Data.shadows, phone, CascadeMap());
                 if (_ambientOcclusion == null && _pipeline.rendererDataList.Length > 0 && _pipeline.rendererDataList[0] != null &&
                     _pipeline.rendererDataList[0].TryGetRendererFeature(out _ambientOcclusion))
                     _ambientOcclusionWasActive = _ambientOcclusion.isActive;
@@ -201,6 +207,24 @@ namespace ProjectHollywood.Config
         }
 
         private static void OnSceneLoaded(Scene scene, LoadSceneMode mode) => ApplySceneFeatures();
+        private static void OnSceneUnloaded(Scene scene) => ApplyCascades();
+
+        // The loaded map with a cascade rule of its own, if any (PlayerSettingsData.TwoCascadeMaps).
+        private static string CascadeMap()
+        {
+            for (int i = 0; i < SceneManager.sceneCount; i++)
+            {
+                var scene = SceneManager.GetSceneAt(i);
+                if (scene.isLoaded && Array.IndexOf(PlayerSettingsData.TwoCascadeMaps, scene.name) >= 0) return scene.name;
+            }
+            return null;
+        }
+
+        // The moon's cascades for the settings and the maps loaded now (a map's own rule comes and goes with it).
+        private static void ApplyCascades()
+        {
+            if (_pipeline != null) _pipeline.shadowCascadeCount = PlayerSettingsData.ShadowCascades(Data.shadows, !DesktopDisplay, CascadeMap());
+        }
 
         // TAA is a camera setting, and the game camera comes and goes with scenes and players: the main camera picks up
         // the player's choice as it starts to render (it takes effect from its next frame). Other cameras (minimap,
@@ -234,6 +258,7 @@ namespace ProjectHollywood.Config
         {
             _sceneNeedsDecalPass = UnityEngine.Object.FindAnyObjectByType<DecalProjector>(FindObjectsInactive.Include) != null || DepthReadersLoaded();
             SetDecalPass();
+            ApplyCascades();
         }
 
         /// <summary>True while the decal pass is on (tests).</summary>
@@ -275,9 +300,18 @@ namespace ProjectHollywood.Config
         private static object _aoSettings, _aoSourceWas, _aoAfterOpaqueWas;
         private static FieldInfo _aoSource, _aoAfterOpaque, _aoIntensity;
         private static float _aoIntensityWas;
+        private static bool _aoFast;
+
+        /// <summary>
+        /// True while ambient occlusion draws every opaque object a second time first, for its normals (the full form: High,
+        /// and phones at High). FogDetailCulling then lets pieces deep in the mist skip that draw.
+        /// </summary>
+        public static bool NormalsPrepass => _ambientOcclusion != null && _ambientOcclusion.isActive && !_aoFast &&
+                                             (_aoSourceWas == null || Convert.ToInt32(_aoSourceWas) == 1);
 
         private static void SetFastAmbientOcclusion(bool fast)
         {
+            _aoFast = false;
             if (_aoSettings == null)
             {
                 _aoSettings = typeof(ScreenSpaceAmbientOcclusion).GetField("m_Settings", Internal)?.GetValue(_ambientOcclusion);
@@ -294,6 +328,7 @@ namespace ProjectHollywood.Config
             _aoSource.SetValue(_aoSettings, fast ? Enum.ToObject(_aoSource.FieldType, 0) : _aoSourceWas);
             _aoAfterOpaque.SetValue(_aoSettings, fast || (bool)_aoAfterOpaqueWas);
             _aoIntensity.SetValue(_aoSettings, _aoIntensityWas * (fast ? PlayerSettingsData.FastAmbientOcclusionStrength : 1f));
+            _aoFast = fast;
         }
 
         // Render scale, and on phones the 900p cap and Auto resolution on top. The editor's Game view keeps its own size
@@ -371,6 +406,7 @@ namespace ProjectHollywood.Config
             _decals = null;
             _sceneNeedsDecalPass = true;
             SceneManager.sceneLoaded -= OnSceneLoaded;
+            SceneManager.sceneUnloaded -= OnSceneUnloaded;
             RenderPipelineManager.beginCameraRendering -= FollowAntiAliasing;
             if (_aoSettings != null)
             {

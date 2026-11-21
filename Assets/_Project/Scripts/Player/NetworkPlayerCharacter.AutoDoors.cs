@@ -11,14 +11,17 @@ namespace ProjectHollywood.Player
 
         private void TryAutoOpenNearbyDoorServer(Vector3 velocity)
         {
-            if (!AutoDoorEntryEnabled || !CanActServer || IsCrouching.Value || velocity.sqrMagnitude < AutoDoorRules.MinRunSpeed * AutoDoorRules.MinRunSpeed ||
+            bool scooter = IsRidingScooter;
+            if ((!AutoDoorEntryEnabled && !scooter) || !CanActServer || (!scooter && IsCrouching.Value) ||
+                velocity.sqrMagnitude < AutoDoorRules.MinRunSpeed * AutoDoorRules.MinRunSpeed ||
                 Time.time < _nextAutoDoorCheck) return;
-            _nextAutoDoorCheck = Time.time + AutoDoorRules.CheckSeconds;
+            _nextAutoDoorCheck = Time.time + (scooter ? ElectricScooterRules.AutoDoorCheckSeconds : AutoDoorRules.CheckSeconds);
             Vector3 centre = transform.position + Vector3.up * .9f;
+            float reach = scooter ? ElectricScooterRules.AutoDoorReach : AutoDoorRules.Reach;
             int count;
             do
             {
-                count = Physics.OverlapSphereNonAlloc(centre, AutoDoorRules.Reach, _autoDoorHits,
+                count = Physics.OverlapSphereNonAlloc(centre, reach, _autoDoorHits,
                     Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide);
                 if (count < _autoDoorHits.Length) break;
                 _autoDoorHits = new Collider[_autoDoorHits.Length * 2];

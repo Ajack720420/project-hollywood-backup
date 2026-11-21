@@ -285,18 +285,19 @@ namespace ProjectHollywood.UI
                 // The pre-match scene or briefing has the screen, and a press skips it. That press mustn't land on the button
                 // underneath as well: in a lobby that's READY, and un-readying cancels everyone's countdown.
                 bool presenting=MatchCutsceneDirector.OwnsCamera||MatchBriefingHud.OnScreen;
-                _hudInput.interactable=!PlayerMenuUI.IsOpen&&!presenting;
-                _hudInput.blocksRaycasts=!PlayerMenuUI.IsOpen&&!presenting;
+                bool menuOpen=PlayerMenuUI.IsOpen||SurvivorSelectionUI.BlocksInput;
+                _hudInput.interactable=!menuOpen&&!presenting;
+                _hudInput.blocksRaycasts=!menuOpen&&!presenting;
                 // Once a countdown is on, players are pressing buttons ready to go, and a controller's focus would catch them: PAUSE is all
                 // a solo match has there, and online it's READY, where un-readying calls everyone's countdown off. The D-pad brings the
                 // lobby's buttons back for someone who wants them (a rematch has no other time to change role or character).
                 bool counting=match.Phase.Value==MatchPhase.Countdown;
                 var pad=UnityEngine.InputSystem.Gamepad.current;
-                _padAskedForHud=counting&&(_padAskedForHud||(!presenting&&!PlayerMenuUI.IsOpen&&pad!=null&&pad.dpad.ReadValue()!=Vector2.zero));
+                _padAskedForHud=counting&&(_padAskedForHud||(!presenting&&!menuOpen&&pad!=null&&pad.dpad.ReadValue()!=Vector2.zero));
                 bool padOffHud=playing||presenting||(counting&&!MatchBriefingRules.PadOnHudInCountdown(SoloMatch.Active,_padAskedForHud,match.PhaseTimer.Value));
                 var system=UnityEngine.EventSystems.EventSystem.current;
-                if(system!=null)system.sendNavigationEvents=!padOffHud||PlayerMenuUI.IsOpen;
-                if(!PlayerMenuUI.IsOpen && !padOffHud)
+                if(system!=null)system.sendNavigationEvents=!padOffHud||menuOpen;
+                if(!menuOpen && !padOffHud)
                 {
                     if(_navigationPhase!=match.Phase.Value)
                         UiNavigation.Wire(match.Phase.Value==MatchPhase.Results?_resultsOverlay:HudRoot,match.Phase.Value==MatchPhase.Results?ResultsDefaultSelection:"ReadyButton");
@@ -306,7 +307,7 @@ namespace ProjectHollywood.UI
                     _lobbyNavigationDirty=false;
                     local?.SetCursorLocked(false);
                 }
-                else if(padOffHud&&!PlayerMenuUI.IsOpen && system!=null)system.SetSelectedGameObject(null);
+                else if(padOffHud&&!menuOpen && system!=null)system.SetSelectedGameObject(null);
                 _navigationPhase=match.Phase.Value;
             }
         }
@@ -321,7 +322,7 @@ namespace ProjectHollywood.UI
             if (_roleHudRoot != null && match.Phase.Value == MatchPhase.Playing && player != null && player.IsSpawned) return;
             string phaseLabel = match.Phase.Value switch
             {
-                MatchPhase.WaitingForPlayers => "LOBBY: WAITING FOR PLAYERS (OR AI TIMER)",
+                MatchPhase.WaitingForPlayers => "LOBBY: WAITING FOR PLAYERS",
                 MatchPhase.Countdown => "MATCH STARTING — GET READY!",
                 MatchPhase.Playing when match.IsHangout => "HANGOUT · NO DIDDY, NO CLOCK",
                 MatchPhase.Playing => match.CurrentRound.Value switch

@@ -15,6 +15,9 @@ namespace ProjectHollywood.UI
     {
         private NetworkPlayerCharacter _player;
         private Text _hint, _reticle, _speed, _chill, _tag, _scores;
+        private Text _zombieBanner, _combatNotice;
+        private string _zombieShown = "";
+        private float _nextZombieAt, _combatNoticeUntil;
         private string _scoresShown = "";
         private float _nextScoresAt;
         private static readonly Color ScoreAhead = new Color(.54f, .91f, .62f), ScoreBehind = new Color(1f, .55f, .48f), ScoreEven = new Color(.97f, .93f, .82f);
@@ -70,8 +73,16 @@ namespace ProjectHollywood.UI
                 new Vector2(.25f, .30f), new Vector2(.75f, .345f), Vector2.zero, Vector2.zero);
             _radio.supportRichText = false;
             HollywoodUiTheme.ApplyDisplayFont(_radio, true);
+            _zombieBanner = UiFactory.CreateText(transform, "Zombie swarm banner", "", 17, TextAnchor.MiddleCenter, new Color(.48f, .96f, .52f),
+                new Vector2(.18f, .695f), new Vector2(.82f, .74f), Vector2.zero, Vector2.zero);
+            _zombieBanner.supportRichText = false;
+            HollywoodUiTheme.ApplyDisplayFont(_zombieBanner, true);
+            _combatNotice = UiFactory.CreateText(transform, "Combat hit notice", "", 19, TextAnchor.MiddleCenter, new Color(1f, .92f, .55f),
+                new Vector2(.28f, .55f), new Vector2(.72f, .60f), Vector2.zero, Vector2.zero);
+            _combatNotice.supportRichText = false;
+            HollywoodUiTheme.ApplyDisplayFont(_combatNotice, true);
             // Over a dark street or a bright window alike.
-            foreach (var text in new[] { _hint, _speed, _reticle, _chill, _tag, _radio }) text.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, .9f);
+            foreach (var text in new[] { _hint, _speed, _reticle, _chill, _tag, _radio, _zombieBanner, _combatNotice }) text.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, .9f);
             foreach (var graphic in GetComponentsInChildren<Graphic>()) graphic.raycastTarget = false;
             _reticle.enabled = false;
             _chill.enabled = false;
@@ -126,6 +137,8 @@ namespace ProjectHollywood.UI
             UpdateTag(live);
             UpdateScores(live);
             UpdateRadio(car, touch);
+            UpdateZombie(live);
+            if (_combatNotice.enabled && Time.unscaledTime >= _combatNoticeUntil) _combatNotice.enabled = false;
 
             string speed = car != null && car.SeatOf(_player) == 0 ? Mathf.RoundToInt(Mathf.Abs(car.SpeedMetresPerSecond) * 3.6f) + " km/h" : "";
             if (speed != _speedShown) { _speedShown = speed; _speed.text = speed; }
@@ -205,6 +218,36 @@ namespace ProjectHollywood.UI
             _tagShown = text;
             _tag.text = text;
             _tag.color = mine ? TagItColor : TagColor;
+        }
+
+        public void ShowCombatNotice(string text, bool special)
+        {
+            if (_combatNotice == null) return;
+            _combatNotice.text = text ?? "";
+            _combatNotice.color = special ? new Color(1f, .44f, .28f) : new Color(1f, .92f, .55f);
+            _combatNotice.enabled = !string.IsNullOrEmpty(text);
+            _combatNoticeUntil = Time.unscaledTime + 1.9f;
+        }
+
+        private void UpdateZombie(bool live)
+        {
+            if (_zombieBanner == null || Time.unscaledTime < _nextZombieAt) return;
+            _nextZombieAt = Time.unscaledTime + .25f;
+            string text = "";
+            var arena = HangoutZombieArena.ActiveInstance;
+            if (live && arena != null && arena.IsSpawned)
+            {
+                bool near = (_player.transform.position - arena.arenaCenter).sqrMagnitude < (arena.triggerRadius + 24f) * (arena.triggerRadius + 24f);
+                if (arena.SwarmActive.Value && (near || arena.Wave.Value > 0))
+                    text = arena.PhaseState.Value == 2
+                        ? $"SECTOR Z  ·  WAVE {arena.Wave.Value} CLEARED  ·  KILLS {arena.TotalKills.Value} ({arena.TotalHeadshots.Value} HS)"
+                        : $"SECTOR Z  ·  WAVE {arena.Wave.Value}  ·  {arena.AliveCount.Value} LEFT  ·  KILLS {arena.TotalKills.Value}";
+                else if (near)
+                    text = "SECTOR Z QUARANTINE  ·  STEP INSIDE OR HIT ALARM FOR ZOMBIE SWARM (2/3/4 GUNS)";
+            }
+            if (text == _zombieShown) return;
+            _zombieShown = text;
+            _zombieBanner.text = text;
         }
     }
 }

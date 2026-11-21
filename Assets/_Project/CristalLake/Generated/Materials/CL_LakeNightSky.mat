@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: CL_LakeNightSky
-  m_Shader: {fileID: 4800000, guid: 675a63e09f861cf428e54e44e3796d1a, type: 3}
+  m_Shader: {fileID: 4800000, guid: 549a0726c5c96394dabc2ee07c5465e5, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -25,7 +25,7 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _CloudCover: 0.42
+    - _CloudCover: 0.55
     - _CloudSpeed: 0.003
     - _GlowHeight: 12
     - _MoonBrightness: 2.6
@@ -33,16 +33,16 @@ Material:
     - _RidgeHeight: 3.2
     - _RidgeLights: 0
     - _RidgePeak: 1.2
-    - _Stars: 0.55
+    - _Stars: 0.32
     m_Colors:
-    - _CloudColor: {r: 0.07, g: 0.08, b: 0.11, a: 1}
-    - _GlowColor: {r: 0.03, g: 0.045, b: 0.07, a: 1}
+    - _CloudColor: {r: 0.09, g: 0.092, b: 0.098, a: 1}
+    - _GlowColor: {r: 0.035, g: 0.037, b: 0.042, a: 1}
     - _GlowDirection: {r: 0, g: 0, b: -1, a: 0}
-    - _Horizon: {r: 0.04, g: 0.055, b: 0.08, a: 1}
-    - _MoonColor: {r: 0.84, g: 0.9, b: 1, a: 1}
+    - _Horizon: {r: 0.045, g: 0.05, b: 0.058, a: 1}
+    - _MoonColor: {r: 0.9, g: 0.92, b: 0.95, a: 1}
     - _MoonDirection: {r: -0.25618675, g: 0.5591929, b: -0.78846157, a: 0}
     - _RidgeColor: {r: 0.02, g: 0.018, b: 0.035, a: 1}
     - _RidgePeakDirection: {r: 0, g: 0, b: 1, a: 0}
-    - _Zenith: {r: 0.006, g: 0.011, b: 0.026, a: 1}
+    - _Zenith: {r: 0.008, g: 0.01, b: 0.016, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -402,14 +402,16 @@ namespace ProjectHollywood.Editor.FreakwoodHills
         static void FlowerShrub(GeoSet set, Vector3 centre, Vector3 size, Material flower, int florets = 7)
         {
             set[hedge].Blob(centre, size, 5, 9);
-            // Three times as many blossom heads as asked, small and low-poly, spread over the upper dome on a golden spiral.
-            int heads = florets * 3 + 2;
+            // Multi-floret blossom clusters tucked onto the foliage dome (finer clusters read floral instead of stony balls).
+            int heads = florets * 4 + 4;
             for (int i = 0; i < heads; i++)
             {
-                float a = i * 2.399f + centre.x * .37f, h = .3f + .62f * (i * .618f % 1f), r = Mathf.Sqrt(1f - h * h);
+                float t = (i + .5f) / heads;
+                float a = i * 2.3999632f + centre.x * .37f, h = 1f - .68f * t, r = Mathf.Sqrt(1f - h * h);
                 var p = centre + Vector3.Scale(new Vector3(Mathf.Cos(a) * r, h, Mathf.Sin(a) * r), size) * .96f;
-                float s = Mathf.Min(size.x, size.z) * (.09f + (i % 3) * .03f);
-                set[flower].Blob(p, new Vector3(s, s * .75f, s), 2, 5);
+                float s = Mathf.Min(size.x, size.z) * (.072f + (i % 3) * .018f);
+                set[flower].Blob(p, new Vector3(s * 1.15f, s * .85f, s * 1.15f), 3, 6);
+                set[flower].Blob(p + new Vector3(s * .55f, s * .22f, -s * .35f), Vector3.one * (s * .7f), 2, 5);
             }
         }
 

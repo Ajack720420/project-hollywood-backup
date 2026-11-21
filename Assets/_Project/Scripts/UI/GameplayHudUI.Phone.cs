@@ -98,7 +98,7 @@ namespace ProjectHollywood.UI
                 _phoneObjectiveCache.Show(_phoneObjective, (ReceiptPrimaryAction(match, local), raid,
                     raid ? match.EscapedCount.Value : match.ReceiptsLeaked.Value,
                     raid ? match.EscapesNeededToWin : match.ReceiptsRequired.Value),
-                    k => k.action + "\n" + (k.raid ? $"ESCAPED: {k.current}/{k.target} NEEDED" : $"PHOTOS SENT: {k.current}/{k.target}"));
+                    k => k.action + "\n" + (k.raid ? $"ESCAPED: {k.current}/{k.target} NEEDED" : $"PHOTOS UPLOADED: {k.current}/{k.target}"));
             }
         }
 

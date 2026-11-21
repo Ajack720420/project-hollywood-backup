@@ -22,6 +22,7 @@ Shader "ProjectHollywood/Captured Interior Reflection"
    ZWrite On
    HLSLPROGRAM
    #pragma target 3.0
+   #pragma multi_compile_fog
    #pragma vertex Vert
    #pragma fragment Frag
    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
@@ -37,10 +38,10 @@ Shader "ProjectHollywood/Captured Interior Reflection"
     float _ReflectionBlur;
    CBUFFER_END
    struct Attributes { float3 positionOS:POSITION; float3 normalOS:NORMAL; };
-   struct Varyings { float4 positionCS:SV_POSITION; float3 positionWS:TEXCOORD0; float3 normalWS:TEXCOORD1; };
+   struct Varyings { float4 positionCS:SV_POSITION; float3 positionWS:TEXCOORD0; float3 normalWS:TEXCOORD1; half fogCoord:TEXCOORD2; };
    Varyings Vert(Attributes v)
    {
-    Varyings o;o.positionWS=TransformObjectToWorld(v.positionOS);o.positionCS=TransformWorldToHClip(o.positionWS);o.normalWS=TransformObjectToWorldNormal(v.normalOS);return o;
+    Varyings o;o.positionWS=TransformObjectToWorld(v.positionOS);o.positionCS=TransformWorldToHClip(o.positionWS);o.normalWS=TransformObjectToWorldNormal(v.normalOS);o.fogCoord=ComputeFogFactor(o.positionCS.z);return o;
    }
    half4 Frag(Varyings i):SV_Target
    {
@@ -52,7 +53,7 @@ Shader "ProjectHollywood/Captured Interior Reflection"
     float3 captureDirection=i.positionWS+safeDirection*distanceToWall-_ProbePosition.xyz;
     half4 captured=SAMPLE_TEXTURECUBE_LOD(_EnvironmentCube,sampler_EnvironmentCube,captureDirection,_ReflectionBlur);
     half3 reflected=DecodeHDREnvironment(captured,_EnvironmentCube_HDR);
-    return half4(reflected*_ReflectionTint.rgb*_ReflectionStrength,1);
+    return half4(MixFog(reflected*_ReflectionTint.rgb*_ReflectionStrength,i.fogCoord),1);
    }
    ENDHLSL
   }

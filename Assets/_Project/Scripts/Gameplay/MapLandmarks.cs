@@ -156,6 +156,10 @@ namespace ProjectHollywood.Gameplay
             public System.Func<Vector3, string> houseLabel;
             /// <summary>A daytime map: the sun is up, so nothing chirps like a summer night (NightAmbienceDirector).</summary>
             public bool daylight;
+            /// <summary>Deep woods that sound alive at night (Cristal Lake): where a stick can snap or a trunk creak somewhere off
+            /// in the dark round the listener, and the insects there fall silent as Diddy closes in (NightAmbienceDirector). Null
+            /// on maps without woods.</summary>
+            public System.Func<Vector3, bool> eerieWoods;
             /// <summary>
             /// Places worth going out of the way through when Diddy holds the direct route to a goal (the White Party's
             /// subway back entrances): bot guests weigh "via here" against the straight way (SurvivorTactics).
@@ -205,9 +209,13 @@ namespace ProjectHollywood.Gameplay
         public static readonly Map[] Maps = { Detroit, AfterParty, WhiteParty, FreakwoodHills, CristalLake };
 
         /// <summary>The receipts map a scene is, or null for maps without landmarks (the Mansion, the test arena).</summary>
+        /// <summary>The hangout's open world: a profile of its own, deliberately not in <see cref="Maps"/> (match maps only).</summary>
+        public static readonly Map OpenWorld = HangoutWorldLayout.Landmarks();
+
         public static Map For(string scene)
         {
             foreach (var map in Maps) if (map.scene == scene) return map;
+            if (scene == HangoutWorldLayout.Scene) return OpenWorld;
             return null;
         }
 

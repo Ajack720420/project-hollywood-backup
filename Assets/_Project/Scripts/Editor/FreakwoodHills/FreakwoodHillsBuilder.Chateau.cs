@@ -115,7 +115,8 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                 tops.AddRange(Balustrade(set, C(s * (x1 - .2f), 0, z1 - .2f), C(s * 6.2f, 0, z1 - .2f), Ffl, 1f, boxes));
                 tops.AddRange(Balustrade(set, C(s * 5.8f, 0, z1 + .2f), C(s * 5.8f, 0, 27.3f), Ffl, 1f, boxes));
             }
-            foreach (var t in tops.Where((_, i) => i % 2 == 0)) Urn(set[trim], t, .7f);
+            foreach (var t in tops.Where((_, i) => i % 2 == 0))
+                FreakwoodHillsLuxuryShapes.MediciUrn(set, t, .75f, trim, mulch, hedge, flowerWhite);
         }
 
         /// <summary>
@@ -344,6 +345,27 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             Balustrade(set, C(-5.2f, 0, zf + .3f), C(5.2f, 0, zf + .3f), Upper, .95f);
             foreach (int s in new[] { -1, 1 }) Balustrade(set, C(s * 5.2f, 0, zf + .3f), C(s * 5.2f, 0, 22.7f), Upper, .95f, null, 4.2f, false);
             Lantern(set, C(0f, Ffl + 4.05f, zf - 1.5f), 1.3f);
+            // Red velvet & gold-bordered VIP arrival carpet runner across the portico & down the north entrance stair, with urns & brass stanchions.
+            var vipRed = Mat("EntranceRunnerRed", new Color(.58f, .07f, .11f), .18f);
+            set[gold].Box(C(0f, Ffl + .006f, 25.025f), new Vector3(2.44f, .012f, 4.95f));
+            set[vipRed].Box(C(0f, Ffl + .012f, 25.025f), new Vector3(2.26f, .014f, 4.95f));
+            float nRise = Ffl / 8f, nTread = .45f;
+            for (int i = 0; i < 8; i++)
+            {
+                float h = Ffl - nRise * i, cz = 27.5f + nTread * (i + .5f);
+                set[gold].Box(C(0f, h + .006f, cz), new Vector3(2.44f, .012f, nTread + .02f));
+                set[vipRed].Box(C(0f, h + .012f, cz), new Vector3(2.26f, .014f, nTread + .02f));
+                set[vipRed].Box(C(0f, h - nRise * .5f, 27.5f + nTread * (i + 1f) + .012f), new Vector3(2.26f, nRise + .01f, .016f));
+                Rod(set, gold, C(-1.2f, h + .018f, 27.5f + nTread * i + .02f), C(1.2f, h + .018f, 27.5f + nTread * i + .02f), .012f, 6);
+            }
+            foreach (int s in new[] { -1, 1 })
+            {
+                FreakwoodHillsLuxuryShapes.MediciUrn(set, C(s * 2.0f, Ffl, 22.95f), .8f, trim, mulch, hedge, flowerWhite);
+                FreakwoodHillsLuxuryShapes.MediciUrn(set, C(s * 3.1f, Ffl, 26.8f), .75f, trim, mulch, hedge, flowerPink);
+                foreach (float sz in new[] { 24.4f, 26.9f })
+                    set[gold].Lathe(C(s * 1.45f, Ffl, sz), new[] { new Vector2(.13f, 0f), new Vector2(.024f, .05f), new Vector2(.024f, .9f), new Vector2(.055f, .96f), new Vector2(0f, 1.0f) }, 10, false, false);
+                Rod(set, vipRed, C(s * 1.45f, Ffl + .84f, 24.4f), C(s * 1.45f, Ffl + .84f, 26.9f), .024f, 8);
+            }
             PavilionBays(set, pav, false, boxes);
             WingAndEndBays(set, false, boxes);
             Pediment(set, 22.5f, false);
@@ -543,6 +565,13 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                 set[trim].Bevel(oc + radial * .62f, new Vector3(.36f, .2f, .14f), Quaternion.LookRotation(outward, radial), .015f);
             }
             set[darkGlass].Disc(oc - outward * .05f, .55f, 16, outward);
+            for (int k = 0; k < 6; k++)
+            {
+                float a = k * Mathf.PI / 3f;
+                var dir = Vector3.Cross(Vector3.up, outward) * Mathf.Cos(a) + Vector3.up * Mathf.Sin(a);
+                set[gold].Box(oc - outward * .032f + dir * .26f, new Vector3(.028f, .5f, .025f), Quaternion.LookRotation(outward, dir));
+            }
+            set[gold].Disc(oc - outward * .025f, .12f, 12, outward);
             // Urns on the corners and the apex.
             foreach (int s in new[] { -1, 1 }) Urn(set[trim], mid + Vector3.Cross(Vector3.up, outward) * (s * half) + Vector3.up * .25f, .9f);
             set[trim].Bevel(mid + Vector3.up * (height + .1f), new Vector3(.6f, .3f, .6f), rot, .03f);

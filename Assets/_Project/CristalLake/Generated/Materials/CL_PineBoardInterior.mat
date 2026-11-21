@@ -69,7 +69,7 @@ Material:
         m_Scale: {x: 1, y: 2}
         m_Offset: {x: 0, y: 0}
     - _MetallicGlossMap:
-        m_Texture: {fileID: 2800000, guid: 74a2892036e15f1489c17fd2cb06a42f, type: 3}
+        m_Texture: {fileID: 2800000, guid: d6a5c76b69972754fb8cb1de2454fda5, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _OcclusionMap:
@@ -131,8 +131,8 @@ Material:
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
     m_Colors:
-    - _BaseColor: {r: 0.59, g: 0.48, b: 0.37, a: 1}
-    - _Color: {r: 0.59, g: 0.48, b: 0.37, a: 1}
+    - _BaseColor: {r: 0.72, g: 0.69, b: 0.65, a: 1}
+    - _Color: {r: 0.72, g: 0.69, b: 0.65, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _SpecColor: {r: 0.2, g: 0.2, b: 0.2, a: 1}
   m_BuildTextureStacks: []

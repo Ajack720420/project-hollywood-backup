@@ -96,6 +96,7 @@ namespace ProjectHollywood.Editor.AfterParty
             SignText(g, small, new Vector3(0, 8.55f, -.06f), 0, Fit(small, 9.4f, .05f), ink);
             var spill = PointLight(g, "Billboard spill", g.TransformPoint(new Vector3(0, 6.5f, -3f)), Color.Lerp(face, Color.white, .25f), 2.2f, 16f);
             spill.gameObject.isStatic = true;
+            ProjectHollywood.Editor.WorldArtPolish.PolishBillboards(g.gameObject.scene);
         }
 
         // ---------------------------------------------------------------- the T

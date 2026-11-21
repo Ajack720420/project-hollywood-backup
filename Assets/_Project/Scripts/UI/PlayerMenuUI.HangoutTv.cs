@@ -531,7 +531,7 @@ namespace ProjectHollywood.UI
             _tvPlay.interactable = _tvOff.interactable = on;
             _tvBack.interactable = _tvForward.interactable = skip;
             _tvScreen.interactable = screen;
-            if (rewired) UiNavigation.Wire(_panel, focus: false);
+            if (rewired) UiNavigation.Wire(_panel, focus: false, byLayout: true);
         }
 
         // What the room watched lately on this phone, newest first (HangoutTvRecent): one tap puts it back on for everyone.

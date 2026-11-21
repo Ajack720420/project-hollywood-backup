@@ -122,6 +122,7 @@ namespace ProjectHollywood.Editor.WhiteParty
                 // Columns along the platform, and a tile band under the ceiling.
                 for (float a = inner + 3f; a < outer - 1f; a += 4.6f)
                 {
+                    if (Mathf.Abs(a - L.FareX) < 2.2f) continue; // Keep turnstile vault landings clear.
                     var foot = new Vector3(SX(station, a), P, side * (L.Trench + 1.5f));
                     steelMb.Box(foot + Vector3.up * ((D - P) * .5f), new Vector3(.32f, D - P, .32f));
                     steelMb.Box(foot + Vector3.up * .15f, new Vector3(.42f, .3f, .42f));

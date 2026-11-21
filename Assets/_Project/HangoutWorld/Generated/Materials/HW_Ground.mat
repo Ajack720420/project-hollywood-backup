@@ -1,0 +1,80 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: HW_Ground
+  m_Shader: {fileID: 4800000, guid: 62e4c1d58db02d24698564cf6ef2599e, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _DirtMap:
+        m_Texture: {fileID: 2800000, guid: d3765acb538921a4890edb86a8f53dd1, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DirtNormal:
+        m_Texture: {fileID: 2800000, guid: b3650c0a972555648a56173ff4ce188f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrassMap:
+        m_Texture: {fileID: 2800000, guid: 2594580bd5735dd4ab0fd51b924cfdfa, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrassNormal:
+        m_Texture: {fileID: 2800000, guid: d2855d936fe45116b4dd05a78b0f21cf, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RockMap:
+        m_Texture: {fileID: 2800000, guid: d3765acb538921a4890edb86a8f53dd1, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RockNormal:
+        m_Texture: {fileID: 2800000, guid: 0406cd8f0a4b786498927953170450af, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SandMap:
+        m_Texture: {fileID: 2800000, guid: 6cf557bf862f3424687519e2c63011b8, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SandNormal:
+        m_Texture: {fileID: 2800000, guid: b3650c0a972555648a56173ff4ce188f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SnowMap:
+        m_Texture: {fileID: 2800000, guid: bcb4ec1f770768f42ae262069ef915c8, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SnowNormal:
+        m_Texture: {fileID: 2800000, guid: 166621815a5540f4a90948b490e8d23e, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _BumpScale: 0.84
+    - _Smoothness: 0.14
+    - _SnowSmoothness: 0.44
+    - _Tiling: 4.5
+    m_Colors:
+    - _DirtTint: {r: 0.42, g: 0.44, b: 0.45, a: 1}
+    - _DryTint: {r: 0.54, g: 0.52, b: 0.5, a: 1}
+    - _GrassTint: {r: 0.46, g: 0.49, b: 0.52, a: 1}
+    - _RockTint: {r: 0.52, g: 0.54, b: 0.57, a: 1}
+    - _SandTint: {r: 0.68, g: 0.69, b: 0.67, a: 1}
+    - _SnowTint: {r: 0.86, g: 0.89, b: 0.92, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

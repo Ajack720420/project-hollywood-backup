@@ -65,6 +65,8 @@ namespace ProjectHollywood.UI
             {
                 if (focused) _label.color = HollywoodUiTheme.Ink;
                 else if (_paintedFocus) _label.color = _normalLabelColor;
+                var shadow = _label.GetComponent<Shadow>();
+                if (shadow != null) shadow.enabled = !focused;
             }
             _paintedFocus = focused;
         }

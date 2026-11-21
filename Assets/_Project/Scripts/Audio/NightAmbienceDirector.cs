@@ -16,6 +16,14 @@ namespace ProjectHollywood.Audio
         private AudioSource _wind;
         private readonly AudioSource[] _insects = new AudioSource[4];
         private AudioClip _insectClip, _birdClip;   // the four spatial voices play the birds by day, the crickets at night
+        // Out in the woods (maps with eerieWoods): a stick snapping or a trunk creaking somewhere in the dark every so often,
+        // mostly from behind; and the crickets hush as Diddy gets close (the same threat the heartbeat follows, so it tells a
+        // guest nothing the heartbeat doesn't).
+        private AudioClip[] _woodsClips = System.Array.Empty<AudioClip>();
+        private AudioSource _woodsVoice;
+        private double _nextWoods;
+        private float _hush = 1f;
+        private int _lastWoods = -1;
         private readonly AudioLowPassFilter[] _filters = new AudioLowPassFilter[5];
         private Transform[] _houses;
         private readonly RaycastHit[] _roofHits = new RaycastHit[24];
@@ -31,7 +39,8 @@ namespace ProjectHollywood.Audio
         private void ActiveSceneChanged(Scene previous, Scene current)
         {
             _sceneHandle = ulong.MaxValue;
-            if (MapLandmarks.For(current.name) == null) StopBeds();
+            StopBeds();
+            _houses = null;
         }
 
         public void DuckForCue(SoundCue cue)
@@ -92,16 +101,21 @@ namespace ProjectHollywood.Audio
             float threat = StealthAudioDirector.Instance != null ? StealthAudioDirector.Instance.HeartbeatThreat : 0f;
             float targetDuck = now < _combatUntil ? .3f : Mathf.Lerp(1f, .45f, threat);
             _duck = Mathf.MoveTowards(_duck, targetDuck, dt * (targetDuck < _duck ? 4f : .5f));
-            float level = Mathf.Clamp01(_manager.masterVolume) * ambienceVolume * _fade * _duck;
+            float level = ambienceVolume * _fade * _duck;
             // A winter map: the wind is up and nothing sings in the snow. By day the crickets give way to the birds.
             bool winter = MapLandmarks.Current.winter, day = MapLandmarks.Current.daylight;
             // A sun shower quiets the birds without silencing them.
             float bed = winter ? 0f : day ? (_birdClip != null ? (SunShowerPresenter.Active ? .2f : .5f) : 0f) : .65f;
             _wind.volume = level * (winter ? .55f : .42f) * Mathf.Lerp(1f, .22f, _shelter);
             _filters[0].cutoffFrequency = Mathf.Lerp(10500f, 850f, _shelter);
+            var woods = MapLandmarks.Current.eerieWoods;
+            // The insects go quiet slowly as he comes and come back slower still once he has gone.
+            float hushTarget = woods != null ? Mathf.Lerp(1f, .12f, Mathf.Clamp01(threat * 1.4f)) : 1f;
+            _hush = Mathf.MoveTowards(_hush, hushTarget, dt * (hushTarget < _hush ? .9f : .15f));
+            if (woods != null) WoodsVoices(woods, body, camera.transform, level, now);
             for (int i = 0; i < _insects.Length; i++)
             {
-                _insects[i].volume = level * bed * Mathf.Lerp(1f, .045f, _shelter);
+                _insects[i].volume = level * bed * _hush * Mathf.Lerp(1f, .045f, _shelter);
                 _filters[i + 1].cutoffFrequency = Mathf.Lerp(9500f, 1100f, _shelter);
             }
         }
@@ -114,6 +128,14 @@ namespace ProjectHollywood.Audio
             var insects = Resources.Load<AudioClip>("Audio/Ambience/WoodlandInsects");
             if (wind == null || insects == null) return false;
             _insectClip = insects; _birdClip = Resources.Load<AudioClip>("Audio/Ambience/DaytimeBirds");
+            var woods = new System.Collections.Generic.List<AudioClip>();
+            foreach (var kind in new[] { "WoodsSnap_", "WoodsCreak_" })
+                for (int k = 0; k < 3; k++) { var clip = Resources.Load<AudioClip>("Audio/Ambience/" + kind + k); if (clip != null) woods.Add(clip); }
+            _woodsClips = woods.ToArray();
+            var woodsGo = new GameObject("Woods voice"); woodsGo.transform.SetParent(transform, false);
+            _woodsVoice = woodsGo.AddComponent<AudioSource>();
+            _woodsVoice.playOnAwake = false; _woodsVoice.loop = false; _woodsVoice.priority = 200; _woodsVoice.dopplerLevel = 0f;
+            _woodsVoice.spatialBlend = 1f; _woodsVoice.rolloffMode = AudioRolloffMode.Linear; _woodsVoice.minDistance = 6f; _woodsVoice.maxDistance = 48f;
             _wind = Voice("Night wind bed", wind, false, Vector3.zero, 0);
             for (int i = 0; i < _insects.Length; i++)
                 _insects[i] = Voice("Woodland insects " + (i + 1), insects, true, MapLandmarks.Current.ambience[i % MapLandmarks.Current.ambience.Length], i + 1);
@@ -133,6 +155,33 @@ namespace ProjectHollywood.Audio
                 if (source.clip == clip) continue;
                 source.Stop(); source.clip = clip; source.time = ((i + 1) * 3.71f) % clip.length;
                 if (_running) source.Play();
+            }
+        }
+
+        /// <summary>Every 15-40 s, a snap or a creak from a spot in the woods 16-32 m off, two times in three from behind the
+        /// camera. Not indoors, not in a fight, not on the very first seconds of the night.</summary>
+        private void WoodsVoices(System.Func<Vector3, bool> woods, Vector3 body, Transform view, float level, double now)
+        {
+            if (_woodsClips.Length == 0 || _woodsVoice == null) return;
+            if (_nextWoods == 0) { _nextWoods = now + Random.Range(12f, 25f); return; }
+            if (now < _nextWoods) return;
+            _nextWoods = now + Random.Range(15f, 40f);
+            if (_shelter > .3f || now < _combatUntil || level <= 0f) return;
+            var back = -Vector3.ProjectOnPlane(view.forward, Vector3.up).normalized;
+            if (back.sqrMagnitude < .5f) back = Vector3.back;
+            for (int attempt = 0; attempt < 10; attempt++)
+            {
+                float spread = Random.value < .67f ? 70f : 180f;
+                var dir = Quaternion.Euler(0f, Random.Range(-spread, spread), 0f) * back;
+                var at = body + dir * Random.Range(16f, 32f); at.y = body.y;
+                if (!woods(at)) continue;
+                int pick = Random.Range(0, _woodsClips.Length);
+                if (pick == _lastWoods) pick = (pick + 1) % _woodsClips.Length;
+                _lastWoods = pick;
+                _woodsVoice.transform.position = at;
+                _woodsVoice.pitch = Random.Range(.9f, 1.08f);
+                _woodsVoice.PlayOneShot(_woodsClips[pick], level * .6f);
+                return;
             }
         }
 
@@ -182,7 +231,8 @@ namespace ProjectHollywood.Audio
         private void StopBeds()
         {
             if (!_running) return;
-            _running = false; _fade = _shelter = _targetShelter = 0f; _duck = 1f; _combatUntil = 0;
+            _running = false; _fade = _shelter = _targetShelter = 0f; _duck = 1f; _combatUntil = 0; _hush = 1f; _nextWoods = 0;
+            if (_woodsVoice != null) _woodsVoice.Stop();
             if (_wind != null) { _wind.Stop(); _wind.volume = 0f; }
             for (int i = 0; i < _insects.Length; i++) if (_insects[i] != null) { _insects[i].Stop(); _insects[i].volume = 0f; }
         }
@@ -193,7 +243,9 @@ namespace ProjectHollywood.Audio
         public bool Running => _running;
         public float Shelter => _shelter;
         public float Duck => _duck;
-        public float WindLevel => _wind != null ? _wind.volume : 0f;
+        public float WindLevel => _wind != null ? _wind.volume * AudioListener.volume : 0f;
+        public float InsectHush => _hush;
+        public int WoodsClipCount => _woodsClips.Length;
         public int VoiceCount => _wind != null ? 5 : 0;
 #endif
     }

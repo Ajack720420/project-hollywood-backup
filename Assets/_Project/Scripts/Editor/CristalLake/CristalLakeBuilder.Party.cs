@@ -34,7 +34,9 @@ namespace ProjectHollywood.Editor.CristalLake
                 rows.Add(row);
             }
             set[canvas].Loft(rows, new Vector3(xm, eave - 6f, zm));
-            set[Mat("MarqueeCanvasUnder", new Color(.74f, .72f, .68f), .15f)].Loft(rows, new Vector3(xm, peak + 8f, zm));
+            var underMat = CanvasMaterial("MarqueeCanvasUnder", new Color(.7f, .68f, .64f));
+            underMat.SetFloat("_Smoothness", .03f);
+            set[underMat].Loft(rows, new Vector3(xm, peak + 8f, zm));
         }
 
         /// <summary>A scalloped valance hanging from the eave along a to b, a gold rope along its top.</summary>
@@ -42,7 +44,7 @@ namespace ProjectHollywood.Editor.CristalLake
         {
             var d = b - a; float len = d.magnitude; var dir = d / len;
             const float period = 1.1f; int slices = Mathf.CeilToInt(len / period) * 8;
-            var under = Mat("MarqueeCanvasUnder", new Color(.74f, .72f, .68f), .15f);
+            var under = CanvasMaterial("MarqueeCanvasUnder", new Color(.74f, .72f, .69f));
             for (int i = 0; i < slices; i++)
             {
                 float u0 = len * i / slices, u1 = len * (i + 1) / slices;
@@ -56,8 +58,8 @@ namespace ProjectHollywood.Editor.CristalLake
             for (float u = 0f; u <= len + .01f; u += period)
             {
                 var p = a + dir * u + outward * .06f;
-                set[gold].Cylinder(p + Vector3.down * .42f, .025f, .12f, 6);
-                set[gold].Blob(p + Vector3.down * .27f, new Vector3(.03f, .04f, .03f), 2, 6);
+                set[gold].RCylinder(p + Vector3.down * .42f, .025f, .12f, 6);
+                set[gold].RBlob(p + Vector3.down * .27f, new Vector3(.03f, .04f, .03f), 2, 6);
             }
         }
 
@@ -66,27 +68,43 @@ namespace ProjectHollywood.Editor.CristalLake
         {
             var along = Vector3.Cross(Vector3.up, outward);
             var satin = Mat("DrapeSatin", new Color(.88f, .87f, .84f), .55f);
-            const int rowsN = 12, across = 9; const float tie = 1.25f;
+            const int rowsN = 12, across = 9; float tie = foot.y + 1.25f;
             var rows = new List<Vector3[]>();
             for (int r = 0; r <= rowsN; r++)
             {
-                float y = Mathf.Lerp(eave - .06f, foot.y + .02f, r / (float)rowsN);
-                float half = y >= tie ? Mathf.Lerp(.09f, .5f, Mathf.InverseLerp(tie, eave, y)) : Mathf.Lerp(.09f, .34f, Mathf.InverseLerp(tie, foot.y, y));
+                float y = Mathf.Lerp(eave - .18f, foot.y + .02f, r / (float)rowsN);
+                float half = y >= tie ? Mathf.Lerp(.09f, .46f, Mathf.InverseLerp(tie, eave - .12f, y)) : Mathf.Lerp(.09f, .32f, Mathf.InverseLerp(tie, foot.y, y));
                 var row = new Vector3[across];
                 for (int k = 0; k < across; k++)
                 {
                     float s = k / (float)(across - 1) * 2f - 1f;
                     float fold = Mathf.Sin(s * Mathf.PI * 2f) * half * .18f;
-                    row[k] = new Vector3(foot.x, y, foot.z) + outward * (.13f + fold) + along * (s * half);
+                    row[k] = new Vector3(foot.x, y, foot.z) + outward * (.07f + fold) + along * (s * half);
                 }
                 rows.Add(row);
             }
             set[satin].Loft(rows, foot + Vector3.up * 1.5f - outward * 1.5f);
             set[satin].Loft(rows, foot + Vector3.up * 1.5f + outward * 2.5f);
             // The tie-back: a gold cord round the gathered satin.
-            var t = new Vector3(foot.x, tie, foot.z) + outward * .13f;
+            var t = new Vector3(foot.x, tie, foot.z) + outward * .09f;
             Tube(set[gold], t - along * .1f, t + along * .1f, .02f, 5);
-            set[gold].Blob(t + outward * .06f + Vector3.down * .06f, new Vector3(.03f, .07f, .03f), 2, 6);
+            set[gold].RBlob(t + outward * .06f + Vector3.down * .06f, new Vector3(.03f, .07f, .03f), 2, 6);
+        }
+
+        /// <summary>A cut-crystal pendeloque hanging from <paramref name="top"/>: a hexagonal teardrop, faceted (flat-lit) so it
+        /// catches the light in planes. (The chandeliers' drops were glowing square sticks.)</summary>
+        static void CrystalDrop(GeoSet set, Material crystal, Vector3 top, float len, float twist)
+        {
+            float w = Mathf.Clamp(len * .2f, .012f, .028f);
+            set[crystal].Lathe(top + Vector3.down * len, new[] { new Vector2(0f, 0f), new Vector2(w, len * .38f), new Vector2(w * .55f, len * .86f), new Vector2(.004f, len) }, 6, true, false, false, twist);
+            set[brass].RBox(top + Vector3.down * .006f, new Vector3(.006f, .012f, .006f));
+        }
+
+        /// <summary>A chandelier candle on its bobeche: a cream sleeve and a flame-shaped bulb (were bare glowing boxes).</summary>
+        static void ChandelierCandle(GeoSet set, Vector3 foot, float height = .07f)
+        {
+            set[cream].RCylinder(foot, .012f, height, 8);
+            set[glowWarm].Lathe(foot + Vector3.up * (height + .004f), new[] { new Vector2(0f, 0f), new Vector2(.011f, .012f), new Vector2(.008f, .03f), new Vector2(0f, .048f) }, 8, false, false, true);
         }
 
         /// <summary>A two-tier crystal chandelier ringing a tent pole at <paramref name="centre"/>.</summary>
@@ -106,11 +124,11 @@ namespace ProjectHollywood.Editor.CristalLake
                 {
                     float a = (k + .5f) / drops * Mathf.PI * 2f; var p = c + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * r;
                     float len = .1f + (k % 3) * .05f;
-                    set[crystal].Box(p + Vector3.down * (len * .5f + .02f), new Vector3(.025f, len, .025f), Quaternion.Euler(0f, a * Mathf.Rad2Deg + 45f, 0f));
-                    if (k % 2 == 0) { set[brass].Cylinder(p, .022f, .03f, 6); set[glowWarm].Box(p + Vector3.up * .07f, new Vector3(.025f, .06f, .025f)); }
+                    CrystalDrop(set, crystal, p + Vector3.down * .015f, len, a);
+                    if (k % 2 == 0) { set[brass].RCylinder(p, .022f, .03f, 8); ChandelierCandle(set, p + Vector3.up * .03f); }
                 }
             }
-            set[brass].Cylinder(centre + Vector3.up * .5f, .14f, .05f, 10);
+            set[brass].RCylinder(centre + Vector3.up * .5f, .14f, .05f, 10);
         }
 
         /// <summary>A balloon arch over an entrance: clusters of white, gold and pearl balloons up a half-circle from foot to foot.</summary>
@@ -127,33 +145,33 @@ namespace ProjectHollywood.Editor.CristalLake
                 var p = mid - half * Mathf.Cos(ang) + Vector3.up * (Mathf.Sin(ang) * height + .2f);
                 for (int k = 0; k < 3; k++)
                 {
-                    float s = F(.14f, .2f);
-                    var o = side * F(-.2f, .2f) + Vector3.up * F(-.12f, .12f) + half.normalized * F(-.1f, .1f);
-                    set[mats[(i + k) % 3]].Blob(p + o, new Vector3(s, s * 1.15f, s), 4, 8);
+                    float s = F(.14f, .19f);
+                    var o = side * F(-.13f, .13f) + Vector3.up * F(-.09f, .09f) + half.normalized * F(-.08f, .08f);
+                    set[mats[(i + k) % 3]].RBlob(p + o, new Vector3(s, s * 1.15f, s), 4, 8);
                 }
             }
-            // A few loose balloons at the feet, weighted with ribbon.
+            // Weighted base clusters anchoring both feet of the arch (no stray high-floating single balloons).
             foreach (var f in new[] { left, right })
-                for (int k = 0; k < 3; k++)
+                for (int k = 0; k < 4; k++)
                 {
-                    var b = f + new Vector3(F(-.4f, .4f), 1.6f + k * .35f, F(-.4f, .4f));
-                    set[mats[k]].Blob(b, new Vector3(.2f, .24f, .2f), 4, 8);
-                    Tube(set[gold], b + Vector3.down * .24f, f + Vector3.up * .05f, .004f, 3, false);
+                    float a = k / 4f * Mathf.PI * 2f;
+                    var b = f + new Vector3(Mathf.Cos(a) * .22f, .24f + (k % 2) * .22f, Mathf.Sin(a) * .22f);
+                    set[mats[k % 3]].RBlob(b, new Vector3(.18f, .21f, .18f), 4, 8);
                 }
         }
 
         /// <summary>White roses in a glass vase (a table centrepiece).</summary>
         static void Roses(GeoSet set, Vector3 at)
         {
-            set[glass].Cylinder(at, .06f, .2f, 10);
+            set[glass].RCylinder(at, .06f, .2f, 10);
             var rose = Mat("WhiteRose", new Color(.94f, .93f, .9f), .3f); var leaf = Mat("RoseLeaf", new Color(.12f, .22f, .1f), .3f);
             var r = new System.Random(Mathf.RoundToInt(at.x * 13f + at.z * 7f));
             for (int k = 0; k < 9; k++)
             {
                 float a = k / 9f * Mathf.PI * 2f, d = k == 0 ? 0f : .09f;
                 var p = at + new Vector3(Mathf.Cos(a) * d, .26f + (float)r.NextDouble() * .05f, Mathf.Sin(a) * d);
-                set[rose].Blob(p, new Vector3(.045f, .04f, .045f), 3, 7);
-                if (k % 2 == 1) set[leaf].Blob(p + new Vector3(Mathf.Cos(a) * .05f, -.05f, Mathf.Sin(a) * .05f), new Vector3(.04f, .012f, .025f), 2, 6);
+                set[rose].RBlob(p, new Vector3(.045f, .04f, .045f), 3, 7);
+                if (k % 2 == 1) set[leaf].RBlob(p + new Vector3(Mathf.Cos(a) * .05f, -.05f, Mathf.Sin(a) * .05f), new Vector3(.04f, .012f, .025f), 2, 6);
             }
         }
 
@@ -166,28 +184,29 @@ namespace ProjectHollywood.Editor.CristalLake
                 float bx0 = m.minX + bay * (m.maxX - m.minX) / 3f, bx1 = bx0 + (m.maxX - m.minX) / 3f;
                 TensionCanopy(set, bx0, bx1, m.minZ, m.maxZ, eave, peak);
                 var pole = new Vector3((bx0 + bx1) * .5f, 0f, zm);
-                set[chrome()].Lathe(pole + Vector3.up * (peak - .02f), new[] { new Vector2(.12f, 0f), new Vector2(.08f, .1f), new Vector2(.03f, .32f), new Vector2(0f, .36f) }, 10);
+                set[chrome()].RLathe(pole + Vector3.up * (peak - .02f), new[] { new Vector2(.12f, 0f), new Vector2(.08f, .1f), new Vector2(.03f, .32f), new Vector2(0f, .36f) }, 10);
                 PoleChandelier(set, pole + Vector3.up * 3.65f);
-                set[whitePaint].Cylinder(pole, .32f, .06f, 14);
+                set[whitePaint].RCylinder(pole, .32f, .06f, 14);
             }
             ScallopValance(set, new Vector3(m.minX, eave, m.minZ), new Vector3(m.maxX, eave, m.minZ), Vector3.back);
             ScallopValance(set, new Vector3(m.maxX, eave, m.maxZ), new Vector3(m.minX, eave, m.maxZ), Vector3.forward);
             ScallopValance(set, new Vector3(m.minX, eave, m.maxZ), new Vector3(m.minX, eave, m.minZ), Vector3.left);
             ScallopValance(set, new Vector3(m.maxX, eave, m.minZ), new Vector3(m.maxX, eave, m.maxZ), Vector3.right);
-            for (float x = m.minX; x <= m.maxX + .01f; x += (m.maxX - m.minX) / 4f)
+            for (float x = m.minX; x <= m.maxX + .01f; x += (m.maxX - m.minX) / 3f)
                 foreach (float z in new[] { m.minZ, m.maxZ })
                 {
                     var foot = new Vector3(x, Height(x, z), z);
                     PoleDrape(set, foot, eave, z < zm ? Vector3.back : Vector3.forward);
-                    set[whitePaint].Cylinder(foot, .22f, .08f, 12);
-                    set[chrome()].Cylinder(foot + Vector3.up * (eave - foot.y - .02f), .09f, .06f, 8);
+                    set[whitePaint].RCylinder(foot, .22f, .08f, 12);
+                    set[chrome()].RCylinder(foot + Vector3.up * (eave - foot.y - .02f), .09f, .06f, 8);
                 }
             // The balloon arch at the lake-side entrance, roses on the high-tops and the lounge tables.
-            BalloonArch(set, new Vector3(-2.4f, Height(-2.4f, 54.4f), 54.4f), new Vector3(2.4f, Height(2.4f, 54.4f), 54.4f), 3.2f);
+            float archZ = m.minZ - .6f;
+            BalloonArch(set, new Vector3(-2.4f, Height(-2.4f, archZ), archZ), new Vector3(2.4f, Height(2.4f, archZ), archZ), 3.2f);
             foreach (var p in new[] { new Vector3(-6f, 1.085f, 63.6f), new Vector3(6f, 1.085f, 63.6f), new Vector3(-7.3f, .45f, 57.5f), new Vector3(7.3f, .45f, 57.5f), new Vector3(-7.3f, .45f, 61f), new Vector3(-21.6f, .83f, 58.4f) })
                 Roses(set, p);
-            // The step-and-repeat on a silver truss, velvet ropes on brass stanchions in front of it.
-            var rot = Quaternion.Euler(0f, 20f, 0f); var c = new Vector3(18f, 0f, 59.5f);
+            // The step-and-repeat on a silver truss, twin top truss spot hoods, velvet ropes on brass stanchions in front of it.
+            var rot = Quaternion.Euler(0f, 20f, 0f); float cy = Height(18f, 59.5f); var c = new Vector3(18f, cy, 59.5f);
             var front = rot * Vector3.back; var side = rot * Vector3.right;
             foreach (int s in new[] { -1, 1 })
             {
@@ -197,17 +216,24 @@ namespace ProjectHollywood.Editor.CristalLake
                     float a = k / 3f * Mathf.PI * 2f; var o = rot * new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * .09f;
                     Tube(set[chrome()], post + o, post + o + Vector3.up * 2.9f, .015f, 4, false);
                 }
-                set[chrome()].Box(post + Vector3.up * .02f, new Vector3(.5f, .04f, .5f), rot);
+                set[chrome()].RBox(post + Vector3.up * .02f, new Vector3(.5f, .04f, .5f), rot);
             }
             for (int k = 0; k < 2; k++)
                 Tube(set[chrome()], c - side * 2.35f + Vector3.up * (2.8f + k * .12f), c + side * 2.35f + Vector3.up * (2.8f + k * .12f), .02f, 5);
+            foreach (float sx in new[] { -1.35f, 1.35f })
+            {
+                var spot = c + side * sx + front * .48f + Vector3.up * 2.86f;
+                Tube(set[blackPaint], c + side * sx + Vector3.up * 2.86f, spot, .014f, 4, false);
+                set[blackPaint].RCylinder(spot + Vector3.down * .08f, .055f, .12f, 8);
+                set[glowWarm].FaceDisc(spot + Vector3.down * .085f, .042f, 8, Vector3.down);
+            }
             var stands = new List<Vector3>();
             foreach (float u in new[] { -1.8f, 0f, 1.8f })
             {
                 var p = c + front * 1.5f + side * u; p.y = Height(p.x, p.z);
-                set[brass].Cylinder(p, .16f, .03f, 12);
-                set[brass].Cylinder(p, .025f, .95f, 6);
-                set[brass].Blob(p + Vector3.up * .98f, new Vector3(.045f, .045f, .045f), 3, 8);
+                set[brass].RCylinder(p, .16f, .03f, 12);
+                set[brass].RCylinder(p, .025f, .95f, 6);
+                set[brass].RBlob(p + Vector3.up * .98f, new Vector3(.045f, .045f, .045f), 3, 8);
                 boxes.Add((p + Vector3.up * .5f, new Vector3(.3f, 1f, .3f), Quaternion.identity));
                 stands.Add(p + Vector3.up * .92f);
             }

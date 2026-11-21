@@ -143,6 +143,81 @@ namespace ProjectHollywood.Editor.Tests
             System.IO.File.WriteAllLines("Recordings/CristalLake_2026-11-06/playtest.txt", log);
             Debug.Log("[CristalLake] " + string.Join("\n", log));
         }
+
+        // Swimming in the lake (2026-11-09): a swimmer sinks to the shoulders (the lake's swim floor was half a metre down, so
+        // bodies rode hip-high), and a swimmer pushing at the dock head hauls out onto it (every edge over a step high was a wall
+        // from the water; the footage swimmer spent a minute against this one).
+        [UnityTest, Timeout(600000)]
+        public IEnumerator CristalLakeSwimmerHaulsOutOntoTheDock()
+        {
+            SceneManager.sceneLoaded += PrepareSceneIdsForEditor;
+            var start = SessionController.Instance.StartSoloAsync(CristalLakeLayout.Scene, SoloRole.Survivor, SoloDifficulty.Normal, 4, 26107);
+            yield return Until(() => start.IsCompleted, "Solo host did not start");
+            Assert.IsTrue(start.Result.success, start.Result.errorMessage);
+            yield return Until(() => MatchStateNetwork.Instance && MatchStateNetwork.Instance.IsSpawned, "Cristal Lake did not load", 180);
+            var match = MatchStateNetwork.Instance;
+            yield return Until(() => match.Phase.Value == MatchPhase.Playing, "Solo match did not start on its own", 150);
+            var me = NetworkPlayerCharacter.LocalPlayer;
+            Assert.IsNotNull(me, "the local player");
+
+            // In the lake just north of the dock head, facing it (south).
+            var inWater = new Vector3(0f, CristalLakeLayout.SwimTop + .02f, CristalLakeLayout.DockHead.maxZ + .9f);   // (clear of the bench at x -3.6)
+            Assert.IsNotNull(SwimWater.At(inWater), "beside the dock head is water");
+            me.TeleportServer(inWater, 180f);
+            float until = Time.time + 1.5f;
+            while (Time.time < until) { me.SetReviewPredictionInput(Vector2.zero, 180f, false, false); yield return null; }
+            Assert.IsTrue(me.IsSwimming, "swimming beside the dock");
+            var water = SwimWater.At(me.transform.position);
+            // (The characters are driven by baked clips, not a humanoid Animator: find the head bone by name.)
+            Transform head = null;
+            foreach (var bone in me.GetComponentsInChildren<Transform>())
+                if (bone.name.EndsWith("Head", System.StringComparison.OrdinalIgnoreCase) || bone.name.EndsWith("head", System.StringComparison.Ordinal)) { head = bone; break; }
+            Assert.IsNotNull(head, "the character has a head bone");
+            yield return null;
+            if (head != null)
+            {
+                float above = head.position.y - water.waterline;
+                Debug.Log($"[CristalLake] treading water: head {above:F2} m over the waterline");
+                Assert.Less(above, .6f, "treading water the head is near the surface, not riding a metre out of it");
+            }
+
+            // The water answers: rings round the swimmer while they tread water.
+            var fx = me.GetComponent<SwimPresentation>();
+            Assert.IsNotNull(fx, "every character has the swim presentation");
+            Debug.Log($"[CristalLake] treading: {fx.LiveRipples} ripples, {fx.LiveSpray} spray");
+            Assert.Greater(fx.LiveRipples, 0, "ripples spread round a swimmer treading water");
+            Assert.Greater(SwimWaves.ActiveSources, 0, "the swimmer is a wave source for the water shaders");
+
+            // Push at the dock head: out of the water and onto the deck within a few seconds.
+            until = Time.time + 4f;
+            var motion = DriverOf(me);
+            bool climbClip = false;
+            while (Time.time < until && (me.IsSwimming || me.IsVaulting))
+            {
+                me.SetReviewPredictionInput(new Vector2(0f, 1f), 180f, false, false);
+                yield return null;
+                climbClip |= motion != null && motion.CurrentKey == "swim_out";
+            }
+            for (int i = 0; i < 20; i++) { me.SetReviewPredictionInput(Vector2.zero, 180f, false, false); yield return null; }
+            Debug.Log($"[CristalLake] after pushing at the dock head: {me.transform.position}, swimming {me.IsSwimming}");
+            if (me.IsSwimming)
+            {
+                var cc = me.GetComponent<CharacterController>();
+                bool edge = SwimRules.FindHaulOut(me.transform.position, Vector3.back, SwimWater.At(me.transform.position).waterline, cc.radius, cc.height, me.transform, out var landing, out var what);
+                Debug.Log($"[CristalLake] haul-out from here: {edge} landing {landing} over {(what ? what.name : "nothing")}, occupiable {(edge && GameplayPhysics.CanOccupy(landing + Vector3.up * .03f, cc.height, cc.radius, me.transform))}");
+                for (float h = .05f; h < 1.2f; h += .2f)
+                {
+                    var o = new Vector3(me.transform.position.x, SwimWater.At(me.transform.position).waterline + h, me.transform.position.z);
+                    Debug.Log($"[CristalLake]   ray at +{h:F2}: " + string.Join(", ", System.Linq.Enumerable.Select(Physics.RaycastAll(o, Vector3.back, 1.2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore), x => $"{x.collider.name} {x.distance:F2}")));
+                }
+            }
+            Assert.IsFalse(me.IsSwimming, "hauled out of the water");
+            if (motion != null) Assert.IsTrue(climbClip, "the climb out plays swim_out, not the box vault");
+            Debug.Log($"[CristalLake] out of the water: {fx.LiveRipples} ripples, {fx.LiveSpray} spray");
+            Assert.Greater(fx.LiveSpray, 0, "water pours and drips off a swimmer climbing out");
+            Assert.Greater(me.transform.position.y, CristalLakeLayout.DockY - .1f, "standing on the dock");
+            Assert.Less(me.transform.position.z, CristalLakeLayout.DockHead.maxZ + .1f, "on the dock head, not back in the lake");
+        }
     }
 }
 #endif

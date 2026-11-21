@@ -38,7 +38,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     - _BumpMap:
         m_Texture: {fileID: 2800000, guid: 225fe1689fd88ad48a744f726c25fbd8, type: 3}
-        m_Scale: {x: 1, y: 1}
+        m_Scale: {x: 2.6, y: 4.2}
         m_Offset: {x: 0, y: 0}
     - _DetailAlbedoMap:
         m_Texture: {fileID: 0}
@@ -95,7 +95,7 @@ Material:
     - _AlphaToMask: 0
     - _Blend: 0
     - _BlendModePreserveSpecular: 1
-    - _BumpScale: 0.4
+    - _BumpScale: 0.68
     - _ClearCoatMask: 0
     - _ClearCoatSmoothness: 0
     - _Cull: 0
@@ -123,9 +123,9 @@ Material:
     - _XRMotionVectorsPass: 1
     - _ZWrite: 0
     m_Colors:
-    - _BaseColor: {r: 0.05, g: 0.42, b: 0.52, a: 0.58}
-    - _Color: {r: 0.05, g: 0.42, b: 0.52, a: 0.58}
-    - _EmissionColor: {r: 0.006, g: 0.05, b: 0.075, a: 1}
+    - _BaseColor: {r: 0.04, g: 0.37, b: 0.48, a: 0.5}
+    - _Color: {r: 0.04, g: 0.37, b: 0.48, a: 0.5}
+    - _EmissionColor: {r: 0.01, g: 0.055, b: 0.08, a: 1}
     - _SpecColor: {r: 0.2, g: 0.2, b: 0.2, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

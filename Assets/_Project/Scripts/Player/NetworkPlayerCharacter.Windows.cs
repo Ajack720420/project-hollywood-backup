@@ -20,6 +20,7 @@ namespace ProjectHollywood.Player
             if (!CanActServer || IsHidden.Value || IsOilSliding.Value || OilRushRemaining.Value > 0 || _vaultTimer > 0f || !GameplayPhysics.IsFinite(destination)) return false;
             if (Hold.Value.kind != HoldKind.None || MechanicsMovementLocked || ActionBusy) return false;
             if (!GameplayPhysics.CanOccupy(destination + Vector3.up * .03f, _cc.height, _cc.radius, transform)) return false;
+            _vaultCarrySpeed = _serverPlanar.magnitude;
             ResetMovementEpochServer();
             Vector3 start = transform.position;
             // Lined up with the window first, so the arc goes through the opening and not the wall beside it.
@@ -33,6 +34,7 @@ namespace ProjectHollywood.Player
             float crossing = .4f, lineY = Mathf.Lerp(start.y, destination.y, crossing);
             _vaultArc = Mathf.Max(.8f, (sillY + .1f - lineY) / Mathf.Sin(crossing * Mathf.PI));
             _vaultThroughWall = true;
+            ShowVaultServer(VaultKind.Window, start, destination);
             Vector3 heading = destination - start; heading.y = 0f;
             if (heading.sqrMagnitude > .01f) { _serverLookYaw = Quaternion.LookRotation(heading).eulerAngles.y; transform.rotation = Quaternion.Euler(0f, _serverLookYaw, 0f); SyncedYaw.Value = _serverLookYaw; }
             _cc.enabled = false;

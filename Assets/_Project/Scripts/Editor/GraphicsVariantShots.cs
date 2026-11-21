@@ -278,6 +278,8 @@ namespace ProjectHollywood.Editor.Tests
                 if (v.Has("bloomsc")) b.scatter.Override(v.F("bloomsc", .7f));
             }
             if (v.Has("vig")) profile.Add<Vignette>().intensity.Override(v.F("vig", 0f));
+            // grade=N: the Color grade look N (ColorGradeLooks), as the player's setting would lay it over the map.
+            if (v.Has("grade")) ColorGradeLooks.AddTo(profile, Mathf.RoundToInt(v.F("grade", 0f)));
             state.volume.sharedProfile = profile;
             state.volume.weight = profile.components.Count > 0 ? 1f : 0f;
         }
@@ -444,6 +446,22 @@ namespace ProjectHollywood.Editor.Tests
                     spots.Add((name, eye, eye + look * 12f + Vector3.down * .9f, 62f, true));
                 }
             }
+            else if ((map == FreakwoodHillsLayout.Scene || map == CristalLakeLayout.Scene) && MapLandmarks.For(map) is MapLandmarks.Map landmarks && landmarks.places != null)
+            {
+                // Each named place seen from 9 m out on the side toward the map's middle, at head height (for the Color
+                // grade looks, 18 Nov 2026: these maps had no fixed spots).
+                int n = 1;
+                foreach (var (label, at) in landmarks.places.Take(6))
+                {
+                    Vector3 toMiddle = new Vector3(-at.x, 0f, -at.z);
+                    toMiddle = toMiddle.sqrMagnitude > 1f ? toMiddle.normalized : Vector3.back;
+                    Vector3 eye = at + toMiddle * 9f;
+                    if (UnityEngine.AI.NavMesh.SamplePosition(eye, out var ground, 6f, UnityEngine.AI.NavMesh.AllAreas)) eye = ground.position;
+                    eye += Vector3.up * 2f;
+                    string name = $"p{n++:00}_{new string(label.ToLowerInvariant().Select(ch => char.IsLetterOrDigit(ch) ? ch : '_').ToArray())}";
+                    spots.Add((name, eye, at + Vector3.up * 1.2f, 66f, false));
+                }
+            }
             else
             {
                 spots.Add(("d01_street_north_tp", new Vector3(0f, 2.15f, -17.5f), new Vector3(0f, 1.3f, 0f), 62f, true));
@@ -509,6 +527,7 @@ namespace ProjectHollywood.Editor.Tests
 
             settings.SetPreset(PlayerSettingsData.MediumPreset);
             settings.brightness = 2.5f;
+            settings.colorGrade = 0;   // the variants' own grade only (grade=N lays a look on)
             RuntimePlayerSettings.Apply();
             yield return GameSeconds(2f);
 

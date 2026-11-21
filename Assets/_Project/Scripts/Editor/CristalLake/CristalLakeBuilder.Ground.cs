@@ -55,7 +55,7 @@ namespace ProjectHollywood.Editor.CristalLake
         };
 
         /// <summary>The ground's height at a point (the collision matches it to within the grid).</summary>
-        static float Height(float x, float z)
+        internal static float Height(float x, float z)
         {
             var p = new Vector3(x, 0f, z);
             float ring = x * x / (L.TrailA * L.TrailA) + z * z / (L.TrailB * L.TrailB);
@@ -129,11 +129,13 @@ namespace ProjectHollywood.Editor.CristalLake
 
         static Material TerrainMaterial()
         {
-            var m = Mat("GroundMacro", Color.white, .14f, 0f, Sheet("GroundMacro_v2", MacroSize, MacroSize, GroundMacro, false));
+            var m = Mat("GroundMacro", Color.white, .14f, 0f, Sheet("GroundMacro_v3", MacroSize, MacroSize, GroundMacro, false));
             m.SetTexture("_DetailAlbedoMap", Sheet("GroundDetail_v1", 512, 512, GroundDetail, true));
             m.SetTextureScale("_DetailAlbedoMap", Vector2.one * (GroundHalf * 2f / 5f));
             m.SetFloat("_DetailAlbedoMapScale", 1f);
             m.EnableKeyword("_DETAIL_MULX2");
+            // Flint's forest-floor relief (Ground108) as the detail normal: lamp and moonlight pick out grit, roots and ruts.
+            m.SetTexture("_DetailNormalMap", FlintMap("Ground108", "Normal")); m.SetFloat("_DetailNormalMapScale", .9f);
             return m;
         }
 
@@ -149,8 +151,10 @@ namespace ProjectHollywood.Editor.CristalLake
                     float wx = -GroundHalf + (x + .5f) * step, wz = -GroundHalf + (y + .5f) * step;
                     var p = new Vector3(wx, 0f, wz);
                     float n1 = Mathf.PerlinNoise(wx * .05f + 5f, wz * .05f + 9f), n2 = Mathf.PerlinNoise(wx * .21f + 31f, wz * .21f + 17f), n3 = Mathf.PerlinNoise(wx * .9f + 3f, wz * .9f + 71f);
-                    var needlesC = Color.Lerp(new Color(.2f, .14f, .09f), new Color(.15f, .11f, .075f), n2) * (.85f + .3f * n3);
-                    var mossC = Color.Lerp(new Color(.12f, .15f, .07f), new Color(.17f, .19f, .09f), n3);
+                    // (v3, 2026-11-07: the needle bed and moss a third lighter. Under the canopy the floor gets only ambient, and at .15-.2 the
+                    // night grade crushed it to flat black in every woods shot; now the litter and moss read without a torch.)
+                    var needlesC = Color.Lerp(new Color(.27f, .2f, .135f), new Color(.21f, .16f, .11f), n2) * (.85f + .3f * n3);
+                    var mossC = Color.Lerp(new Color(.15f, .19f, .09f), new Color(.21f, .24f, .12f), n3);
                     var c = Color.Lerp(needlesC, mossC, Smooth(.48f, .7f, n1));
                     float ring = wx * wx / (L.TrailA * L.TrailA) + wz * wz / (L.TrailB * L.TrailB);
                     if (ring < 1f) c = Color.Lerp(new Color(.14f, .16f, .09f), new Color(.19f, .18f, .11f), n2) * (.85f + .3f * n3);   // sedge on the shore
@@ -297,7 +301,8 @@ namespace ProjectHollywood.Editor.CristalLake
                 const float depth = 4.8f;
                 s.transform.position = new Vector3(0f, L.SwimTop - depth * .5f, (z0 + z1) * .5f);
                 var box = s.AddComponent<BoxCollider>(); box.size = new Vector3(half * 2f, depth, z1 - z0);
-                var w = s.AddComponent<SwimWater>(); w.waterline = L.WaterY; w.shallowFloor = L.SwimTop - .3f; w.deepFloor = L.SwimTop - .3f; w.slowForBots = true;
+                var w = s.AddComponent<SwimWater>(); w.waterline = L.WaterY; w.shallowFloor = L.WaterY - 2.2f; w.deepFloor = L.WaterY - 2.2f; w.slowForBots = true;
+                // (The floor was SwimTop - .3, half a metre under the waterline: the body could only sink that far, so swimmers rode hip-high.)
                 s.isStatic = true;
             }
             log.Add($"lake swim strips {strips}");
@@ -336,8 +341,20 @@ namespace ProjectHollywood.Editor.CristalLake
             Emit(reeds, lakeRoot, "Shore reeds", ShadowCastingMode.Off);
         }
 
-        static Material LakeWaterMaterial() => WaterMaterial("CL_LakeWater", new Vector4(0f, 0f, 3.2f, 0f), 1.1f,
-            new Color(.02f, .035f, .05f), new Color(.004f, .012f, .022f), new Color(.03f, .05f, .08f), new Color(.07f, .09f, .13f));
+        static Material LakeWaterMaterial()
+        {
+            // The lake gets its own shader: the far treeline and the moon reflected in it (Shaders/LakeWater.shader).
+            var m = WaterMaterial("CL_LakeWater", new Vector4(0f, 0f, 3.2f, 0f), 1.1f,
+                new Color(.02f, .035f, .05f), new Color(.004f, .012f, .022f), new Color(.03f, .05f, .08f), new Color(.07f, .09f, .13f));
+            var lake = Shader.Find("ProjectHollywood/Lake water");
+            if (!lake) { log.Add("WARN no lake water shader"); return m; }
+            m.shader = lake;
+            m.SetVector("_Shore", new Vector4(L.TrailA + 6f, L.TrailB + 6f, 15f, 0f)); m.SetColor("_TreeColor", new Color(.004f, .006f, .008f)); m.SetFloat("_MoonGlow", .35f);
+            m.SetFloat("_RippleScale", .95f); m.SetFloat("_RippleStrength", .16f);
+            ConfigureRowboatWaterMask(m);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
         static Material CreekWaterMaterial() => WaterMaterial("CL_CreekWater", new Vector4(0f, 0f, .25f, 0f), 2.2f,
             new Color(.05f, .06f, .05f), new Color(.01f, .015f, .015f), new Color(.03f, .05f, .08f), new Color(.07f, .09f, .13f));
 

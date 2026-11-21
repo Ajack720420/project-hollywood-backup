@@ -100,7 +100,7 @@ namespace ProjectHollywood.Player
             _fovLastPosition = transform.position;
             float speed = dt > 0 && delta.magnitude < 3f ? delta.magnitude / Mathf.Max(Time.deltaTime, .0001f) : 0f;
             bool ownView = IsAlive.Value && Role.Value != Networking.PlayerRole.Spectator;
-            float target = ownView ? CombatFeedbackRules.SpeedFovKick(IsSprinting.Value, SugarRushRemaining.Value > 0, speed) : 0f;
+            float target = ownView ? CombatFeedbackRules.SpeedFovKick(IsSprinting.Value, SugarRushRemaining.Value > 0 || IsRidingScooter, speed) : 0f;
             _fovKick = Mathf.SmoothDamp(_fovKick, target, ref _fovKickVelocity, target > _fovKick ? .35f : .5f, 60, dt);
             return _fovKick;
         }

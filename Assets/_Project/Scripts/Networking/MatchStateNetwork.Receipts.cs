@@ -38,7 +38,7 @@ namespace ProjectHollywood.Networking
     public partial class MatchStateNetwork
     {
         public static event Action<AnnouncementKind, string> Announced;
-        /// <summary>A burner rang at this spot, audible this far (muffled inside a closet).</summary>
+        /// <summary>A positional sound clue, such as a ringing burner or a guest flinching in a hiding spot.</summary>
         public static event Action<Vector3, float> RingHeard;
         /// <summary>Server: a receipt was just leaked at this payphone (the whole block hears the call go through).</summary>
         public static event Action<Vector3> LeakHeard;
@@ -92,6 +92,7 @@ namespace ProjectHollywood.Networking
         private readonly List<NetworkPlayerCharacter> _photosDone = new List<NetworkPlayerCharacter>(4), _photosSpoiled = new List<NetworkPlayerCharacter>(4);
         private readonly Dictionary<int, float> _shredRespawnAt = new Dictionary<int, float>();
         private readonly Dictionary<NetworkPlayerCharacter, float> _nextRingAt = new Dictionary<NetworkPlayerCharacter, float>();
+        private float _nextPassiveRingAt;
         private List<Vector3> _receiptSpots;
         private Vector3[] _gates;
         private int _announceSeed;
@@ -130,6 +131,7 @@ namespace ProjectHollywood.Networking
                 presenter.AddComponent<HeadLookPresenter>();
                 presenter.AddComponent<CoverShadePresenter>();
                 presenter.AddComponent<ShadesPresenter>();
+                presenter.AddComponent<ElectricScooterPresenter>();
                 presenter.AddComponent<PartyEventPresenter>();
                 presenter.AddComponent<ProjectHollywood.UI.MatchMomentsHud>();
                 presenter.AddComponent<ProjectHollywood.UI.MatchBriefingHud>();
@@ -415,6 +417,7 @@ namespace ProjectHollywood.Networking
         private void ClearReceiptsServer()
         {
             _uploads.Clear(); _photoTaking.Clear(); _escaping.Clear(); _gateCampTime = 0f; _shredRespawnAt.Clear(); _nextRingAt.Clear();
+            _nextPassiveRingAt = 0f;
             ClearGadgetsServer();
             ClearBarricadesServer();
             ResetOilTrapsServer();
@@ -476,16 +479,7 @@ namespace ProjectHollywood.Networking
                 }
             }
 
-            // A phone holding unsent photos keeps buzzing as it hunts for a signal, and Diddy can hear it.
-            foreach (var character in NetworkPlayerCharacter.MechanicsActors)
-            {
-                if (!character.IsSpawned || !character.IsAlive.Value || character.CarriedReceipt.Value < 0) continue;
-                if (!_nextRingAt.TryGetValue(character, out float at)) { _nextRingAt[character] = Time.time + 2.5f; continue; }
-                if (Time.time < at) continue;
-                _nextRingAt[character] = Time.time + ReceiptRules.RingInterval + UnityEngine.Random.Range(-1.2f, 1.2f);
-                // Hiding muffles it, but a closet that rings when he's close by is a dead giveaway.
-                RingRpc(character.transform.position, RingRange(character.IsHidden.Value ? ReceiptRules.MuffledRingRange : ReceiptRules.RingHearingRange));
-            }
+            TickReceiptPhoneRingsServer(Time.time);
 
             if (Raid.Value != RaidStage.None && !_tipOffAnnounced && DiddyKnowsGate)
             {
@@ -530,7 +524,48 @@ namespace ProjectHollywood.Networking
             TickFedsSmokeServer();
         }
 
-        public void RingAtServer(Vector3 position) { if (IsServer) RingRpc(position, RingRange(ReceiptRules.RingHearingRange)); }
+        private void TickReceiptPhoneRingsServer(float now)
+        {
+            if (Raid.Value != RaidStage.None) return;
+
+            NetworkPlayerCharacter nextPhone = null;
+            float earliestDue = float.PositiveInfinity;
+            foreach (var character in NetworkPlayerCharacter.MechanicsActors)
+            {
+                if (!character.IsSpawned || !character.IsAlive.Value || character.CarriedReceipt.Value < 0 ||
+                    character.IsRecoveryProxy.Value || character.IsDealt || character.Photos.Value <= 0 || _uploads.ContainsKey(character)) continue;
+                if (!_nextRingAt.TryGetValue(character, out float due))
+                {
+                    _nextRingAt[character] = now + UnityEngine.Random.Range(ReceiptRules.FirstRingMinSeconds, ReceiptRules.FirstRingMaxSeconds);
+                    continue;
+                }
+                // Choose the longest-waiting phone so a crowded group cannot drown out the same carrier every time.
+                if (now < _nextPassiveRingAt || now < due || due >= earliestDue) continue;
+                nextPhone = character;
+                earliestDue = due;
+            }
+
+            if (nextPhone == null) return;
+            _nextPassiveRingAt = now + ReceiptRules.PassiveRingGapSeconds;
+            _nextRingAt[nextPhone] = now + UnityEngine.Random.Range(ReceiptRules.RepeatRingMinSeconds, ReceiptRules.RepeatRingMaxSeconds);
+            PlayPhoneRingServer(nextPhone.transform.position, nextPhone.IsHidden.Value);
+        }
+
+        public void RingAtServer(Vector3 position)
+        {
+            if (IsServer) PlayPhoneRingServer(position, false);
+        }
+
+        private void PlayPhoneRingServer(Vector3 position, bool muffled)
+        {
+            float range = muffled ? ReceiptRules.MuffledRingRange : ReceiptRules.RingHearingRange;
+            SoundClueRpc(SoundCue.Ringtone, position, RingRange(range), muffled ? .4f : .65f);
+        }
+
+        public void HiddenGuestFlinchedServer(Vector3 position)
+        {
+            if (IsServer) SoundClueRpc(SoundCue.HidingSpotPing, position, 18f, .65f);
+        }
 
         private static float HorizontalDistance(Vector3 a, Vector3 b) { a.y = b.y = 0; return Vector3.Distance(a, b); }
 
@@ -611,13 +646,14 @@ namespace ProjectHollywood.Networking
         // Snap: the photo is on the phone, the evidence stays where it is (spent), and the flash goes off for all to see.
         private void CompletePhotoServer(NetworkPlayerCharacter player, int index)
         {
+            // Several photo timers can finish in one frame. Claim only evidence that is still available now.
+            if (!IsServer || player == null || !player.IsSpawned || index < 0 || index >= Receipts.Count ||
+                Receipts[index].state != ReceiptState.Available || player.Photos.Value >= ReceiptRules.MaxPhotos) return;
             var slot = Receipts[index];
             slot.state = ReceiptState.Carried; slot.carrier = player.NetworkObjectId;
             Receipts[index] = slot;
-            bool first = player.Photos.Value <= 0;
             player.Photos.Value = Mathf.Min(ReceiptRules.MaxPhotos, player.Photos.Value + 1);
             player.CarriedReceipt.Value = index;
-            if (first) _nextRingAt[player] = Time.time + 2f;
             Vector3 flash = player.transform.position + Vector3.up * 1.4f + player.transform.forward * .35f;
             PhotoFlashRpc(flash);
             PhotoFlashServer?.Invoke(flash);
@@ -661,6 +697,7 @@ namespace ProjectHollywood.Networking
             int usedTip = _uploads.TryGetValue(player, out var upload) ? upload.tip : -1;
             Vector3 phone = usedTip >= 0 ? TipLine(usedTip) : player.transform.position;
             _uploads.Remove(player);
+            _nextRingAt.Remove(player);
             player.UploadProgress.Value = 0f;
             player.CarriedReceipt.Value = -1;
             player.Photos.Value = 0;
@@ -683,7 +720,7 @@ namespace ProjectHollywood.Networking
             Announce(AnnouncementKind.Leak, ReceiptRules.SentLine(player.PlayerNameNet.Value.ToString(), sent, firstItem, ReceiptsLeaked.Value, required));
             PlaySoundRpc(SoundCue.Leak, player.transform.position);
             for (int i = 0; i < sent; i++) CountLeakServer(player);
-            // Diddy gets a "SNITCH!" marker on the uplink that was just used.
+            // Diddy gets a "STARLINK JUST USED" marker on the Starlink that was just used.
             SnitchSpottedRpc(phone);
             if (before < required - 1 && ReceiptsLeaked.Value == required - 1)
             {
@@ -756,6 +793,10 @@ namespace ProjectHollywood.Networking
             _tipOffAnnounced = false;
             RaidFuse.Value = ReceiptRules.RaidFuseSeconds;
             Raid.Value = RaidStage.Incoming;
+            // The round clock must not run out while the fuse burns: evidence sent in the last seconds of round three would
+            // otherwise end the match before the gate it earned ever opened (OpenGateServer resets the clock).
+            float fuseClock = ReceiptRules.RaidFuseSeconds + 1f;
+            if (PhaseTimer.Value < fuseClock) PhaseTimer.Value = fuseClock;
             // The evidence is in; phones stop buzzing so everyone can just run.
             foreach (var c in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
             { CancelUploadServer(c); CancelPhotoServer(c); c.CarriedReceipt.Value = -1; c.Photos.Value = 0; }
@@ -881,9 +922,9 @@ namespace ProjectHollywood.Networking
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
-        private void RingRpc(Vector3 position, float range)
+        private void SoundClueRpc(SoundCue cue, Vector3 position, float range, float volume)
         {
-            AudioManager.Instance?.Play3D(SoundCue.Ringtone, position, range, range < ReceiptRules.RingHearingRange ? .55f : .9f);
+            AudioManager.Instance?.Play3D(cue, position, range, volume);
             RingHeard?.Invoke(position, range);
         }
 

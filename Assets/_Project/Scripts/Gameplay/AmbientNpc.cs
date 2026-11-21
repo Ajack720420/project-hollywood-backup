@@ -150,13 +150,14 @@ namespace ProjectHollywood.Gameplay
         // Diddy's axe connected somewhere near: applause for a hit, a cheer for a kill.
         private void OnDiddyLanded(Vector3 position, bool kill)
         {
+            if (_down || HangoutNpcs.IsDown(this)) return;
             if ((position - transform.position).sqrMagnitude > ApplauseRadius * ApplauseRadius) return;
             React(kill ? "emote_cheer" : "emote_clap", kill ? 2.2f : 2.6f);
         }
 
         private void React(string key, float seconds)
         {
-            if (_pack == null || _pack.Get(key) == null) return;
+            if (_down || _pack == null || _pack.Get(key) == null) return;
             if (key != _reactKey || _react <= .001f) _reactTime = 0;
             _reactKey = key; _reactSeconds = seconds;
         }
@@ -182,7 +183,7 @@ namespace ProjectHollywood.Gameplay
             float dt = Mathf.Min(.25f, Time.deltaTime * every);
 
             // Diddy walking up: a cheer the moment he arrives (not again until he has been gone a while).
-            if (_frame % (every * 6) == 0)
+            if (!_down && _frame % (every * 6) == 0)
             {
                 bool near = HunterNear();
                 if (near && !_diddyNear && Time.time >= _nextHype) { React("emote_cheer", 2f); _nextHype = Time.time + hypeCooldown; }
@@ -226,7 +227,8 @@ namespace ProjectHollywood.Gameplay
             if (key != _key)
             {
                 _previousKey = _key; _previousTime = _clipTime; _blend = _previousKey == null ? 1 : 0;
-                _key = key; _clipTime = 0;
+                _key = key;
+                if (_previousKey != null) _clipTime = 0;
             }
             _clipTime += dt; _previousTime += dt;
             if (special != null) _clipTime = specialTime;

@@ -45,13 +45,18 @@ namespace ProjectHollywood.Editor
         static readonly HashSet<string> Inert = new HashSet<string> { "RecoveredModelInfo", "RecoveredPlacementInfo", "IndoorShelter" };
 
         [MenuItem("ProjectHollywood/Performance/Find moon-shadowed casters (Detroit + After-Party)")]
-        public static void Find()
+        public static void Find() => FindFor(Maps);
+
+        /// <summary>Detroit's list only (batch: -executeMethod ProjectHollywood.Editor.MoonShadowedCasters.FindDetroit).</summary>
+        public static void FindDetroit() => FindFor(new[] { "DetroitNeighborhood" });
+
+        static void FindFor(string[] maps)
         {
             var setup = EditorSceneManager.GetSceneManagerSetup();
             var summary = new StringBuilder();
             try
             {
-                foreach (var map in Maps)
+                foreach (var map in maps)
                 {
                     var scene = EditorSceneManager.OpenScene($"Assets/_Project/Scenes/{map}.unity", OpenSceneMode.Single);
                     var started = DateTime.Now;

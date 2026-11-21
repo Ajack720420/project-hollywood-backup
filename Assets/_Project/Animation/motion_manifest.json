@@ -177,7 +177,9 @@
    "yMode": "keep",
    "trimStart": 0,
    "trimEnd": 0,
-   "contact": 0
+   "contact": 0,
+   "from": "run_bb",
+   "mirror": true
   },
   {
    "key": "run_bb",
@@ -311,10 +313,11 @@
    "category": "locomotion",
    "loop": false,
    "rootMode": "inplace",
-   "yMode": "flat",
-   "trimStart": 0.95,
-   "trimEnd": 2.15,
-   "contact": 0
+   "yMode": "keep",
+   "trimStart": 0.28,
+   "trimEnd": 1.72,
+   "contact": 0,
+   "rootCurves": true
   },
   {
    "key": "hit_a",
@@ -890,6 +893,17 @@
    "contact": 0
   },
   {
+   "key": "swim_out",
+   "source": "mixamo-all/cinematic-transitions/Mixamo_braced_hang_to_crouch_mixamo_Motion.Fbx",
+   "category": "cinematic-transitions",
+   "loop": false,
+   "rootMode": "inplace",
+   "yMode": "climb",
+   "trimStart": 0,
+   "trimEnd": 0,
+   "contact": 0
+  },
+  {
    "key": "kick_door",
    "source": "mixamo-all/melee-combat/Mixamo_standing_melee_attack_kick_ver__1_mixamo_Motion.Fbx",
    "category": "melee-combat",
@@ -900,6 +914,265 @@
    "trimStart": 0.3,
    "trimEnd": 1.5,
    "contact": 0.4
+  },
+  {
+   "key": "sprint_r",
+   "source": "mixamo-all/locomotion/Mixamo_sprint_right_mixamo_Motion.Fbx",
+   "category": "locomotion",
+   "loop": true,
+   "rootMode": "loop",
+   "yMode": "keep",
+   "trimStart": 0,
+   "trimEnd": 0,
+   "contact": 0
+  },
+  {
+   "key": "sprint_l",
+   "source": "mixamo-all/locomotion/Mixamo_sprint_left_mixamo_Motion.Fbx",
+   "category": "locomotion",
+   "loop": true,
+   "rootMode": "loop",
+   "yMode": "keep",
+   "trimStart": 0,
+   "trimEnd": 0,
+   "contact": 0
+  },
+  {
+   "key": "sprint_b",
+   "source": "mixamo-all/locomotion/Mixamo_sprint_backward_mixamo_Motion.Fbx",
+   "category": "locomotion",
+   "loop": true,
+   "rootMode": "loop",
+   "yMode": "keep",
+   "trimStart": 0,
+   "trimEnd": 0,
+   "contact": 0
+  },
+  {
+   "key": "sprint_ba",
+   "source": "mixamo-all/locomotion/Mixamo_sprint_backward_right_mixamo_Motion.Fbx",
+   "category": "locomotion",
+   "loop": true,
+   "rootMode": "loop",
+   "yMode": "keep",
+   "trimStart": 0,
+   "trimEnd": 0,
+   "contact": 0
+  },
+  {
+   "key": "sprint_bb",
+   "source": "mixamo-all/locomotion/Mixamo_sprint_backward_left_mixamo_Motion.Fbx",
+   "category": "locomotion",
+   "loop": true,
+   "rootMode": "loop",
+   "yMode": "keep",
+   "trimStart": 0,
+   "trimEnd": 0,
+   "contact": 0
+  },
+  {
+   "key": "injured_sprint",
+   "source": "mixamo-all/locomotion/Mixamo_sprint_mixamo_Motion.Fbx",
+   "category": "locomotion",
+   "loop": true,
+   "rootMode": "loop",
+   "yMode": "keep",
+   "trimStart": 0,
+   "trimEnd": 0,
+   "contact": 0,
+   "from": "sprint_f",
+   "upperBodySource": "injured_run"
+  },
+  {
+   "key": "drunk_run",
+   "source": "mixamo-all/locomotion/Mixamo_drunk_run_forward_mixamo_Motion.Fbx",
+   "category": "locomotion",
+   "loop": true,
+   "rootMode": "loop",
+   "yMode": "keep",
+   "trimStart": 0,
+   "trimEnd": 0,
+   "contact": 0
+  },
+  {
+   "key": "crouch_run",
+   "source": "mixamo-all/locomotion/Mixamo_crouched_run_mixamo_Motion.Fbx",
+   "category": "locomotion",
+   "loop": true,
+   "rootMode": "loop",
+   "yMode": "ground",
+   "trimStart": 0,
+   "trimEnd": 0,
+   "contact": 0
+  },
+  {
+   "key": "turn_l90",
+   "source": "mixamo-all/locomotion/Mixamo_Standing_Turn_Left_90_1__mixamo_Motion.Fbx",
+   "category": "locomotion",
+   "loop": false,
+   "rootMode": "inplace",
+   "yMode": "keep",
+   "trimStart": 0,
+   "trimEnd": 0,
+   "contact": 0,
+   "rootCurves": true
+  },
+  {
+   "key": "turn_r90",
+   "source": "mixamo-all/locomotion/Mixamo_Standing_Turn_Right_90_mixamo_Motion.Fbx",
+   "category": "locomotion",
+   "loop": false,
+   "rootMode": "inplace",
+   "yMode": "keep",
+   "trimStart": 0,
+   "trimEnd": 0,
+   "contact": 0,
+   "rootCurves": true
+  },
+  {
+   "key": "turn_l45",
+   "source": "mixamo-all/locomotion/Mixamo_left_turn_45_mixamo_Motion.Fbx",
+   "category": "locomotion",
+   "loop": false,
+   "rootMode": "inplace",
+   "yMode": "keep",
+   "trimStart": 0,
+   "trimEnd": 0,
+   "contact": 0,
+   "rootCurves": true
+  },
+  {
+   "key": "turn_r45",
+   "source": "mixamo-all/locomotion/Mixamo_left_turn_45_mixamo_Motion.Fbx",
+   "category": "locomotion",
+   "loop": false,
+   "rootMode": "inplace",
+   "yMode": "keep",
+   "trimStart": 0,
+   "trimEnd": 0,
+   "contact": 0,
+   "rootCurves": true,
+   "from": "turn_l45",
+   "mirror": true
+  },
+  {
+   "key": "start_walk",
+   "source": "mixamo-all/locomotion/Mixamo_female_start_walking_mixamo_Motion.Fbx",
+   "category": "locomotion",
+   "loop": false,
+   "rootMode": "inplace",
+   "yMode": "keep",
+   "trimStart": 0,
+   "trimEnd": 0,
+   "contact": 0,
+   "rootCurves": true
+  },
+  {
+   "key": "start_run",
+   "source": "mixamo-all/locomotion/Mixamo_idle_to_running_mixamo_Motion.Fbx",
+   "category": "locomotion",
+   "loop": false,
+   "rootMode": "inplace",
+   "yMode": "keep",
+   "trimStart": 0,
+   "trimEnd": 0,
+   "contact": 0,
+   "rootCurves": true
+  },
+  {
+   "key": "stop_walk",
+   "source": "mixamo-all/locomotion/Mixamo_female_stop_walking_mixamo_Motion.Fbx",
+   "category": "locomotion",
+   "loop": false,
+   "rootMode": "inplace",
+   "yMode": "keep",
+   "trimStart": 0,
+   "trimEnd": 0,
+   "contact": 0,
+   "rootCurves": true
+  },
+  {
+   "key": "idle_breath",
+   "source": "mixamo-all/emotes-gestures/Mixamo_breathing_idle_mixamo_Motion.Fbx",
+   "category": "locomotion",
+   "loop": true,
+   "rootMode": "loop",
+   "yMode": "keep",
+   "trimStart": 0,
+   "trimEnd": 0,
+   "contact": 0
+  },
+  {
+   "key": "jump_stand",
+   "source": "mixamo-all/locomotion/Mixamo_standing_jump_mixamo_Motion.Fbx",
+   "category": "locomotion",
+   "loop": false,
+   "rootMode": "inplace",
+   "yMode": "air",
+   "trimStart": 0.45,
+   "trimEnd": 2.1,
+   "contact": 0,
+   "airFrom": 0.62,
+   "airTo": 1.42
+  },
+  {
+   "key": "jump_run",
+   "source": "mixamo-all/locomotion/Mixamo_running_jump_mixamo_Motion.Fbx",
+   "category": "locomotion",
+   "loop": false,
+   "rootMode": "inplace",
+   "yMode": "air",
+   "trimStart": 0,
+   "trimEnd": 0.9,
+   "contact": 0,
+   "airFrom": 0.04,
+   "airTo": 0.83,
+   "rootCurves": true
+  },
+  {
+   "key": "land_stand",
+   "source": "mixamo-all/pose-stance/Mixamo_Standing_Land_To_Standing_Idle_mixamo_Motion.Fbx",
+   "category": "pose-stance",
+   "loop": false,
+   "rootMode": "inplace",
+   "yMode": "keep",
+   "trimStart": 0.38,
+   "trimEnd": 1.1,
+   "contact": 0
+  },
+  {
+   "key": "land_roll",
+   "source": "mixamo-all/acrobatics-evasion/Mixamo_falling_to_roll_mixamo_Motion.Fbx",
+   "category": "acrobatics-evasion",
+   "loop": false,
+   "rootMode": "inplace",
+   "yMode": "ground",
+   "trimStart": 0.74,
+   "trimEnd": 2.05,
+   "contact": 0
+  },
+  {
+   "key": "dive",
+   "source": "mixamo-all/locomotion/Mixamo_run_to_dive_mixamo_Motion.Fbx",
+   "category": "locomotion",
+   "loop": false,
+   "rootMode": "inplace",
+   "yMode": "flat",
+   "trimStart": 0.3,
+   "trimEnd": 0.78,
+   "contact": 0,
+   "rootCurves": true
+  },
+  {
+   "key": "dive_roll",
+   "source": "mixamo-all/locomotion/Mixamo_running_dive_roll_mixamo_Motion.Fbx",
+   "category": "locomotion",
+   "loop": false,
+   "rootMode": "inplace",
+   "yMode": "ground",
+   "trimStart": 0.5,
+   "trimEnd": 2.05,
+   "contact": 0
   }
  ]
 }

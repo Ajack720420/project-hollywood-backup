@@ -37,6 +37,7 @@ namespace ProjectHollywood.Editor.Tests
                     ("garden", new Vector3(-40f, 2f, -14f), At(new Vector3(-40f, 2f, -14f), new Vector3(-54f, 1f, -38f))),
                     ("ranch fronts", new Vector3(4f, 1.8f, -24f), At(new Vector3(4f, 1.8f, -24f), new Vector3(-16f, 2.5f, -36f))),
                 };
+            if (map == HangoutWorldLayout.Scene) return OpenWorldSurveyViews();
             if (map == FreakwoodHillsLayout.Scene)
             {
                 Vector3 C(float x, float y, float z) => FreakwoodHillsLayout.Chateau(x, y, z);
@@ -139,7 +140,10 @@ namespace ProjectHollywood.Editor.Tests
         {
             string map = System.Environment.GetEnvironmentVariable("PHONE_SURVEY_MAP") is { Length: > 0 } m ? m : "DetroitNeighborhood";
             UnityEngine.SceneManagement.SceneManager.sceneLoaded += PrepareSceneIdsForEditor;
-            var start = SessionController.Instance.StartSoloAsync(map, SoloRole.Survivor, SoloDifficulty.Normal, 3, 18811);
+            // The open world is only ever a hangout (no match to play there): host it as one.
+            var start = map == HangoutWorldLayout.Scene
+                ? SessionController.Instance.StartLocalHostAsync("127.0.0.1", 18829, map, hangout: true)
+                : SessionController.Instance.StartSoloAsync(map, SoloRole.Survivor, SoloDifficulty.Normal, 3, 18811);
             yield return Until(() => start.IsCompleted, "Solo host did not start");
             Assert.IsTrue(start.Result.success, start.Result.errorMessage);
             yield return Until(() => MatchStateNetwork.Instance && MatchStateNetwork.Instance.IsSpawned && NetworkPlayerCharacter.LocalPlayer, "Solo scene did not load", 300);

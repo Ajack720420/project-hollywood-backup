@@ -58,6 +58,58 @@ namespace ProjectHollywood.Gameplay
 
         public static bool StreamReady(float sinceLastShot, float rest) => sinceLastShot >= rest;
 
+        // 2026-11-17 (user, after watching him chase guests about with the axe: pull them in with the baby-oil gun, up close
+        // too, and set slip traps for them in close quarters): the stream now reaches down to just past the axe lunge (it
+        // started at 4 m), and a guest beyond the lunge who is running off gets pulled in rather than swung at (a swing from
+        // 2.5-2.9 m at a runner was a whiff).
+        /// <summary>The nearest he streams from: just past where the axe lunge reaches.</summary>
+        public const float StreamMin = CombatAimRules.AxeLungeReach + .15f;
+        /// <summary>A guest moving away from him faster than this (m/s), beyond the lunge, is pulled in rather than swung at.</summary>
+        public const float PullAwaySpeed = .5f;
+
+        public static bool PullBeforeSwing(float distance, float awaySpeed) => distance > StreamMin && awaySpeed > PullAwaySpeed;
+
+        // ---------------------------------------------------------------- slip traps in close quarters
+        // A guest dodging about near him (round a table or a car, in and out of a doorway) gets a slip trap poured where they
+        // are about to run, inside his pouring reach and in front of him: a bot guest he's chasing runs straight through one
+        // (they only tiptoe through a trap they've spotted while he's over 9 m away). A guest running straight off gets none,
+        // since it would lie behind them, unless they keep circling him (Looping), when it goes down 1.5 m ahead on his own
+        // line: the loop's.
+        public const float ChaseTrapRange = 9f, ChaseTrapLead = .6f, ChaseTrapRest = 4f, ChaseTrapNear = 1.2f;
+        /// <summary>Circling him: kept within LoopRange of him for LoopSeconds while their bearing from him swept LoopSweep
+        /// degrees round (a straight chase hardly moves the bearing; a loop round a table or a car sweeps it).</summary>
+        public const float LoopRange = 6f, LoopSeconds = 2.5f, LoopSweep = 120f;
+
+        public static bool Looping(float closeFor, float sweptDegrees) => closeFor >= LoopSeconds && sweptDegrees >= LoopSweep;
+
+        /// <summary>
+        /// Where to pour a trap for a guest at <paramref name="guest"/> moving at <paramref name="guestVelocity"/>: where they will
+        /// be ChaseTrapLead seconds on, when that is in his pouring reach in front of him; for a guest circling him, 1.5 m ahead
+        /// on his own line. False when neither applies (a guest running straight off, or too far away).
+        /// </summary>
+        public static bool ChaseTrapSpot(Vector3 diddy, Vector3 forward, Vector3 guest, Vector3 guestVelocity, bool looping, out Vector3 spot)
+        {
+            spot = guest;
+            if (Flat(diddy, guest) > ChaseTrapRange) return false;
+            forward.y = 0f;
+            if (forward.sqrMagnitude < 1e-4f) return false;
+            forward.Normalize();
+            guestVelocity.y = 0f;
+            Vector3 ahead = guest + guestVelocity * ChaseTrapLead;
+            if (InPouringReach(diddy, forward, ahead)) { spot = ahead; return true; }
+            if (!looping) return false;
+            spot = diddy + forward * 1.5f;
+            return true;
+        }
+
+        /// <summary>In front of him (within about 78 degrees of his facing), past his own feet and no further than a pour reaches.</summary>
+        public static bool InPouringReach(Vector3 diddy, Vector3 forward, Vector3 at)
+        {
+            Vector3 d = at - diddy; d.y = 0f;
+            float m = d.magnitude;
+            return m >= ChaseTrapNear && m <= OilTrapRules.PlaceReach && Vector3.Dot(d / m, forward) > .2f;
+        }
+
         // ---------------------------------------------------------------- the oil rush ram
         // The rush (OilArsenalRules) charges him straight ahead at RushSpeed for RushDuration and floors the first guest it
         // runs into. Worth it on a guest straight ahead, beyond an easy swing but inside what the charge covers given how fast

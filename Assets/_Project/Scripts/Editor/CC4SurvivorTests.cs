@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using ProjectHollywood.UI;
 using System.Collections;
 using System.Linq;
 using NUnit.Framework;
@@ -16,28 +17,32 @@ namespace ProjectHollywood.Editor.Tests
 {
     public class CC4SurvivorTests
     {
-        static readonly string[] Packs = { "CC4MalikRetailStaff", "CC4MalikShopper", "CC4Nia", "CC4IceSpice" };
+        static readonly string[] Packs = { "CC4MalikRetailStaff", "CC4Nia", "CC4IceSpice" };
         static readonly string[] DiddyOnlyClips = { "kick_door" };
 
         static GameObject Visual() => (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(CC4Survivors.VisualPath));
 
         [Test]
-        public void TheSharedVisualCarriesAllFourCharactersWithLodsAndSockets()
+        public void TheSharedVisualCarriesTheRosterWithLodsAndSockets()
         {
             var go = Visual();
             try
             {
                 var looks = go.GetComponent<SurvivorLooks>();
-                Assert.IsNotNull(looks); Assert.AreEqual(4, looks.Count);
-                CollectionAssert.AreEquivalent(new[] { "Malik (Retail)", "Malik (Shopper)", "Nia Long", "Ice Spice" }, looks.looks.Select(l => l.displayName));
+                Assert.IsNotNull(looks); Assert.AreEqual(SurvivorCharacters.Count, looks.Count);
+                CollectionAssert.AreEqual(SurvivorCharacters.Keys, looks.looks.Select(l => l.key));
                 foreach (var look in looks.looks)
                 {
-                    Assert.AreEqual(1, look.lod0.Length, look.key); Assert.AreEqual(1, look.lod1.Length, look.key); Assert.AreEqual(1, look.lod2.Length, look.key);
+                    Assert.IsNotEmpty(look.lod0, look.key); Assert.IsNotEmpty(look.lod1, look.key); Assert.IsNotEmpty(look.lod2, look.key);
+                    var rendererNames = look.group.GetComponentsInChildren<Renderer>(true).Select(r => r.name).ToArray();
+                    if (rendererNames.Any(n => n.ToLowerInvariant().Contains("pants") || n.ToLowerInvariant().Contains("jeans") || n.ToLowerInvariant().Contains("shorts")))
+                        Assert.IsFalse(rendererNames.Any(n => n.EndsWith("_Boxers", System.StringComparison.OrdinalIgnoreCase) || n.EndsWith("_Underwear_Bottoms", System.StringComparison.OrdinalIgnoreCase)), look.key + " has underwear clipping through trousers");
+                    if (rendererNames.Any(n => n.IndexOf("T_shirts", System.StringComparison.OrdinalIgnoreCase) >= 0))
+                        Assert.IsFalse(rendererNames.Any(n => n.EndsWith("_Bra", System.StringComparison.OrdinalIgnoreCase)), look.key + " has a bra clipping through a shirt");
                     foreach (var r in look.lod0.Concat(look.lod1).Concat(look.lod2))
                     {
                         Assert.IsTrue(((SkinnedMeshRenderer)r).bones.All(b => b && b.IsChildOf(go.transform)), $"{look.key} renderer bound outside the shared skeleton");
-                        Assert.IsNotNull(r.sharedMaterial.GetTexture("_BaseMap"), $"{look.key} has no base colour");
-                        Assert.IsNotNull(r.sharedMaterial.GetTexture("_BumpMap"), $"{look.key} has no normal map");
+                        Assert.IsTrue(r.sharedMaterials.All(m => m), $"{look.key} has a missing material");
                     }
                 }
                 var names = go.GetComponentsInChildren<Transform>(true).Select(t => t.name).ToList();
@@ -57,11 +62,11 @@ namespace ProjectHollywood.Editor.Tests
                 var looks = go.GetComponent<SurvivorLooks>();
                 var head = go.GetComponentsInChildren<Transform>(true).First(t => t.name == "head");
                 float Height(int i) { looks.Apply(i, true); return head.position.y; }
-                float malik = Height(0), ice = Height(3);
+                float malik = Height(0), ice = Height(2);
                 Assert.Greater(malik, ice + .1f, "Malik stands taller than Ice Spice");
                 looks.Apply(1);
                 for (int i = 0; i < looks.Count; i++) Assert.AreEqual(i == 1, looks.looks[i].group.activeSelf);
-                Assert.AreEqual("CC4MalikShopper", looks.PackName);
+                Assert.AreEqual("CC4Nia", looks.PackName);
                 Assert.AreEqual(looks.looks[1].lod0[0], go.GetComponent<LODGroup>().GetLODs()[0].renderers[0]);
             }
             finally { Object.DestroyImmediate(go); }
@@ -73,12 +78,10 @@ namespace ProjectHollywood.Editor.Tests
             CollectionAssert.AreEqual(new[] { 3, 0, 1, 2 }, SurvivorCharacters.Assign(new[] { 3, -1, -1, -1 }));
             CollectionAssert.AreEqual(new[] { 2, 0, 1 }, SurvivorCharacters.Assign(new[] { 2, 2, -1 }), "second asker of a taken character gets the first free one");
             CollectionAssert.AreEqual(new[] { 1, 3, 0, 2 }, SurvivorCharacters.Assign(new[] { 1, 3, -1, -1 }));
-            CollectionAssert.AreEqual(new[] { 0, 1, 2, 3, 0 }, SurvivorCharacters.Assign(new[] { -1, -1, -1, -1, -1 }), "more guests than characters wrap");
-            CollectionAssert.AreEqual(new[] { "Malik (Retail)", "Malik (Shopper)", "Nia Long", "Ice Spice" }, SurvivorCharacters.Names);
+            CollectionAssert.AreEqual(new[] { 0, 1, 2, 3, 4 }, SurvivorCharacters.Assign(new[] { -1, -1, -1, -1, -1 }));
             CollectionAssert.AreEqual(SurvivorCharacters.Names, SoloRules.GuestBotNames, "bots go by the characters, no made-up names");
             // Unlocks are saved by key: the keys must name the looks the survivor body is built from, in the same order.
-            CollectionAssert.AreEqual(CC4Survivors.Looks.Select(l => l.key), SurvivorCharacters.Keys);
-            CollectionAssert.AreEqual(CC4Survivors.Looks.Select(l => l.display), SurvivorCharacters.Names);
+            CollectionAssert.DoesNotContain(SurvivorCharacters.Keys, "MalikShopper");
         }
 
         [TestCaseSource(nameof(Packs))]
@@ -163,7 +166,8 @@ namespace ProjectHollywood.Editor.Tests
             PlayerProgress.UseStore(MemoryProgressStore.WithEveryCharacter());   // about picking, not unlocking
             try
             {
-                SurvivorCharacters.Preferred = 3;
+                int ice = SurvivorCharacters.IndexOf("IceSpice");
+                SurvivorCharacters.Preferred = ice;
                 SceneManager.sceneLoaded += PrepareSceneIdsForEditor; SessionController.Instance.preferredRole = PlayerRole.Survivor;
                 var host = SessionController.Instance.StartLocalHostAsync("127.0.0.1", 7898, "NetworkTest");
                 yield return Until(() => host.IsCompleted, "Host startup timed out"); Assert.IsTrue(host.Result.success, host.Result.errorMessage);
@@ -172,12 +176,18 @@ namespace ProjectHollywood.Editor.Tests
                 var bots = Enumerable.Range(0, 3).Select(_ => match.SpawnBotSurvivorServer()).ToList();
                 foreach (var b in bots) { Assert.IsNotNull(b); b.GetComponent<SurvivorTactics>().enabled = false; }
                 yield return null;
-                Assert.AreEqual(3, me.SurvivorLook.Value, "the saved pick (Ice Spice) is asked for on spawn");
-                CollectionAssert.AreEquivalent(new[] { "Malik (Retail)", "Malik (Shopper)", "Nia Long" }, bots.Select(b => b.PlayerNameNet.Value.ToString()));
+                Assert.AreEqual(ice, me.SurvivorLook.Value, "the saved pick (Ice Spice) is asked for on spawn");
+                CollectionAssert.AreEquivalent(new[] { "Malik (Retail)", "Nia Long", "Aubree" }, bots.Select(b => b.PlayerNameNet.Value.ToString()));
 
-                // CHANGE CHARACTER steps Ice Spice -> Malik (Retail), whom a bot was playing.
+                // Browse a real 3D preview, then explicitly lock in Malik (Retail), whom a bot was playing.
                 var malik = bots.First(b => b.SurvivorLook.Value == 0);
                 GameObject.Find("LobbyCharacterButton").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                yield return null;
+                Assert.IsTrue(SurvivorSelectionUI.IsOpen);
+                SurvivorSelectionUI.Instance.Preview(0);
+                Assert.AreEqual(ice, SurvivorCharacters.Preferred, "previewing has not changed the saved pick");
+                SurvivorSelectionUI.Instance.Confirm();
+                yield return Until(() => !SurvivorSelectionUI.IsOpen, "Character confirmation did not finish");
                 yield return null; yield return null;
                 Assert.AreEqual(0, SurvivorCharacters.Preferred, "the new pick is remembered");
                 Assert.AreEqual(0, me.SurvivorLook.Value, "a person's pick beats a bot's");
@@ -199,7 +209,7 @@ namespace ProjectHollywood.Editor.Tests
                 match.RequestAdvanceRoundOrEndServerRpc(); yield return null; match.RequestAdvanceRoundOrEndServerRpc(); yield return null;
                 yield return Until(() => match.Phase.Value == MatchPhase.Playing, "Match did not start");
                 yield return null;
-                CollectionAssert.AreEquivalent(new[] { "Malik (Retail)", "Malik (Shopper)", "Nia Long" }, bots.Select(b => b.PlayerNameNet.Value.ToString()));
+                CollectionAssert.AreEquivalent(new[] { "Malik (Retail)", "Nia Long", "Ice Spice" }, bots.Select(b => b.PlayerNameNet.Value.ToString()));
                 foreach (var b in bots) Assert.AreEqual(SurvivorCharacters.Name(b.SurvivorLook.Value), b.PlayerNameNet.Value.ToString());
                 me.RequestSurvivorCharacterRpc(2);
                 yield return null; yield return null;

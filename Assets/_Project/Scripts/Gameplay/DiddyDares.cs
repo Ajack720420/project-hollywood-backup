@@ -64,7 +64,7 @@ namespace ProjectHollywood.Gameplay
         {
             DiddyDare.Ghost => "Ghost",
             DiddyDare.LightsOff => "Lights Off",
-            DiddyDare.DoubleLeak => "Double Leak",
+            DiddyDare.DoubleLeak => "Double Upload",
             DiddyDare.BatterUp => "Batter Up",
             DiddyDare.Untouched => "Untouched",
             DiddyDare.ShoppingSpree => "Shopping Spree",
@@ -83,7 +83,7 @@ namespace ProjectHollywood.Gameplay
         {
             DiddyDare.Ghost => "never use a hiding spot and still be standing at the end",
             DiddyDare.LightsOff => "never turn on your flashlight and make it to the end",
-            DiddyDare.DoubleLeak => $"send {LeaksNeeded} photos of the evidence yourself",
+            DiddyDare.DoubleLeak => $"upload {LeaksNeeded} photos of the evidence yourself",
             DiddyDare.BatterUp => $"stun Diddy {StunsNeeded} times",
             DiddyDare.Untouched => "make it to the end without taking a single hit",
             DiddyDare.ShoppingSpree => $"grab {ShopKindsNeeded} different things from Combover and Wal-Debt (spatula, cooking oil, energy drink, hockey helmet)",

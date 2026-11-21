@@ -101,6 +101,10 @@ namespace ProjectHollywood.Editor.Tests
                 ("d_high_overview", new Vector3(pool.max.x + 10f, 9f, pool.max.z - 12f), grotto + new Vector3(0, 1f, 0)),
                 ("e_west_side", new Vector3(pool.min.x - 5f, 1.7f, pool.max.z - 6f), grotto + new Vector3(0, 1.4f, 0)),
                 ("f_behind", new Vector3(pool.center.x + 4f, 2.2f, pool.max.z + 9f), grotto + new Vector3(0, 1.4f, 0)),
+                ("g_spa_and_lounge", new Vector3(pool.max.x + 2.5f, 2.1f, pool.min.z - 12.5f), new Vector3(pool.center.x, 0.8f, pool.min.z - 3.5f)),
+                ("h_outdoor_bar", new Vector3(49.2f, 1.85f, 102.2f), new Vector3(43.4f, 1.15f, 108.0f)),
+                ("i_deck_loungers", new Vector3(pool.min.x - 4.2f, 1.65f, pool.min.z + 0.5f), new Vector3(pool.center.x - 1.5f, 0.6f, pool.center.z + 2f)),
+                ("j_cave_interior", new Vector3(pool.center.x - 1.2f, 0.75f, pool.max.z - 4.4f), new Vector3(pool.center.x + 0.6f, 0.65f, pool.max.z + 1.5f)),
             };
             var go = new GameObject("Grotto survey camera");
             var cam = go.AddComponent<Camera>(); cam.enabled = false; cam.allowHDR = true; cam.fieldOfView = 62f; cam.nearClipPlane = .05f; cam.farClipPlane = 600f;

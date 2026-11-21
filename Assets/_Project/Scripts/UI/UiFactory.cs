@@ -15,7 +15,8 @@ namespace ProjectHollywood.UI
             {
                 if (_cachedFont == null)
                 {
-                    _cachedFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                    _cachedFont = Resources.Load<Font>("WorldTypography/Barlow-Medium")
+                        ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
                     if (_cachedFont == null)
                     {
                         _cachedFont = Font.CreateDynamicFontFromOSFont("Arial", 16);
@@ -145,10 +146,11 @@ namespace ProjectHollywood.UI
             rt.offsetMax = offsetMax;
 
             Image img = go.GetComponent<Image>();
-            img.color = new Color(.055f, .070f, .081f, .97f);
+            img.color = HollywoodUiTheme.VelvetInput;
+            HollywoodUiTheme.FramePanel(go.transform, HollywoodUiTheme.ChampagneBorder, .005f, .03f);
 
-            Text textComp = CreateText(go.transform, "Text", initialValue, 15, TextAnchor.MiddleLeft, Color.white, Vector2.zero, Vector2.one, new Vector2(10f, 2f), new Vector2(-10f, -2f));
-            Text placeholderComp = CreateText(go.transform, "Placeholder", placeholderText, 14, TextAnchor.MiddleLeft, new Color(.64f, .64f, .61f, .78f), Vector2.zero, Vector2.one, new Vector2(10f, 2f), new Vector2(-10f, -2f));
+            Text textComp = CreateText(go.transform, "Text", initialValue, 15, TextAnchor.MiddleLeft, HollywoodUiTheme.Paper, Vector2.zero, Vector2.one, new Vector2(10f, 2f), new Vector2(-10f, -2f));
+            Text placeholderComp = CreateText(go.transform, "Placeholder", placeholderText, 14, TextAnchor.MiddleLeft, HollywoodUiTheme.Muted, Vector2.zero, Vector2.one, new Vector2(10f, 2f), new Vector2(-10f, -2f));
 
             InputField input = go.GetComponent<InputField>();
             input.shouldActivateOnSelect = false;

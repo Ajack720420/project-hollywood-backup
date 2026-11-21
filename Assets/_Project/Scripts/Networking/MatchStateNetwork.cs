@@ -70,6 +70,7 @@ namespace ProjectHollywood.Networking
         {
             Instance = this;
             Players = new NetworkList<PlayerSessionData>();
+            OilSpills = new NetworkList<OilSpillState>();
             InitReceipts();
             InitDeal();
         }
@@ -82,12 +83,17 @@ namespace ProjectHollywood.Networking
         {
             base.OnNetworkSpawn();
             Instance = this;
+            // An open-world trip keeps the party on the voice channel it had (HangoutSession.Trip), not a new one per scene.
+            if (IsServer && VoiceChannelId.Value.IsEmpty && HangoutSession.Trip.active && !string.IsNullOrEmpty(HangoutSession.Trip.voiceChannel))
+                VoiceChannelId.Value = HangoutSession.Trip.voiceChannel;
             // Solo matches have nobody to talk to, so they never open a voice channel (and never go online for one).
             if (IsServer && VoiceChannelId.Value.IsEmpty && !SoloMatch.Active) VoiceChannelId.Value = System.Guid.NewGuid().ToString("N");
 
             Phase.OnValueChanged += OnPhaseChanged;
             CurrentRound.OnValueChanged += OnRoundChanged;
             Players.OnListChanged += OnRosterChanged;
+            OilSpills.OnListChanged += OnOilSpillsChanged;
+            SyncOilSpills();
             EnsureReceiptPresenter();
             EnsureHangoutTvPresenter();
 
@@ -115,6 +121,7 @@ namespace ProjectHollywood.Networking
                 Players.SetDirty(true);
                 IssueMissingLobbyProofsServer(); // guests that connected while this scene was loading
             }
+            OnWorldSpawn();
 
             if (SessionController.Instance != null)
             {
@@ -127,6 +134,9 @@ namespace ProjectHollywood.Networking
             Phase.OnValueChanged -= OnPhaseChanged;
             CurrentRound.OnValueChanged -= OnRoundChanged;
             Players.OnListChanged -= OnRosterChanged;
+            OilSpills.OnListChanged -= OnOilSpillsChanged;
+            ClearOilSpillVisuals();
+            OnWorldDespawn();
 
             if (IsServer && NetworkManager.Singleton != null)
             {
@@ -181,6 +191,8 @@ namespace ProjectHollywood.Networking
             if (!IsSpawned || !IsServer) return;
 
             TickJoinabilityServer();
+            TickStandInsServer();
+            TickOilSpillsServer();
 
             float dt = Time.deltaTime;
             var cfg = GameConfig.Instance;
@@ -240,6 +252,7 @@ namespace ProjectHollywood.Networking
                     if (Phase.Value != MatchPhase.Playing) break;
                     TickDecoysServer();
                     TickPowersServer();
+                    TickElectricScooterServer(dt);
                     TickPartyEventsServer(dt);
                     TickVarietyServer(dt);
                     TickDaresServer();
@@ -272,6 +285,9 @@ namespace ProjectHollywood.Networking
         public void RegisterSpawnedCharacterServer(NetworkPlayerCharacter character)
         {
             if (!IsServer || character == null || character.IsRecoveryProxy.Value) return;
+            // The AI filling in for a Diddy who left arrives as him, not as a fresh guest (MatchStateNetwork.StandIn).
+            var departedDiddy = character.TakeStandInState();
+            if (departedDiddy != null) { RegisterStandInDiddyServer(character, departedDiddy); return; }
             // A returning player gets their own character back first (RestoreRecoveryStateServer), so nobody else's moves.
             bool restored = TryRestorePlayerServer(character) || TryRestoreBotJoinServer(character);
             AssignSurvivorLooksServer(restored ? null : character);
@@ -443,7 +459,8 @@ namespace ProjectHollywood.Networking
             int pending = SessionController.Instance != null ? SessionController.Instance.ReservedConnectionCount : 0;
             int botCount = 0;
             foreach (var player in Players) if (player.isBot) botCount++;
-            if (NetworkManager.Singleton.ConnectedClientsIds.Count + botCount - ReservedBotJoinCount + pending + (SessionController.Instance?.RecoveryReservations ?? 0) >= maxCap) return null;
+            // A stand-in Diddy and the reservation of the player it fills in for are one seat (DiddyStandInRules.CountedBots).
+            if (NetworkManager.Singleton.ConnectedClientsIds.Count + DiddyStandInRules.CountedBots(botCount, ReservedBotJoinCount, HeldStandInCount) + pending + (SessionController.Instance?.RecoveryReservations ?? 0) >= maxCap) return null;
 
             GameObject playerPrefab = NetworkManager.Singleton.NetworkConfig.PlayerPrefab;
             if (playerPrefab == null) return null;
@@ -496,9 +513,12 @@ namespace ProjectHollywood.Networking
             }
 
             SessionController.Instance?.EndRecoveryReservations();
+            ClearStandInsServer();
+            _pendingMatchResults.Clear();
             ResetWorldInteractablesServer();
             AssignRolesAndSpawnPlayersServer();
             BeginReceiptsServer();
+            PlaceElectricScooterServer();
             BeginPartyEventsServer();
             BeginDramaServer();
             StartMatchClockServer();
@@ -725,6 +745,8 @@ namespace ProjectHollywood.Networking
             }
             else if (!livingHunter)
             {
+                // Diddy has just left and the AI is about to take his place (TickStandInsServer): the party isn't over.
+                if (StandInDue) return;
                 EndMatchWithResultsServer(MatchWinReason.SurvivorsOutlastedTimer);
             }
         }
@@ -732,6 +754,8 @@ namespace ProjectHollywood.Networking
         private void AdvanceRoundOrFinishServer()
         {
             if (!IsServer || Phase.Value != MatchPhase.Playing || HangoutMode.Value) return;
+            // The Feds are on their way (StartRaidServer): the open gate starts the finale's own clock in a moment.
+            if (ReceiptMode.Value && Raid.Value == RaidStage.Incoming) return;
             var cfg = GameConfig.Instance;
 
             if (CurrentRound.Value == RoundStage.Round1)
@@ -792,6 +816,7 @@ namespace ProjectHollywood.Networking
         {
             if (!IsServer || Phase.Value != MatchPhase.Results) return;
             SessionController.Instance?.EndRecoveryReservations();
+            ClearStandInsServer();
             ResetWorldInteractablesServer();
             // Separate spawn slots per role so the lobby countdown does not stack everyone on one point.
             int hunterSlot = 0, survivorSlot = 0;
@@ -812,6 +837,8 @@ namespace ProjectHollywood.Networking
             if (!IsServer) return;
             var cfg = GameConfig.Instance;
             WinReason.Value = reason;
+            var activeRider = CurrentScooterRider();
+            if (activeRider != null) DismountScooterServer(activeRider);
             if (Phase.Value != MatchPhase.Results) RevealTraitorServer();
             EndPartyEventServer();
             FinalizeDaresServer(reason);
@@ -823,8 +850,11 @@ namespace ProjectHollywood.Networking
 
         private void ResetWorldInteractablesServer()
         {
+            OilSpills.Clear();
             ClearTransientEffectsClientRpc();
             ClearReceiptsServer();
+            ClearElectricScooterServer();
+            ResetHangoutNpcsServer();
             var doors = FindObjectsByType<DoorInteractable>(FindObjectsSortMode.None);
             for (int i = 0; i < doors.Length; i++)
             {

@@ -40,6 +40,9 @@ namespace ProjectHollywood.Editor.CristalLake
             cells.Clear();
             var boxes = new List<Box>();
             var undergrowthSet = new Dictionary<(int, int), GeoSet>();
+            // The thickets are young spruce (Bush): the pines' drawn needles, a shade darker under the canopy; the ferns take the cut-out
+            // frond sheet (both were the near-black leaf-pile photo, so the undergrowth read as black cut-outs).
+            var thicketNeedles = NeedleMaterial("ThicketNeedles", new Color(.17f, .18f, .16f)); var fern = FernMaterial(); var spray = SprayMaterial();
             GeoSet Under(Vector3 p) { var key = (Mathf.FloorToInt(p.x / Cell), Mathf.FloorToInt(p.z / Cell)); if (!undergrowthSet.TryGetValue(key, out var s)) undergrowthSet[key] = s = new GeoSet(2f); return s; }
             var trees = new List<Vector3>();
             // ---- groves with their thickets
@@ -68,7 +71,7 @@ namespace ProjectHollywood.Editor.CristalLake
                         var at = foot + rot * new Vector3(Rand(-.5f, .5f) * size.x, 0, Rand(-.5f, .5f) * size.z);
                         at.y = Height(at.x, at.z);
                         float s = Rand(1.1f, 1.8f);
-                        Bush(Under(at)[undergrowth], at + Vector3.up * s * .5f, new Vector3(s * 1.1f, s * 1.2f, s), rng.Next(1000));
+                        Bush(Under(at)[thicketNeedles], Under(at)[spray], at + Vector3.up * s * .5f, new Vector3(s * 1.1f, s * 1.2f, s), rng.Next(1000));
                     }
                 }
                 // Pines through and round it.
@@ -118,7 +121,7 @@ namespace ProjectHollywood.Editor.CristalLake
                 if (!WoodsGround(p, .6f) && !(L.LakeE(p) > 1.1f && FlatDistance(p.x, p.z) > .4f && IsClear(p, .5f) && Mathf.Abs(p.x) < L.Fence - 1f && Mathf.Abs(p.z) < L.Fence - 1f)) continue;
                 var f = OnGround(p);
                 float s = Rand(.5f, 1f);
-                Fern(Under(p)[undergrowth], f, s, rng.Next());
+                Fern(Under(p)[fern], f, s, rng.Next());
             }
             // ---- stumps and boulders
             var boulder = Flint(Mat("Boulder", new Color(.42f, .42f, .4f), .25f), "Rock022");
@@ -135,8 +138,8 @@ namespace ProjectHollywood.Editor.CristalLake
                 }
                 else
                 {
-                    CellAt(p)[logEnd].Lathe(f + Vector3.down * .1f, new[] { new Vector2(.45f, 0f), new Vector2(.36f, .15f), new Vector2(.34f, .55f) }, 9);
-                    CellAt(p)[Mat("StumpRings", new Color(.55f, .42f, .3f), .15f)].Disc(f + Vector3.up * .45f, .34f, 9, Vector3.up);
+                    CellAt(p)[logEnd].RLathe(f + Vector3.down * .1f, new[] { new Vector2(.45f, 0f), new Vector2(.36f, .15f), new Vector2(.34f, .55f) }, 9);
+                    EndGrain(CellAt(p), f + Vector3.up * .45f, .34f, 9, Vector3.up);
                     boxes.Add((f + Vector3.up * .22f, new Vector3(.75f, .45f, .75f), Quaternion.identity));
                 }
                 KeepClear(p, 1.2f);
@@ -161,7 +164,7 @@ namespace ProjectHollywood.Editor.CristalLake
                 var a = f - dir * 3.4f + Vector3.up * .38f; var b = f + dir * 3.4f + Vector3.up * .42f;
                 a.y = Height(a.x, a.z) + .38f; b.y = Height(b.x, b.z) + .42f;
                 Tube(CellAt(p)[moss], a, b, .38f, 9);
-                CellAt(p)[logEnd].Disc(a, .37f, 9, -dir);
+                CellAt(p)[logEnd].FaceDisc(a, .37f, 9, -dir);
                 Tube(CellAt(p)[bark], b, b + dir * .6f + Vector3.up * .5f, .12f, 5);
                 Vault("Fallen trunk " + ++logs, (a + b) * .5f, yaw, new Vector3(6.8f, .8f, .75f), moss);
                 KeepClear(p, 4.2f);
@@ -192,7 +195,7 @@ namespace ProjectHollywood.Editor.CristalLake
                     g[moss].Quad(p0 - axis * 2f, p1 - axis * 2f, p1 + axis * 2f, p0 + axis * 2f, n);
                     g[Mat("HollowDark", new Color(.04f, .03f, .025f), .05f)].Quad(p0 - axis * 2f - n * .1f, p1 - axis * 2f - n * .1f, p1 + axis * 2f - n * .1f, p0 + axis * 2f - n * .1f, -n);
                 }
-                g[logEnd].Disc(c + Vector3.up * .72f - axis * 2f, .78f, 10, -axis);
+                g[logEnd].FaceDisc(c + Vector3.up * .72f - axis * 2f, .78f, 10, -axis);
                 foreach (var (o, size) in new[] { (new Vector3(.62f, .72f, 0f), new Vector3(.25f, 1.5f, 4f)), (new Vector3(-.62f, .72f, 0f), new Vector3(.25f, 1.5f, 4f)), (new Vector3(0f, 1.4f, 0f), new Vector3(1.4f, .25f, 4f)), (new Vector3(0f, .72f, -1.9f), new Vector3(1.4f, 1.5f, .25f)) })
                     boxes.Add((c + r * o, size, r));
                 Hide("Hollow log " + ++hollow, c + axis * .4f, yaw, 2.8f, new Vector3(1.4f, 1.6f, 1.6f));

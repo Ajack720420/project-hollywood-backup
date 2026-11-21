@@ -15,7 +15,8 @@ namespace ProjectHollywood.UI
         private CanvasGroup _resultsGroup;
         private RectTransform _resultsCard;
         private float _resultsShownAt;
-        private const float ResultsArrive = .55f, ScoreCountDelay = .35f, ScoreCountSeconds = 1.1f;
+        private bool _resultsTimeoutTriggered;
+        private const float ResultsArrive = .55f, ScoreCountDelay = .35f, ScoreCountSeconds = 1.1f, GuestResultsTimeout = 60f;
 
         private float ResultsAge => Time.unscaledTime - _resultsShownAt;
 
@@ -158,7 +159,7 @@ namespace ProjectHollywood.UI
             if (_resultsOverlay.gameObject.activeSelf != show)
             {
                 _resultsOverlay.gameObject.SetActive(show);
-                if (show) { _resultsOverlay.SetAsLastSibling(); _resultsShownAt = Time.unscaledTime; }
+                if (show) { _resultsOverlay.SetAsLastSibling(); _resultsShownAt = Time.unscaledTime; _resultsTimeoutTriggered = false; }
             }
             if (!show) return;
             float arrive = Mathf.Clamp01(ResultsAge / ResultsArrive);
@@ -180,7 +181,7 @@ namespace ProjectHollywood.UI
                 : $"THE DAILY LEAK  ·  LATE EDITION   /   {MapLabel}   ·   ONLINE";
             _resultsSummaryText.text = reason switch
             {
-                MatchWinReason.HunterEliminatedAll when match.ReceiptMode.Value => "Every guest was caught before the raid could reach the mansion.",
+                MatchWinReason.HunterEliminatedAll when match.ReceiptMode.Value => "Every guest was caught before the raid could arrive.",
                 MatchWinReason.HunterEliminatedAll => "Every survivor was caught before the final round was over.",
                 MatchWinReason.SurvivorsOutlastedTimer => "The guests held on through all three rounds and made it out together.",
                 MatchWinReason.SurvivorsEscaped => "The evidence got out. The raid began. Enough of the party made it through the gate.",
@@ -217,17 +218,17 @@ namespace ProjectHollywood.UI
             {
                 if (match.ReceiptMode.Value)
                 {
-                    _resultsMetricLabelText.text = "PHOTOS SENT";
+                    _resultsMetricLabelText.text = "PHOTOS UPLOADED";
                     _resultsMetricValueText.text = $"{match.ReceiptsLeaked.Value}/{match.ReceiptsRequired.Value}";
                     _resultsBadgeText.text = $"GUESTS OUT\n{match.EscapedCount.Value}";
-                    details.Append($"Photos sent  {match.ReceiptsLeaked.Value}/{match.ReceiptsRequired.Value}   ·   Guests escaped  {match.EscapedCount.Value}/{match.EscapesNeededToWin} needed to win");
+                    details.Append($"Photos uploaded  {match.ReceiptsLeaked.Value}/{match.ReceiptsRequired.Value}   ·   Guests escaped  {match.EscapedCount.Value}/{match.EscapesNeededToWin} needed to win");
                 }
                 else
                 {
                     _resultsMetricLabelText.text = "PLAYERS IN MATCH";
                     _resultsMetricValueText.text = match.Players.Count.ToString();
                     _resultsBadgeText.text = reason == MatchWinReason.HunterEliminatedAll ? "HUNTER VICTORY" : "GUEST VICTORY";
-                    details.Append("Three rounds   ·   Mansion survival");
+                    details.Append("Three rounds   ·   Party survival");
                 }
 
                 string highlights = match.MatchHighlights.Value.ToString();
@@ -265,10 +266,17 @@ namespace ProjectHollywood.UI
             if (_rematchButton != null)
             {
                 bool canRematch = SoloMatch.Active || (NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer);
+                int waitRemaining = Mathf.CeilToInt(Mathf.Max(0f, GuestResultsTimeout - ResultsAge));
                 Text rematchLabel = _rematchButton.GetComponentInChildren<Text>();
                 if (rematchLabel != null)
-                    rematchLabel.text = SoloMatch.Active ? "PLAY AGAIN" : canRematch ? "PLAY REMATCH" : "WAITING FOR HOST";
+                    rematchLabel.text = SoloMatch.Active ? "PLAY AGAIN" : canRematch ? "PLAY REMATCH" : $"WAITING FOR HOST ({waitRemaining}s)";
                 _rematchButton.interactable = canRematch && !ProjectHollywood.Ads.PostMatchAds.Busy;
+                if (!canRematch && !_resultsTimeoutTriggered && ResultsAge >= GuestResultsTimeout)
+                {
+                    _resultsTimeoutTriggered = true;
+                    ProjectHollywood.Ads.PostMatchAds.LeavingResults();
+                    SessionController.Instance?.LeaveSessionAndReturnToMenu();
+                }
             }
         }
     }

@@ -29,6 +29,9 @@ namespace ProjectHollywood.Player
         public static bool EnsureReady()
         {
             if (_instance) return _instance._registration.valid;
+            // The hangout's open world is kilometres across and has no bots: never build a navmesh from its collision
+            // (at this voxel size it would hang the game). The minimap draws a road map there instead.
+            if (SceneManager.GetActiveScene().name == ProjectHollywood.Gameplay.HangoutWorldLayout.Scene) return false;
             var watch = System.Diagnostics.Stopwatch.StartNew();
             _instance = new GameObject("Shared bot navigation").AddComponent<BotNavigationWorld>();
             var scene = SceneManager.GetActiveScene();

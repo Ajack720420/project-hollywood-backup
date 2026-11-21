@@ -747,14 +747,23 @@ namespace ProjectHollywood.Editor.WhiteParty
                 Solid(col, "Heater", at + Vector3.up * 1f, new Vector3(.3f, 2f, .3f));
                 PointLight(g, "Heater glow", at + Vector3.up * 1.7f, new Color(1f, .55f, .25f), 1.4f, 4.5f);
             }
-            // Fairy lights strung across the terrace.
-            var bulbs = new Mb(1f);
+            // Fairy lights strung across the terrace on dark festoon cables.
+            var bulbs = new Mb(1f); var cables = new Mb(1f);
             for (int run = 0; run < 4; run++)
             {
                 var a = new Vector3(THx0 + .3f, R + 2.6f, 14f + run * 4.5f); var bpt = new Vector3(43.8f, R + 2.6f, 14f + run * 4.5f);
-                for (float t = 0; t <= 1f; t += .04f) bulbs.Blob(Vector3.Lerp(a, bpt, t) + Vector3.down * Mathf.Sin(t * Mathf.PI) * .6f, Vector3.one * .04f, 3, 5);
+                Vector3? prev = null;
+                for (int i = 0; i <= 25; i++)
+                {
+                    float t = i / 25f;
+                    var p = Vector3.Lerp(a, bpt, t) + Vector3.down * Mathf.Sin(t * Mathf.PI) * .6f;
+                    if (prev.HasValue) cables.Box((prev.Value + p) * .5f, new Vector3(.014f, .014f, Vector3.Distance(prev.Value, p)), Quaternion.LookRotation(p - prev.Value));
+                    bulbs.Blob(p - Vector3.up * .025f, Vector3.one * .038f, 6, 10);
+                    prev = p;
+                }
             }
             Merged(g, "Fairy lights", warmWindow, bulbs, false);
+            Merged(g, "Light cables", iron, cables);
             var poles = new Mb(1f); for (int run = 0; run < 4; run++) { poles.Cylinder(new Vector3(THx0 + .3f, R, 14f + run * 4.5f), .03f, 2.7f, 6); poles.Cylinder(new Vector3(43.8f, R, 14f + run * 4.5f), .03f, 2.7f, 6); }
             Merged(g, "Light poles", iron, poles);
             PointLight(g, "Terrace light source", new Vector3(33f, R + 2.4f, 20f), new Color(1f, .8f, .55f), 2f, 12f, true);

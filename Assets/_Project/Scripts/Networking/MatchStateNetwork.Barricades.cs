@@ -211,7 +211,7 @@ namespace ProjectHollywood.Networking
                 Vector3 destination = slot.FallenCentre + slot.Fall * a - slot.Along * ((side >= 0f ? 1f : -1f) * (slot.DownHalf.x + BarricadeRules.VaultClear));
                 destination.y = guest.transform.position.y;
                 if (!GameplayPhysics.CanOccupy(destination, 1.8f, .4f, guest.transform)) continue;
-                guest.PerformVaultServer(destination, obstacle);
+                guest.PerformVaultServer(destination, obstacle, VaultKind.Low);   // a fallen barricade is hopped, not vaulted
                 return;
             }
         }

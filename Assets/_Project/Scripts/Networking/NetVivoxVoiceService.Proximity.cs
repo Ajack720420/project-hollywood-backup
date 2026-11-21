@@ -28,6 +28,7 @@ namespace ProjectHollywood.Networking
         {
             routingProximity = useProximity;
             listener = localPlayer;
+            muteGroupOutput &= RoutingProximity;
             if (groupOutputMuted != muteGroupOutput)
             {
                 groupOutputMuted = muteGroupOutput;

@@ -14,8 +14,13 @@ namespace ProjectHollywood.Networking
         // 8: hangouts (MatchStateNetwork.HangoutMode and the hangout RPCs).
         // 9: hangout guns and cars (HangoutGunId, the HangoutVehicle prefab and its RPCs).
         // 10: the authoritative co-op AI-Hunter mode adds a MatchStateNetwork variable.
+        // 11: persistent oil spills, acknowledged results and per-player voice fallback capability.
+        // 12: the hangout's open world (MatchStateNetwork.WorldSession, WorldTrip and SpeedTrap, the travel and speed trap RPCs).
         // 13: hangout car radio (HangoutVehicle.Station and the RequestRadioRpc).
-        public const string Protocol = "PH-NGO-GAMEPLAY-13";
+        // 14: NetworkPlayerCharacter.PresentationFlags (the owner's aiming and lock-on, for how the drawn body faces).
+        // 15: NetworkPlayerCharacter.VaultShown (each vault's kind and line, so every peer plays it by distance).
+        // 16: MovementSnapshot.planar (the movement weight's ground velocity, for the owner's prediction).
+        public const string Protocol = "PH-NGO-GAMEPLAY-16";
         public string protocol, build;
         public string name, peer, capability;
         public int role, platform;
@@ -120,6 +125,9 @@ namespace ProjectHollywood.Networking
         public bool escaped;
         public float shoutCooldown;
         public double capturedAt;
+
+        /// <summary>A separate copy (every field is a value or a string), for the AI that stands in for a departed Diddy.</summary>
+        public RecoverablePlayerState Clone() => (RecoverablePlayerState)MemberwiseClone();
     }
 
     public sealed class RecoveryReservation
@@ -154,6 +162,9 @@ namespace ProjectHollywood.Networking
             _records[ticket.peer] = new RecoveryReservation { peer = ticket.peer, capabilityHash = Hash(ticket.capability), state = state, expiresAt = expires };
         }
         public bool HasPeer(string peer) => peer != null && _records.ContainsKey(peer);
+        /// <summary>The reservation held for <paramref name="peer"/>, without claiming it.</summary>
+        public bool TryGet(string peer, out RecoveryReservation record)
+        { record = null; return peer != null && _records.TryGetValue(peer, out record); }
         public bool CanClaim(JoinTicket ticket, double now)
             => ticket != null && _records.TryGetValue(ticket.peer, out var value) && now < value.expiresAt
                 && Equal(value.capabilityHash, Hash(ticket.capability));

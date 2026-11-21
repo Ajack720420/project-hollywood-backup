@@ -60,6 +60,7 @@ namespace ProjectHollywood.Editor.Expansion
             LabelSizes[tm]=new Vector2(width,height);
             var r=tm.GetComponent<MeshRenderer>();r.sharedMaterial=font.material;r.shadowCastingMode=ShadowCastingMode.Off;r.receiveShadows=false;
             var b=r.localBounds.size;if(b.x>.001f&&b.y>.001f)tm.characterSize*=Mathf.Min(width/b.x,height/b.y);
+            ProjectHollywood.Gameplay.WorldTypography.Apply(tm);
         }
         public static void Face(Transform parent,string name,Vector3 p,Vector2 size,Material material,Vector3 euler=default)
         {
@@ -205,7 +206,8 @@ namespace ProjectHollywood.Editor.Expansion
         public static void BakeLabelsScoped(string scope,params Transform[] frames)
         {
             var texts=frames.SelectMany(f=>f.GetComponentsInChildren<TextMesh>(true)).ToArray();
-            var font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            var font=Resources.Load<Font>("WorldTypography/Barlow-Medium") ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            foreach(var text in texts){text.font=font;text.fontStyle=FontStyle.Normal;}
             foreach(var style in texts.GroupBy(t=>t.fontStyle))font.RequestCharactersInTexture(new string(string.Join("",style.Select(t=>t.text)).Where(c=>c!='\n'&&c!='\r').Distinct().ToArray()),96,style.Key);
             // Freeze the glyph atlas and geometry: no dynamic font atlas rebuilds or overlay text at runtime.
             var source=font.material.mainTexture;var rt=RenderTexture.GetTemporary(source.width,source.height,0,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);

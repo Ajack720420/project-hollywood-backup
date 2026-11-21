@@ -80,8 +80,12 @@ namespace ProjectHollywood.Gameplay
         // Oil knockdown: fall, stay down briefly, get up. Fixed length, never refreshed by further oil, and followed by
         // MechanicsTuning.knockdownImmunity. Variant 0 is the puddle slip (feet fly out, onto the back); variant 1 is the
         // stumble backwards from a second direct splash, whose end pose (sitting, torso 30 deg back) is the get-up's first
-        // frame. Taking damage while down skips straight to getting up.
-        public const byte SlipKnockdown = 0, StumbleKnockdown = 1, LaunchKnockdown = 2;
+        // frame. Taking damage while down skips straight to getting up. Variant 3 is a slip on one of Diddy's slip traps
+        // (OilTrapRules): the same fall, then flat on the floor long enough that the whole knockdown lasts twice a puddle
+        // slip's (2026-11-17, user: traps should "down the enemy for twice as long").
+        public const byte SlipKnockdown = 0, StumbleKnockdown = 1, LaunchKnockdown = 2, TrapSlipKnockdown = 3;
+        /// <summary>Either slip, a puddle's or a trap's: the feet fly out, and a guest at a run slides on along the ground.</summary>
+        public static bool IsSlip(byte variant) => variant == SlipKnockdown || variant == TrapSlipKnockdown;
         public const float KnockdownGetUp = 1.6f;
         // Variant 2 is a launch: Diddy's axe throws a guest across the street (the host flies the capsule on an arc and it
         // slides to a stop), the body flopping as a ragdoll until the short get-up. While it flies they can't be hit again.
@@ -98,7 +102,8 @@ namespace ProjectHollywood.Gameplay
         /// <summary>A slip at a run carries this share of the running speed into a slide along the ground (capped).</summary>
         public const float SlipCarry = 1.1f, SlipMaxSpeed = 9f;
         public static float KnockdownFall(byte variant) => variant == StumbleKnockdown ? 1.8f : variant == LaunchKnockdown ? 1.15f : .95f;
-        public static float KnockdownDown(byte variant) => variant == StumbleKnockdown ? .2f : variant == LaunchKnockdown ? .4f : .55f;
+        public static float KnockdownDown(byte variant) => variant == StumbleKnockdown ? .2f : variant == LaunchKnockdown ? .4f :
+            variant == TrapSlipKnockdown ? .55f + KnockdownSeconds(SlipKnockdown) : .55f;
         public static float KnockdownGetUpSeconds(byte variant) => variant == LaunchKnockdown ? 1f : KnockdownGetUp;
         public static float KnockdownSeconds(byte variant) => KnockdownFall(variant) + KnockdownDown(variant) + KnockdownGetUpSeconds(variant);
         /// <summary>A launched guest is in the air or sliding (the host flies the capsule) until the get-up starts.</summary>

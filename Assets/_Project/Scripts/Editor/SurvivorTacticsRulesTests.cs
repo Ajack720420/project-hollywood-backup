@@ -168,6 +168,19 @@ namespace ProjectHollywood.Editor.Tests
             Assert.IsFalse(SurvivorTacticsRules.RollAwayOnRising(2f, true, false, .5f, .3f), "a wall between them already");
             Assert.Greater(SurvivorTacticsRules.CornerRollRange, ProjectHollywood.Gameplay.CombatAimRules.BotSwingDistance, "a cornered roll starts before his swing does");
         }
+
+        [Test]
+        public void SomeoneOnTheFloorAboveIsNotAtYourElbow()
+        {
+            // The traitor bot keeps about 5 m from its mark. Straight overhead is 0 m flat, but a staircase away.
+            var below = new Vector3(7, 5, 116); var above = new Vector3(7, 10, 116);
+            Assert.AreEqual(0f, SurvivorTacticsRules.Flat(below, above), 1e-4f);
+            Assert.Greater(SurvivorTacticsRules.Apart(below, above), SurvivorTacticsRules.TraitorShadow + SurvivorTacticsRules.TraitorShadowSlack, "it has to go up to them");
+            // On one level (steps, a kerb, a slope) it is just the flat distance.
+            Assert.AreEqual(4f, SurvivorTacticsRules.Apart(new Vector3(0, 0, 0), new Vector3(4, 1.5f, 0)), 1e-4f);
+            Assert.AreEqual(SurvivorTacticsRules.TraitorMove.Follow,
+                SurvivorTacticsRules.TraitorStance(SurvivorTacticsRules.Apart(below, above), false, false), "so it follows instead of holding underneath");
+        }
     }
 }
 #endif

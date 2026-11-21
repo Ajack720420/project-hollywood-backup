@@ -144,6 +144,9 @@ namespace ProjectHollywood.Player
         // the throw's grace (MechanicsRules.LaunchGrace) covers the roll. How often a bot manages it goes with the
         // difficulty: about 3 in 5 on Normal, not every time.
         public const float RiseRollRange = 6f;
+        /// <summary>The roll needs this much open floor to be worth making, and is kept trying this long after getting up
+        /// (the body can take a few frames to be let go of the get-up).</summary>
+        public const float RiseRollRoom = 1f, RiseRollWindow = .6f;
 
         public static float RiseRollChance(float dodgeSkill) => Mathf.Clamp01(.2f + .8f * dodgeSkill);
 
@@ -205,5 +208,18 @@ namespace ProjectHollywood.Player
             RouteScore(baseScore, toWaypoint + onward, Mathf.Max(dangerTo, dangerOnward), raid) - DetourPenalty + (current ? DetourStick : 0f);
 
         public static float Flat(Vector3 a, Vector3 b) { a.y = b.y = 0; return Vector3.Distance(a, b); }
+
+        /// <summary>A height gap this big is another storey: someone straight overhead is a staircase away, not at our elbow.</summary>
+        public const float StoreyGap = 2.2f;
+        /// <summary>
+        /// How far apart two people are for the purposes of keeping company: the flat distance on one level, and a walk's
+        /// worth more for every metre of height between storeys. The traitor bot measured flat, so with its mark on the
+        /// floor above it stood directly underneath for the rest of a match, sure it was at their side.
+        /// </summary>
+        public static float Apart(Vector3 a, Vector3 b)
+        {
+            float rise = Mathf.Abs(a.y - b.y);
+            return Flat(a, b) + (rise > StoreyGap ? rise * 3f : 0f);
+        }
     }
 }

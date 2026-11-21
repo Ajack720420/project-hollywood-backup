@@ -196,13 +196,13 @@ namespace ProjectHollywood.UI
             float right = (float)(index + 1) / count;
             var panel = Panel(parent, "Ability_" + name.Replace(" ", ""),
                 new Vector2(left, 0f), new Vector2(right, 1f), new Color(.035f, .045f, .055f, .83f));
-            var input = Label(panel, "Input", "KEY", 10, FontStyle.Bold, accent,
+            var input = Label(panel, "Input", "KEY", 11, FontStyle.Bold, accent,
                 new Vector2(.06f, .69f), new Vector2(.94f, .98f));
             input.alignment = TextAnchor.MiddleCenter;
             var title = Label(panel, "Name", name, 12, FontStyle.Bold, Color.white,
                 new Vector2(.04f, .36f), new Vector2(.96f, .71f));
             title.alignment = TextAnchor.MiddleCenter;
-            var status = Label(panel, "Status", "READY", 10, FontStyle.Normal, new Color(.87f, .87f, .84f),
+            var status = Label(panel, "Status", "READY", 11, FontStyle.Normal, new Color(.87f, .87f, .84f),
                 new Vector2(.04f, .04f), new Vector2(.96f, .39f));
             status.alignment = TextAnchor.MiddleCenter;
             var selection = Panel(panel, "EquippedAccent", Vector2.zero, new Vector2(1f, .035f), Color.clear).GetComponent<Image>();

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using Unity.Netcode;
 using Unity.Services.Multiplayer;
@@ -7,18 +8,11 @@ using ProjectHollywood.Config;
 
 namespace ProjectHollywood.Networking
 {
-    public sealed class PublicSessionListing
-    {
-        public string Id, Name, Map;
-        public int Players, Capacity;
-        public bool AiHunter;
-    }
-
     public partial class MpsSessionService
     {
         private int _lifecycleGeneration;
         private string _reconnectSessionId;
-        public async Task<List<PublicSessionListing>> BrowsePublicAsync()
+        public virtual async Task<List<PublicSessionListing>> BrowsePublicAsync()
         {
             var initialized = await EnsureServicesInitializedAsync();
             if (!initialized.success) throw new InvalidOperationException(initialized.errorMessage);
@@ -41,7 +35,7 @@ namespace ProjectHollywood.Networking
             return listings;
         }
 
-        public async Task<SessionResult> JoinPublicAsync(string id)
+        public virtual async Task<SessionResult> JoinPublicAsync(string id)
         {
             int operation = _lifecycleGeneration;
             var initialized = await EnsureServicesInitializedAsync();
@@ -76,7 +70,14 @@ namespace ProjectHollywood.Networking
                 // network module and join again with the same game recovery ticket.
                 var previous = _activeSession; _activeSession = null;
                 _reconnectSessionId = id;
-                if (previous != null) await previous.LeaveAsync();
+                if (previous != null)
+                {
+                    // The old membership may already be gone (the host clears a departed guest's row after 20 s). Leaving
+                    // it again then fails, which is no reason to give up this rejoin, least of all for good: only the
+                    // join below may report the lobby itself missing (NetDisconnectRules.SessionGone).
+                    try { await previous.LeaveAsync(); }
+                    catch (Exception ex) { UnityEngine.Debug.LogWarning("[MpsSessionService] Leaving the old lobby membership before rejoining failed: " + ex.Message); }
+                }
                 if (operation != _lifecycleGeneration) return SessionResult.Fail("Reconnection cancelled.");
                 var session = await MultiplayerService.Instance.JoinSessionByIdAsync(id, new JoinSessionOptions());
                 if (operation != _lifecycleGeneration) { await session.LeaveAsync(); return SessionResult.Fail("Reconnection cancelled."); }
@@ -105,35 +106,55 @@ namespace ProjectHollywood.Networking
     {
         public List<PublicSessionListing> PublicSessions { get; private set; } = new List<PublicSessionListing>();
         private float _nextPublicSearch;
+        private CancellationTokenSource _quickPlayCancellation;
+        public bool IsFindingMatch => _quickPlayCancellation != null;
+
         public async Task FindPublicSessionsAsync()
         {
             if (InternetPlayRefused(out _)) return;   // a modified copy, when the owner restricts it
             if (UnityEngine.Time.unscaledTime < _nextPublicSearch || !BeginSessionOperation()) return;
-            _nextPublicSearch = UnityEngine.Time.unscaledTime + 5;
-            try
-            {
-                LogStatus("Searching for public lobbies…");
-                PublicSessions = await _mpsService.BrowsePublicAsync();
-                LogStatus(PublicSessions.Count == 0 ? "No open lobbies found." : $"Found {PublicSessions.Count} open lobbies.");
-            }
+            try { await FindPublicSessionsCoreAsync(); }
             catch (Exception ex) { PublicSessions.Clear(); LogStatus(ex.Message); }
             finally { IsSessionBusy = false; }
+        }
+
+        private async Task<List<PublicSessionListing>> FindPublicSessionsCoreAsync(CancellationToken cancellation = default)
+        {
+            _nextPublicSearch = UnityEngine.Time.unscaledTime + 5;
+            PublicSessions.Clear(); // A failed or cancelled search must not leave stale join buttons behind.
+            LogStatus("Searching for public lobbies…");
+            var listings = await _mpsService.BrowsePublicAsync();
+            cancellation.ThrowIfCancellationRequested();
+            PublicSessions = listings;
+            LogStatus(PublicSessions.Count == 0 ? "No open lobbies found." : $"Found {PublicSessions.Count} open lobbies.");
+            return listings;
         }
 
         public async Task<SessionResult> JoinPublicSessionAsync(PublicSessionListing listing)
         {
             if (InternetPlayRefused(out var refused)) return refused;   // a modified copy, when the owner restricts it
-            if (listing == null || !BeginSessionOperation()) return SessionResult.Fail("Choose an available lobby.");
-            try
-            {
-                PrepareConnectionPayload(); ActiveService = _mpsService;
-                LogStatus("Joining " + listing.Name + "…");
-                var result = await _mpsService.JoinPublicAsync(listing.Id);
-                if (result.success) RememberJoin(SessionMode.MultiplayerRelay, result.joinCodeOrEndpoint, 0);
-                LogStatus(result.success ? "Connecting to " + listing.Name : result.errorMessage);
-                return result;
-            }
+            if (NetQuickPlayRules.ValidateJoinCandidate(listing) != null) return SessionResult.Fail("Choose an available lobby.");
+            if (!BeginSessionOperation()) return SessionResult.Fail("A connection operation is already active.");
+            try { return await JoinPublicSessionCoreAsync(listing); }
+            catch (Exception ex) { LogStatus("Connection failed: " + ex.Message); return SessionResult.Fail(ex.Message); }
             finally { IsSessionBusy = false; }
+        }
+
+        private async Task<SessionResult> JoinPublicSessionCoreAsync(PublicSessionListing listing, CancellationToken cancellation = default)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            // A new public join must not inherit a previous session's leave/reconnect state. Only a successful
+            // join supplies a retry target; a failed attempt has no MPS session left to reconnect to.
+            RememberJoin(SessionMode.MultiplayerRelay, null, 0);
+            _everConnected = false;
+            PrepareConnectionPayload(); ActiveService = _mpsService;
+            LogStatus("Joining " + listing.Name + "…");
+            var result = await _mpsService.JoinPublicAsync(listing.Id);
+            cancellation.ThrowIfCancellationRequested();
+            if (result.success) RememberJoin(SessionMode.MultiplayerRelay,
+                string.IsNullOrEmpty(result.joinCodeOrEndpoint) ? listing.Id : result.joinCodeOrEndpoint, 0);
+            LogStatus(result.success ? "Connected to " + listing.Name : result.errorMessage);
+            return result;
         }
 
         /// <summary>
@@ -143,20 +164,47 @@ namespace ProjectHollywood.Networking
         public async Task<SessionResult> QuickPlayAsync(string gameplayScene, bool aiHunter = false)
         {
             if (InternetPlayRefused(out var refused)) return refused;   // a modified copy, when the owner restricts it
-            if (IsSessionBusy) return SessionResult.Fail("Already connecting.");
-            await FindPublicSessionsAsync();
-            var ranked = NetQuickPlayRules.RankJoinable(PublicSessions, aiHunter);
-            for (int i = 0; i < ranked.Count && i < 3; i++)
+            if (!BeginSessionOperation()) return SessionResult.Fail("A connection operation is already active.");
+            var cancellation = new CancellationTokenSource();
+            _quickPlayCancellation = cancellation;
+            try
             {
-                var result = await JoinPublicSessionAsync(ranked[i]);
-                if (result.success) return result;
-                // A failed join shuts the network down over a frame or two; wait so the next attempt can start.
-                for (int wait = 0; wait < 60 && NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening; wait++) await Task.Delay(50);
+                var result = await NetQuickPlayFlow.RunAsync(aiHunter,
+                    () => FindPublicSessionsCoreAsync(cancellation.Token),
+                    listing => JoinPublicSessionCoreAsync(listing, cancellation.Token),
+                    () => WaitForConnectionShutdownAsync(cancellation.Token),
+                    () => StartRelayHostCoreAsync(gameplayScene, false, aiHunter, cancellation.Token),
+                    cancellation.Token);
+                if (!result.success) LogStatus(result.errorMessage);
+                return result;
             }
-            LogStatus(ranked.Count == 0 && PublicSessions.Count > 0
-                ? "No open lobby for the selected opponent. Hosting a new one."
-                : NetQuickPlayRules.DescribeNoJoinable(PublicSessions));
-            return await StartRelayHostAsync(gameplayScene, aiHunter: aiHunter);
+            catch (Exception) when (cancellation.IsCancellationRequested)
+            {
+                return SessionResult.Fail("Match search cancelled.");
+            }
+            catch (Exception ex)
+            {
+                LogStatus("Could not find a match: " + ex.Message);
+                return SessionResult.Fail(LastStatusMessage);
+            }
+            finally
+            {
+                _quickPlayCancellation = null;
+                cancellation.Dispose();
+                IsSessionBusy = false;
+            }
+        }
+
+        private static async Task<bool> WaitForConnectionShutdownAsync(CancellationToken cancellation)
+        {
+            for (int wait = 0; wait < 60; wait++)
+            {
+                cancellation.ThrowIfCancellationRequested();
+                var manager = NetworkManager.Singleton;
+                if (manager == null || (!manager.IsListening && !manager.ShutdownInProgress && !manager.IsClient && !manager.IsServer)) return true;
+                await Task.Delay(50, cancellation);
+            }
+            return false;
         }
 
         public async void PublishLobbyPhase(bool waiting)

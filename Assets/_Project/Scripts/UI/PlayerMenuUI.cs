@@ -19,14 +19,14 @@ namespace ProjectHollywood.UI
     [DefaultExecutionOrder(-200)]
     public sealed partial class PlayerMenuUI : MonoBehaviour
     {
-        private enum Page { Closed, Pause, Video, Controls, DisplayConfirmation, LeaveConfirmation, Keyboard, Voice, Stats, Characters, HowToPlay, Gameplay, Map, RestartConfirmation, Hangout, HangoutFriends, HangoutGames, HangoutTv, HangoutTvScreen, HangoutTvSettings, HangoutTvRecent, HangoutTvKeyboard, HangoutScores, ControllerMap }
+        private enum Page { Closed, Pause, Video, Controls, DisplayConfirmation, LeaveConfirmation, Keyboard, Voice, Stats, Characters, HowToPlay, Gameplay, Map, RestartConfirmation, Hangout, HangoutFriends, HangoutGames, HangoutTv, HangoutTvScreen, HangoutTvSettings, HangoutTvRecent, HangoutTvKeyboard, HangoutScores, ControllerMap, HangoutTravel }
         public static PlayerMenuUI Instance { get; private set; }
         public static bool IsOpen => Instance != null && Instance._page != Page.Closed;
         /// <summary>The HANGOUT TV screen page is up: the TV keeps drawing wherever you stand (HangoutTvPresenter).</summary>
         public static bool TvScreenOpen => Instance != null && Instance._page == Page.HangoutTvScreen;
         /// <summary>That page's picture is filling the phone (full screen).</summary>
         public static bool TvScreenBig => TvScreenOpen && Instance._tvBig;
-        public static bool BlocksGameplay => IsOpen || PhotoMode.Active || Time.frameCount <= _blockThroughFrame;
+        public static bool BlocksGameplay => IsOpen || SurvivorSelectionUI.BlocksInput || MapSelectionUI.BlocksInput || PhotoMode.Active || Time.frameCount <= _blockThroughFrame;
         public static bool HasInputFocus => Application.isFocused
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             || AllowUnfocusedReviewInput
@@ -94,6 +94,20 @@ namespace ProjectHollywood.UI
             if (scene.name == "MainMenu" || scene.name == "Bootstrap") Close(false);
         }
 
+        private int _padCount;
+
+        // A controller that drops out mid-match pauses a solo match instead of leaving the player standing there.
+        private void WatchControllerDrop()
+        {
+            int pads = UnityEngine.InputSystem.Gamepad.all.Count;
+            if (pads < _padCount && GameControls.UsingController && SoloMatch.Active && !IsOpen && _page == Page.Closed &&
+                NetworkPlayerCharacter.LocalPlayer != null && !TouchControls.Enabled)
+                OpenPause();
+            _padCount = pads;
+        }
+
+        public static bool IsKeyboardOpen => Instance != null && Instance._page == Page.Keyboard;
+
         private void Update()
         {
             bool wasTouch = TouchControls.Active;
@@ -101,6 +115,8 @@ namespace ProjectHollywood.UI
             if (wasTouch && !TouchControls.Active) CancelTouchInput(preserveControllerSprint: true);
             RuntimePlayerSettings.FollowScreen();
             AutoResolution.Tick(NetworkPlayerCharacter.LocalPlayer != null, !IsOpen && HasInputFocus);
+            WatchControllerDrop();
+            if (_page != Page.Keyboard && (SurvivorSelectionUI.BlocksInput || MapSelectionUI.BlocksInput)) return;
             if (IsOpen)
             {
                 Cursor.lockState = CursorLockMode.None;
@@ -117,7 +133,7 @@ namespace ProjectHollywood.UI
                 // M shuts the map it opened (from the pause menu's MAP button it goes back there, like Back).
                 if (_page == Page.Map && GameControls.MapPressed) { Back(); return; }
                 if (_page == Page.HangoutTvScreen) TvScreenPad();   // a controller drives this page like a mouse
-                else if (_panel != null) UiNavigation.RestoreFocus(_panel);
+                else if (_panel != null) UiNavigation.RestoreFocus(_panel, byLayout: true);
                 UpdateGameplayHint();
                 UpdateMap();
                 UpdateHangoutPage();
@@ -199,8 +215,8 @@ namespace ProjectHollywood.UI
             {
                 _canvas = UiFactory.EnsureCanvasAndEventSystem("PlayerMenuCanvas");
                 _canvas.transform.SetParent(transform, false);
-                _canvas.sortingOrder = 100;
             }
+            _canvas.sortingOrder = page == Page.Keyboard ? 200 : 100;
             _canvas.gameObject.SetActive(true);
             for (int i = _canvas.transform.childCount - 1; i >= 0; i--)
             {
@@ -212,17 +228,19 @@ namespace ProjectHollywood.UI
                 Vector2.zero, Vector2.zero, Color.white);
             HollywoodUiTheme.ApplyMansionBackdrop(art.GetComponent<Image>(), .13f);
             var shade = UiFactory.CreatePanel(_canvas.transform, "MenuBackdrop", Vector2.zero, Vector2.one,
-                Vector2.zero, Vector2.zero, new Color(.008f, .014f, .022f, .72f));
+                Vector2.zero, Vector2.zero, new Color(.018f, .008f, .028f, .78f));
             shade.GetComponent<Image>().raycastTarget = true;
             Transform content = SafeAreaFitter.ContentRoot(_canvas.transform);
             bool phone = PhoneHudLayout.Compact;
             _panel = UiFactory.CreatePanel(content, "PlayerMenuPanel", phone ? new Vector2(.035f, .04f) : new Vector2(.13f, .08f),
-                phone ? new Vector2(.965f, .96f) : new Vector2(.87f, .92f), Vector2.zero, Vector2.zero, new Color(.022f, .031f, .041f, .94f));
-            var heading = Label(title, .045f, .91f, .95f, .99f, 29);
-            HollywoodUiTheme.ApplyDisplayFont(heading, true);
-            heading.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, .55f);
-            UiFactory.CreatePanel(_panel, "Accent", new Vector2(.045f, .895f), new Vector2(.19f, .901f),
-                Vector2.zero, Vector2.zero, _accent);
+                phone ? new Vector2(.965f, .96f) : new Vector2(.87f, .92f), Vector2.zero, Vector2.zero, new Color(.032f, .014f, .048f, .96f));
+            HollywoodUiTheme.FramePanel(_panel, HollywoodUiTheme.ChampagneBorder, .004f, .008f);
+            var heading = Label(title, .045f, .905f, .95f, .99f, 32);
+            HollywoodUiTheme.ApplyHeroTitleFont(heading);
+            UiFactory.CreatePanel(_panel, "Accent", new Vector2(.045f, .894f), new Vector2(.955f, .898f),
+                Vector2.zero, Vector2.zero, HollywoodUiTheme.ChampagneBorder);
+            UiFactory.CreatePanel(_panel, "AccentDiamond", new Vector2(.045f, .893f), new Vector2(.18f, .900f),
+                Vector2.zero, Vector2.zero, HollywoodUiTheme.Gold);
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = !GameControls.UsingController;
         }
@@ -241,7 +259,8 @@ namespace ProjectHollywood.UI
             return button;
         }
 
-        private void Finish(string preferred = null) => UiNavigation.Wire(_panel, preferred);
+        // Pages navigate by where their buttons are (UiNavigationRules); a page of settings rows keeps the flat order.
+        private void Finish(string preferred = null) => UiNavigation.Wire(_panel, preferred, byLayout: true);
 
         private static bool UnstickAvailable(NetworkPlayerCharacter me)
         {
@@ -255,11 +274,25 @@ namespace ProjectHollywood.UI
             Build("PAUSED", Page.Pause);
             string dare = DiddyDares.Mine == DiddyDare.None ? "" : "\n" + DiddyDares.Status + (SoloMatch.Active ? $" (+{DiddyDareRules.SoloBonus:N0})" : " (secret)");
             bool hangout = HangoutLive;
+            var me = NetworkPlayerCharacter.LocalPlayer;
+            // A controller has no button to hold for push-to-talk, so its mic is a switch, and this is it (off until the
+            // player turns it on: VoiceInputRules.PushToTalkHeld). Keyboards hold N and touch screens have TALK.
+            var voice = VoiceChatDirector.Instance != null ? VoiceChatDirector.Instance.Voice : null;
+            bool padMic = voice != null && voice.DesiredEnabled && VoiceMicrophone.CanTalk && GameControls.UsingController && me != null && !SoloMatch.Active;
             Label((SoloMatch.Active ? $"Solo match paused · {SoloMatch.Difficulty}. Diddy is frozen mid-step until you resume."
                 : hangout ? "Hangout · everyone keeps going while this menu is open. Invite people from HANGOUT."
-                : "The multiplayer match continues while this menu is open.") + dare, .045f, .78f, .96f, .89f, dare.Length > 0 ? 15 : 17);
+                : "The multiplayer match continues while this menu is open.") + dare, .045f, .78f, padMic ? .68f : .96f, .89f, dare.Length > 0 ? 15 : 17);
+            if (padMic)
+            {
+                Button micButton = null;
+                string MicLabel() => "MIC: " + ((voice.PushToTalk ? NetVivoxVoiceService.PadMicOpen : !voice.IsMicMuted) ? "ON" : "OFF");
+                micButton = Button("MicButton", MicLabel(), .70f, .80f, .955f, .875f, () =>
+                {
+                    if (voice.PushToTalk) voice.TogglePadMic(); else voice.ToggleManualMic();
+                    micButton.GetComponentInChildren<Text>().text = MicLabel();
+                });
+            }
             // Wedged in the map? UNSTICK ME asks the host for clear ground a few metres off (UnstuckRules), from anywhere in a running match.
-            var me = NetworkPlayerCharacter.LocalPlayer;
             bool unstick = UnstickAvailable(me);
             Button("ResumeButton", "RESUME GAME", .15f, .68f, unstick ? .62f : .85f, .77f, () => Close());
             if (unstick) Button("UnstickButton", "UNSTICK ME", .64f, .68f, .85f, .77f, () => { Close(); if (me != null && me.IsSpawned) me.RequestUnstuckRpc(); });
@@ -313,19 +346,23 @@ namespace ProjectHollywood.UI
         {
             float x0 = column == 0 ? .045f : .52f;
             float x1 = column == 0 ? .48f : .955f;
-            float y = .72f - index * .105f;
-            var root = UiFactory.CreatePanel(_panel, name, new Vector2(x0, y), new Vector2(x1, y + .085f),
-                Vector2.zero, Vector2.zero, new Color(.055f, .069f, .080f, .96f));
+            // Seven rows a column fit above the footer text (Color grade made the left column seven, 18 Nov 2026).
+            float y = .73f - index * .079f;
+            var root = UiFactory.CreatePanel(_panel, name, new Vector2(x0, y), new Vector2(x1, y + .068f),
+                Vector2.zero, Vector2.zero, HollywoodUiTheme.VelvetCard);
+            HollywoodUiTheme.FramePanel(root, HollywoodUiTheme.ChampagneBorder, .004f, .03f);
             var row = root.gameObject.AddComponent<OptionStepper>();
             row.targetGraphic = root.GetComponent<Image>();
             var colors = row.colors;
-            colors.normalColor = new Color(.055f, .069f, .080f, .96f);
-            colors.highlightedColor = new Color(.15f, .105f, .09f, .98f);
-            colors.selectedColor = new Color(.22f, .115f, .085f, .98f);
+            colors.normalColor = HollywoodUiTheme.VelvetCard;
+            colors.highlightedColor = new Color(.16f, .07f, .22f, .98f);
+            colors.selectedColor = new Color(.24f, .09f, .28f, .98f);
             colors.pressedColor = _accent;
             row.colors = colors;
-            UiFactory.CreateText(root, "SettingLabel", label, 16, TextAnchor.MiddleLeft, _paper, new Vector2(.03f, 0), new Vector2(.57f, 1), Vector2.zero, Vector2.zero);
+            var settingLabel = UiFactory.CreateText(root, "SettingLabel", label, 16, TextAnchor.MiddleLeft, _paper, new Vector2(.03f, 0), new Vector2(.57f, 1), Vector2.zero, Vector2.zero);
+            HollywoodUiTheme.ApplyDisplayFont(settingLabel, true);
             row.valueText = UiFactory.CreateText(root, "SettingValue", "", 16, TextAnchor.MiddleCenter, _paper, new Vector2(.55f, 0), new Vector2(.97f, 1), Vector2.zero, Vector2.zero);
+            HollywoodUiTheme.ApplyDisplayFont(row.valueText, true);
             row.valueText.color = HollywoodUiTheme.Gold;
             row.readValue = value;
             row.adjust = direction => { adjust(direction); foreach (var other in _rows) other.Refresh(); };
@@ -359,6 +396,9 @@ namespace ProjectHollywood.UI
             Row("ShadowsSetting", "Shadows", 0, left++, () => new[] { "Low", "Medium", "High" }[Settings.shadows], d => { Settings.shadows = Cycle(Settings.shadows, d, 3); Changed(); });
             // 100% is the game's own look (PlayerSettingsData.DefaultBrightness); the darkest step still reads.
             Row("BrightnessSetting", "Brightness", 0, left++, () => $"{PlayerSettingsData.BrightnessPercent(Settings.brightness)}%", d => { Settings.brightness = PlayerSettingsData.StepBrightness(Settings.brightness, d); Changed(false); });
+            // A look over every map's own grade (ColorGradeLooks); Original is the maps as authored. Not part of the presets.
+            Row("ColorGradeSetting", "Color grade", 0, left++, () => ColorGradeLooks.Names[ColorGradeLooks.Clamp(Settings.colorGrade)],
+                d => { Settings.colorGrade = Cycle(ColorGradeLooks.Clamp(Settings.colorGrade), d, ColorGradeLooks.Names.Length); Changed(false); });
             // Phones take the freed row for the on-screen buttons' size (TouchControlsHud), and drop V-Sync, which Android ignores.
             if (!desktop) Row("TouchButtonsSetting", "Touch buttons", 0, left++, () => TouchControlRules.ButtonSizeNames[TouchControls.ButtonSize], d => TouchControls.ButtonSize = Cycle(TouchControls.ButtonSize, d, 3));
             // Text and cards drawn for a monitor read small on a phone: Large scales every HUD and menu up (UiScale).
@@ -384,7 +424,7 @@ namespace ProjectHollywood.UI
                 : Application.isEditor
                 ? "Graphics apply as you change them. In the Unity editor the Game view sets the window size; resolution applies in the built game."
                 : "Graphics apply as you change them. Resolution and display mode apply with APPLY DISPLAY. V-Sync overrides the frame limit.",
-                .045f, desktop ? .19f : .165f, desktop ? .48f : .955f, desktop ? .28f : .192f, desktop ? 13 : 11);
+                .045f, desktop ? .175f : .165f, .955f, desktop ? .245f : .192f, desktop ? 13 : 11);
             if (desktop) Button("ApplyDisplayButton", "APPLY DISPLAY", .045f, .065f, .34f, .16f, PreviewDisplay);
             Button("OpenControlsButton", "CONTROLS & AUDIO", .365f, .065f, .70f, .16f, ShowControls);
             Button("SettingsBackButton", "BACK", .725f, .065f, .955f, .16f, Back);
@@ -475,11 +515,19 @@ namespace ProjectHollywood.UI
                 if (voice != null) voice.ToggleOutputMuted();
                 else { PlayerPrefs.SetInt("ph.voice.output_muted", PlayerPrefs.GetInt("ph.voice.output_muted", 0) != 0 ? 0 : 1); PlayerPrefs.Save(); }
             });
+            // A controller has no button to hold, so under push-to-talk its mic is this switch (also MIC in the pause menu):
+            // off until the player turns it on, where it used to be always open.
+            Row("ControllerMicSetting", "Controller mic", 0, 3, () => !Pref("ph.voice.push_to_talk") ? "Open mic" : NetVivoxVoiceService.PadMicOpen ? "On" : "Off", d =>
+            {
+                if (!Pref("ph.voice.push_to_talk")) return;   // open mic is the row above's choice
+                if (voice != null) voice.TogglePadMic(); else NetVivoxVoiceService.SetPadMicOpen(!NetVivoxVoiceService.PadMicOpen);
+            });
             // Phones: the on-screen TALK button, or a line saying how to allow the mic if the player declined it.
             string talk = !VoiceMicrophone.CanTalk ? VoiceMicrophone.ListeningOnly
-                : TouchControls.Enabled ? "Touch: tap TALK to switch the mic on or off. Controller: open mic." : "Keyboard: hold N to talk. Controller: open mic.";
+                : TouchControls.Enabled ? "Touch: tap TALK to switch the mic on or off. Controller: its mic is off until you switch it on."
+                : "Keyboard: hold N to talk. Controller: its mic is off until you switch it on (here, or MIC in the pause menu).";
             Label("Lobby and results: everyone hears everyone.\nIn a round: only players within about 30 m hear you.\nOnce you're out, you talk with the other ghosts.\n" + talk,
-                .045f, .19f, .48f, .48f, 14);
+                .045f, .17f, .48f, .395f, 13);
             var others = VoiceRosterNames();
             if (others.Count == 0) Label("Players show up here once they join your match.", .52f, .62f, .955f, .80f, 15);
             for (int i = 0; i < others.Count && i < 6; i++)
@@ -513,7 +561,7 @@ namespace ProjectHollywood.UI
             Build("STATS & ACHIEVEMENTS", Page.Stats);
             var s = PlayerProgress.Stats;
             var totals = Label($"MATCHES   {s.matchesPlayed}\nAs a guest   {s.guestMatches}   (won {s.guestWins})\nAs the hunter   {s.hunterMatches}   (won {s.hunterWins})\n\n" +
-                  $"Escapes   {s.escapes}\nStill standing at the end   {s.stillStanding}\nPhotos sent   {s.receiptsLeaked}\nHunter stuns   {s.hunterStuns}\nGuests signed   {s.guestsSigned}" +
+                  $"Escapes   {s.escapes}\nStill standing at the end   {s.stillStanding}\nPhotos uploaded   {s.receiptsLeaked}\nHunter stuns   {s.hunterStuns}\nGuests signed   {s.guestsSigned}" +
                   $"\nDiddy's Dares pulled off   {s.daresCompleted}" +
                   SoloBestsText(),
                 .045f, .22f, .40f, .86f, 17);
@@ -532,7 +580,7 @@ namespace ProjectHollywood.UI
             var list = Label(lines.ToString().TrimEnd(), .44f, .19f, .955f, .79f, 14);
             list.alignment = TextAnchor.UpperLeft; list.lineSpacing = 1.3f;
             Button("CharactersButton", "CHARACTERS", .36f, .065f, .60f, .16f, ShowCharacters);
-            Label("Counts finished matches only. Saved on this PC.", .62f, .065f, .955f, .16f, 13);
+            Label(RuntimePlayerSettings.DesktopDisplay ? "Counts finished matches only. Saved on this PC." : "Counts finished matches only. Saved on this device.", .62f, .065f, .955f, .16f, 13);
             Button("StatsBackButton", "BACK", .045f, .065f, .34f, .16f, Back);
             Finish("StatsBackButton");
         }
@@ -540,6 +588,11 @@ namespace ProjectHollywood.UI
         // Every survivor: who you can pick, and what each locked one asks for (CharacterUnlockRules). BACK returns to stats.
         private void ShowCharacters()
         {
+            if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "MainMenu")
+            {
+                SurvivorSelectionUI.Open(ShowStats);
+                return;
+            }
             Build("CHARACTERS", Page.Characters);
             var s = PlayerProgress.Stats;
             int pick = PlayerProgress.PlayableSurvivor;
@@ -637,10 +690,11 @@ namespace ProjectHollywood.UI
         private void ShowLeaveConfirmation()
         {
             Build(HangoutLive ? "LEAVE THE HANGOUT?" : "LEAVE THIS MATCH?", Page.LeaveConfirmation);
-            bool host = NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer;
+            // A solo match runs on a loopback host too, but nobody else is in it to be disconnected.
+            bool host = NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer && !SoloMatch.Active;
             Label(host ? "You are the host. Leaving will disconnect everyone in this session." : "You will disconnect and return to the main menu.", .10f, .53f, .90f, .77f, 22);
             Button("CancelLeaveButton", "KEEP PLAYING", .10f, .27f, .48f, .40f, ShowPause);
-            Button("ConfirmLeaveButton", "LEAVE MATCH", .52f, .27f, .90f, .40f, () => { Close(false); SessionController.Instance?.LeaveSessionAndReturnToMenu(); });
+            Button("ConfirmLeaveButton", HangoutLive ? "LEAVE HANGOUT" : "LEAVE MATCH", .52f, .27f, .90f, .40f, () => { Close(false); SessionController.Instance?.LeaveSessionAndReturnToMenu(); });
             Finish("CancelLeaveButton");
         }
 
@@ -705,7 +759,7 @@ namespace ProjectHollywood.UI
         {
             if (_page == Page.Gameplay && _gameplayAssistPage) { ShowGameplay(); return; }
             if (_displayPending) { RevertDisplay(); return; }
-            if (_page == Page.HangoutFriends || _page == Page.HangoutGames) { ShowHangout(); return; }
+            if (_page == Page.HangoutFriends || _page == Page.HangoutGames || _page == Page.HangoutTravel) { ShowHangout(); return; }
             if (_page == Page.HangoutTv) { ShowHangoutGames(); return; }
             if (_page == Page.HangoutTvScreen && _tvBig) { ExitTvBig(); return; }
             if (_page == Page.HangoutTvScreen || _page == Page.HangoutTvSettings || _page == Page.HangoutTvRecent) { ShowHangoutTv(); return; }

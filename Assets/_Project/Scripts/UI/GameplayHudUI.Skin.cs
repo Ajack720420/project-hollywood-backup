@@ -255,7 +255,7 @@ namespace ProjectHollywood.UI
             // One readable action first, progress beneath it. The dark card keeps directions legible over scenery.
             _objectiveStrip.GetComponent<Image>().color = Color.clear;
             Card(_objectiveStrip, "ObjectiveCard").Slant(8, 0, 8, 0).Outline(1f, new Color(SkinGold.r, SkinGold.g, SkinGold.b, .35f));
-            _objKicker = SkinText(_objectiveStrip, "LeakKicker", "PHOTOS SENT", false, 12, SkinGold, TextAnchor.MiddleLeft, .3f);
+            _objKicker = SkinText(_objectiveStrip, "LeakKicker", "PHOTOS UPLOADED", false, 12, SkinGold, TextAnchor.MiddleLeft, .3f);
             _objKicker.horizontalOverflow = HorizontalWrapMode.Wrap;
             _objKicker.verticalOverflow = VerticalWrapMode.Truncate;
             Band(_objKicker, 12f, 70f, .34f, .52f);
@@ -414,7 +414,7 @@ namespace ProjectHollywood.UI
             if (passKey != _passKey || _passFor.Length == 0)
             {
                 _passKey = passKey;
-                string pass = hunter ? $"<color={GoldHex}>THE HOST</color>   <color={MutedHex}>{(kit != DiddyKit.None ? "KIT · " + MatchVarietyRules.Name(kit) : "NO PHONES · NO EXITS")}</color>"
+                string pass = hunter ? $"<color={GoldHex}>THE HOST</color>   <color={MutedHex}>{(kit != DiddyKit.None ? "KIT · " + MatchVarietyRules.Name(kit) : "NO PHOTOS · NO EXITS")}</color>"
                     : $"<color={GoldHex}>ALL ACCESS</color>   <color={MutedHex}>GUEST · WRISTBAND {passKey:0000}</color>";
                 if (!alive) pass = $"<color={GoldHex}>WRISTBAND CUT</color>   <color={MutedHex}>THE PARTY GOES ON</color>";
                 if (pass != _passFor) { _passFor = pass; _passKicker.text = pass; }
@@ -584,7 +584,7 @@ namespace ProjectHollywood.UI
             bool raid = match.Raid.Value != RaidStage.None;
             bool goalMet = raid && match.GuestsGotOut;
             bool againstGuests = local.Role.Value == PlayerRole.Hunter || local.IsTraitor.Value;
-            _objKicker.text = goalMet ? (againstGuests ? "GUEST GOAL MET" : "TEAM GOAL MET") : raid ? "ESCAPED / NEEDED" : "PHOTOS SENT";
+            _objKicker.text = goalMet ? (againstGuests ? "GUEST GOAL MET" : "TEAM GOAL MET") : raid ? "ESCAPED / NEEDED" : "PHOTOS UPLOADED";
             _objKicker.color = goalMet ? SkinReady : SkinGold;
             int current = raid ? match.EscapedCount.Value : leaked;
             int target = raid ? match.EscapesNeededToWin : required;

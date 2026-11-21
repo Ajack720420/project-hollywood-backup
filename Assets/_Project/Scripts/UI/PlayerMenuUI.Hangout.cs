@@ -48,7 +48,10 @@ namespace ProjectHollywood.UI
             _hangoutChillLabel = chill.GetComponentInChildren<Text>();
             _hangoutChillHelp = Label("", .075f, .345f, .925f, .415f, 14);
             Button("HangoutGamesButton", HangoutHost ? "PARTY GAMES · HOST TOOLS" : "PARTY GAMES", .075f, .235f, .49f, .325f, () => ShowHangoutGames());
-            if (HangoutHost) Button("StartMatchFromHangoutButton", "START A REAL MATCH", .51f, .235f, .925f, .325f, StartMatchFromHangout);
+            // The open world has no match of its own: TRAVEL takes the place of START A REAL MATCH there (a map reached from
+            // it keeps the button, which ends the open world for the room).
+            if (InOpenWorldScene) Button("WorldTravelPageButton", "TRAVEL", .51f, .235f, .925f, .325f, () => ShowHangoutTravel());
+            else if (HangoutHost) Button("StartMatchFromHangoutButton", "START A REAL MATCH", .51f, .235f, .925f, .325f, StartMatchFromHangout);
             else Label("Only the host can start a real match.", .51f, .235f, .925f, .325f, 14).alignment = TextAnchor.MiddleCenter;
             _hangoutNote = Label("", .075f, .17f, .925f, .23f, 14);
             Button("HangoutBackButton", "BACK", .075f, .07f, .925f, .16f, ShowPause);
@@ -97,7 +100,7 @@ namespace ProjectHollywood.UI
 
         private void UpdateHangoutPage(bool force = false)
         {
-            if (_page != Page.Hangout && _page != Page.HangoutFriends && _page != Page.HangoutGames && _page != Page.HangoutTv && _page != Page.HangoutTvScreen && _page != Page.HangoutTvSettings && _page != Page.HangoutTvRecent && _page != Page.HangoutScores) return;
+            if (_page != Page.Hangout && _page != Page.HangoutFriends && _page != Page.HangoutGames && _page != Page.HangoutTv && _page != Page.HangoutTvScreen && _page != Page.HangoutTvSettings && _page != Page.HangoutTvRecent && _page != Page.HangoutScores && _page != Page.HangoutTravel) return;
             if (!HangoutLive) { ShowPause(); return; }
             if (!force && Time.unscaledTime < _nextHangoutMenuUpdateAt) return;
             _nextHangoutMenuUpdateAt = Time.unscaledTime + .25f;
@@ -118,6 +121,7 @@ namespace ProjectHollywood.UI
                 return;
             }
             if (_page == Page.HangoutGames) { UpdateHangoutGames(local); return; }
+            if (_page == Page.HangoutTravel) { UpdateHangoutTravel(); return; }
             if (_page == Page.HangoutScores) { UpdateHangoutScores(); return; }
             if (_page == Page.HangoutTvRecent) return;   // a fixed list; it only has to close when the hangout ends (above)
             if (_page == Page.HangoutTv || _page == Page.HangoutTvScreen || _page == Page.HangoutTvSettings) { UpdateHangoutTv(local); return; }
@@ -151,7 +155,7 @@ namespace ProjectHollywood.UI
             _hangoutPrevious.interactable = _hangoutFriendPage > 0;
             _hangoutNext.interactable = _hangoutFriendPage + 1 < pages;
             _hangoutFriendsPageLabel.text = _hangoutFriends.Count == 0 ? "WAITING FOR FRIENDS" : $"{_hangoutFriends.Count} HERE   ·   {_hangoutFriendPage + 1} / {pages}";
-            if (rewired) UiNavigation.Wire(_panel, focus: false);
+            if (rewired) UiNavigation.Wire(_panel, focus: false, byLayout: true);
         }
 
         private static string HangoutFriendState(NetworkPlayerCharacter friend)

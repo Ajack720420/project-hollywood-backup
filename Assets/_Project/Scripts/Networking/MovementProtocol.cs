@@ -30,11 +30,19 @@ namespace ProjectHollywood.Networking
         public float yaw, vertical;
         public byte mode;
         public JumpWindowState jumpState; // Authoritative windows, restored before replaying unacknowledged commands.
+        // The ground velocity the host's movement weight carries (MovementWeightRules; zero with it off), restored with the
+        // position before a replay so the owner's prediction accelerates and brakes from the host's speed.
+        public Vector2 planar;
+        // This epoch began with the host placing the player somewhere new (a spawn, a hiding spot): their camera turns to
+        // the snapshot's yaw. Any other new epoch (a knockdown, a vault, a pull) leaves the camera where they had it.
+        public bool turnCamera;
         public void NetworkSerialize<T>(BufferSerializer<T> s) where T : IReaderWriter
         {
             s.SerializeValue(ref serial); s.SerializeValue(ref sequence); s.SerializeValue(ref epoch); s.SerializeValue(ref position);
             s.SerializeValue(ref yaw); s.SerializeValue(ref vertical); s.SerializeValue(ref mode);
             s.SerializeValue(ref jumpState.buffered); s.SerializeValue(ref jumpState.grounded);
+            s.SerializeValue(ref turnCamera);
+            s.SerializeValue(ref planar);
         }
     }
 

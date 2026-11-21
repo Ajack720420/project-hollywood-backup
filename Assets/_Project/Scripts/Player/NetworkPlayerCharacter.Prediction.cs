@@ -12,7 +12,7 @@ namespace ProjectHollywood.Player
         public NetworkVariable<uint> MovementEpoch = new NetworkVariable<uint>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         // dodging: this command was a step of the guest's own dodge (StepOwnDodge), which a replay repeats as dodgeStep.
-        private struct PredictedFrame { public MovementCommand input; public Vector3 position; public float vertical; public bool dodging; public Vector3 dodgeStep; public JumpWindowState jumpState; }
+        private struct PredictedFrame { public MovementCommand input; public Vector3 position; public float vertical; public bool dodging; public Vector3 dodgeStep; public JumpWindowState jumpState; public Vector3 planar; }
         private readonly List<PredictedFrame> _prediction = new List<PredictedFrame>(MovementProtocol.HistoryLimit);
         private readonly MovementInputBuffer _movementInputs = new MovementInputBuffer();
         private MovementCommand _latestLocal, _previousLocal, _olderLocal;
@@ -27,6 +27,20 @@ namespace ProjectHollywood.Player
         // Host: this tick's remote input is late (hold the player still), and this tick ended in plain on-foot movement.
         private bool _holdOnFoot, _steppedOnFoot;
         private float _predictedVertical;
+        // Movement weight (phase 6): the ground velocity carried from tick to tick, the host's and the owner's prediction's.
+        private Vector3 _serverPlanar, _predictedPlanar;
+        // Whether movement has weight now (GameConfig or the PH_WEIGHT dev override). Off, nothing about movement changes.
+        private static bool WeightOn
+        {
+            get
+            {
+                var cfg = GameConfig.Instance;
+                MovementWeightRules.Settings(cfg != null ? cfg.moveAccelerationSeconds : 0f, cfg != null ? cfg.moveBrakingSeconds : 0f, out float a, out float b);
+                return MovementWeightRules.On(a, b);
+            }
+        }
+        /// <summary>The ground velocity the movement weight carries now (zero with it off or standing). For tests.</summary>
+        public Vector3 WeightedVelocity => IsServer ? _serverPlanar : _predictedPlanar;
         private byte _serverMovementMode;
         private int _snapshotTicks;
         private Vector3 _predictionCameraOffset;
@@ -86,7 +100,7 @@ namespace ProjectHollywood.Player
                 EnsurePredictedController();
                 SimulateOnFoot(_latestLocal.move, _latestLocal.yaw, _latestLocal.sprint,
                     _latestLocal.jump, ref _predictedVertical, dt, false, _latestLocal.cancelJump);
-                _prediction.Add(new PredictedFrame { input = _latestLocal, position = transform.position, vertical = _predictedVertical, jumpState = _predictedJumpWindow });
+                _prediction.Add(new PredictedFrame { input = _latestLocal, position = transform.position, vertical = _predictedVertical, jumpState = _predictedJumpWindow, planar = _predictedPlanar });
                 if (_prediction.Count > MovementProtocol.HistoryLimit) _prediction.RemoveAt(0);
             }
             else _predictedJumpWindow = default;
@@ -163,7 +177,10 @@ namespace ProjectHollywood.Player
             MovementSnapshotRpc(new MovementSnapshot
             {
                 serial = _snapshotSerial, sequence = _processedSequence, epoch = MovementEpoch.Value, position = transform.position,
-                yaw = cameraYaw ? _serverLookYaw : transform.eulerAngles.y, vertical = _verticalVelocity, mode = ServerMovementMode, jumpState = _serverJumpWindow
+                yaw = cameraYaw ? _serverLookYaw : transform.eulerAngles.y, vertical = _verticalVelocity, mode = ServerMovementMode, jumpState = _serverJumpWindow,
+                planar = new Vector2(_serverPlanar.x, _serverPlanar.z),
+                // Every snapshot of a teleport's epoch carries it, so the turn still lands if the first one is lost.
+                turnCamera = _teleportEpochSet && _teleportEpoch == MovementEpoch.Value
             });
         }
 
@@ -177,15 +194,18 @@ namespace ProjectHollywood.Player
             // changes. Order snapshots independently before touching prediction state.
             if (!_snapshotOrder.TryAccept(state.serial))
             { if (state.mode != _serverMovementMode) RejectedSnapshotModeChanges++; return; }
-            bool reset = !_predictionInitialized || state.epoch != _localEpoch || state.mode != _serverMovementMode;
+            bool newEpoch = state.epoch != _localEpoch;
+            bool reset = !_predictionInitialized || newEpoch || state.mode != _serverMovementMode;
             _predictionInitialized = true;
             if (state.epoch != _localEpoch) { _localSequence = 0; _queuedJump = false; _latestLocal.sequence = _previousLocal.sequence = _olderLocal.sequence = 0; }
             _localEpoch = state.epoch; _serverMovementMode = state.mode;
             if (reset) EndOwnDodge();   // the host changed something itself (a hit, a teleport): its word goes
             int anchor = _prediction.FindIndex(p => p.input.sequence == state.sequence);
             LastPredictionError = anchor >= 0 ? Vector3.Distance(_prediction[anchor].position, state.position) : 0;
+            Vector3 hostPlanar = new Vector3(state.planar.x, 0f, state.planar.y);
             bool correct = reset || anchor < 0 || MovementProtocol.NeedsCorrection(_prediction[anchor].position, state.position)
-                || !JumpRules.SameState(_prediction[anchor].jumpState, state.jumpState);
+                || !JumpRules.SameState(_prediction[anchor].jumpState, state.jumpState)
+                || WeightOn && MovementWeightRules.NeedsCorrection(_prediction[anchor].planar, hostPlanar);
             _reconciledSequence = state.sequence;
             if (reset) _prediction.Clear();
             else _prediction.RemoveAll(p => !MovementProtocol.Newer(p.input.sequence, state.sequence));
@@ -194,6 +214,7 @@ namespace ProjectHollywood.Player
             if (_cc != null) _cc.enabled = false;
             transform.SetPositionAndRotation(state.position, Quaternion.Euler(0, state.yaw, 0));
             _predictedVertical = state.vertical;
+            _predictedPlanar = state.mode == 0 ? hostPlanar : Vector3.zero;
             _predictedJumpWindow = state.mode == 0 ? state.jumpState : default;
             if (_serverMovementMode == 0)
             {
@@ -203,13 +224,15 @@ namespace ProjectHollywood.Player
                     var frame = _prediction[i]; var input = frame.input;
                     if (frame.dodging) { _predictedJumpWindow = default; _cc.Move(frame.dodgeStep); }
                     else SimulateOnFoot(input.move, input.yaw, input.sprint, input.jump, ref _predictedVertical, Time.fixedDeltaTime, false, input.cancelJump);
-                    frame.position = transform.position; frame.vertical = _predictedVertical; frame.jumpState = _predictedJumpWindow; _prediction[i] = frame;
+                    frame.position = transform.position; frame.vertical = _predictedVertical; frame.jumpState = _predictedJumpWindow; frame.planar = _predictedPlanar; _prediction[i] = frame;
                 }
             }
             if (reset || Vector3.Distance(before, transform.position) > 3)
             {
                 _predictionCameraOffset = Vector3.zero;
-                if (state.epoch != 0 && reset) _localCameraYaw = state.yaw;
+                // Only a teleport turns the camera. A knockdown, vault or oil pull also starts a new epoch, and the body's
+                // yaw is frozen through those: adopting it snapped the camera back while the guest was looking around.
+                if (newEpoch && state.turnCamera) _localCameraYaw = state.yaw;
             }
             else _predictionCameraOffset += Vector3.ClampMagnitude(before - transform.position, 1.5f);
             PredictionCorrections++;
@@ -252,10 +275,15 @@ namespace ProjectHollywood.Player
             }
         }
 
+        // Host: the movement epoch TeleportServer started (MovementSnapshot.turnCamera).
+        private uint _teleportEpoch;
+        private bool _teleportEpochSet;
+
         private void ResetMovementEpochServer()
         {
             MovementEpoch.Value++;
             _movementInputs.Clear(); _acceptedSequence = _processedSequence = 0;
+            _serverPlanar = Vector3.zero;   // every new epoch (a teleport, a knockdown, a vault...) starts from standing
             _serverMoveInput = Vector2.zero; _serverJumpRequested = false;
             _serverJumpWindow = default; _serverJumpCancelled = false;
             // A client-stepped dodge lives on the commands of one epoch; the guest's client drops its own on the new one.
@@ -281,13 +309,45 @@ namespace ProjectHollywood.Player
             transform.rotation = Quaternion.Euler(0, yaw, 0);
             var cfg = GameConfig.Instance;
             bool swimming = IsSwimming;
+            bool scooter = IsRidingScooter && !swimming && Role.Value == PlayerRole.Survivor;
             bool sprinting = Role.Value == PlayerRole.Hunter && sprint && move.sqrMagnitude > .01f && !swimming;
             if (server) IsSprinting.Value = sprinting;
-            float speed = Role.Value == PlayerRole.Hunter ? (sprinting ? cfg.hunterSprintSpeed : cfg.hunterWalkSpeed)
-                : IsOilSlowed.Value ? cfg.survivorOilSlowSpeed : IsCrouching.Value ? cfg.survivorCrouchSpeed : cfg.survivorMoveSpeed;
-            speed *= ArsenalSpeedFactor() * ReceiptSpeedFactor() * ItemSpeedFactor() * MechanicsSpeedFactor() * DealSpeedFactor() * PowerSpeedFactor() * SwimSpeedFactor() * GroundSpeedFactor();
-            Vector3 velocity = (transform.right * move.x + transform.forward * move.y) * speed;
-            // Entry is checked on the host from deliberate running input, before an axe lunge can add its own velocity.
+            Vector3 velocity;
+            float speed;
+            bool blockedWater = false;
+            if (scooter)
+            {
+                // Electric scooter: decisively outruns Diddy's sprint while battery holds; bypasses heavy-loot
+                // and woods slowdown because it is motorized, while oil slow still dampens traction.
+                velocity = ElectricScooterRules.PlanarVelocity(transform.right, transform.forward, move, IsOilSlowed.Value);
+                if (SwimWater.Any)
+                {
+                    velocity = ElectricScooterRules.BlockAllWaterVelocity(transform.position, transform.forward, velocity, dt, out blockedWater);
+                    // Hard-block jumping anywhere near pool coping — even if stationary or braking along the edge.
+                    bool nearWater = blockedWater || SwimWater.BlocksScooter(transform.position, transform.forward, out _, 0.45f);
+                    if (nearWater)
+                    {
+                        jump = false;
+                        if (server) _serverJumpWindow = default;
+                        else _predictedJumpWindow = default;
+                        if (blockedWater && server) MatchStateNetwork.Instance?.NotifyScooterWaterBlockedServer(this);
+                    }
+                }
+                speed = velocity.magnitude;
+            }
+            else
+            {
+                speed = Role.Value == PlayerRole.Hunter ? (sprinting ? cfg.hunterSprintSpeed : cfg.hunterWalkSpeed)
+                    : IsOilSlowed.Value ? cfg.survivorOilSlowSpeed : IsCrouching.Value ? cfg.survivorCrouchSpeed : cfg.survivorMoveSpeed;
+                speed *= ArsenalSpeedFactor() * ReceiptSpeedFactor() * ItemSpeedFactor() * MechanicsSpeedFactor() * DealSpeedFactor() * PowerSpeedFactor() * SwimSpeedFactor() * GroundSpeedFactor();
+                velocity = (transform.right * move.x + transform.forward * move.y) * speed;
+                // Movement weight (phase 6, off unless GameConfig sets it): toward the stick's velocity at a limited rate.
+                MovementWeightRules.Settings(cfg.moveAccelerationSeconds, cfg.moveBrakingSeconds, out float accelerate, out float brake);
+                ref var planar = ref (server ? ref _serverPlanar : ref _predictedPlanar);
+                if (MovementWeightRules.On(accelerate, brake)) velocity = MovementWeightRules.Step(planar, velocity, speed, accelerate, brake, dt);
+                planar = velocity;
+            }
+            // Entry is checked on the host from deliberate running/riding input, before an axe lunge can add its own velocity.
             if (server) TryAutoOpenNearbyDoorServer(velocity);
             // Axe wind-up: a committed lunge forward (replicated ActionState, so the owner predicts it too).
             if (Role.Value == PlayerRole.Hunter && ActionBusy && Gameplay.CombatAimRules.Lunging(ActionState.Value.kind, ActionElapsed))
@@ -304,24 +364,40 @@ namespace ProjectHollywood.Player
             // Automatic bot matches drive the host's ordinary owner avatar without setting IsBot.
             if (server && (IsBot.Value || (IsOwner && Role.Value == PlayerRole.Hunter && HunterBotController.BotMatchRequested)))
                 velocity = BotTravelLimit.Step(velocity, dt, ref _botTravelRemaining);
+            // What was really asked for this tick (a lunge or a bot's limit included) is what the next tick starts from; the
+            // scooter has its own physics and carries none.
+            (server ? ref _serverPlanar : ref _predictedPlanar) = scooter ? Vector3.zero : new Vector3(velocity.x, 0f, velocity.z);
             if (_cc != null && _cc.enabled)
             {
+                _cc.stepOffset = scooter ? ElectricScooterRules.RideStepOffset : ElectricScooterRules.DefaultStepOffset;
+                _cc.slopeLimit = scooter ? ElectricScooterRules.RideSlopeLimit : ElectricScooterRules.DefaultSlopeLimit;
                 ref var jumpState = ref (server ? ref _serverJumpWindow : ref _predictedJumpWindow);
                 bool grounded = _cc.isGrounded && vertical <= 0f;
+                if (!scooter || grounded) _scooterJumpAirborne = false;
                 bool canJump = !cancelJump && IsAlive.Value && !IsHidden.Value && !IsStunned.Value && !IsDowned && !swimming &&
                     !IsDealt && !IsRecoveryProxy.Value && !MechanicsMovementLocked && !IsDodging;
                 bool launch = JumpRules.Step(ref jumpState, grounded, jump, canJump, dt);
-                if (grounded) vertical = -2;
+                if (grounded) vertical = scooter ? ElectricScooterRules.GroundStickVelocity : -2f;
                 else vertical += cfg.gravity * dt;
                 if (launch)
                 {
-                    if (server && Role.Value == PlayerRole.Survivor && TryTriggerForwardVaultServer()) return;
-                    vertical = Mathf.Sqrt(cfg.jumpHeight * -2 * cfg.gravity);
+                    if (!scooter && server && Role.Value == PlayerRole.Survivor && TryTriggerForwardVaultServer()) return;
+                    float jumpH = scooter ? ElectricScooterRules.JumpHeight : cfg.jumpHeight;
+                    vertical = Mathf.Sqrt(jumpH * -2f * cfg.gravity);
+                    if (scooter) _scooterJumpAirborne = true;
                 }
                 velocity.y = vertical;
                 var collisions = _cc.Move(velocity * dt);
+                if (_cc.isGrounded && vertical <= 0f) _scooterJumpAirborne = false;
                 // Hitting a low ceiling ends the upward push immediately instead of scraping it for the rest of the jump.
                 if ((collisions & CollisionFlags.Above) != 0 && vertical > 0f) { vertical = 0f; jumpState = default; }
+                // Hard post-move pool guard: even if airborne, pushed, or turning at a pool lip, never allow any wheel onto/over water!
+                if (scooter && SwimWater.Any && SwimWater.BlocksScooter(transform.position, transform.forward, out var hitPool))
+                {
+                    Vector3 push = SwimWater.PushOutVector(hitPool.Area, hitPool.waterline, transform.position, transform.forward);
+                    if (push.sqrMagnitude > 1e-6f) _cc.Move(push);
+                    if (server) MatchStateNetwork.Instance?.NotifyScooterWaterBlockedServer(this);
+                }
             }
         }
     }

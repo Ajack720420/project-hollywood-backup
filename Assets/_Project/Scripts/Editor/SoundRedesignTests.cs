@@ -1,10 +1,13 @@
 #if UNITY_EDITOR
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using NUnit.Framework;
 using ProjectHollywood.Audio;
 using ProjectHollywood.Gameplay;
 using UnityEngine;
+using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
 
 namespace ProjectHollywood.Editor.Tests
 {
@@ -14,6 +17,121 @@ namespace ProjectHollywood.Editor.Tests
     /// </summary>
     public sealed class SoundRedesignTests
     {
+        [UnityTearDown]
+        public IEnumerator LeavePlayMode()
+        {
+            if (Application.isPlaying) yield return new ExitPlayMode();
+        }
+
+        [UnityTest]
+        public IEnumerator PlayingCueFollowsMasterVolumeAndSurvivesFastForwardAndPause()
+        {
+            yield return new EnterPlayMode();
+            float originalScale = Time.timeScale;
+            float originalOutput = AudioListener.volume;
+            bool originalPause = AudioListener.pause;
+            GameObject temporaryManager = null;
+            GameObject temporaryListener = null;
+            AudioSource source = null;
+            var manager = AudioManager.Instance;
+            float originalMaster = manager != null ? manager.masterVolume : originalOutput;
+            try
+            {
+                if (manager == null)
+                {
+                    temporaryManager = new GameObject("Audio regression manager");
+                    manager = temporaryManager.AddComponent<AudioManager>();
+                }
+                if (Object.FindFirstObjectByType<AudioListener>() == null)
+                    temporaryListener = new GameObject("Audio regression listener", typeof(AudioListener));
+
+                Time.timeScale = 10f;
+                AudioListener.pause = false;
+                manager.masterVolume = .7f;
+                var camera = Camera.main;
+                manager.Play3D(SoundCue.RoundHorn, camera != null ? camera.transform.position : Vector3.zero, volumeScale: .5f);
+                source = GameObject.Find("OneShot_RoundHorn").GetComponent<AudioSource>();
+                float start = Time.realtimeSinceStartup;
+                yield return new WaitForSecondsRealtime(.45f);
+
+                // The scaled clock has advanced past the clip length, while the real clip is still playing.
+                Assert.IsTrue(source != null && source.isPlaying, "Fast-forward cut the cue short.");
+                Assert.That(AudioListener.volume, Is.EqualTo(.7f).Within(.001f));
+                Assert.That(source.volume, Is.EqualTo(.5f).Within(.001f));
+                Assert.IsFalse(source.ignoreListenerVolume);
+                manager.masterVolume = 0f;
+                Assert.That(AudioListener.volume, Is.Zero);
+                manager.masterVolume = .4f;
+                Assert.That(AudioListener.volume, Is.EqualTo(.4f).Within(.001f));
+
+                AudioListener.pause = true;
+                yield return new WaitForSecondsRealtime(.25f);
+                Assert.IsTrue(source != null, "Listener pause destroyed the unfinished cue.");
+                AudioListener.pause = false;
+                Assert.IsTrue(source.isPlaying, "The unfinished cue did not resume.");
+
+                while (source != null && Time.realtimeSinceStartup < start + 5f) yield return null;
+                Assert.IsTrue(source == null, "The finished cue was not cleaned up.");
+            }
+            finally
+            {
+                if (source != null) Object.Destroy(source.gameObject);
+                if (temporaryListener != null) Object.Destroy(temporaryListener);
+                if (temporaryManager != null) Object.Destroy(temporaryManager);
+                else if (manager != null) manager.masterVolume = originalMaster;
+                AudioListener.volume = originalOutput;
+                AudioListener.pause = originalPause;
+                Time.timeScale = originalScale;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator NearbyPhoneAndAlarmBurstsPlayOnceAndRecover()
+        {
+            yield return new EnterPlayMode();
+            var manager = AudioManager.Instance;
+            GameObject temporaryManager = null;
+            if (manager == null)
+            {
+                temporaryManager = new GameObject("Audio pacing fixture");
+                manager = temporaryManager.AddComponent<AudioManager>();
+            }
+            var camera = Camera.main;
+            var ear = camera != null ? camera.transform.position : Vector3.zero;
+            try
+            {
+                manager.RecentCues.Clear();
+                if (camera != null && camera.TryGetComponent<AudioListener>(out var listener) && listener.isActiveAndEnabled)
+                {
+                    manager.Play3D(SoundCue.Ringtone, ear + Vector3.right * 100f, 20f);
+                    CollectionAssert.IsEmpty(manager.RecentCues, "An inaudible phone must leave room for a nearby ring.");
+                }
+                for (int i = 0; i < 30; i++)
+                {
+                    manager.Play3D(SoundCue.Ringtone, ear, 20f);
+                    manager.Play2D(SoundCue.Ringtone);
+                    manager.Play2D(SoundCue.Siren);
+                    manager.Play3D(SoundCue.Siren, ear, 20f);
+                    manager.Play3D(SoundCue.MeleeHit, ear);
+                }
+                manager.Play3D(SoundCue.GoreImpact, ear);
+                CollectionAssert.AreEqual(new[] { SoundCue.Ringtone, SoundCue.Siren, SoundCue.MeleeHit, SoundCue.GoreImpact }, manager.RecentCues);
+
+                yield return new WaitForSecondsRealtime(.5f);
+                manager.Play3D(SoundCue.Ringtone, ear, 20f);
+                manager.Play3D(SoundCue.MeleeHit, ear);
+                CollectionAssert.AreEqual(new[] { SoundCue.Ringtone, SoundCue.Siren, SoundCue.MeleeHit, SoundCue.GoreImpact, SoundCue.MeleeHit }, manager.RecentCues);
+
+                yield return new WaitForSecondsRealtime(4f);
+                manager.Play3D(SoundCue.Ringtone, ear, 20f);
+                Assert.AreEqual(SoundCue.Ringtone, manager.LastCue, "A later ring should play after the quiet interval.");
+            }
+            finally
+            {
+                if (temporaryManager != null) Object.Destroy(temporaryManager);
+            }
+        }
+
         [Test]
         public void EveryCueShipsAuthoredTakes()
         {

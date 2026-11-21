@@ -181,8 +181,35 @@ namespace ProjectHollywood.Gameplay
         /// <summary>True while hosting, or about to host, a hangout. Any other host or join clears it.</summary>
         public static bool Hosting { get; set; }
 
+        /// <summary>
+        /// The host's hangout started in the OPEN WORLD (HangoutWorldLayout): trips run, and a map reached from it opens its
+        /// exit gate. Lives for the whole session (a trip changes scene; this stays). START A REAL MATCH clears it.
+        /// </summary>
+        public static bool World { get; set; }
+
+        /// <summary>The trip under way on this host, from the party leaving one scene until it stands in the next.</summary>
+        public static PendingTrip Trip;
+
+        /// <summary>The open world's speed trap board (record and last car) on this host, kept across trips; a new session clears it.</summary>
+        public static SpeedTrapState SpeedRecord;
+
         // Statics survive entering play mode when domain reload is off.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetForPlayMode() => Hosting = false;
+        private static void ResetForPlayMode() { Hosting = false; World = false; Trip = default; SpeedRecord = default; }
+    }
+
+    /// <summary>What the host carries across a trip's scene change (the scene's own MatchStateNetwork goes with the scene).</summary>
+    public struct PendingTrip
+    {
+        public bool active;
+        /// <summary>The road the trip belongs to, and whether it goes back out to the open world (to that road's end).</summary>
+        public int road;
+        public bool toWorld;
+        /// <summary>The voice channel, so the party stays on one line across the trip.</summary>
+        public string voiceChannel;
+        /// <summary>The models of the cars that had drivers: the same ones are waiting at the other end.</summary>
+        public int[] carModels;
+        /// <summary>Realtime the party left, for the trip's telemetry.</summary>
+        public float leftAt;
     }
 }

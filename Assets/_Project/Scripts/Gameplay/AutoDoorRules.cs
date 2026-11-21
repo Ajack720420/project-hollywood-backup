@@ -33,5 +33,32 @@ namespace ProjectHollywood.Gameplay
             Vector3 crossing = offset + velocity * (outside / into);
             return crossing.sqrMagnitude <= MaxEntryMiss * MaxEntryMiss;
         }
+
+        /// <summary>
+        /// Bidirectional door approach for an electric scooter rider: riding straight at an unlocked/unbraced door
+        /// from EITHER inside a house (heading out onto the porch) OR outside (heading in) swings it open cleanly
+        /// ahead of the front wheel. Moving sideways past the doorway still leaves it shut.
+        /// </summary>
+        public static bool ScooterApproaching(Vector3 feet, Vector3 doorCentre, Vector3 doorNormal, Vector3 velocity)
+        {
+            if (!GameplayPhysics.IsFinite(feet) || !GameplayPhysics.IsFinite(doorCentre) ||
+                !GameplayPhysics.IsFinite(doorNormal) || !GameplayPhysics.IsFinite(velocity)) return false;
+            if (Mathf.Abs(feet.y + .9f - doorCentre.y) > MaxHeightOffset) return false;
+            doorNormal.y = 0f; velocity.y = 0f;
+            if (doorNormal.sqrMagnitude < .01f || velocity.sqrMagnitude < MinRunSpeed * MinRunSpeed) return false;
+            doorNormal.Normalize();
+            Vector3 offset = feet - doorCentre; offset.y = 0f;
+            float reach = ElectricScooterRules.AutoDoorReach;
+            if (offset.sqrMagnitude > reach * reach) return false;
+            float side = Vector3.Dot(offset, doorNormal);
+            // Determine direction across the door plane from whichever side the rider is currently on.
+            Vector3 across = side >= 0f ? -doorNormal : doorNormal;
+            float distToPlane = Mathf.Abs(side);
+            if (distToPlane <= 0.05f) return true; // already crossing the threshold
+            float into = Vector3.Dot(velocity, across);
+            if (into < velocity.magnitude * 0.42f) return false;
+            Vector3 crossing = offset + velocity * (distToPlane / into);
+            return crossing.sqrMagnitude <= (MaxEntryMiss + 0.25f) * (MaxEntryMiss + 0.25f);
+        }
     }
 }

@@ -80,25 +80,47 @@ namespace ProjectHollywood.Gameplay
         public const float RamLaunchMin = 6f, RamLaunchMax = 17f, RamLaunchUp = 3.6f;
         /// <summary>An empty car left to drift this far below the map comes home.</summary>
         public const float FallRespawnY = -25f;
+        /// <summary>The open world has valleys under its bridges: a car only counts as fallen much further down.</summary>
+        public static float FallY(bool world) => world ? HangoutWorldLayout.FallY : FallRespawnY;
+
+        /// <summary>
+        /// The open world (HangoutWorldLayout): the same cars with a long top end, so the three-minute roads are a drive. Full
+        /// pull up to the single-map top speed, then it tails off: about ten seconds and 290 m from a standstill to 40 m/s.
+        /// Steering eases back further at speed so a flat-out car holds its lane.
+        /// </summary>
+        public const float WorldMaxForward = 40f, WorldFastSteerKeep = .28f;
+        public const float WorldAccelMid = 3.5f, WorldAccelTop = 1.8f, WorldMidSpeed = 32f;
+        /// <summary>Headlights reach further at speed in the open world: range and intensity from standstill to top speed.</summary>
+        public const float WorldLightRangeSlow = 24f, WorldLightRangeFast = 46f, WorldLightSlow = 5f, WorldLightFast = 7f;
+
+        public static float TopSpeed(bool world) => world ? WorldMaxForward : MaxForward;
+
+        /// <summary>Forward pull at a speed: the single-map number, or the open world's tailing-off curve.</summary>
+        public static float Acceleration(float speed, bool world) =>
+            !world || speed < MaxForward ? Accel : speed < WorldMidSpeed ? WorldAccelMid : WorldAccelTop;
 
         /// <summary>Speed along the car's heading after one physics step.</summary>
-        public static float ForwardStep(float speed, float throttle, bool handbrake, float dt)
+        public static float ForwardStep(float speed, float throttle, bool handbrake, float dt) => ForwardStep(speed, throttle, handbrake, dt, false);
+
+        public static float ForwardStep(float speed, float throttle, bool handbrake, float dt, bool world)
         {
             throttle = Mathf.Clamp(throttle, -1f, 1f);
-            float target = throttle >= 0f ? throttle * MaxForward : throttle * MaxReverse;
+            float target = throttle >= 0f ? throttle * TopSpeed(world) : throttle * MaxReverse;
             float rate;
             if (Mathf.Abs(throttle) < .05f) { target = 0f; rate = Coast; }
             else if (speed * throttle < 0f) rate = BrakeDecel;                      // pushing against the way it rolls: brakes
-            else rate = throttle > 0f ? Accel : ReverseAccel;
+            else rate = throttle > 0f ? Acceleration(speed, world) : ReverseAccel;
             if (handbrake) { target = 0f; rate = Mathf.Max(rate, HandbrakeDecel); }
             return Mathf.MoveTowards(speed, target, rate * Mathf.Max(0f, dt));
         }
 
         /// <summary>Turn rate in degrees per second: none standing still, full lock at a walking pace, eased back when fast.</summary>
-        public static float YawRate(float speed, float steer)
+        public static float YawRate(float speed, float steer) => YawRate(speed, steer, false);
+
+        public static float YawRate(float speed, float steer, bool world)
         {
             float rolling = Mathf.Clamp01(Mathf.Abs(speed) / SteerSpeedRef);
-            float fast = Mathf.Lerp(1f, FastSteerKeep, Mathf.Clamp01(Mathf.Abs(speed) / MaxForward));
+            float fast = Mathf.Lerp(1f, world ? WorldFastSteerKeep : FastSteerKeep, Mathf.Clamp01(Mathf.Abs(speed) / TopSpeed(world)));
             // Reversing flips the wheel, as it does in a real car.
             return Mathf.Clamp(steer, -1f, 1f) * MaxYawRate * rolling * fast * (speed < 0f ? -1f : 1f);
         }
@@ -122,6 +144,13 @@ namespace ProjectHollywood.Gameplay
 
         /// <summary>How hard a driven car jolts the camera of whoever it hits, 0..1.</summary>
         public static float Jolt(float speed) => Mathf.Clamp01(Mathf.Abs(speed) / MaxForward);
+
+        /// <summary>The engine's revs, 0..1 of the active top speed (the pitch and the speedometer scale with it).</summary>
+        public static float Revs(float speed, bool world) => Mathf.Clamp01(Mathf.Abs(speed) / TopSpeed(world));
+
+        /// <summary>Headlight reach and brightness at a speed (the open world lengthens them; a single map keeps 24 m at 5).</summary>
+        public static float LightRange(float speed, bool world) => world ? Mathf.Lerp(WorldLightRangeSlow, WorldLightRangeFast, Revs(speed, true)) : WorldLightRangeSlow;
+        public static float LightIntensity(float speed, bool world) => world ? Mathf.Lerp(WorldLightSlow, WorldLightFast, Revs(speed, true)) : WorldLightSlow;
 
         /// <summary>Whether a stale driver input still counts.</summary>
         public static bool InputFresh(float ageSeconds) => ageSeconds >= 0f && ageSeconds <= InputStaleSeconds;

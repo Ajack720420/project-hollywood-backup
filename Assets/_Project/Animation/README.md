@@ -79,10 +79,17 @@ to the manifest, and map the kind to the clip key in `MotionDriver.InteractionCl
 ## Re-baking
 
 Tools > Project Hollywood > Bake Motion Packs (or in batch mode:
-`-executeMethod ProjectHollywood.Editor.MotionBake.Bake`). The manifest is
+`-executeMethod ProjectHollywood.Editor.MotionBake.Bake`). That bakes only the hunter and the stand-in survivor;
+`-executeMethod ProjectHollywood.Editor.MotionBakeAll.Run` re-bakes every pack in `Resources/Motion` (each matched to its rig
+by name, report in `Recordings/Locomotion_2026-11/bake-all/`), which a change to the bake itself needs. The manifest is
 `motion_manifest.json`; each entry names a file in `Source/<key>.fbx` and sets:
 
-- `loop`: loop the clip; loops that do not close are cross-faded closed automatically
+- `loop`: loop the clip. A sampled loop usually ends a frame or two short of its first pose, so the step across the loop
+  point is two or three times any other step. The bake measures that against the clip's median step: a normal wrap is left
+  alone, a gap of up to about four steps is filled with the missing frames (slerped, `loopFill(+Nf ...)` in the bake log;
+  the cycle keeps the source's length and speed), and only clips that are not loops at all (a one-shot used as a loop)
+  are cross-faded closed. The cross-fade used to be applied to every walk and run: it cut a third off each cycle, blended
+  two different strides and ran the legs 1.3-1.5x too fast, so the jog looked hurt (fixed 18 Nov 2026)
 - `rootMode`: `loop` (remove travel, keep sway), `inplace` (remove travel), `keep` (keep travel, e.g. falls)
 - `yMode`: `keep`, `flat` (no hip height change), `rel` (remove the height path, for jumps), `ground` (keep the height path
   but lift frames where a limb would sink below the floor; rolls and falls recorded on a mat or a slope)

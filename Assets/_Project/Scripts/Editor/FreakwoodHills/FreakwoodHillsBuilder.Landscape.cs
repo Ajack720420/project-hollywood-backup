@@ -118,9 +118,10 @@ namespace ProjectHollywood.Editor.FreakwoodHills
         /// <summary>The oaks and scrub on the slopes: dark olive canopies in clusters, smaller sage mounds between.</summary>
         static void HillClumps(Transform root)
         {
-            var leaves = Tex(ExtTex + "Foliage001", "_Color"); var leafNormal = Tex(ExtTex + "Foliage001", "_NormalGL");
-            var oak = Mat("HillOak", new Color(.3f, .34f, .2f), .1f, 0f, leaves, leafNormal);
-            var sage = Mat("HillSage", new Color(.48f, .5f, .35f), .08f, 0f, leaves, leafNormal);
+            var leaves = Tex(ExtTex + "Foliage001", "_Color");
+            // Keep HillOak/HillSage matte without coarse normal map on low-poly slope domes so grazing sunset sky does not form mauve rings.
+            var oak = Mat("HillOak", new Color(.23f, .27f, .15f), .03f, 0f, leaves, null);
+            var sage = Mat("HillSage", new Color(.33f, .36f, .23f), .03f, 0f, leaves, null);
             var clumps = new GeoSet(8f);
             for (int i = 0; i < 1600; i++)
             {
@@ -134,7 +135,15 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                 if (cluster < .38f) continue;
                 bool isOak = cluster > .52f;
                 float s = isOak ? Rand(3.5f, 7f) : Rand(1.6f, 3.2f);
-                clumps[isOak ? oak : sage].Blob(p + Vector3.up * s * .22f, new Vector3(s, s * (isOak ? .55f : .45f), s * .85f), 4, 7);
+                // Sink clump base to the lowest surrounding slope point so downhill rims embed in hillside instead of hovering.
+                float rx = s * .8f, rz = s * .7f;
+                float minY = Mathf.Min(
+                    Mathf.Min(HillHeight(p.x - rx, p.z), HillHeight(p.x + rx, p.z)),
+                    Mathf.Min(HillHeight(p.x, p.z - rz), HillHeight(p.x, p.z + rz)));
+                float drop = Mathf.Max(0f, p.y - minY);
+                float sy = s * (isOak ? .56f : .46f) + drop * .55f;
+                var centre = p + Vector3.up * (s * .14f - drop * .45f);
+                clumps[isOak ? oak : sage].Blob(centre, new Vector3(s, sy, s * .85f), 4, 7);
             }
             Emit(clumps, root, "Hill scrub", UnityEngine.Rendering.ShadowCastingMode.Off, false);
         }

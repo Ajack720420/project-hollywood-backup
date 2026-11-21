@@ -44,7 +44,8 @@ namespace ProjectHollywood.Networking
 
         private bool BeginSessionOperation()
         {
-            if (IsSessionBusy || (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening))
+            if (_leavingSession || IsSessionBusy || (NetworkManager.Singleton != null
+                && (NetworkManager.Singleton.IsListening || NetworkManager.Singleton.ShutdownInProgress)))
             { LogStatus("A connection is already active or being prepared."); return false; }
             // Free edition: never start a session beneath native ad or consent UI (bounded; see PostMatchAds.BlocksSessionStart).
             if (ProjectHollywood.Ads.PostMatchAds.BlocksSessionStart)
@@ -55,6 +56,9 @@ namespace ProjectHollywood.Networking
             ProjectHollywood.Ads.PostMatchAds.SessionStarting();
             ProjectHollywood.Gameplay.SoloMatch.End(); // any new host or join is a multiplayer session unless StartSoloAsync says otherwise
             ProjectHollywood.Gameplay.HangoutSession.Hosting = false; // ...and a match, unless a host call asks for a hangout
+            ProjectHollywood.Gameplay.HangoutSession.World = false;   // ...on one map, unless it asks for the open world
+            ProjectHollywood.Gameplay.HangoutSession.Trip = default;
+            ProjectHollywood.Gameplay.HangoutSession.SpeedRecord = default;
             return true;
         }
 
@@ -120,18 +124,27 @@ namespace ProjectHollywood.Networking
             bool voluntary = _voluntaryDepartures.Remove(client);
             if (!_admitted.TryGetValue(client, out var ticket)) return;
             var match = MatchStateNetwork.Instance;
+            bool live = match != null && match.IsSpawned;
+            _recoveryCache.TryGetValue(client, out var state);
+            // The Diddy of a match in play hands the axe to the AI (DiddyStandInRules), whether he quit or dropped: the
+            // match no longer ends there, and no empty body stands in his place while the guests clear the map.
+            bool standIn = live && match.StandInTakesOverServer(state, _intentionalLeave);
             // A match or its results (NetDisconnectRules.HoldsPlaceForReturn): the dropped guest's place waits for them.
-            if (match != null && match.IsSpawned && NetDisconnectRules.HoldsPlaceForReturn(match.Phase.Value, voluntary, _intentionalLeave)
-                && _recoveryCache.TryGetValue(client, out var state))
+            bool held = live && state != null && NetDisconnectRules.HoldsPlaceForReturn(match.Phase.Value, voluntary, _intentionalLeave);
+            if (held)
             {
                 _recovery.Capture(ticket, state, Time.realtimeSinceStartupAsDouble);
-                var prefab = NetworkManager.Singleton.NetworkConfig.PlayerPrefab;
-                var proxyObject = Instantiate(prefab, state.position, Quaternion.Euler(0, state.yaw, 0));
-                var proxy = proxyObject.GetComponent<NetworkPlayerCharacter>();
-                proxy.ConfigureRecoveryProxyBeforeSpawn(state);
-                proxyObject.GetComponent<NetworkObject>().Spawn(true);
-                _recoveryProxies[ticket.peer] = proxy;
+                if (!standIn)
+                {
+                    var prefab = NetworkManager.Singleton.NetworkConfig.PlayerPrefab;
+                    var proxyObject = Instantiate(prefab, state.position, Quaternion.Euler(0, state.yaw, 0));
+                    var proxy = proxyObject.GetComponent<NetworkPlayerCharacter>();
+                    proxy.ConfigureRecoveryProxyBeforeSpawn(state);
+                    proxyObject.GetComponent<NetworkObject>().Spawn(true);
+                    _recoveryProxies[ticket.peer] = proxy;
+                }
             }
+            if (standIn) match.OrderStandInDiddyServer(client, state, held);
             _restoringPeers.Remove(ticket.peer);
             _admitted.Remove(client); _recoveryCache.Remove(client);
         }
@@ -157,7 +170,11 @@ namespace ProjectHollywood.Networking
         {
             if (!_admitted.TryGetValue(player.OwnerClientId, out var ticket) || !_restoringPeers.Remove(ticket.peer)) return null;
             if (_recoveryProxies.TryGetValue(ticket.peer, out var proxy) && proxy != null) CacheRecoveryState(proxy);
-            var result = _recovery.Claim(ticket, Time.realtimeSinceStartupAsDouble);
+            double now = Time.realtimeSinceStartupAsDouble;
+            // A Diddy the AI was filling in for takes over from it: where it has got to, with what it has left.
+            if (_recovery.CanClaim(ticket, now) && _recovery.TryGet(ticket.peer, out var held))
+                MatchStateNetwork.Instance?.RetireStandInServer(held.state.previousClientId, held.state);
+            var result = _recovery.Claim(ticket, now);
             RemoveRecoveryProxy(ticket.peer);
             return result;
         }
@@ -268,6 +285,16 @@ namespace ProjectHollywood.Networking
                     yield break;
                 }
                 if (_lastJoinMode == SessionMode.MultiplayerRelay) IsSessionBusy = false;
+                // The lobby itself is gone (the host closed it, or crashed out and the service removed it): there is
+                // nothing to come back to, so the rest of the grace isn't spent asking again.
+                if (connect.Status == TaskStatus.RanToCompletion && !connect.Result.success && NetDisconnectRules.SessionGone(connect.Result.errorMessage))
+                {
+                    MarkHostSessionEnded();
+                    NetworkManager.Singleton?.Shutdown();
+                    LogStatus(NetDisconnectRules.SessionGoneNotice);
+                    LeaveInternetSessionAfterDisconnect();
+                    yield break;
+                }
                 double deadline = Math.Min(until, Time.realtimeSinceStartupAsDouble + NetDisconnectRules.ReconnectAttemptSeconds);
                 while (generation == _connectionGeneration && Time.realtimeSinceStartupAsDouble < deadline
                     && manager != null && manager.IsListening && !manager.IsConnectedClient) yield return null;

@@ -525,12 +525,8 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             set[bottleClear].Lathe(grinder + Vector3.up * .4f, new[] { new Vector2(.06f, 0f), new Vector2(.09f, .18f), new Vector2(.1f, .22f) }, 12, false, false);
             set[Silver].Box(grinder + new Vector3(-.13f, .16f, 0f), new Vector3(.05f, .05f, .05f));
             // Cups on saucers by the machine, and a steel milk jug.
-            for (int k = 0; k < 3; k++)
-            {
-                var cup = top + new Vector3(-.12f, 0f, -.52f + k * .1f);
-                set[Porcelain].Lathe(cup, new[] { new Vector2(.05f, 0f), new Vector2(.06f, .008f), new Vector2(.03f, .012f), new Vector2(.034f, .02f), new Vector2(.04f, .06f), new Vector2(.037f, .06f) }, 12, false, false);
-            }
-            set[chrome].Lathe(top + new Vector3(-.05f, 0f, .85f), new[] { new Vector2(.06f, 0f), new Vector2(.075f, .12f), new Vector2(.06f, .16f) }, 12, false, true);
+            CafeFixtureShapes.Append(set[Porcelain], CafeFixtureShapes.Cups(top));
+            CafeFixtureShapes.Append(set[chrome], CafeFixtureShapes.Jug(top));
         }
 
         /// <summary>
@@ -561,6 +557,147 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             // Travelling the arc left to right, "out" is to the right: the profile's thickness sits on the rail's outer face.
             set[wood].Extrude(arc, rail, false, true);
             boxes.Add((at + Vector3.up * .45f, new Vector3(.42f, .9f, .42f), rot));
+        }
+
+        /// <summary>
+        /// Interior architectural trim along wall a→b (in the GeoSet's own coordinate space): skirting board, optional
+        /// chair rail / wainscot panels, cove/crown cornice, and door casings around full-height square openings.
+        /// faceSign: +1 trims the +n side (inward on a CCW perimeter), -1 the -n side, 0 both faces.
+        /// </summary>
+        static void TrimInteriorWall(GeoSet set, Vector3 a, Vector3 b, float y0, float y1, float t,
+            Material trimMat, Material panelMat = null, Material crownMat = null,
+            int faceSign = 0, bool withDado = false, bool withPanels = false, bool withCrown = true, params Geo.Opening[] openings)
+        {
+            Vector3 flat = b - a; flat.y = 0f; float len = flat.magnitude;
+            if (len < .6f) return;
+            Vector3 along = flat / len, n = new Vector3(-along.z, 0f, along.x);
+            Quaternion rot = Quaternion.LookRotation(n);
+            Vector3 origin = new Vector3(a.x, 0f, a.z);
+            crownMat ??= trimMat;
+            var faces = faceSign == 0 ? new[] { -1, 1 } : new[] { faceSign };
+            var floorHoles = (openings ?? System.Array.Empty<Geo.Opening>()).Where(o => o.sill <= y0 + .16f).OrderBy(o => o.u0).ToArray();
+            var dadoHoles = (openings ?? System.Array.Empty<Geo.Opening>()).Where(o => o.sill <= y0 + 1.08f).OrderBy(o => o.u0).ToArray();
+            var allHoles = (openings ?? System.Array.Empty<Geo.Opening>()).OrderBy(o => o.u0).ToArray();
+
+            foreach (int s in faces)
+            {
+                float half = t * .5f;
+                // Skirting broken at floor-level doorways and full-height French windows.
+                float cursor = 0f;
+                foreach (var o in floorHoles.Append(Geo.Opening.Square(len, len, y0, y0)))
+                {
+                    float seg = o.u0 - cursor;
+                    if (seg > .08f)
+                    {
+                        var mid = origin + along * ((cursor + o.u0) * .5f) + n * (s * (half + .014f));
+                        set[trimMat].Box(mid + Vector3.up * (y0 + .065f), new Vector3(seg, .13f, .028f), rot);
+                    }
+                    cursor = Mathf.Max(cursor, o.u1);
+                }
+                // Dado panel & chair rail broken at any opening whose sill falls below chair-rail height.
+                if (withDado)
+                {
+                    cursor = 0f;
+                    foreach (var o in dadoHoles.Append(Geo.Opening.Square(len, len, y0, y0)))
+                    {
+                        float seg = o.u0 - cursor;
+                        if (seg > .08f)
+                        {
+                            var mid = origin + along * ((cursor + o.u0) * .5f) + n * (s * (half + .014f));
+                            if (panelMat != null)
+                                set[panelMat].Box(origin + along * ((cursor + o.u0) * .5f) + n * (s * (half + .006f)) + Vector3.up * (y0 + .54f), new Vector3(seg, .92f, .012f), rot);
+                            set[trimMat].Box(mid + Vector3.up * (y0 + 1.02f), new Vector3(seg, .048f, .034f), rot);
+                        }
+                        cursor = Mathf.Max(cursor, o.u1);
+                    }
+                }
+
+                // Raised upper wainscot frames between full openings when requested.
+                if (withPanels && y1 - y0 > 2.8f)
+                {
+                    float bottom = y0 + 1.38f, top = y1 - .55f, ph = top - bottom;
+                    var field = panelMat ?? Mat("Wainscot", new Color(.86f, .84f, .79f), .35f);
+                    const float margin = .22f, strip = .05f, proj = .024f, gap = .16f;
+                    cursor = 0f;
+                    foreach (var o in allHoles.Append(Geo.Opening.Square(len, len, y0, y0)))
+                    {
+                        float usable = o.u0 - cursor - 2f * margin;
+                        if (usable >= .8f && ph > .85f)
+                        {
+                            int count = Mathf.Max(1, Mathf.RoundToInt(usable / 1.45f));
+                            float pw = (usable - gap * (count - 1)) / count;
+                            for (int i = 0; i < count; i++)
+                            {
+                                float u = cursor + margin + pw * .5f + i * (pw + gap);
+                                Vector3 mid = origin + along * u + Vector3.up * (bottom + ph * .5f) + n * (s * (half + proj * .5f));
+                                set[trimMat].Box(mid + Vector3.up * (ph * .5f - strip * .5f), new Vector3(pw, strip, proj), rot);
+                                set[trimMat].Box(mid - Vector3.up * (ph * .5f - strip * .5f), new Vector3(pw, strip, proj), rot);
+                                foreach (int e in new[] { -1, 1 })
+                                    set[trimMat].Box(mid + along * (e * (pw * .5f - strip * .5f)), new Vector3(strip, ph - 2f * strip, proj), rot);
+                                set[field].Box(origin + along * u + Vector3.up * (bottom + ph * .5f) + n * (s * (half + .004f)), new Vector3(pw - 2f * strip, ph - 2f * strip, .008f), rot);
+                            }
+                        }
+                        cursor = Mathf.Max(cursor, o.u1);
+                    }
+                }
+
+                // Stepped ceiling cornice running unbroken along y1.
+                if (withCrown)
+                    set[crownMat].Box(origin + along * (len * .5f) + Vector3.up * (y1 - .045f) + n * (s * (half + .02f)), new Vector3(len, .09f, .04f), rot);
+
+                // Casings around square floor-level doorways.
+                foreach (var o in floorHoles)
+                {
+                    if (o.arched) continue;
+                    float h = o.head - y0;
+                    if (h < 1.5f) continue;
+                    foreach (float u in new[] { o.u0 - .045f, o.u1 + .045f })
+                        set[trimMat].Box(origin + along * u + Vector3.up * (y0 + h * .5f) + n * (s * (half + .016f)), new Vector3(.09f, h, .032f), rot);
+                    float midU = (o.u0 + o.u1) * .5f, span = o.u1 - o.u0;
+                    set[trimMat].Box(origin + along * midU + Vector3.up * (y0 + h + .05f) + n * (s * (half + .022f)), new Vector3(span + .26f, .11f, .044f), rot);
+                    set[trimMat].Box(origin + along * midU + Vector3.up * (y0 + h + .125f) + n * (s * (half + .028f)), new Vector3(span + .34f, .045f, .056f), rot);
+                }
+                // Interior architrave casings & projecting sills round square windows.
+                foreach (var o in allHoles)
+                {
+                    if (o.arched || o.sill <= y0 + .16f) continue;
+                    float h = o.head - o.sill;
+                    if (h < .5f || o.sill < y0 || o.head > y1 + .05f) continue;
+                    float midU = (o.u0 + o.u1) * .5f, span = o.u1 - o.u0;
+                    foreach (float u in new[] { o.u0 - .04f, o.u1 + .04f })
+                        set[trimMat].Box(origin + along * u + Vector3.up * (o.sill + h * .5f) + n * (s * (half + .015f)), new Vector3(.08f, h + .04f, .03f), rot);
+                    set[trimMat].Box(origin + along * midU + Vector3.up * (o.head + .045f) + n * (s * (half + .02f)), new Vector3(span + .22f, .09f, .04f), rot);
+                    set[trimMat].Box(origin + along * midU + Vector3.up * (o.sill - .025f) + n * (s * (half + .035f)), new Vector3(span + .24f, .05f, .07f), rot);
+                }
+            }
+        }
+
+        /// <summary>Render-only transverse beams across a ceiling slab so rooms read as coffered rather than flat planes.</summary>
+        static void CeilingBeams(GeoSet set, Material m, Vector3 minCorner, Vector3 maxCorner, float ceilingY,
+            int alongXBeams, int alongZBeams, float width = .16f, float drop = .14f, bool chateau = false)
+        {
+            Vector3 At(float x, float y, float z) => chateau ? C(x, y, z) : new Vector3(x, y, z);
+            float sx = maxCorner.x - minCorner.x, sz = maxCorner.z - minCorner.z;
+            for (int i = 1; i <= alongXBeams; i++)
+            {
+                float z = Mathf.Lerp(minCorner.z, maxCorner.z, i / (float)(alongXBeams + 1));
+                set[m].Box(At((minCorner.x + maxCorner.x) * .5f, ceilingY - drop * .5f, z), new Vector3(sx, drop, width));
+            }
+            for (int i = 1; i <= alongZBeams; i++)
+            {
+                float x = Mathf.Lerp(minCorner.x, maxCorner.x, i / (float)(alongZBeams + 1));
+                set[m].Box(At(x, ceilingY - drop * .5f, (minCorner.z + maxCorner.z) * .5f), new Vector3(width, drop, sz));
+            }
+        }
+
+        /// <summary>A suspended pendant with a metal outer shade and recessed diffused interior lamp (no flat glowing white cone).</summary>
+        static void FramedPendant(GeoSet set, Vector3 at, float ceilingY, float radius, float height, Material shadeMat)
+        {
+            float cordLen = Mathf.Max(.15f, ceilingY - (at.y + height));
+            set[blackPaint].Box(at + Vector3.up * (height + cordLen * .5f), new Vector3(.014f, cordLen, .014f));
+            set[shadeMat].Cylinder(new Vector3(at.x, ceilingY - .02f, at.z), .045f, .02f, 8);
+            set[shadeMat].Lathe(at, new[] { new Vector2(radius, 0f), new Vector2(radius * .84f, height * .38f), new Vector2(radius * .22f, height), new Vector2(0f, height) }, 14, false, true);
+            set[pendantGlow].Disc(at + Vector3.up * (height * .18f), radius * .78f, 12, Vector3.down);
         }
     }
 }

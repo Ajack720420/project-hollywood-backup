@@ -50,7 +50,7 @@ namespace ProjectHollywood.Gameplay
         public static string Announcement(PartyEvent e) => e switch
         {
             PartyEvent.Blackout => $"BLACKOUT! THE POWER'S OUT FOR {Duration(e):0} SECONDS. MOVE IN THE DARK.",
-            PartyEvent.BassDrop => $"BASS DROP! THE DJ IS DROWNING OUT EVERY RING AND FOOTSTEP FOR {Duration(e):0}s.",
+            PartyEvent.BassDrop => $"BASS DROP! THE DJ IS DROWNING OUT EVERY BUZZING PHONE AND FOOTSTEP FOR {Duration(e):0}s.",
             PartyEvent.Paparazzi => $"PAPARAZZI! THE PRESS IS FLASHING DIDDY EVERYWHERE HE GOES FOR {Duration(e):0}s.",
             PartyEvent.SecuritySweep => $"SECURITY SWEEP! DIDDY'S CAMERAS SEE EVERY GUEST IN THE OPEN. GET IN A CLOSET.",
             PartyEvent.HypeMan => $"HYPE MAN! DIDDY'S BOY IS GASSING HIM UP. HE'S FASTER FOR {Duration(e):0} SECONDS.",

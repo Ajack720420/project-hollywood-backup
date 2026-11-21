@@ -56,9 +56,13 @@ namespace ProjectHollywood.Editor.Tests
             foreach (var clip in Resources.LoadAll<AudioClip>("Audio/Sfx"))
             {
                 int split = clip.name.LastIndexOf('_');
-                SoundCue cue = default;
-                Assert.IsTrue(split > 0 && Enum.TryParse(clip.name.Substring(0, split), out cue), "Unrecognised cue name " + clip.name);
-                found[cue] = found.TryGetValue(cue, out int count) ? count + 1 : 1;
+                Assert.Greater(split, 0, "Unrecognised cue name " + clip.name);
+                string name = clip.name.Substring(0, split);
+                if (Enum.TryParse(name, out SoundCue cue))
+                    found[cue] = found.TryGetValue(cue, out int count) ? count + 1 : 1;
+                else
+                    Assert.That(name, Is.EqualTo("SwimEntry").Or.EqualTo("SwimExit").Or.EqualTo("SwimStroke"),
+                        "Only the swimming presenter loads its samples directly.");
                 Assert.AreEqual(1, clip.channels, clip.name + " must be mono so it positions in 3D");
                 Assert.That(clip.length, Is.InRange(.03f, 3f), clip.name + " length");
                 var samples = new float[clip.samples * clip.channels];
@@ -83,11 +87,13 @@ namespace ProjectHollywood.Editor.Tests
                 var manager = go.AddComponent<AudioManager>();
                 foreach (var cue in RecordedCues.Keys) Assert.IsTrue(manager.HasRecordedVariants(cue), cue + " should have recorded variants");
 
+                // Playback has a cooldown. Test variant selection independently of its clock.
+                var resolve = typeof(AudioManager).GetMethod("ResolveClip", BindingFlags.NonPublic | BindingFlags.Instance);
+                var hitArgs = new object[] { SoundCue.MeleeHit, 1f };
                 string last = null; var seen = new HashSet<string>();
                 for (int i = 0; i < 40; i++)
                 {
-                    manager.Play3D(SoundCue.MeleeHit, Vector3.zero);
-                    string name = manager.LastClip.name;
+                    string name = ((AudioClip)resolve.Invoke(manager, hitArgs)).name;
                     StringAssert.StartsWith("MeleeHit_", name);
                     Assert.AreNotEqual(last, name, "The same take must never play twice in a row");
                     seen.Add(last = name);
@@ -101,7 +107,8 @@ namespace ProjectHollywood.Editor.Tests
                 manager.Play2D(SoundCue.Dial);
                 Assert.AreEqual("TipLineDial", manager.LastClip.name, "A cue with no files falls back to its generated clip");
 
-                manager.Play3D(SoundCue.BatStunHit, Vector3.zero);
+                var camera = Camera.main;
+                manager.Play3D(SoundCue.BatStunHit, camera != null ? camera.transform.position : Vector3.zero);
                 var recorded = manager.LastClip;
                 UnityEngine.Object.Destroy(go);
                 int until = Time.frameCount + 3;

@@ -21,7 +21,8 @@ namespace ProjectHollywood.Gameplay
         public static void Shot(HangoutGun gun, Vector3 position, float volume = 1f)
         {
             if (!Application.isPlaying || gun == HangoutGun.Fists) return;
-            int variant = _variant++ % Variants;
+            int variant = _variant;
+            _variant = (_variant + 1) % Variants;
             var takes = Recorded(gun);
             var clip = takes.Length > 0 && takes[variant % takes.Length] ? takes[variant % takes.Length] : Cached($"shot_{gun}_{variant}", () => BuildShot(gun, variant));
             float far = gun == HangoutGun.Shotgun ? 70f : gun == HangoutGun.Pistol ? 55f : 45f;
@@ -33,6 +34,60 @@ namespace ProjectHollywood.Gameplay
             if (!Application.isPlaying) return;
             var recorded = Resources.Load<AudioClip>("Audio/Vehicles/CarHorn");
             Play(recorded ? recorded : Cached("horn", BuildHorn), position, volume, 4f, 60f, 1f);
+        }
+
+        public static void StuntBoost(Vector3 position)
+        {
+            if (!Application.isPlaying || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
+            Play(Cached("stunt_boost", BuildStuntBoost), position, .78f, 6f, 75f, Random.Range(.97f, 1.05f));
+        }
+
+        public static void StuntChime(Vector3 position)
+        {
+            if (!Application.isPlaying || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
+            Play(Cached("stunt_chime", BuildStuntChime), position, .72f, 8f, 95f, 1f);
+        }
+
+        public static void StuntSmash(Vector3 position)
+        {
+            if (!Application.isPlaying || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
+            Play(Cached("stunt_smash", BuildStuntSmash), position, .68f, 5f, 65f, Random.Range(.88f, 1.12f));
+        }
+
+        public static void SteelPing(Vector3 position, float pitchMul = 1f)
+        {
+            if (!Application.isPlaying || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
+            Play(Cached("steel_ping", BuildSteelPing), position, .78f, 6f, 95f, pitchMul * Random.Range(.97f, 1.03f));
+        }
+
+        public static void TargetBreak(Vector3 position)
+        {
+            if (!Application.isPlaying || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
+            Play(Cached("target_break", BuildTargetBreak), position, .75f, 5f, 70f, Random.Range(.92f, 1.08f));
+        }
+
+        public static void BarrelBoom(Vector3 position)
+        {
+            if (!Application.isPlaying || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
+            Play(Cached("barrel_boom", BuildBarrelBoom), position, .95f, 10f, 130f, Random.Range(.95f, 1.05f));
+        }
+
+        public static void ZombieHit(Vector3 position, bool headshot)
+        {
+            if (!Application.isPlaying || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
+            Play(Cached(headshot ? "zombie_headshot" : "zombie_hit", () => BuildZombieHit(headshot)), position, headshot ? .9f : .72f, 5f, 75f, Random.Range(.93f, 1.07f));
+        }
+
+        public static void ZombieDeath(Vector3 position)
+        {
+            if (!Application.isPlaying || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
+            Play(Cached("zombie_death", BuildZombieDeath), position, .74f, 6f, 80f, Random.Range(.90f, 1.10f));
+        }
+
+        public static void ZombieGroan(Vector3 position)
+        {
+            if (!Application.isPlaying || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
+            Play(Cached("zombie_groan", BuildZombieGroan), position, .58f, 5f, 65f, Random.Range(.86f, 1.14f));
         }
 
         private static Dictionary<HangoutGun, AudioClip[]> _recorded;
@@ -70,16 +125,16 @@ namespace ProjectHollywood.Gameplay
         {
             if (!clip) return;
             Voices.RemoveAll(s => !s);
-            if (Voices.Count >= MaxVoices) { var first = Voices[0]; Voices.RemoveAt(0); if (first) Object.Destroy(first.gameObject); }
-            var go = new GameObject("Gun audio — " + clip.name) { hideFlags = HideFlags.DontSave };
-            go.transform.position = position;
-            var source = go.AddComponent<AudioSource>();
+            if (Voices.Count >= MaxVoices)
+            {
+                var first = Voices[0];
+                Voices.RemoveAt(0);
+                first.Stop();
+                Object.Destroy(first.gameObject);
+            }
+            var source = SpatialOneShot.Play(clip, position, volume, maxDistance, minDistance, pitch,
+                AudioRolloffMode.Logarithmic, "Gun audio — " + clip.name);
             Voices.Add(source);
-            source.clip = clip; source.spatialBlend = 1f; source.rolloffMode = AudioRolloffMode.Logarithmic;
-            source.minDistance = minDistance; source.maxDistance = maxDistance; source.pitch = pitch;
-            source.volume = Mathf.Clamp01((AudioManager.Instance ? AudioManager.Instance.masterVolume : .65f) * volume);
-            source.Play();
-            Object.Destroy(go, clip.length / Mathf.Max(.5f, pitch) + .15f);
         }
 
         // ---------------------------------------------------------------- synthesis
@@ -151,6 +206,161 @@ namespace ProjectHollywood.Gameplay
                 samples[i] = (float)System.Math.Tanh(s * .28f * chug) * .6f;
             }
             return Make("car_engine", samples, true);
+        }
+
+        private static AudioClip BuildStuntBoost()
+        {
+            int n = (int)(Rate * .48f);
+            var samples = new float[n];
+            var rng = new System.Random(7101);
+            float phase = 0f, low = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate, u = t / .48f;
+                float freq = Mathf.Lerp(115f, 490f, u * u);
+                phase += 2f * Mathf.PI * freq / Rate;
+                float noise = (float)(rng.NextDouble() * 2.0 - 1.0);
+                low += (noise - low) * .16f;
+                float env = Mathf.Clamp01(t / .025f) * Mathf.Exp(-t * 4.5f);
+                samples[i] = (float)System.Math.Tanh((Mathf.Sin(phase) * .7f + low * 1.15f) * env * 1.4f);
+            }
+            return Make("stunt_boost", samples, false);
+        }
+
+        private static AudioClip BuildStuntChime()
+        {
+            int n = (int)(Rate * .58f);
+            var samples = new float[n];
+            float[] notes = { 523.25f, 659.25f, 783.99f, 1174.66f };
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate, s = 0f;
+                for (int k = 0; k < notes.Length; k++)
+                {
+                    float dt = t - k * .032f;
+                    if (dt > 0f) s += Mathf.Sin(2f * Mathf.PI * notes[k] * dt) * Mathf.Exp(-dt * 6.5f) * .36f;
+                }
+                samples[i] = (float)System.Math.Tanh(s);
+            }
+            return Make("stunt_chime", samples, false);
+        }
+
+        private static AudioClip BuildStuntSmash()
+        {
+            int n = (int)(Rate * .32f);
+            var samples = new float[n];
+            var rng = new System.Random(7109);
+            float low = 0f, phase = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate;
+                float noise = (float)(rng.NextDouble() * 2.0 - 1.0);
+                low += (noise - low) * .22f;
+                phase += 2f * Mathf.PI * Mathf.Lerp(160f, 52f, Mathf.Clamp01(t / .16f)) / Rate;
+                samples[i] = (float)System.Math.Tanh((noise * Mathf.Exp(-t * 36f) * .7f + low * Mathf.Exp(-t * 14f) * .9f + Mathf.Sin(phase) * Mathf.Exp(-t * 16f) * .8f));
+            }
+            return Make("stunt_smash", samples, false);
+        }
+
+        private static AudioClip BuildSteelPing()
+        {
+            int n = (int)(Rate * .46f);
+            var samples = new float[n];
+            float[] partials = { 1318.5f, 1975.5f, 2793.8f, 4186.0f };
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate, s = 0f;
+                for (int k = 0; k < partials.Length; k++)
+                    s += Mathf.Sin(2f * Mathf.PI * partials[k] * t) * Mathf.Exp(-t * (9f + k * 4.5f)) * (.45f / (k + 1));
+                samples[i] = (float)System.Math.Tanh(s * 1.6f);
+            }
+            return Make("steel_ping", samples, false);
+        }
+
+        private static AudioClip BuildTargetBreak()
+        {
+            int n = (int)(Rate * .28f);
+            var samples = new float[n];
+            var rng = new System.Random(7301);
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate;
+                float crisp = (float)(rng.NextDouble() * 2.0 - 1.0) * Mathf.Exp(-t * 28f);
+                float tinkle = (Mathf.Sin(2f * Mathf.PI * 3100f * t) + Mathf.Sin(2f * Mathf.PI * 4650f * t)) * .3f * Mathf.Exp(-t * 20f);
+                samples[i] = (float)System.Math.Tanh(crisp + tinkle);
+            }
+            return Make("target_break", samples, false);
+        }
+
+        private static AudioClip BuildBarrelBoom()
+        {
+            int n = (int)(Rate * .78f);
+            var samples = new float[n];
+            var rng = new System.Random(7411);
+            float phase = 0f, low = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate;
+                float noise = (float)(rng.NextDouble() * 2.0 - 1.0);
+                low += (noise - low) * .08f;
+                phase += 2f * Mathf.PI * Mathf.Lerp(110f, 36f, Mathf.Clamp01(t / .35f)) / Rate;
+                float sub = Mathf.Sin(phase) * Mathf.Exp(-t * 4.8f);
+                samples[i] = (float)System.Math.Tanh((noise * Mathf.Exp(-t * 14f) * .5f + low * Mathf.Exp(-t * 4.5f) * 1.4f + sub * 1.2f) * 1.3f);
+            }
+            return Make("barrel_boom", samples, false);
+        }
+
+        private static AudioClip BuildZombieHit(bool headshot)
+        {
+            int n = (int)(Rate * (headshot ? .24f : .18f));
+            var samples = new float[n];
+            var rng = new System.Random(headshot ? 7507 : 7517);
+            float phase = 0f, low = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate;
+                float noise = (float)(rng.NextDouble() * 2.0 - 1.0);
+                low += (noise - low) * .25f;
+                phase += 2f * Mathf.PI * Mathf.Lerp(headshot ? 520f : 190f, 70f, Mathf.Clamp01(t / .09f)) / Rate;
+                float pop = headshot ? Mathf.Sin(2f * Mathf.PI * 1650f * t) * Mathf.Exp(-t * 34f) * .55f : 0f;
+                samples[i] = (float)System.Math.Tanh(low * Mathf.Exp(-t * 22f) + Mathf.Sin(phase) * Mathf.Exp(-t * 24f) + pop);
+            }
+            return Make(headshot ? "zombie_headshot" : "zombie_hit", samples, false);
+        }
+
+        private static AudioClip BuildZombieDeath()
+        {
+            int n = (int)(Rate * .46f);
+            var samples = new float[n];
+            var rng = new System.Random(7603);
+            float phase = 0f, low = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate;
+                float noise = (float)(rng.NextDouble() * 2.0 - 1.0);
+                low += (noise - low) * .12f;
+                float freq = Mathf.Lerp(145f, 58f, t / .46f);
+                phase += 2f * Mathf.PI * freq / Rate;
+                float env = Mathf.Clamp01(t / .04f) * Mathf.Exp(-t * 3.8f);
+                samples[i] = (float)System.Math.Tanh((Mathf.Sin(phase) * .75f + Mathf.Sin(phase * 1.5f) * .35f + low * .6f) * env * 1.3f);
+            }
+            return Make("zombie_death", samples, false);
+        }
+
+        private static AudioClip BuildZombieGroan()
+        {
+            int n = (int)(Rate * .42f);
+            var samples = new float[n];
+            float phase = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate;
+                float freq = Mathf.Lerp(95f, 118f, Mathf.Sin(t * 7f) * .5f + .5f);
+                phase += 2f * Mathf.PI * freq / Rate;
+                float env = Mathf.Sin(Mathf.PI * t / .42f);
+                samples[i] = (float)System.Math.Tanh((Mathf.Sin(phase) * .6f + Mathf.Sin(phase * 2.03f) * .3f) * env);
+            }
+            return Make("zombie_groan", samples, false);
         }
 
         private static AudioClip Make(string name, float[] samples, bool loop)

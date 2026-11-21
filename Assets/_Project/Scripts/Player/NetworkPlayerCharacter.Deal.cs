@@ -90,6 +90,9 @@ namespace ProjectHollywood.Player
             float height = IsDowned ? DealRules.DownedHeight : IsCrouching.Value ? 1.15f : 1.8f;
             _cc.height = height;
             _cc.center = new Vector3(0f, height * .5f + (height < 1f ? .02f : 0f), 0f);
+            bool scooter = IsRidingScooter;
+            _cc.stepOffset = scooter ? ElectricScooterRules.RideStepOffset : ElectricScooterRules.DefaultStepOffset;
+            _cc.slopeLimit = scooter ? ElectricScooterRules.RideSlopeLimit : ElectricScooterRules.DefaultSlopeLimit;
         }
 
         // ---------------------------------------------------------------- going down
@@ -101,6 +104,7 @@ namespace ProjectHollywood.Player
         public void TakeAxeHitServer(int damage, ulong attackerId, Vector3 swingDirection = default)
         {
             if (!IsServer || !IsAlive.Value || Role.Value != PlayerRole.Survivor || IsTraitor.Value) return;
+            DismountScooterIfRidingServer("KNOCKED OFF SCOOTER");
             if (IsDowned && !IsFalling) { FinishDownedServer(attackerId); return; }
             if (IsDealt) return;
             if (DealActive && Health.Value - damage <= 0)
@@ -470,7 +474,7 @@ namespace ProjectHollywood.Player
             _oilReadyAt = PresentationTime + DealRules.TraitorOilCooldownSeconds;
             Vector3 spot = transform.position;
             if (UnityEngine.AI.NavMesh.SamplePosition(spot, out var hit, 1.5f, UnityEngine.AI.NavMesh.AllAreas) && Mathf.Abs(hit.position.y - spot.y) < 1f) spot = hit.position;
-            PourTraitorOilRpc(spot, NetworkObjectId);
+            MatchStateNetwork.Instance?.SpawnOilSpillServer(spot, NetworkObjectId, true);
             MechanicsNoticeServer(TraitorOil.Value > 0 ? $"BABY OIL DOWN · {TraitorOil.Value} LEFT" : "BABY OIL DOWN · THAT WAS THE LAST OF IT");
             return true;
         }

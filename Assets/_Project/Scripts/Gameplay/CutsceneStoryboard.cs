@@ -126,8 +126,8 @@ namespace ProjectHollywood.Gameplay
 
             // 3. The gate: they run for it, the camera behind them, and the Feds blow it: their shape against the smoke and the lights.
             var g = Mark(b, stage.gate);
-            // Left of the middle, so the gate's own sign doesn't sit on its FBI.
-            Prop(b, CutsceneProp.Kind.RaidVan, 0, g, -2.6f, 9f, 90f);
+            // Left of the middle and slightly angled inward so the gate framing shows the FBI flank, lightbar & push-bar nose together.
+            Prop(b, CutsceneProp.Kind.RaidVan, 0, g, -2.35f, 9.2f, 76f);
             int gate = Shot(b, "gate", 1.7f, g, Hero + ".gate", new Vector3(-1.7f, 2.6f, -13.2f), new Vector3(-1.25f, 2.5f, -11f),
                 new Vector3(-.1f, .9f, 2f), new Vector3(0f, 1.3f, 4f), 26f, 26f, handheld: true);
             b.sequence.shots[gate].shotSize = FlintCinematicShotSize.Wide;

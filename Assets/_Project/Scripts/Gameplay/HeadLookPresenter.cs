@@ -18,6 +18,10 @@ namespace ProjectHollywood.Gameplay
         public const float GuestNotice = 14f, DiddyNotice = 12f, DiddyFieldOfView = 120f;
         private const float MaxYaw = 70f, MaxPitchUp = 28f, MaxPitchDown = 38f, NeckShare = .4f, SenseSeconds = .25f;
         private const float InSeconds = .3f, OutSeconds = .5f, MaxCorrection = 80f;
+        /// <summary>With the drawn body turned this far from the look, a head with nothing to watch looks along the look.</summary>
+        public const float LookAlongBeyond = 15f;
+        /// <summary>Fastest the head's aim swings round (degrees a second): it sweeps across the front from one shoulder to the other.</summary>
+        public const float HeadSweep = 420f;
 
         private sealed class Look
         {
@@ -26,6 +30,12 @@ namespace ProjectHollywood.Gameplay
             public NetworkPlayerCharacter target;
             public Vector3 point;
             public bool hasPoint;
+            // The body's facing (BodyFacing), and which shoulder the head looks back over (FacingRules.ShoulderSide).
+            public SkeletalActionPresentation shown;
+            public int side;
+            // The angle off the chest the head aims at, swept toward the wanted one (no jump when the look passes behind).
+            public float aimOff;
+            public bool aimSet;
             public Vector3 facingBefore, facingAfter;
         }
 
@@ -74,8 +84,8 @@ namespace ProjectHollywood.Gameplay
                     look.hasPoint = true;
                 }
                 look.weight = Mathf.MoveTowards(look.weight, has ? 1f : 0f, dt / (has ? InSeconds : OutSeconds));
-                if (look.weight <= .001f) { look.hasPoint = false; look.yaw = 0f; continue; }
-                Turn(actor, look);
+                if (look.weight <= .001f) { look.hasPoint = false; look.yaw = 0f; look.aimSet = false; continue; }
+                Turn(actor, look, dt);
             }
             Remember();
             // Characters that left the match.
@@ -119,8 +129,17 @@ namespace ProjectHollywood.Gameplay
                 look.target = actor.Role.Value == PlayerRole.Hunter ? NearestGuestInView(actor) : DiddyInSight(actor);
             }
             var target = look.target;
-            if (target == null || !target.IsSpawned || !target.IsAlive.Value || target.IsHidden.Value) return false;
-            if (target.Role.Value == PlayerRole.Hunter && target.IsCloaked.Value) return false;
+            bool noTarget = target == null || !target.IsSpawned || !target.IsAlive.Value || target.IsHidden.Value ||
+                (target.Role.Value == PlayerRole.Hunter && target.IsCloaked.Value);
+            if (noTarget)
+            {
+                // Nobody to watch, but the body runs one way while the player looks another (BodyFacing's travel stance): the
+                // head looks where the player looks, the capsule's facing, which every peer has.
+                if (!look.shown) look.shown = actor.GetComponent<SkeletalActionPresentation>();
+                if (look.shown == null || Mathf.Abs(look.shown.BodyYawOffset) < LookAlongBeyond) return false;
+                point = look.head.position + actor.transform.forward * 12f;
+                return true;
+            }
             Transform head = target.Role.Value == PlayerRole.Hunter
                 ? (target.hunterVisualRoot ? Find(target, target.hunterVisualRoot).head : null)
                 : (target.survivorVisualRoot ? Find(target, target.survivorVisualRoot).head : null);
@@ -188,14 +207,17 @@ namespace ProjectHollywood.Gameplay
         // the clip's own heading is capped (a clip that already has the head turned away isn't wrenched round); the neck takes
         // its share first and the head then finishes from wherever the neck left it, so the heading lands where it was aimed.
         // Up and down, the target's height is added to the clip's own tilt (nobody's chin snaps level).
-        private void Turn(NetworkPlayerCharacter actor, Look look)
+        private void Turn(NetworkPlayerCharacter actor, Look look, float dt)
         {
             Fresh(look.neck); Fresh(look.head);
             Vector3 chest = ChestFacing(look, actor);
             Vector3 toward = look.point - look.head.position;
             Vector3 flat = new Vector3(toward.x, 0f, toward.z);
             if (flat.sqrMagnitude < .01f) return;
-            float off = Vector3.SignedAngle(chest, flat, Vector3.up);
+            // Looking back past straight behind, the head stays over the shoulder it was on (no flip from one to the other).
+            float off = FacingRules.ShoulderSide(Vector3.SignedAngle(chest, flat, Vector3.up), ref look.side);
+            look.aimOff = look.aimSet ? Mathf.MoveTowards(look.aimOff, off, HeadSweep * dt) : off;
+            look.aimSet = true; off = look.aimOff;
             Vector3 aim = Quaternion.AngleAxis(Mathf.Clamp(off, -MaxYaw, MaxYaw), Vector3.up) * chest;
             float tilt = Mathf.Clamp(-Mathf.Atan2(toward.y, flat.magnitude) * Mathf.Rad2Deg, -MaxPitchUp, MaxPitchDown);
             // Past the clamp the turn eases off rather than holding at the stop (someone right behind you isn't stared at).

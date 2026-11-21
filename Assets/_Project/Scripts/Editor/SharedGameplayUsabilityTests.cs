@@ -170,8 +170,8 @@ namespace ProjectHollywood.Editor.Tests
         public void MovementSerializationPreservesPendingJumpAndCancellation()
         {
             var input = new MovementCommand { sequence = 7, epoch = 3, jump = true, cancelJump = true };
-            var snapshot = new MovementSnapshot { serial = 9, sequence = 7, epoch = 3,
-                jumpState = new JumpWindowState { buffered = .08f, grounded = .04f } };
+            var snapshot = new MovementSnapshot { serial = 9, sequence = 7, epoch = 3, turnCamera = true,
+                jumpState = new JumpWindowState { buffered = .08f, grounded = .04f }, planar = new Vector2(3.5f, -1.25f) };
             using (var writer = new FastBufferWriter(256, Unity.Collections.Allocator.Temp))
             {
                 writer.WriteNetworkSerializable(input); writer.WriteNetworkSerializable(snapshot);
@@ -183,6 +183,8 @@ namespace ProjectHollywood.Editor.Tests
                     Assert.AreEqual(input.sequence, restoredInput.sequence);
                     Assert.IsTrue(JumpRules.SameState(snapshot.jumpState, restoredSnapshot.jumpState));
                     Assert.AreEqual(snapshot.serial, restoredSnapshot.serial);
+                    Assert.IsTrue(restoredSnapshot.turnCamera, "a teleport's camera turn survives the wire");
+                    Assert.AreEqual(snapshot.planar, restoredSnapshot.planar, "the movement weight's velocity survives the wire");
                 }
             }
         }

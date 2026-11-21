@@ -40,6 +40,17 @@ namespace ProjectHollywood.Editor.WhiteParty
                 }
                 count++;
             }
+            foreach (var source in Replace("Locked gate frame", "Gate cross beam"))
+            {
+                var b = source.bounds;
+                bool cross = b.size.x > 1f || b.size.z > 1f;
+                steel.SoftBox(b.center, b.size, .022f);
+                if (!cross)
+                {
+                    steel.SoftBox(V(b.center.x, b.min.y + .04f, b.center.z), V(b.size.x + .14f, .08f, b.size.z + .14f), .015f);
+                    steel.SoftBox(V(b.center.x, b.max.y - .04f, b.center.z), V(b.size.x + .08f, .08f, b.size.z + .08f), .012f);
+                }
+            }
             Emit("CV_Street_police_A_frames_and_painted_boards", paint, Mat("CivicPoliceEnamel", new Color(.055f, .16f, .36f), .32f));
             Emit("CV_Street_police_reflective_board_stripes", reflective, Mat("CivicReflectiveWhite", new Color(.82f, .85f, .8f), .4f));
             Emit("CV_Street_police_hinges_braces_bolts_and_feet", steel, Original("Steel"));

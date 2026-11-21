@@ -26,6 +26,9 @@ namespace ProjectHollywood.Editor.FreakwoodHills
         public int Vertices => v.Count;
         public int Triangles => t.Count / 3;
 
+        /// <summary>Turn the texture's grain orientation without changing geometry or the source PBR maps.</summary>
+        public void SwapUvAxes() { for (int i = 0; i < uv.Count; i++) uv[i] = new Vector2(uv[i].y, uv[i].x); }
+
         // ---------------------------------------------------------------- primitives
 
         int Vert(Vector3 p, Vector3 normal, Vector2 texture) { v.Add(p); n.Add(normal); uv.Add(texture); return v.Count - 1; }
@@ -315,6 +318,56 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             na.Normalize(); nb.Normalize(); nc.Normalize();
             int i = Vert(a, na, Project(a, na)), j = Vert(b, nb, Project(b, nb)), k = Vert(c, nc, Project(c, nc));
             t.Add(i); t.Add(j); t.Add(k);
+        }
+
+        /// <summary>TriSmooth with all three UVs projected along one normal, so a smooth-shaded tube's texture does not tear where
+        /// its corner normals straddle two projection axes.</summary>
+        public void TriSmooth(Vector3 a, Vector3 b, Vector3 c, Vector3 na, Vector3 nb, Vector3 nc, Vector3 uvNormal)
+        {
+            var cross = Vector3.Cross(b - a, c - a);
+            if (cross.sqrMagnitude < 1e-14f) return;
+            if (Vector3.Dot(cross, na + nb + nc) < 0f) { var s = b; b = c; c = s; var sn = nb; nb = nc; nc = sn; }
+            na.Normalize(); nb.Normalize(); nc.Normalize();
+            int i = Vert(a, na, Project(a, uvNormal)), j = Vert(b, nb, Project(b, uvNormal)), k = Vert(c, nc, Project(c, uvNormal));
+            t.Add(i); t.Add(j); t.Add(k);
+        }
+
+        /// <summary>A smooth triangle with authored UVs, for continuous grain on shaped organic surfaces.</summary>
+        public void TriSmoothUV(Vector3 a, Vector3 b, Vector3 c, Vector3 na, Vector3 nb, Vector3 nc, Vector2 ua, Vector2 ub, Vector2 uc)
+        {
+            var cross = Vector3.Cross(b - a, c - a);
+            if (cross.sqrMagnitude < 1e-14f) return;
+            if (Vector3.Dot(cross, na + nb + nc) < 0f)
+            {
+                (b, c) = (c, b); (nb, nc) = (nc, nb); (ub, uc) = (uc, ub);
+            }
+            int i = Vert(a, na.normalized, ua), j = Vert(b, nb.normalized, ub), k = Vert(c, nc.normalized, uc);
+            t.Add(i); t.Add(j); t.Add(k);
+        }
+
+        /// <summary>Append a finished world-space mesh while retaining its shared vertices and authored UVs.</summary>
+        public void AppendIndexed(Mesh mesh)
+        {
+            var positions=mesh.vertices; var normals=mesh.normals; var texture=mesh.uv; var indices=mesh.triangles;
+            if (normals.Length!=positions.Length || texture.Length!=positions.Length)
+                throw new System.InvalidOperationException("Mesh needs complete normals and UVs: "+mesh.name);
+            var remap=new Dictionary<int,int>();
+            int Copy(int old)
+            {
+                if (!remap.TryGetValue(old,out int index))
+                {
+                    index=Vert(positions[old],normals[old],texture[old]); remap.Add(old,index);
+                }
+                return index;
+            }
+            for (int i=0;i<indices.Length;i+=3)
+            {
+                int a=indices[i],b=indices[i+1],c=indices[i+2];
+                var cross=Vector3.Cross(positions[b]-positions[a],positions[c]-positions[a]);
+                if (cross.sqrMagnitude<1e-14f) continue;
+                if (Vector3.Dot(cross,normals[a]+normals[b]+normals[c])<0) (b,c)=(c,b);
+                t.Add(Copy(a)); t.Add(Copy(b)); t.Add(Copy(c));
+            }
         }
 
         /// <summary>

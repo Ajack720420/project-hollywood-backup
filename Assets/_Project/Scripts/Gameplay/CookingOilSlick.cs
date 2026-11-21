@@ -25,17 +25,18 @@ namespace ProjectHollywood.Gameplay
         public bool Tripped => _tripped;
         public static IReadOnlyList<CookingOilSlick> All => Live;
 
-        public static CookingOilSlick Spawn(Vector3 point, bool server, ulong spiller, bool forGuests = false, float lifetime = UniqueItemRules.OilSlickSeconds)
+        public static CookingOilSlick Spawn(Vector3 point, bool server, ulong spiller, bool forGuests = false,
+            float lifetime = UniqueItemRules.OilSlickSeconds, bool playSplash = true)
         {
             var go = new GameObject(forGuests ? "TraitorBabyOilSlick" : "CookingOilSlick");
             go.transform.position = point + Vector3.up * .03f;
             if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
             {
                 WeaponFx.Slick(go.transform, UniqueItemRules.OilSlickRadius, forGuests ? BabyOil : Amber, lifetime);
-                if (!forGuests) WeaponFx.Splash(point + Vector3.up * .08f);
+                if (playSplash && !forGuests) WeaponFx.Splash(point + Vector3.up * .08f);
             }
             // The traitor's pour is quiet: a guest has to notice the sheen, not hear it.
-            AudioManager.Instance?.Play3D(SoundCue.BabyOilSplash, point, forGuests ? 4f : 18f);
+            if (playSplash) AudioManager.Instance?.Play3D(SoundCue.BabyOilSplash, point, forGuests ? 4f : 18f);
             var slick = go.AddComponent<CookingOilSlick>();
             slick._server = server; slick._spiller = spiller; slick._forGuests = forGuests; slick._life = lifetime;
             return slick;

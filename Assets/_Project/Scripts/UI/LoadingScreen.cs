@@ -1,3 +1,5 @@
+using ProjectHollywood.Gameplay;
+using ProjectHollywood.Networking;
 using ProjectHollywood.Player;
 using Unity.Netcode;
 using UnityEngine;
@@ -26,7 +28,7 @@ namespace ProjectHollywood.UI
             "Only one guest a match can sign the 360 Deal, and nobody is told who it was.",
             "Diddy carrying a guest off? Nobody breaks free alone: stun him with a bat, freeze ray, air horn or fryer oil to drop them.",
             "Traitors trip guests, lock closets and jam doors. Think twice before you share a closet.",
-            "Decoy burners buzz just like a phone full of photos. Throw one away from where you're really going.",
+            "Decoy phones buzz just like a phone full of photos. Throw one away from where you're really going.",
             "Diddy's pink cocaine opens up at halftime: double speed for ten seconds, once a match.",
             "The Blackout Shades are stashed near a signing table. Diddy who finds them can go invisible.",
             "BLACKOUT: the power cuts out. Flashlights still work, and they give you away.",
@@ -36,7 +38,7 @@ namespace ProjectHollywood.UI
             "You're a CIA operative: photograph the evidence and upload it at a Starlink. Upload enough to open an escape gate.",
             "When the gate blows, half the party has to make it out, or the party never ends.",
             "Survive an axe hit and you get a sugar rush. Use it to get away.",
-            "The club under the mansion has phones and stashes. Don't get cornered on the dance floor.",
+            "Indoor rooms and dance floors have evidence and Starlinks, but fewer ways out. Don't get cornered.",
             "Bats are rare and break after one swing. Make it count.",
             "Every unsent photo makes you more nervous and slower. Carry three and he will catch you.",
             "HYPE MAN: Diddy's boy gasses him up and he runs a quarter faster for a while. Stay out of sight.",
@@ -53,9 +55,18 @@ namespace ProjectHollywood.UI
         private bool _showing;
         private float _shownAt, _tipAt, _fade, _matchSceneAt = -1f;
         private int _tipIndex;
+        // An open-world trip (WorldTripRules): the scene the party is heading to. The screen stays up until this scene is
+        // active and its hangout has stood everyone at the arrival point, not merely until the player is spawned (they are
+        // spawned the whole way through a trip).
+        private string _tripScene;
+        private const float TripNoArrivalSeconds = 25f;
+        private string[] TipList => _tripScene != null ? WorldTripRules.Tips : Tips;
 
         /// <summary>True while the screen is up (or fading out).</summary>
         public static bool Visible => _instance != null && _instance._showing;
+
+        /// <summary>An open-world trip's loading screen is up, waiting for the party to stand in the next scene.</summary>
+        public static bool TripLoading => _instance != null && _instance._showing && _instance._tripScene != null;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Install()
@@ -71,7 +82,26 @@ namespace ProjectHollywood.UI
         {
             if (!Enabled) return;
             if (_instance == null) Install();
-            if (_instance != null) _instance.Begin(headline);
+            if (_instance != null) { _instance._tripScene = null; _instance.Begin(headline); }
+        }
+
+        /// <summary>An open-world trip is leaving for <paramref name="scene"/>: up until the party stands there.</summary>
+        public static void ShowForTrip(string scene, string headline)
+        {
+            if (!Enabled || string.IsNullOrEmpty(scene)) return;
+            if (_instance == null) Install();
+            if (_instance == null) return;
+            _instance._tripScene = scene;
+            _instance._fade = 0f; _instance._showing = false;   // a fresh start even if a fade was under way
+            _instance.Begin(headline);
+        }
+
+        /// <summary>The host couldn't start the trip: drop the screen.</summary>
+        public static void CancelTrip()
+        {
+            if (_instance == null || _instance._tripScene == null) return;
+            _instance._tripScene = null;
+            if (_instance._showing && _instance._fade <= 0f) _instance._fade = .0001f;
         }
 
         private void Awake() => Build();
@@ -97,7 +127,7 @@ namespace ProjectHollywood.UI
             _title.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, .7f);
             UiFactory.CreatePanel(go.transform, "Accent", new Vector2(.06f, .192f), new Vector2(.16f, .197f), Vector2.zero, Vector2.zero, HollywoodUiTheme.Coral).GetComponent<Image>().raycastTarget = false;
             _tip = Label(go.transform, "Tip", 22, TextAnchor.UpperLeft, new Color(.88f, .89f, .87f), new Vector2(.06f, .085f), new Vector2(.72f, .18f), false);
-            _count = Label(go.transform, "TipCount", 14, TextAnchor.LowerRight, HollywoodUiTheme.Muted, new Vector2(.75f, .085f), new Vector2(.94f, .12f), true);
+            _count = Label(go.transform, "TipCount", 18, TextAnchor.LowerRight, HollywoodUiTheme.Muted, new Vector2(.75f, .085f), new Vector2(.94f, .12f), true);
 
             var bar = UiFactory.CreatePanel(go.transform, "Bar", new Vector2(.06f, .055f), new Vector2(.94f, .061f), Vector2.zero, Vector2.zero, new Color(1f, 1f, 1f, .12f));
             bar.GetComponent<Image>().raycastTarget = false;
@@ -120,15 +150,16 @@ namespace ProjectHollywood.UI
             if (_showing && _fade <= 0f) return;
             _showing = true; _fade = 0f; _matchSceneAt = -1f;
             _shownAt = Time.unscaledTime;
-            _tipIndex = Random.Range(0, Tips.Length);
+            _tipIndex = Random.Range(0, TipList.Length);
             ShowTip();
             _canvas.enabled = true; _group.alpha = 1f;
         }
 
         private void ShowTip()
         {
-            _tip.text = Tips[_tipIndex % Tips.Length];
-            _count.text = $"TIP {_tipIndex % Tips.Length + 1} / {Tips.Length}";
+            var tips = TipList;
+            _tip.text = tips[_tipIndex % tips.Length];
+            _count.text = $"TIP {_tipIndex % tips.Length + 1} / {tips.Length}";
             _tipAt = Time.unscaledTime + TipSeconds;
         }
 
@@ -141,10 +172,25 @@ namespace ProjectHollywood.UI
             if (!_showing && Enabled && inSession && scene == MenuScene) Begin("JOINING THE PARTY");
             if (!_showing) return;
 
-            if (scene != MenuScene && _matchSceneAt < 0f) _matchSceneAt = Time.unscaledTime;
-            bool spawned = scene != MenuScene && NetworkPlayerCharacter.LocalPlayer != null && NetworkPlayerCharacter.LocalPlayer.IsSpawned;
-            bool gaveUp = Time.unscaledTime - _shownAt > GiveUpSeconds || (scene == MenuScene && !inSession && Time.unscaledTime - _shownAt > 1f) ||
-                (_matchSceneAt >= 0f && Time.unscaledTime - _matchSceneAt > NoPlayerSeconds);
+            bool spawned, gaveUp;
+            if (_tripScene != null)
+            {
+                // A trip: done once the destination is the active scene and its hangout is live (everyone stood at the arrival).
+                if (scene == _tripScene && _matchSceneAt < 0f) _matchSceneAt = Time.unscaledTime;
+                var match = MatchStateNetwork.Instance;
+                spawned = scene == _tripScene && NetworkPlayerCharacter.LocalPlayer != null && NetworkPlayerCharacter.LocalPlayer.IsSpawned &&
+                    match != null && match.IsSpawned && match.gameObject.scene.name == _tripScene && match.Phase.Value == MatchPhase.Playing;
+                gaveUp = Time.unscaledTime - _shownAt > GiveUpSeconds || (scene == MenuScene && !inSession && Time.unscaledTime - _shownAt > 1f) ||
+                    (_matchSceneAt >= 0f && Time.unscaledTime - _matchSceneAt > TripNoArrivalSeconds);
+                if (_fade <= 0f && (spawned || gaveUp)) _tripScene = null;
+            }
+            else
+            {
+                if (scene != MenuScene && _matchSceneAt < 0f) _matchSceneAt = Time.unscaledTime;
+                spawned = scene != MenuScene && NetworkPlayerCharacter.LocalPlayer != null && NetworkPlayerCharacter.LocalPlayer.IsSpawned;
+                gaveUp = Time.unscaledTime - _shownAt > GiveUpSeconds || (scene == MenuScene && !inSession && Time.unscaledTime - _shownAt > 1f) ||
+                    (_matchSceneAt >= 0f && Time.unscaledTime - _matchSceneAt > NoPlayerSeconds);
+            }
             if (_fade <= 0f && (spawned || gaveUp)) _fade = .0001f;
 
             if (_fade > 0f)

@@ -28,10 +28,12 @@ namespace ProjectHollywood.Gameplay
         public const float StrokeHeadPitch = 14f, StrokeLevelMax = 40f;
         /// <summary>How quickly the sink follows its target (per second); slow enough to keep the clips' own bob.</summary>
         public const float SinkFollow = 3f;
+        /// <summary>A foot comes no higher than this under the waterline (the kick's heel otherwise breaks the surface).</summary>
+        public const float FeetBelowWater = .12f;
 
         /// <summary>Is a character whose feet are at <paramref name="feet"/> in this swim area (its top face)?</summary>
         public static bool Inside(Bounds area, Vector3 feet) =>
-            feet.x > area.min.x && feet.x < area.max.x && feet.z > area.min.z && feet.z < area.max.z &&
+            feet.x >= area.min.x && feet.x <= area.max.x && feet.z >= area.min.z && feet.z <= area.max.z &&
             feet.y < area.max.y + AboveSurface && feet.y > area.max.y - BelowSurface;
 
         /// <summary>How far to sink the posed pelvis so a treading head, or a stroking back, sits at the waterline.</summary>
@@ -46,6 +48,54 @@ namespace ProjectHollywood.Gameplay
             if (along < .05f) return 0f;   // not lying along the facing (a turn, a blend): leave it
             float pitch = Mathf.Atan2(pelvisToHead.y, along) * Mathf.Rad2Deg;
             return Mathf.Clamp(StrokeHeadPitch - pitch, -StrokeLevelMax, StrokeLevelMax);
+        }
+
+        /// <summary>Hauling out onto an edge: its top may be at most this far over the waterline (a dock is ~0.7 m, a yacht's
+        /// side 2.5 m), and the climb takes this long (the swim_out clip, a 1.1 s pull-up, plays a little fast over it).</summary>
+        public const float HaulOutMaxRise = 1.15f, HaulOutMinRise = .05f, HaulOutSeconds = .9f;
+
+        /// <summary>
+        /// Is there an edge a swimmer at <paramref name="feet"/> heading <paramref name="dir"/> can haul out onto? Something
+        /// solid just ahead at the waterline, with a flat walkable top within HaulOutMaxRise of the water and not itself water.
+        /// <paramref name="landing"/> is where the feet go (just over the edge), <paramref name="edge"/> what was climbed.
+        /// </summary>
+        public static bool FindHaulOut(Vector3 feet, Vector3 dir, float waterline, float radius, float height, Transform self, out Vector3 landing, out Transform edge)
+        {
+            landing = default; edge = null;
+            // Probe from the waterline up to the reach every 20 cm: a dock's deck is a slab near its top with open water under
+            // it, so a ray at the waterline alone passes beneath the edge the swimmer is pressed against.
+            RaycastHit wall = default; bool found = false;
+            for (float h = .05f; h <= HaulOutMaxRise - .05f; h += .2f)
+            {
+                Vector3 probe = new Vector3(feet.x, Mathf.Max(feet.y + .25f, waterline + h), feet.z);
+                foreach (var hit in Physics.RaycastAll(probe, dir, radius + .5f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                {
+                    if (self != null && hit.transform.IsChildOf(self)) continue;
+                    if (!found || hit.distance < wall.distance) { wall = hit; found = true; }
+                }
+            }
+            if (!found) return false;
+            // Straight ahead first, then beside it along the edge (a bench, a post or a cleat can stand right at the edge).
+            Vector3 side = Vector3.Cross(Vector3.up, dir).normalized;
+            foreach (float off in new[] { 0f, .6f, -.6f, 1.2f, -1.2f })
+            {
+                Vector3 over = wall.point + dir * (radius + .3f) + side * off; over.y = waterline + HaulOutMaxRise + .3f;
+                if (!Physics.Raycast(over, Vector3.down, out var top, HaulOutMaxRise + .5f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
+                float rise = top.point.y - waterline;
+                if (rise < HaulOutMinRise || rise > HaulOutMaxRise || top.normal.y < .75f) continue;
+                if (SwimWater.At(top.point + Vector3.up * .02f) != null) continue;   // more water (the swim surface), not an edge
+                // Over the edge, not through a wall: just above the top, the way from the swimmer to the landing must be open.
+                Vector3 above = new Vector3(feet.x, top.point.y + .2f, feet.z), toLanding = new Vector3(top.point.x - feet.x, 0f, top.point.z - feet.z);
+                bool blocked = false;
+                foreach (var hit in Physics.RaycastAll(above, toLanding.normalized, toLanding.magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                    if (self == null || !hit.transform.IsChildOf(self)) { blocked = true; break; }
+                if (blocked) continue;
+                Vector3 spot = top.point + Vector3.up * .02f;
+                if (!GameplayPhysics.CanOccupy(spot + Vector3.up * .03f, height, radius, self)) continue;
+                landing = spot; edge = wall.transform;
+                return true;
+            }
+            return false;
         }
 
         /// <summary>The sink limited so the feet stay above the pool floor (the treading feet hang ~0.6 m under the pelvis).</summary>

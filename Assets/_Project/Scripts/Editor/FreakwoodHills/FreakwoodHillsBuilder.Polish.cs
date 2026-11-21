@@ -78,7 +78,14 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             float y = Upper;
             void Bench(Vector3 foot, float length, Material seat)
             {
-                set[seat].Bevel(foot + Vector3.up * .37f, new Vector3(length, .15f, .44f), Quaternion.identity, .05f);
+                set[seat].Bevel(foot + Vector3.up * .36f, new Vector3(length, .14f, .44f), Quaternion.identity, .05f);
+                for (int r = -1; r <= 1; r++) set[gold].Box(foot + new Vector3(r * (length * .25f), .432f, 0f), new Vector3(.018f, .01f, .4f));
+                foreach (int end in new[] { -1, 1 })
+                {
+                    set[ivory].Bevel(foot + new Vector3(end * (length * .5f - .11f), .48f, 0f), new Vector3(.13f, .13f, .38f), Quaternion.identity, .045f);
+                    set[gold].Box(foot + new Vector3(end * (length * .5f - .08f), .18f, 0f), new Vector3(.04f, .04f, .32f));
+                }
+                set[gold].Box(foot + Vector3.up * .16f, new Vector3(length - .18f, .035f, .035f));
                 foreach (int a in new[] { -1, 1 }) foreach (int b in new[] { -1, 1 })
                     set[gold].Box(foot + new Vector3(a * (length * .5f - .08f), .15f, b * .16f), new Vector3(.04f, .3f, .04f));
                 boxes.Add((foot + Vector3.up * .22f, new Vector3(length, .45f, .44f), Quaternion.identity));
@@ -110,10 +117,22 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                 FlowerBowl(set, chest + new Vector3(.5f, .86f, 0f), master ? flowerWhite : flowerPink);
                 set[gold].Cylinder(chest + new Vector3(-.55f, .86f, 0f), .05f, .3f, 8);
                 set[pendantGlow].Lathe(chest + new Vector3(-.55f, 1.16f, 0f), new[] { new Vector2(.14f, 0f), new Vector2(.1f, .2f) }, 10, false, false);
-                // The bench at the bed's foot; a plant in the other corner; a canvas on the wall facing the sitting corner.
+                // The bench at the bed's foot; a plant in the other corner; a canvas on the wall facing the sitting corner; chandeliers, sconces & south drapes.
                 Bench(C(s * 13f, y, 4.75f), 1.5f, accent);
                 HousePlant(set, boxes, C(master ? 17.55f : -8f, y, 10.55f), 1.5f);
                 Painting(set, C(master ? 18f : -7.5f, y + 1.9f, master ? 6.6f : 5.4f), Vector3.left, 1.3f, 1f, master ? 2 : 4);
+                Chandelier(set, C(s * 13f, EaveWall - .26f, 5.2f), .68f, .78f);
+                foreach (float sz in new[] { 7.05f, 9.55f }) Sconce(set, C(wall, y + 1.95f, sz), Vector3.right);
+                foreach (float sx in new[] { dx - .85f, dx + .85f }) Sconce(set, C(sx, y + 1.72f, 11f), Vector3.back);
+                float endZ = master ? 6.6f : 5.4f;
+                foreach (float sz in new[] { endZ - .92f, endZ + .92f }) Sconce(set, C(master ? 18f : -7.5f, y + 1.9f, sz), Vector3.left);
+                foreach (float bx in new[] { 9.25f, 12.75f, 16.25f })
+                {
+                    float wx = s * bx;
+                    Rod(set, Brass, C(wx - 1.05f, y + 2.95f, .62f), C(wx + 1.05f, y + 2.95f, .62f), .022f, 8);
+                    foreach (int d in new[] { -1, 1 })
+                        set[fabric].Bevel(C(wx + d * .88f, y + 1.48f, .62f), new Vector3(.32f, 2.92f, .12f), Quaternion.identity, .025f);
+                }
             }
 
             // The gallery over the vestibule: a marble console under a canvas on each side wall, two velvet benches on the runner
@@ -121,13 +140,28 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             // arches (z 11.2..13.5) and the gallery's checkpoint (z 17) stay clear.
             foreach (int s in new[] { -1, 1 })
             {
+                var wallFacing = s > 0 ? Vector3.left : Vector3.right;
                 var console = C(s * 6.79f, y, 17.8f);
                 set[marbleFloor].Bevel(console + Vector3.up * .84f, new Vector3(.42f, .06f, 1.6f), Quaternion.identity, .015f);
                 foreach (float dz in new[] { -.68f, .68f }) set[gold].Box(console + new Vector3(0f, .405f, dz), new Vector3(.06f, .81f, .06f));
                 set[gold].Box(console + new Vector3(0f, .16f, 0f), new Vector3(.05f, .04f, 1.36f));
                 boxes.Add((console + Vector3.up * .45f, new Vector3(.42f, .9f, 1.6f), Quaternion.identity));
                 Urn(set[trim], console + new Vector3(0f, .87f, -.5f), .5f); Urn(set[trim], console + new Vector3(0f, .87f, .5f), .5f);
-                Painting(set, C(s * 7f, y + 2.15f, 17.8f), s > 0 ? Vector3.left : Vector3.right, 1.9f, 1.25f, s > 0 ? 7 : 0);
+                set[gold].Bevel(console + new Vector3(0f, .88f, 0f), new Vector3(.26f, .02f, .42f), Quaternion.identity, .005f);
+                set[ivory].Bevel(console + new Vector3(0f, .915f, 0f), new Vector3(.2f, .05f, .28f), Quaternion.identity, .005f);
+                set[velvet].Bevel(console + new Vector3(0f, .96f, 0f), new Vector3(.17f, .04f, .24f), Quaternion.Euler(0f, 12f, 0f), .005f);
+                Painting(set, C(s * 7f, y + 2.15f, 17.8f), wallFacing, 1.9f, 1.25f, s > 0 ? 7 : 0);
+                foreach (float sz in new[] { 16.5f, 19.1f }) Sconce(set, C(s * 7f, y + 2.15f, sz), wallFacing);
+                // Flanking gallery paintings in the empty south wall bays + brass picture lights.
+                Painting(set, C(s * 7f, y + 2.05f, 15.0f), wallFacing, 1.15f, 1.45f, s > 0 ? 2 : 5);
+                Rod(set, Brass, C(s * 7f, y + 2.9f, 15.0f), C(s * 6.82f, y + 2.94f, 15.0f), .012f, 6);
+                set[Brass].Bevel(C(s * 6.8f, y + 2.94f, 15.0f), new Vector3(.07f, .045f, .55f), Quaternion.identity, .01f);
+                set[pendantGlow].Box(C(s * 6.8f, y + 2.915f, 15.0f), new Vector3(.04f, .01f, .48f));
+                // Pedestals with brass sculptural orbs flanking the corners of the gallery balustrade opening.
+                var ped = C(s * 6.55f, y, 13.8f);
+                set[marbleFloor].Bevel(ped + Vector3.up * .55f, new Vector3(.42f, 1.1f, .42f), Quaternion.identity, .02f);
+                set[gold].Lathe(ped + Vector3.up * 1.1f, new[] { new Vector2(.14f, 0f), new Vector2(.08f, .1f), new Vector2(.16f, .24f), new Vector2(.1f, .38f), new Vector2(0f, .4f) }, 12, false, false);
+                boxes.Add((ped + Vector3.up * .55f, new Vector3(.44f, 1.1f, .44f), Quaternion.identity));
                 Bench(C(s * 2.6f, y, 15.4f), 1.5f, velvet);
                 HousePlant(set, boxes, C(s * 6.45f, y, 21.45f), 1.9f);
             }
@@ -136,8 +170,8 @@ namespace ProjectHollywood.Editor.FreakwoodHills
         // ---------------------------------------------------------------- the garden terrace
 
         /// <summary>The garden terrace in front of the château (château-local, in its shell set): clipped cones in stone pots on the
-        /// wings' piers and either side of the end pavilions' bays (under the lanterns, out of the doors and windows), and a table
-        /// for four under a parasol in front of each wing, leaving the paving's run along the house open on both sides.</summary>
+        /// wings' piers and either side of the end pavilions' bays (under the lanterns, out of the doors and windows), a table
+        /// for four under a parasol in front of each wing, tabletop service sets, and carved stone terrace benches along the balustrade.</summary>
         static void TerraceDressing(GeoSet set, List<(Vector3, Vector3, Quaternion)> boxes)
         {
             void Pot(Vector3 foot) { Topiary(set, foot, .8f, true); boxes.Add((foot + Vector3.up * .8f, new Vector3(.7f, 1.6f, .7f), Quaternion.identity)); }
@@ -148,6 +182,13 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                 foreach (float x in new[] { 19.35f, 23.65f }) Pot(C(s * x, Ffl, -1.5f));
                 var table = C(s * 13.5f, Ffl, -6.6f);
                 BistroTable(set, boxes, table);
+                // Tabletop service: silver champagne bucket, bottle, two crystal goblets & tabletop brass hurricane lantern.
+                set[chrome].Lathe(table + new Vector3(.18f, .76f, .1f), new[] { new Vector2(.07f, 0f), new Vector2(.095f, .19f), new Vector2(.09f, .19f) }, 12, false, true);
+                set[bottleGreen].Cylinder(table + new Vector3(.18f, .86f, .1f), .036f, .24f, 8);
+                foreach (var gx in new[] { -.22f, -.1f })
+                    set[bottleClear].Lathe(table + new Vector3(gx, .76f, -.16f), new[] { new Vector2(.032f, 0f), new Vector2(.008f, .02f), new Vector2(.008f, .07f), new Vector2(.04f, .13f), new Vector2(0f, .13f) }, 8, false, true);
+                set[gold].Cylinder(table + new Vector3(-.18f, .76f, .16f), .055f, .03f, 8);
+                set[pendantGlow].Cylinder(table + new Vector3(-.18f, .79f, .16f), .04f, .12f, 8);
                 for (int k = 0; k < 4; k++)
                 {
                     var d = Quaternion.Euler(0f, 45f + k * 90f, 0f) * Vector3.forward;
@@ -156,6 +197,15 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                 set[teakOrWood()].Cylinder(table, .035f, 2.5f, 8);
                 set[cushion].Lathe(table + Vector3.up * 2.1f, new[] { new Vector2(1.45f, 0f), new Vector2(1.45f, .02f), new Vector2(1.4f, .2f), new Vector2(.05f, .55f), new Vector2(0f, .58f) }, 8, false, true, twist: Mathf.PI / 8f);
                 set[teakOrWood()].Cylinder(table + Vector3.up * 2.6f, .05f, .1f, 8);
+                // Carved limestone terrace benches tucked neatly along the south balustrade piers facing the château facade.
+                foreach (float bx in new[] { 10.6f, 18.0f })
+                {
+                    var tb = C(s * bx, Ffl, -9.5f);
+                    set[trim].Bevel(tb + Vector3.up * .44f, new Vector3(1.85f, .08f, .52f), Quaternion.identity, .02f);
+                    foreach (int sx in new[] { -1, 1 }) set[trim].Bevel(tb + new Vector3(sx * .7f, .22f, 0f), new Vector3(.18f, .44f, .44f), Quaternion.identity, .02f);
+                    set[cushion].Bevel(tb + Vector3.up * .51f, new Vector3(1.75f, .06f, .46f), Quaternion.identity, .015f);
+                    boxes.Add((tb + Vector3.up * .26f, new Vector3(1.85f, .52f, .52f), Quaternion.identity));
+                }
             }
         }
 
@@ -196,6 +246,12 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             boxes.Add((stand + Vector3.up * .27f, new Vector3(.5f, .54f, .42f), Quaternion.identity));
             Painting(set, new Vector3(-40f, floor + 2.05f, 71.6f), Vector3.back, 1.3f, .8f, 5);
             Sconce(set, new Vector3(-38.55f, floor + 1.5f, 71.6f), Vector3.back);
+            // Guest house bath upgrades: vanity sconces, sage bath runner, towel rail & warm lantern pendant.
+            foreach (float sx in new[] { -41.06f, -38.94f }) Sconce(set, new Vector3(sx, floor + 1.6f, 65.9f), Vector3.back);
+            Rug(set, new Vector3(-40.15f, floor + .013f, 62.9f), 2.1f, 1.05f, ivory, sage, gold);
+            Rod(set, Brass, new Vector3(-42.58f, floor + 1.28f, 64.18f), new Vector3(-42.58f, floor + 1.28f, 64.78f), .016f, 8);
+            set[sage].Bevel(new Vector3(-42.56f, floor + 1.04f, 64.48f), new Vector3(.04f, .46f, .40f), Quaternion.identity, .012f);
+            Chandelier(set, new Vector3(-40.1f, floor + 3.6f, 63.2f), .38f, .5f);
 
             // (Phone draws: each material a house's set adds is one more draw wherever the house is in view, so the extras reuse the
             // set's own: walnut, brass, the window frames' bronze, marble, the rugs' and the sofa's fabrics; new to it are only the
@@ -211,12 +267,16 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             set[pendantGlow].Lathe(console + new Vector3(0f, 1.25f, -.6f), new[] { new Vector2(.17f, 0f), new Vector2(.12f, .22f) }, 12, false, false);
             boxes.Add((console + Vector3.up * .41f, new Vector3(.45f, .82f, 2f), Quaternion.identity));
             Painting(set, new Vector3(-36.925f, floor + 1.95f, 66.1f), Vector3.right, 1.5f, 1f, 1);
+            foreach (float sz in new[] { 65.05f, 67.15f }) Sconce(set, new Vector3(-36.925f, floor + 1.95f, sz), Vector3.right);
+            Painting(set, new Vector3(-32.25f, floor + 2.22f, 71.6f), Vector3.back, 1.1f, .82f, 3);
+            Chandelier(set, new Vector3(-34.4f, floor + 3.65f, 67.6f), .58f, .68f);
             Sofa(set, boxes, new Vector3(-32.25f, floor, 68f), Vector3.left, .9f, .85f, sage, ivory, Walnut);
             FloorLamp(set, boxes, new Vector3(-32.25f, floor, 69.95f));
             HousePlant(set, boxes, new Vector3(-31.9f, floor, 71.15f), 1.6f);
-            // A walnut table for two in the south-east corner, sage seats.
+            // A walnut table for two in the south-east corner, sage seats, plus ceramic centerpiece pitcher.
             var table = new Vector3(-32.45f, floor, 61.3f);
             set[Walnut].Bevel(table + Vector3.up * .74f, new Vector3(.8f, .04f, .8f), Quaternion.identity, .01f);
+            set[ivory].Lathe(table + Vector3.up * .76f, new[] { new Vector2(.06f, 0f), new Vector2(.08f, .1f), new Vector2(.04f, .2f), new Vector2(.055f, .24f) }, 10, true, true);
             foreach (int a in new[] { -1, 1 }) foreach (int b in new[] { -1, 1 }) set[Walnut].Box(table + new Vector3(a * .34f, .36f, b * .34f), new Vector3(.05f, .72f, .05f));
             boxes.Add((table + Vector3.up * .38f, new Vector3(.8f, .76f, .8f), Quaternion.identity));
             WoodChair(set, boxes, new Vector3(-33.2f, floor, 61.3f), Vector3.right, sage);
@@ -241,6 +301,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
         /// the guest house's extras, mostly the set's own materials (walnut, travertine, bronze, the sofa's stripe and ivory).</summary>
         static void PoolHouseExtras(GeoSet set, List<(Vector3, Vector3, Quaternion)> boxes, float z0, float z1, float floor)
         {
+            float px0 = ProjectHollywood.Gameplay.FreakwoodHillsLayout.PoolHouse.minX;
             var stone = Mat("Travertine counter", new Color(.86f, .8f, .7f), .45f);
             var stripe = Fabric("PoolStripe", new Color(.2f, .52f, .62f));
             var ivory = Mat("IvoryUpholstery", new Color(.9f, .87f, .8f), .25f);
@@ -255,8 +316,15 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                 set[i % 2 == 0 ? bottleAmber : bottleGreen].Lathe(bar + new Vector3(-.65f + i * .13f, .83f, .05f), new[] { new Vector2(.04f, 0f), new Vector2(.045f, h * .6f), new Vector2(.02f, h * .78f), new Vector2(.02f, h), new Vector2(0f, h) }, 8, false, false);
             }
             set[Brass].Lathe(bar + new Vector3(.45f, .83f, 0f), new[] { new Vector2(.05f, 0f), new Vector2(.18f, .07f), new Vector2(.19f, .08f), new Vector2(0f, .02f) }, 16, false, false);
+            set[Brass].Lathe(bar + new Vector3(.18f, .83f, -.04f), new[] { new Vector2(.06f, 0f), new Vector2(.065f, .17f), new Vector2(.04f, .21f) }, 10, true, true);
             boxes.Add((bar + Vector3.up * .41f, new Vector3(1.6f, .82f, .45f), Quaternion.identity));
             Painting(set, new Vector3(-37.6f, floor + 1.75f, -3.425f), Vector3.forward, 1.5f, .95f, 4);
+            // Coastal gallery canvases & sconces on the north lounge wall panels, plus warm ceiling chandelier.
+            foreach (var (ax, seed) in new[] { (px0 + 1.50f, 7), (px0 + 3.40f, 5) })
+                Painting(set, new Vector3(ax, floor + 2.1f, z1 - .42f), Vector3.back, 1.25f, 1.05f, seed);
+            foreach (float sx in new[] { px0 + .65f, px0 + 2.45f, -38.30f, -35.85f })
+                Sconce(set, new Vector3(sx, floor + 1.95f, z1 - .42f), Vector3.back);
+            Chandelier(set, new Vector3(px0 + 3.1f, 4.05f, -1.0f), .52f, .62f);
             HousePlant(set, boxes, new Vector3(-34.85f, floor, .15f), 1.6f);
 
             var towels = new Vector3(-38.5f, floor, z0 + .4f + .225f);
@@ -271,6 +339,11 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             for (int k = -1; k <= 1; k++) set[Walnut].Bevel(bench + new Vector3(0f, .44f, k * .135f), new Vector3(1.6f, .04f, .11f), Quaternion.identity, .008f);
             foreach (int a in new[] { -1, 1 }) set[Walnut].Bevel(bench + new Vector3(a * .7f, .21f, 0f), new Vector3(.06f, .42f, .38f), Quaternion.identity, .008f);
             boxes.Add((bench + Vector3.up * .23f, new Vector3(1.6f, .46f, .42f), Quaternion.identity));
+            // Pool house changing room: striped coastal runner rug, partition art, sconces & flush ceiling lantern.
+            Rug(set, new Vector3(px0 + 3.05f, floor + .013f, z0 + 2.35f), 2.1f, 2.3f, ivory, stripe, gold);
+            Painting(set, new Vector3(-37.5f, floor + 1.95f, -3.59f), Vector3.back, 1.45f, .95f, 2);
+            foreach (float sx in new[] { -38.55f, -36.45f }) Sconce(set, new Vector3(sx, floor + 1.95f, -3.59f), Vector3.back);
+            set[pendantGlow].Lathe(new Vector3(px0 + 3.05f, 3.92f, z0 + 2.35f), new[] { new Vector2(.22f, 0f), new Vector2(.2f, .16f), new Vector2(0f, .18f) }, 14, true, true);
         }
 
         // ---------------------------------------------------------------- mirrors

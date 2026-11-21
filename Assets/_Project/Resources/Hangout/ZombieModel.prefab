@@ -1,0 +1,193 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &3084981425896959841
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6571502761053314729}
+  m_Layer: 0
+  m_Name: ZombieModel
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6571502761053314729
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3084981425896959841}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 8240627898310272092}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &658726554267110546
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 6571502761053314729}
+    m_Modifications:
+    - target: {fileID: -9060571438848371620, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+      propertyPath: m_Name
+      value: hand_r
+      objectReference: {fileID: 0}
+    - target: {fileID: -7490035926686627567, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+      propertyPath: m_Name
+      value: pelvis
+      objectReference: {fileID: 0}
+    - target: {fileID: -6425464252399279761, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+      propertyPath: m_Name
+      value: ball_r
+      objectReference: {fileID: 0}
+    - target: {fileID: -5875608883938751440, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+      propertyPath: m_Name
+      value: foot_r
+      objectReference: {fileID: 0}
+    - target: {fileID: -5420849009684984287, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+      propertyPath: m_Name
+      value: lowerarm_r
+      objectReference: {fileID: 0}
+    - target: {fileID: -5031079930732357383, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+      propertyPath: m_Name
+      value: thigh_l
+      objectReference: {fileID: 0}
+    - target: {fileID: -4776777499941068326, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+      propertyPath: m_Name
+      value: ball_l
+      objectReference: {fileID: 0}
+    - target: {fileID: -1988865008121407998, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+      propertyPath: m_Name
+      value: thigh_r
+      objectReference: {fileID: 0}
+    - target: {fileID: -896738357148214957, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+      propertyPath: m_Name
+      value: head
+      objectReference: {fileID: 0}
+    - target: {fileID: -821342554927612045, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+      propertyPath: m_Name
+      value: upperarm_l
+      objectReference: {fileID: 0}
+    - target: {fileID: 999837122447847290, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+      propertyPath: m_Name
+      value: upperarm_r
+      objectReference: {fileID: 0}
+    - target: {fileID: 2643288376665561111, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+      propertyPath: m_Name
+      value: clavicle_r
+      objectReference: {fileID: 0}
+    - target: {fileID: 3064739569055548181, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+      propertyPath: m_Name
+      value: hand_l
+      objectReference: {fileID: 0}
+    - target: {fileID: 5191839577329168732, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+      propertyPath: m_Name
+      value: calf_l
+      objectReference: {fileID: 0}
+    - target: {fileID: 5289660551512947045, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+      propertyPath: m_Name
+      value: foot_l
+      objectReference: {fileID: 0}
+    - target: {fileID: 5528331235510260480, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+      propertyPath: m_Name
+      value: calf_r
+      objectReference: {fileID: 0}
+    - target: {fileID: 6520576003841450949, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+      propertyPath: m_Name
+      value: spine_01
+      objectReference: {fileID: 0}
+    - target: {fileID: 7182840319947614401, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+      propertyPath: m_Name
+      value: lowerarm_l
+      objectReference: {fileID: 0}
+    - target: {fileID: 7338075637267169644, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+      propertyPath: m_Name
+      value: spine_03
+      objectReference: {fileID: 0}
+    - target: {fileID: 8128668236925612103, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+      propertyPath: m_Name
+      value: MeshRoot
+      objectReference: {fileID: 0}
+    - target: {fileID: 8332925821859864395, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+      propertyPath: m_Name
+      value: neck_01
+      objectReference: {fileID: 0}
+    - target: {fileID: 8618303530738422763, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+      propertyPath: m_Name
+      value: clavicle_l
+      objectReference: {fileID: 0}
+    - target: {fileID: 8897093224900880590, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.63757586
+      objectReference: {fileID: 0}
+    - target: {fileID: 8897093224900880590, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.63757586
+      objectReference: {fileID: 0}
+    - target: {fileID: 8897093224900880590, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 0.63757586
+      objectReference: {fileID: 0}
+    - target: {fileID: 8897093224900880590, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.0027908143
+      objectReference: {fileID: 0}
+    - target: {fileID: 8897093224900880590, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.14513648
+      objectReference: {fileID: 0}
+    - target: {fileID: 8897093224900880590, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.028485002
+      objectReference: {fileID: 0}
+    - target: {fileID: 8897093224900880590, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.9997797
+      objectReference: {fileID: 0}
+    - target: {fileID: 8897093224900880590, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.01955396
+      objectReference: {fileID: 0}
+    - target: {fileID: 8897093224900880590, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.0076259603
+      objectReference: {fileID: 0}
+    - target: {fileID: 8897093224900880590, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.00033777748
+      objectReference: {fileID: 0}
+    - target: {fileID: 8897093224900880590, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8897093224900880590, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8897093224900880590, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents:
+    - {fileID: -5644133064174452605, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: -5645937942226959685, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+--- !u!4 &8240627898310272092 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8897093224900880590, guid: 8c949c0083cac8d4facc290954247e13, type: 3}
+  m_PrefabInstance: {fileID: 658726554267110546}
+  m_PrefabAsset: {fileID: 0}

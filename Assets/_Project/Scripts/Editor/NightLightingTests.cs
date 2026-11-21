@@ -163,14 +163,17 @@ namespace ProjectHollywood.Editor.Tests
             AssertColor(outdoorSky, RenderSettings.ambientSkyColor, "the street ambient is back exactly");
             Assert.AreEqual(outdoorFog, RenderSettings.fogDensity, 1e-6f, "the street mist is back exactly");
 
-            // Phones skip static pieces the mist hides (FogDetailCulling), forced on here: from the street some go, the
-            // minimap's snapshot sees them all, and switched off they all come back.
+            // Static pieces the mist hides are skipped (FogDetailCulling; on every platform since 17 Nov 2026): from the street
+            // some go, the minimap's snapshot sees them all, and switched off they all come back.
             Assert.Greater(FogDetailCulling.ListedCount, 1000, "Detroit's static pieces are listed for the mist rule");
             Assert.IsTrue(RuntimePlayerSettings.DecalPassOn, "Detroit's ground mist keeps the decal pass and its depth copy");
             Assert.IsTrue(MoonShadowedCastersProcessor.LastRun.TryGetValue("DetroitNeighborhood", out var moonList), "the moon-shadow list was applied");
             Assert.Greater(moonList.off, 500, "pieces in other casters' moon shadow stop casting");
             Assert.AreEqual(0, moonList.stale, "the moon-shadow list fits the scene");
             int ForcedOff() => Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None).Count(r => r.forceRenderingOff);
+            // The rule off first, so whatever else switches renderers off for drawing is counted apart from it.
+            FogDetailCulling.Override = false;
+            yield return GameSeconds(.3f);
             int offBefore = ForcedOff();
             FogDetailCulling.Override = true;
             try
@@ -192,6 +195,28 @@ namespace ProjectHollywood.Editor.Tests
             Assert.AreEqual(offBefore, ForcedOff());
             FogDetailCulling.Override = null;
 
+            // Pieces deep in the mist skip High's normals prepass (forced on here, whatever the preset): they draw from copies
+            // of their materials with that pass off, and are back on their own for the minimap's snapshot and once it stops.
+            int Copies() => Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .Count(r => r.sharedMaterials.Any(m => m != null && m.name.EndsWith("(no normals prepass)")));
+            FogDetailCulling.PrepassOverride = true;
+            try
+            {
+                yield return GameSeconds(.5f);
+                int skipping = FogDetailCulling.PrepassSkippedCount;
+                Assert.Greater(skipping, 100, "pieces far up the misty street skip the normals prepass");
+                Assert.AreEqual(skipping, Copies(), "only those pieces draw from the copies");
+                FogDetailCulling.Suspend(true);
+                Assert.AreEqual(0, Copies(), "the minimap snapshot draws every piece with its own materials");
+                FogDetailCulling.Suspend(false);
+            }
+            finally { FogDetailCulling.PrepassOverride = null; FogDetailCulling.Suspend(false); }
+            FogDetailCulling.PrepassOverride = false;
+            yield return GameSeconds(.3f);
+            Assert.AreEqual(0, FogDetailCulling.PrepassSkippedCount, "switched off, every piece is back on its own materials");
+            Assert.AreEqual(0, Copies());
+            FogDetailCulling.PrepassOverride = null;
+
             // The blackout takes the glow and the ambient down with the lamps, and brings them back.
             match.StartPartyEventServer(PartyEvent.Blackout);
             yield return GameSeconds(1.5f);
@@ -208,7 +233,21 @@ namespace ProjectHollywood.Editor.Tests
             var pipeline = QualitySettings.renderPipeline as UniversalRenderPipelineAsset;
             Assert.IsNotNull(pipeline, "the runtime pipeline clone is in use");
             int shadows = RuntimePlayerSettings.Data.shadows;
-            Assert.AreEqual(PlayerSettingsData.ShadowCascades(shadows, !RuntimePlayerSettings.DesktopDisplay), pipeline.shadowCascadeCount, "cascades follow the preset");
+            bool phone = !RuntimePlayerSettings.DesktopDisplay;
+            Assert.AreEqual(PlayerSettingsData.ShadowCascades(shadows, phone, "DetroitNeighborhood"), pipeline.shadowCascadeCount, "cascades follow the preset");
+            // High draws four cascades, but Detroit draws two on PC (PlayerSettingsData.TwoCascadeMaps, 18 Nov 2026).
+            string settingsWere = JsonUtility.ToJson(RuntimePlayerSettings.Data);
+            try
+            {
+                RuntimePlayerSettings.Data.SetPreset(2, phone);
+                RuntimePlayerSettings.Apply();
+                var high = QualitySettings.renderPipeline as UniversalRenderPipelineAsset;
+                Assert.AreEqual(phone ? 4 : 2, high.shadowCascadeCount, "High on Detroit: two moon cascades on PC");
+                Assert.AreEqual(4, PlayerSettingsData.ShadowCascades(2, false, "WhiteParty"), "other maps keep High's four");
+            }
+            finally { JsonUtility.FromJsonOverwrite(settingsWere, RuntimePlayerSettings.Data); RuntimePlayerSettings.Apply(); }
+            pipeline = QualitySettings.renderPipeline as UniversalRenderPipelineAsset;
+            Assert.AreEqual(PlayerSettingsData.ShadowCascades(shadows, phone, "DetroitNeighborhood"), pipeline.shadowCascadeCount, "back to the preset's cascades");
             Assert.IsTrue(pipeline.supportsSoftShadows, "soft shadows");
             Assert.IsTrue(pipeline.rendererDataList[0].TryGetRendererFeature(out ScreenSpaceAmbientOcclusion ao), "the renderer has ambient occlusion");
             Assert.AreEqual(shadows > 0, ao.isActive, "ambient occlusion follows the preset");

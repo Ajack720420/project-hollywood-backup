@@ -82,6 +82,7 @@ namespace ProjectHollywood.Player
                 MatchStateNetwork.Instance?.HangoutSlapLandedServer(this, target);   // TAG: IT's slap passes it on
                 return;
             }
+            TryHitNpcMeleeServer(sweep, range, !armed);
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]

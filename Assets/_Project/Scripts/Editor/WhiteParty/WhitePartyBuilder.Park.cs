@@ -477,7 +477,6 @@ namespace ProjectHollywood.Editor.WhiteParty
                 Merged(root, "Cinder blocks", concrete, pallet);
                 Solid(col, "Pallet", at + new Vector3(.6f, .5f, .5f), new Vector3(1.2f, 1f, 1f));
             }
-            Flintprop("modular_pipes", root, new Vector3(-46f, .14f, -50f), 90, 1f, true);
             Flintprop("portable_generator", root, new Vector3(-33f, .14f, -55f), 30, 1f, true, Mat("GeneratorRed", new Color(.6f, .1f, .08f), .4f, .3f));
             Flintprop("dumpster", root, new Vector3(-58f, .14f, -49.5f), 0);
             foreach (var at in new[] { new Vector3(-56f, .14f, -50f), new Vector3(-16f, .14f, -68f) })

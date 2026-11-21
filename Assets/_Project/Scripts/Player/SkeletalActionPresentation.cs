@@ -28,6 +28,11 @@ namespace ProjectHollywood.Player
         private BodyRagdoll _ragdoll;
         public BodyRagdoll Ragdoll => _ragdoll;
         public MotionDriver Motion => _motion;
+        // The drawn body's yaw about the capsule (locomotion plan phase 2); takes over what TurnBody did.
+        private BodyFacing _facing;
+        public BodyFacing Facing => _facing;
+        /// <summary>Drawn body yaw minus the capsule's (the look's), degrees. 0 when nothing turns it.</summary>
+        public float BodyYawOffset => _facing != null ? _facing.Offset : 0f;
         public static void Attach(NetworkPlayerCharacter actor)
         {
             if (actor.GetComponent<SkeletalActionPresentation>()) return;
@@ -37,6 +42,8 @@ namespace ProjectHollywood.Player
         {
             _actor = actor; _hunter = BuildRig(actor.hunterVisualRoot); _survivor = BuildRig(actor.survivorVisualRoot);
             _motion = MotionDriver.Create(actor);
+            _facing = new BodyFacing(actor);
+            if (_motion != null) { _grounding = new FootGrounding(actor); _hands = new VaultHands(actor); }
             _ragdoll = new BodyRagdoll(actor);
             foreach (var animation in actor.hunterVisualRoot.GetComponentsInChildren<RecoveredCharacterAnimation>(true))
                 if (animation.axeAttack) { _sourceHunter = animation; break; }
@@ -118,14 +125,49 @@ namespace ProjectHollywood.Player
             Rotate(rig.hit, spine, root.transform, new[] { 0f, .07f, .24f }, new[] { Vector3.zero, new Vector3(-18,12,-8), Vector3.zero });
             return rig;
         }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        /// <summary>Time spent posing characters here and how many times it ran (stopwatch ticks), for the locomotion gym's cost numbers.</summary>
+        public static long PoseTicks;
+        public static int PoseCalls;
+#endif
         private void LateUpdate()
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            long started = System.Diagnostics.Stopwatch.GetTimestamp();
+            Pose();
+            Ground();
+            PoseTicks += System.Diagnostics.Stopwatch.GetTimestamp() - started; PoseCalls++;
+#else
+            Pose();
+            Ground();
+#endif
+        }
+
+        // Feet on the ground (FootGrounding), after every pose write above, so the presenters from order 160 up see the final hips.
+        private FootGrounding _grounding;
+        public FootGrounding Grounding => _grounding;
+        private void Ground()
+        {
+            if (_grounding == null || !_actor || !_actor.IsSpawned) return;
+            var rig = _actor.Role.Value == Networking.PlayerRole.Hunter ? _hunter : _survivor;
+            if (!rig.root || !rig.root.activeInHierarchy) return;
+            _grounding.Step(rig.root, _motion, _ragdoll.Active || _ragdoll.Blending, Time.deltaTime);
+            if (!_ragdoll.Active && !_ragdoll.Blending) _hands?.Step(_motion);
+        }
+        // Hands on a tall vault's top (VaultHands), after the feet.
+        private VaultHands _hands;
+        public VaultHands Hands => _hands;
+        private void Pose()
         {
             if (!_actor || !_actor.IsSpawned) return;
             var rig = _actor.Role.Value == Networking.PlayerRole.Hunter ? _hunter : _survivor;
             if (!rig.root || !rig.root.activeInHierarchy) return;
             // A guest slipped on baby oil flops as a physics ragdoll; the baked layers stay off the rig until the get-up.
             if (_ragdoll.Tick(rig.root, Time.deltaTime)) return;
-            TurnBody(rig, Time.deltaTime);
+            // The drawn body's facing first (travel or strafe stance, swing square-ups, dodge pivots): the driver reads the
+            // travel against it and turns the chest back toward the look.
+            _facing.Step(rig.root, _motion, Time.deltaTime);
+            if (_motion != null) { _motion.BodyYawOffset = _facing.Offset; _motion.ChestToLook = _facing.ChestWeight; }
             _motion?.Apply(Time.deltaTime);
             _ragdoll.BlendBack(Time.deltaTime);
             if (_actor.IsStunned.Value)
@@ -134,7 +176,9 @@ namespace ProjectHollywood.Player
                 return;
             }
             var state = _actor.ActionState.Value;
-            if (_actor.ActionBusy && state.kind == CharacterAction.Axe && _sourceHunter && rig == _hunter)
+            // The motion driver plays Diddy's swing from his pack (k_axe, on the upper body with a soft waist) when it has it;
+            // this whole-skeleton sample of the recovered clip is the fallback, and PH_LOCOMOTION=legacy's before picture.
+            if (_actor.ActionBusy && state.kind == CharacterAction.Axe && _sourceHunter && rig == _hunter && (_motion == null || !_motion.HandlesAction(CharacterAction.Axe)))
             {
                 // The recovered first strike reaches maximum hand/upper-arm velocity at frame 13.
                 // Map its contact (13 / 29.7863 s) to the authoritative .28 s contact point.
@@ -171,42 +215,12 @@ namespace ProjectHollywood.Player
                 if (sinceHit >= 0 && sinceHit < .24f) rig.hit.SampleAnimation(rig.root, sinceHit);
             }
         }
-        // The drawn body pivots instead of snapping: into a roll that faces it round and back to the camera after it
-        // (EvadeRules.EaseTurn), and Diddy (or a guest's bat) squaring up to the swing's target (MeleeAssistRules.Turn). Only
-        // the visual root turns; the capsule, its facing and every hit check are the host's.
-        private float _shownYaw, _turnLinger;
-        private Rig _turnedRig;
-        private Quaternion _turnedRest;
-
-        private void TurnBody(Rig rig, float dt)
-        {
-            var root = rig.root.transform;
-            if (_turnedRig != rig)
-            {
-                if (_turnedRig != null && _turnedRig.root) _turnedRig.root.transform.localRotation = _turnedRest;
-                _turnedRig = rig; _turnedRest = root.localRotation; _shownYaw = _actor.transform.eulerAngles.y; _turnLinger = 0;
-            }
-            float body = _actor.transform.eulerAngles.y, wanted = body;
-            bool swing = false;
-            var state = _actor.ActionState.Value;
-            if (_actor.ActionBusy && (state.kind == CharacterAction.Axe || state.kind == CharacterAction.Bat) &&
-                _actor.ActionElapsed < (state.kind == CharacterAction.Axe ? CombatTimeline.AxeContact : CombatTimeline.BatContact) + .2f)
-            {
-                var target = _actor.SwingTarget;
-                if (target != null) { wanted = LockOnRules.YawTo(_actor.transform.position, target.transform.position); swing = true; }
-            }
-            if (swing || _actor.ShownDodging) _turnLinger = .45f;
-            else if (_turnLinger > 0) _turnLinger -= dt;
-            if (_turnLinger <= 0) { _shownYaw = body; root.localRotation = _turnedRest; return; }
-            _shownYaw = swing ? MeleeAssistRules.Turn(_shownYaw, wanted, dt) : EvadeRules.EaseTurn(_shownYaw, wanted, dt);
-            root.localRotation = Quaternion.Euler(0, Mathf.DeltaAngle(body, _shownYaw), 0) * _turnedRest;
-        }
-
         // Switched off mid-fall: the rig goes back on the character.
         private void OnDisable() { _ragdoll?.Abort(); }
         private void OnDestroy()
         {
             _ragdoll?.Dispose();
+            _grounding?.Dispose();
             foreach (var rig in new[] { _hunter, _survivor }) if (rig != null)
             { foreach (var clip in rig.clips.Values) if (clip) Destroy(clip); if (rig.stun) Destroy(rig.stun); if (rig.hit) Destroy(rig.hit); }
         }

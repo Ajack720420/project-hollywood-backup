@@ -158,9 +158,13 @@ namespace ProjectHollywood.Editor.Tests
                 GameObject.Find("Nav_PLAY SOLO").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
                 Assert.IsNotNull(GameObject.Find("StartSoloBtn"), "The solo page offers a start button");
                 Assert.IsNotNull(GameObject.Find("SoloDifficultyBtn"));
-                // CHARACTER cycles the four survivors and is remembered; the player then plays Ice Spice.
+                // CHARACTER opens the dedicated preview; only locking in saves the player's Ice Spice pick.
                 SurvivorCharacters.Preferred = 2;
                 GameObject.Find("SoloCharacterBtn").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                SurvivorSelectionUI.Instance.Preview(3);
+                Assert.AreEqual(2, SurvivorCharacters.Preferred);
+                SurvivorSelectionUI.Instance.Confirm();
+                yield return Until(() => !SurvivorSelectionUI.IsOpen, "Character confirmation did not finish");
                 Assert.AreEqual(3, SurvivorCharacters.Preferred);
                 float settle = Time.realtimeSinceStartup + .4f;
                 while (Time.realtimeSinceStartup < settle) yield return null;

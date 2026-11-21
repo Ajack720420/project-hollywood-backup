@@ -34,11 +34,15 @@ namespace ProjectHollywood.Editor.Tests
             var spot = FindOpenSpot(hunter.transform.position, out float half);
             Assert.GreaterOrEqual(half, 4.5f, "an open floor for the swings and the dodges");
             int maxHealth = guest.Health.Value;
+            var meleeCooldown = typeof(NetworkPlayerCharacter).GetField("_meleeCooldownTimer", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            Assert.IsNotNull(meleeCooldown, "NetworkPlayerCharacter._meleeCooldownTimer");
 
             IEnumerator Place(Vector3 guestOffset, float guestYaw)
             {
                 yield return Until(() => !hunter.ActionBusy && !guest.IsDodging && !guest.IsKnockedDown && !guest.IsLaunchProtected, "The last swing or dodge did not finish", 8);
                 yield return WaitGameSeconds(.25f);   // the axe's cooldown outlasts the swing by a hair
+                // It counts down in game frame time and the swing ends on network time, so after a hitch it can still be running.
+                yield return Until(() => (float)meleeCooldown.GetValue(hunter) <= 0f, "The axe's cooldown did not run out", 3);
                 hunter.TeleportServer(spot + Vector3.up * .06f, 0); guest.TeleportServer(spot + guestOffset + Vector3.up * .06f, guestYaw);
                 // A bot's input carries its travel allowance: unlimited and still, so only the lunge or the dodge moves them.
                 hunter.SetBotInputServer(Vector2.zero, 0, false); guest.SetBotInputServer(Vector2.zero, guestYaw, false);
@@ -55,7 +59,16 @@ namespace ProjectHollywood.Editor.Tests
             Assert.IsTrue(hunter.ActionBusy && hunter.ActionState.Value.kind == CharacterAction.Axe, "the swing started");
             Assert.AreEqual(guest.NetworkObjectId, hunter.ActionState.Value.target, "the swing went for the guest off to the side");
             float closest = float.MaxValue;
-            while (hunter.ActionBusy && hunter.ActionElapsed < CombatTimeline.AxeContact) { closest = Mathf.Min(closest, Flat(hunter.transform.position, guest.transform.position)); yield return null; }
+            string swingClip = "none";
+            var hunterMotion = hunter.GetComponent<SkeletalActionPresentation>()?.Motion;
+            while (hunter.ActionBusy && hunter.ActionElapsed < CombatTimeline.AxeContact)
+            {
+                closest = Mathf.Min(closest, Flat(hunter.transform.position, guest.transform.position));
+                if (hunterMotion != null && hunterMotion.ActionLayerKey != "none") swingClip = hunterMotion.ActionLayerKey;
+                yield return null;
+            }
+            if (hunterMotion != null && !ProjectHollywood.Motion.MotionDriver.LegacyLocomotion)
+                Assert.AreEqual("k_axe", swingClip, "Diddy's swing is his own recovered clip, played from his pack by the motion driver");
             yield return Until(() => guest.HitReactionAt.Value > hitBefore || !hunter.ActionBusy, "The swing did not finish", 3);
             Assert.Greater(guest.HitReactionAt.Value, hitBefore, "the axe found the guest off-centre");
             Assert.Greater(closest, MeleeAssistRules.StrikeDistance - .25f, "the lunge stopped short of running into them");

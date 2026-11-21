@@ -421,7 +421,7 @@ namespace ProjectHollywood.Editor.Expansion
             // security nook at the back, so the best item is in the most dangerous room.
             ProjectSetup.CreateSceneItemPickup("WalDebt_Cooler_EnergyDrink", PickupItemType.EnergyDrink, _root.TransformPoint(new Vector3(-13.0f, .7f, 11.0f))).transform.SetParent(gameplay, true);
             ProjectSetup.CreateSceneItemPickup("WalDebt_Checkout_EnergyDrink", PickupItemType.EnergyDrink, _root.TransformPoint(new Vector3(-8.5f, .7f, 2.5f))).transform.SetParent(gameplay, true);
-            ProjectSetup.CreateSceneItemPickup("WalDebt_SecurityNook_Helmet", PickupItemType.Helmet, _root.TransformPoint(new Vector3(11.0f, .7f, 25.2f))).transform.SetParent(gameplay, true);
+            ProjectSetup.CreateSceneItemPickup("WalDebt_SecurityNook_Helmet", PickupItemType.Helmet, _root.TransformPoint(new Vector3(10.55f, 1.04f, 27.25f))).transform.SetParent(gameplay, true);
             Log.Add("Wal-Debt rear band: 19 backstock bays in an offset layout, carton stacks, loading door, security nook, staff locker");
             Log.Add("Wal-Debt: shop items — energy drinks at the coolers and checkouts, hockey helmet in the security nook");
             Station(gameplay, "Wal-Debt security monitors (hunter CCTV)", _root.TransformPoint(new Vector3(11.2f, 0, 26.6f)), _root.eulerAngles.y + 180, HunterStation.SecurityMonitors);

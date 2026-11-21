@@ -32,6 +32,18 @@ namespace ProjectHollywood.Editor.WhiteParty
             Merged(g, "Garden paths", Pbr("GardenPavers", "PavingStones122", new Color(.62f, .6f, .58f), .35f), path, false);
             // Walls: west (gate to the alley at z 40..41.6), north (gate to the mews at x 36..38). East is the Albemarle.
             var walls = new Mb(1.2f); var col = Group(g, "Collision");
+            // Stepped limestone stoops outside the 4 rear townhouse doors (salon, double garden, kitchen) from G=0.90 down to patio ~0.15.
+            var stepsMb = new Mb(1.6f);
+            foreach (var (sx0, sx1) in new[] { (24.1f, 26.1f), (33.5f, 36.5f), (40.2f, 42.0f) })
+            {
+                var tiers = new[] { (31.00f, 31.28f, .90f), (31.28f, 31.54f, .64f), (31.54f, 31.80f, .39f) };
+                foreach (var (za, zb, topY) in tiers)
+                {
+                    stepsMb.Bevel(new Vector3((sx0 + sx1) * .5f, (.14f + topY) * .5f, (za + zb) * .5f), new Vector3(sx1 - sx0, topY - .14f, zb - za), .015f);
+                    Solid(col, "Garden step", new Vector3((sx0 + sx1) * .5f, (.14f + topY) * .5f, (za + zb) * .5f), new Vector3(sx1 - sx0, topY - .14f, zb - za));
+                }
+            }
+            Merged(g, "Garden steps", limestone, stepsMb);
             void W(Vector3 a, Vector3 b)
             {
                 var c = (a + b) * .5f + Vector3.up * 1.3f; var size = new Vector3(Mathf.Max(.4f, Mathf.Abs(b.x - a.x)), 2.6f, Mathf.Max(.4f, Mathf.Abs(b.z - a.z)));
@@ -73,14 +85,23 @@ namespace ProjectHollywood.Editor.WhiteParty
             for (int i = 0; i < 6; i++) { var b = new Mb(1f); b.Cylinder(new Vector3(51.2f, .9f + (i / 3) * .6f, 45f + (i % 3) * 1.1f), .05f, .32f, 8); Merged(g, "Bottle", Mat("CiroqueBottle", new Color(.75f, .85f, 1f, .7f), .95f, 0, null, null, new Color(.1f, .2f, .5f)), b, false); }
             PointLight(g, "Garden bar light source", new Vector3(49f, 2.6f, 44.8f), new Color(1f, .78f, .5f), 1.6f, 7f);
             foreach (var at in new[] { new Vector3(46.5f, .14f, 38.5f), new Vector3(28f, .14f, 44.5f) }) FirePit(g, col, at);
-            // Fairy lights across the garden on posts.
-            var bulbs = new Mb(1f); var posts = new Mb(1f);
-            foreach (float z in new[] { 34f, 39f, 44f, 49f })
+            // Fairy lights across the garden on taller posts with dark festoon cables, clear of the rear doorways.
+            var bulbs = new Mb(1f); var posts = new Mb(1f); var cables = new Mb(1f);
+            foreach (float z in new[] { 35.5f, 40.0f, 44.5f, 49.0f })
             {
-                posts.Cylinder(new Vector3(23f, .14f, z), .05f, 3.4f, 6); posts.Cylinder(new Vector3(51f, .14f, z), .05f, 3.4f, 6);
-                for (float t = 0; t <= 1f; t += .025f) bulbs.Blob(Vector3.Lerp(new Vector3(23f, 3.4f, z), new Vector3(51f, 3.4f, z), t) + Vector3.down * Mathf.Sin(t * Mathf.PI) * .9f, Vector3.one * .045f, 3, 5);
+                posts.Cylinder(new Vector3(23f, .14f, z), .05f, 3.71f, 8); posts.Cylinder(new Vector3(51f, .14f, z), .05f, 3.71f, 8);
+                Vector3? prev = null;
+                for (int i = 0; i <= 40; i++)
+                {
+                    float t = i / 40f;
+                    var pt = Vector3.Lerp(new Vector3(23f, 3.85f, z), new Vector3(51f, 3.85f, z), t) + Vector3.down * Mathf.Sin(t * Mathf.PI) * .45f;
+                    if (prev.HasValue) cables.Box((prev.Value + pt) * .5f, new Vector3(.014f, .014f, Vector3.Distance(prev.Value, pt)), Quaternion.LookRotation(pt - prev.Value));
+                    bulbs.Blob(pt - Vector3.up * .028f, Vector3.one * .038f, 6, 10);
+                    prev = pt;
+                }
             }
             Merged(g, "Fairy lights", warmWindow, bulbs, false);
+            Merged(g, "Light cables", iron, cables);
             Merged(g, "Light posts", iron, posts);
             PointLight(g, "Garden light source", new Vector3(37f, 3.2f, 46f), new Color(1f, .8f, .55f), 2.2f, 14f, true);
             PointLight(g, "Garden light source", new Vector3(30f, 3.2f, 36f), new Color(1f, .8f, .55f), 1.6f, 10f);
@@ -272,8 +293,8 @@ namespace ProjectHollywood.Editor.WhiteParty
             Solid(col, "Garage wall", new Vector3((x0 + x1) * .5f, h * .5f, z1 - .15f), new Vector3(x1 - x0, h, .3f));
             Solid(col, "Garage lintel", new Vector3((x0 + x1) * .5f, h - .55f, z0 + .15f), new Vector3(x1 - x0, 1.1f, .3f));
             Block(g, "Garage floor", new Vector3((x0 + x1) * .5f, .1f, (z0 + z1) * .5f), new Vector3(x1 - x0 - .6f, .06f, z1 - z0 - .3f), Mat("EpoxyFloor", new Color(.25f, .25f, .27f), .8f), true, 2f);
-            Car(g, "vette", new Vector3(43.4f, .13f, 65.2f), 0, 4.5f);
-            Car(g, "orangemusclecar", new Vector3(49f, .13f, 65.2f), 0, 4.8f);
+            Car(g, "vette", new Vector3(43.4f, .13f, 65.2f), 0, 4.5f, false);
+            Car(g, "orangemusclecar", new Vector3(49f, .13f, 65.2f), 0, 4.8f, false);
             var bench = new Mb(1f); bench.Span(new Vector3(x0 + .35f, .13f, 61f), new Vector3(x0 + 1.1f, 1f, 64f));
             Merged(g, "Workbench", steel, bench);
             Solid(col, "Workbench", new Vector3(x0 + .72f, .55f, 62.5f), new Vector3(.75f, .9f, 3f));

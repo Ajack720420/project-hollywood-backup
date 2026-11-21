@@ -167,14 +167,6 @@ namespace ProjectHollywood.Editor.WhiteParty
                         steel.Tube(new[] { hub + normal * .13f + radial * .035f, hub + normal * .17f + radial * .13f, hub + normal * .43f + radial * .3f }, new[] { .021f, .021f, .018f }, 8);
                     }
                 }
-                Vector3 board = V((station == 0 ? -1 : 1) * (L.FareX + 2), L.DeckY - 1.1f, side * (L.Trench + .9f));
-                steel.SoftBox(board, V(.085f, .44f, 1.32f), .025f);
-                foreach (int face in new[] { -1, 1 })
-                {
-                    black.SoftBox(board + Vector3.right * face * .046f, V(.015f, .35f, 1.23f), .008f);
-                    Sign("D  LOCAL", board + Vector3.right * face * .057f, Vector3.right * face, .024f, new Color(1, .55f, .12f));
-                }
-                foreach (float z in new[] { -.42f, .42f }) iron.Rod(board + V(0, .22f, z), V(board.x, L.DeckY, board.z + z), .012f, .012f, 6);
                 float ra = (station == 0 ? -1 : 1) * (L.StairTop + .05f);
                 foreach (float z in new[] { side * L.StairZ0, side * L.StairZ1 })
                 {

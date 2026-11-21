@@ -19,6 +19,50 @@ namespace ProjectHollywood.UI
         private int _soloGuests = 3;
         private string _soloMap = SoloRules.Maps[0];
         private Text _soloRoleLabel, _soloDifficultyLabel, _soloDifficultyBlurb, _soloGuestsLabel, _soloCharacterLabel, _soloMapLabel, _soloBestLabel;
+        private RawImage _soloMapPreviewImage;
+        private Button _soloCharBtn, _soloMapBtn;
+
+        public SoloRole SoloRoleChoice => _soloRole;
+        public SoloDifficulty SoloDifficultyChoice => _soloDifficulty;
+        public int SoloGuestsChoice => _soloGuests;
+        public string SoloMapChoice
+        {
+            get => _soloMap;
+            set { _soloMap = value; SaveSoloPreferences(); RefreshSoloPage(); }
+        }
+        public void SetSoloRole(SoloRole role) { _soloRole = role; SaveSoloPreferences(); RefreshSoloPage(); }
+        public void CycleSoloRole() => CycleSolo(() => _soloRole = (SoloRole)(((int)_soloRole + 1) % 3));
+        public void CycleSoloDifficulty() => CycleSolo(() => _soloDifficulty = (SoloDifficulty)(((int)_soloDifficulty + 1) % 4));
+        public void CycleSoloGuests() => CycleSolo(() => _soloGuests = _soloGuests % SoloRules.MaxGuests + 1);
+        public string SoloRoleSummary() => _soloRole switch
+        {
+            SoloRole.Hunter => "P. Diddy (Hunter)",
+            SoloRole.Survivor => "Guest (vs AI Diddy)",
+            _ => "Random each match",
+        };
+        public string SoloGuestsSummary()
+        {
+            int teammates = _soloGuests - 1;
+            return _soloRole switch
+            {
+                SoloRole.Hunter => $"Guests to hunt: {_soloGuests}",
+                SoloRole.Survivor => teammates == 0 ? "Guests: just you" : $"Guests: you + {teammates} AI",
+                _ => $"Guests: {_soloGuests}",
+            };
+        }
+        public string SoloBestSummary()
+        {
+            int hunterBest = SoloMatch.Best(PlayerRole.Hunter, _soloDifficulty), guestBest = SoloMatch.Best(PlayerRole.Survivor, _soloDifficulty);
+            return $"PERSONAL BEST ({_soloDifficulty.ToString().ToUpperInvariant()})\nHunter {Best(PlayerRole.Hunter, hunterBest)}  ·  Guest {Best(PlayerRole.Survivor, guestBest)}";
+        }
+        public void LaunchSoloFromFlow(string map, bool practice)
+        {
+            _soloMap = map;
+            SaveSoloPreferences();
+            RefreshSoloPage();
+            if (practice) OnClickPractice();
+            else OnClickStartSolo();
+        }
 
         private void LoadSoloPreferences()
         {
@@ -40,28 +84,70 @@ namespace ProjectHollywood.UI
 
         private void BuildSoloPage()
         {
-            Label(_page, $"Offline against bots, no waiting. Every match deals you one of Diddy's Dares, worth +{DiddyDareRules.SoloBonus:N0}.", .07f, .76f, .92f, .82f, 15, new Color(.67f, .69f, .68f));
-            _soloRoleLabel = Label(_page, "", .07f, .67f, .66f, .73f, 17);
-            ActionButton("SoloRoleBtn", "CHANGE ROLE", .68f, .675f, .92f, .725f, () => CycleSolo(() => _soloRole = (SoloRole)(((int)_soloRole + 1) % 3)));
-            _soloDifficultyLabel = Label(_page, "", .07f, .595f, .66f, .655f, 17);
-            ActionButton("SoloDifficultyBtn", "DIFFICULTY", .68f, .60f, .92f, .65f, () => CycleSolo(() => _soloDifficulty = (SoloDifficulty)(((int)_soloDifficulty + 1) % 4)));
-            _soloDifficultyBlurb = Label(_page, "", .07f, .55f, .92f, .595f, 13, new Color(.67f, .69f, .68f));
-            _soloGuestsLabel = Label(_page, "", .07f, .48f, .66f, .54f, 17);
-            ActionButton("SoloGuestsBtn", "GUESTS", .68f, .485f, .92f, .535f, () => CycleSolo(() => _soloGuests = _soloGuests % SoloRules.MaxGuests + 1));
-            _soloCharacterLabel = Label(_page, "", .07f, .41f, .66f, .47f, 17);
-            ActionButton("SoloCharacterBtn", "CHARACTER", .68f, .415f, .92f, .465f, () => CycleSolo(() => PlayerProgress.CycleSurvivor()));
-            _soloMapLabel = Label(_page, "", .07f, .34f, .66f, .40f, 17);
-            ActionButton("SoloMapBtn", "CHANGE MAP", .68f, .345f, .92f, .395f, () => CycleSolo(() =>
-                _soloMap = SoloRules.Maps[(Array.IndexOf(SoloRules.Maps, _soloMap) + 1) % SoloRules.Maps.Length]));
-            _soloBestLabel = Label(_page, "", .07f, .22f, .92f, .33f, 15, new Color(.96f, .78f, .25f));
-            // New to the controller? Two minutes against a Diddy who just stands there.
-            if (GameControls.UsingController)
+            Label(_page, $"Offline against bots, no waiting. Every match deals you one of Diddy's Dares, worth +{DiddyDareRules.SoloBonus:N0}.", .07f, .74f, .92f, .808f, 13, new Color(.67f, .69f, .68f));
+            _soloRoleLabel = Label(_page, "", .07f, .665f, .64f, .725f, 15);
+            ActionButtonIn(_pageModeButtonsRoot, "SoloRoleBtn", "CHANGE ROLE", .66f, .67f, .92f, .72f, () => CycleSolo(() => _soloRole = (SoloRole)(((int)_soloRole + 1) % 3)));
+            _soloDifficultyLabel = Label(_page, "", .07f, .59f, .64f, .65f, 15);
+            ActionButtonIn(_pageModeButtonsRoot, "SoloDifficultyBtn", "DIFFICULTY", .66f, .595f, .92f, .645f, () => CycleSolo(() => _soloDifficulty = (SoloDifficulty)(((int)_soloDifficulty + 1) % 4)));
+            _soloDifficultyBlurb = Label(_page, "", .07f, .545f, .92f, .59f, 12, new Color(.67f, .69f, .68f));
+            _soloGuestsLabel = Label(_page, "", .07f, .475f, .64f, .535f, 15);
+            ActionButtonIn(_pageModeButtonsRoot, "SoloGuestsBtn", "GUESTS", .66f, .48f, .92f, .53f, () => CycleSolo(() => _soloGuests = _soloGuests % SoloRules.MaxGuests + 1));
+            _soloCharacterLabel = Label(_page, "", .07f, .405f, .64f, .465f, 15);
+            _soloCharBtn = ActionButton("SoloCharacterBtn", "CHARACTER", .66f, .41f, .92f, .46f, () =>
             {
-                ActionButton("StartSoloBtn", "START SOLO MATCH", .07f, .07f, .60f, .19f, OnClickStartSolo);
-                ActionButton("PracticeControlsBtn", "PRACTICE CONTROLS", .62f, .07f, .92f, .19f, OnClickPractice);
-            }
-            else ActionButton("StartSoloBtn", "START SOLO MATCH", .07f, .07f, .92f, .19f, OnClickStartSolo);
+                if (SurvivorSelectionUI.IsOpen)
+                    SurvivorSelectionUI.Instance.SetSubButtonMode(_soloCharBtn != null ? _soloCharBtn.gameObject : null, () => RefreshSoloPage());
+                else
+                    SurvivorSelectionUI.Open(() => RefreshSoloPage());
+            });
+            _soloMapLabel = Label(_page, "", .07f, .335f, .64f, .395f, 15);
+            _soloMapBtn = ActionButton("SoloMapBtn", "CHANGE MAP", .66f, .34f, .92f, .39f, OpenSoloMapPicker);
+            _soloBestLabel = Label(_page, "", .07f, .205f, .64f, .325f, 13, new Color(.96f, .78f, .25f));
+            BuildSoloMapPreviewCard();
+            // New to the controller? Two minutes against a Diddy who just stands there.
+            ActionButtonIn(_pageLaunchButtonsRoot, "StartSoloBtn", "START SOLO MATCH", .07f, .07f, .60f, .19f, OnClickStartSolo);
+            ActionButtonIn(_pageLaunchButtonsRoot, "PracticeControlsBtn", "PRACTICE CONTROLS", .62f, .07f, .92f, .19f, OnClickPractice);
             RefreshSoloPage();
+        }
+
+        private void OpenSoloMapPicker()
+        {
+            if (SurvivorSelectionUI.IsOpen)
+                SurvivorSelectionUI.Instance.DismissForSubPicker(_soloMapBtn != null ? _soloMapBtn.gameObject : null);
+            else if (_soloMapBtn != null && UnityEngine.EventSystems.EventSystem.current != null)
+                UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(_soloMapBtn.gameObject);
+            MapSelectionUI.Open(_soloMap, chosen =>
+            {
+                _soloMap = chosen;
+                SaveSoloPreferences();
+                RefreshSoloPage();
+            });
+        }
+
+        private void BuildSoloMapPreviewCard()
+        {
+            var card = UiFactory.CreatePanel(_page, "SoloMapPreviewCard", new Vector2(.68f, .21f), new Vector2(.92f, .335f), Vector2.zero, Vector2.zero, HollywoodUiTheme.Ink);
+            card.gameObject.AddComponent<RectMask2D>();
+            _soloMapPreviewImage = new GameObject("SoloMapPreviewImage", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
+            _soloMapPreviewImage.transform.SetParent(card, false);
+            _soloMapPreviewImage.rectTransform.anchorMin = Vector2.zero;
+            _soloMapPreviewImage.rectTransform.anchorMax = Vector2.one;
+            _soloMapPreviewImage.rectTransform.offsetMin = _soloMapPreviewImage.rectTransform.offsetMax = Vector2.zero;
+            _soloMapPreviewImage.raycastTarget = false;
+            var fitter = _soloMapPreviewImage.gameObject.AddComponent<AspectRatioFitter>();
+            fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            fitter.aspectRatio = 16f / 9f;
+            var shade = UiFactory.CreatePanel(card, "PreviewShade", Vector2.zero, new Vector2(1f, .32f), Vector2.zero, Vector2.zero, new Color(.014f, .021f, .030f, .90f));
+            shade.GetComponent<Image>().raycastTarget = false;
+            var tag = UiFactory.CreateText(card, "PreviewTag", "PREVIEW VENUE", 10, TextAnchor.MiddleCenter, HollywoodUiTheme.Gold, new Vector2(.05f, 0f), new Vector2(.95f, .32f), Vector2.zero, Vector2.zero);
+            HollywoodUiTheme.ApplyDisplayFont(tag, true);
+            tag.raycastTarget = false;
+            var topRule = UiFactory.CreatePanel(card, "PreviewTopRule", new Vector2(0f, .96f), Vector2.one, Vector2.zero, Vector2.zero, HollywoodUiTheme.Coral);
+            topRule.GetComponent<Image>().raycastTarget = false;
+            var trigger = card.gameObject.AddComponent<UnityEngine.EventSystems.EventTrigger>();
+            var entry = new UnityEngine.EventSystems.EventTrigger.Entry { eventID = UnityEngine.EventSystems.EventTriggerType.PointerClick };
+            entry.callback.AddListener(_ => OpenSoloMapPicker());
+            trigger.triggers.Add(entry);
         }
 
         private void CycleSolo(Action change)
@@ -92,6 +178,7 @@ namespace ProjectHollywood.UI
             _soloCharacterLabel.text = (_soloRole == SoloRole.Hunter ? "As a guest: " : "Survivor: ") + SurvivorCharacters.Name(PlayerProgress.PlayableSurvivor) +
                 (locked > 0 ? $"  <color=#8B9096>({locked} locked)</color>" : "");
             _soloMapLabel.text = "Map: " + SoloRules.MapLabel(_soloMap);
+            if (_soloMapPreviewImage != null) _soloMapPreviewImage.texture = MapSelectionUI.LoadPreviewTexture(_soloMap, 0);
             int hunterBest = SoloMatch.Best(PlayerRole.Hunter, _soloDifficulty), guestBest = SoloMatch.Best(PlayerRole.Survivor, _soloDifficulty);
             _soloBestLabel.text = $"PERSONAL BEST ({_soloDifficulty.ToString().ToUpperInvariant()})\n" +
                 $"Hunter {Best(PlayerRole.Hunter, hunterBest)}    ·    Guest {Best(PlayerRole.Survivor, guestBest)}";

@@ -127,7 +127,7 @@ namespace ProjectHollywood.UI
             else
             {
                 lines.Add((MapMarkers.PhoneColor, MapMarkers.Describe(MapMarkerKind.Phone), false));
-                lines.Add((MapMarkers.ExitColor, MapMarkers.Describe(MapMarkerKind.Exit) + " (after enough photos are sent)", false));
+                lines.Add((MapMarkers.ExitColor, MapMarkers.Describe(MapMarkerKind.Exit) + " (after enough photos are uploaded)", false));
                 lines.Add((MapMarkers.ReceiptColor, MapMarkers.Describe(MapMarkerKind.Receipt), false));
                 lines.Add((MapMarkers.MateColor, MapMarkers.Describe(MapMarkerKind.Teammate), false));
                 lines.Add((MapMarkers.DownColor, MapMarkers.Describe(MapMarkerKind.Downed), false));
@@ -200,7 +200,7 @@ namespace ProjectHollywood.UI
             if (!match.ReceiptMode.Value) return where;
             string progress = match.Raid.Value != RaidStage.None
                 ? $"Guests escaped: {match.EscapedCount.Value}/{match.EscapesNeededToWin} needed to win"
-                : $"Photos sent: {match.ReceiptsLeaked.Value}/{match.ReceiptsRequired.Value}";
+                : $"Photos uploaded: {match.ReceiptsLeaked.Value}/{match.ReceiptsRequired.Value}";
             string next = local != null && local.IsSpawned ? "   ·   " + GameplayHudUI.ReceiptNextAction(match, local) : "";
             return where + "   ·   " + progress + next;
         }

@@ -85,6 +85,25 @@ namespace ProjectHollywood.Gameplay
         /// </summary>
         public const float StaleMargin = .85f;
 
+        /// <summary>
+        /// High's ambient occlusion first draws every opaque piece a second time, into a depth-and-normals texture (the
+        /// normals prepass: about 40% of the draw calls in Detroit's heaviest views on PC). A piece deep enough in the mist
+        /// that it keeps under this share of its own colour skips only that draw. It still draws itself, so its silhouette
+        /// against the sky stays; what goes is its own ambient occlusion and its entry in the depth texture, both of which
+        /// the mist all but erases there (same-frame pictures, 17 Nov 2026: nothing over 1/255).
+        /// </summary>
+        public const float PrepassTransmittance = .05f;
+
+        /// <summary>View depth past which the mist leaves a piece under PrepassTransmittance of its colour (+infinity in clear air).</summary>
+        public static float PrepassDepth(float density) =>
+            density > 1e-5f ? (float)(Math.Sqrt(-Math.Log(PrepassTransmittance)) / density) : float.PositiveInfinity;
+
+        /// <summary>
+        /// Does a piece skip the normals prepass? Judged as StaleMargin nearer than it is, like Hidden; there is no eye rule,
+        /// because the piece itself is still drawn.
+        /// </summary>
+        public static bool SkipsPrepass(float nearDepth, float prepassDepth) => nearDepth > 0f && nearDepth * StaleMargin > prepassDepth;
+
         /// <summary>Frames a full pass over every piece is spread across.</summary>
         public const int Frames = 3;
     }

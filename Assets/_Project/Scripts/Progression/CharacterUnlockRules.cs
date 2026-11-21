@@ -52,13 +52,7 @@ namespace ProjectHollywood.Progression
         /// Every survivor, in SurvivorCharacters order. A new character needs its look on the survivor body
         /// (CC4Survivors), its key and name in SurvivorCharacters, and one line here.
         /// </summary>
-        public static readonly IReadOnlyList<CharacterUnlockDefinition> Characters = new[]
-        {
-            Starter("MalikRetailStaff"),
-            Starter("MalikShopper"),
-            new CharacterUnlockDefinition("Nia", "Finish 3 matches.", 3, s => s.matchesPlayed),
-            new CharacterUnlockDefinition("IceSpice", "Finish 3 matches with other people, online or on the same Wi-Fi.", 3, s => s.matchesWithOthers),
-        };
+        public static readonly IReadOnlyList<CharacterUnlockDefinition> Characters = Array.ConvertAll(SurvivorCharacters.Keys, Starter);
 
         private static CharacterUnlockDefinition Starter(string key) => new CharacterUnlockDefinition(key, "Free from the start.", 0, null);
 

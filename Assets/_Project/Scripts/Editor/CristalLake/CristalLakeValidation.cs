@@ -299,6 +299,20 @@ namespace ProjectHollywood.Editor.CristalLake
         {
             EditorSceneManager.OpenScene(CristalLakeBuilder.ScenePath, OpenSceneMode.Single);
             bool asyncShaders = ShaderUtil.allowAsyncCompilation; ShaderUtil.allowAsyncCompilation = false;
+            var posedCrowd = new List<GameObject>();
+            if (Environment.GetEnvironmentVariable("CL_SHOT_NPCS") == "1")
+                foreach (var npc in UnityEngine.Object.FindObjectsByType<AmbientNpc>(FindObjectsSortMode.None))
+                {
+                    var visual = UnityEngine.Object.Instantiate(npc.visualPrefab, npc.transform, false);
+                    visual.hideFlags = HideFlags.DontSave; posedCrowd.Add(visual);
+                    foreach (var animator in visual.GetComponentsInChildren<Animator>(true)) animator.enabled = false;
+                    foreach (var animation in visual.GetComponentsInChildren<Animation>(true)) animation.enabled = false;
+                    foreach (var collider in visual.GetComponentsInChildren<Collider>(true)) UnityEngine.Object.DestroyImmediate(collider);
+                    var pack = ProjectHollywood.Motion.MotionPack.Load(npc.motionPack);
+                    var rig = ProjectHollywood.Motion.MotionRigBinding.Bind(visual, pack);
+                    var clip = pack.Get(npc.activities.Contains(NpcActivity.Dance) ? "emote_silly_dance" : "ambient_talk");
+                    if (rig != null && clip != null) rig.ApplyClip(clip, clip.duration * .35f);
+                }
             string label = Environment.GetEnvironmentVariable("CL_SHOT_LABEL") ?? "shots";
             string dir = Out + "/" + label; Directory.CreateDirectory(dir);
             var go = new GameObject("Review camera"); var cam = go.AddComponent<Camera>();
@@ -309,6 +323,7 @@ namespace ProjectHollywood.Editor.CristalLake
             Color sky = RenderSettings.ambientSkyColor, eq = RenderSettings.ambientEquatorColor, ground = RenderSettings.ambientGroundColor;
             float reflection = RenderSettings.reflectionIntensity;
             const float gain = 2.5f; var outdoor = NightLightingRules.OutdoorAmbient;
+            var indoorGrade = GameObject.Find(CristalLakeBuilder.IndoorGradeName)?.GetComponent<UnityEngine.Rendering.Volume>();
             void Ambient(bool indoor)
             {
                 var i = NightLightingRules.Indoor;
@@ -341,28 +356,70 @@ namespace ProjectHollywood.Editor.CristalLake
                 ("13_cabin_inside", new Vector3(83.2f, 1.9f, 6.2f), new Vector3(89.5f, 1.2f, 11f), true),
                 ("14_boathouse_dock", new Vector3(-14f, 2f, -30f), new Vector3(0f, 1f, -40f), false),
                 ("14b_dock_walk", new Vector3(0f, 1.7f, -42f), new Vector3(0f, 1.4f, -24f), false),
+                ("14c_dock_crowd_floor", new Vector3(-5.8f, 1.25f, -28f), new Vector3(-3.2f, .85f, -24.9f), false),
+                ("14d_dock_crowd_lake", new Vector3(-6.8f, 1.4f, -20f), new Vector3(-3f, 1.2f, -24.8f), false),
+                ("14e_jet_ski_bow", new Vector3(-10.1f, .95f, -22.8f), new Vector3(-7.9f, .03f, -25.2f), false),
+                ("14f_jet_ski_stern", new Vector3(-10.3f, .7f, -27.3f), new Vector3(-7.9f, .02f, -25.2f), false),
+                ("14g_rowboat", new Vector3(12.5f, 1.4f, -15f), new Vector3(9.5f, -.12f, -18f), false),
+                ("14h_canoes", new Vector3(-.7f, 1.7f, -48.8f), new Vector3(-4.7f, 2.9f, -46.75f), true),
+                ("14i_boat_rack", new Vector3(14f, 1.4f, -44.6f), new Vector3(10.7f, .95f, -46.75f), false),
                 ("12b_fire_pit_chairs", new Vector3(70.5f, 1.8f, -3f), new Vector3(76f, .6f, 1.5f), false),
+                ("12c_camp_seating", new Vector3(75.2f, 1.05f, 1.3f), new Vector3(76f, .55f, 3.25f), false),
+                ("12d_camp_seating_side", new Vector3(78f, .8f, 2.8f), new Vector3(76.1f, .48f, 3.2f), false),
                 ("15_dock_end_yacht", new Vector3(0f, 1.9f, -26f), new Vector3(2f, 2.5f, 6f), false),
                 ("16_yacht_close", Y(-24f, 2.5f, -10f), Y(0f, 2f, 0f), false),
+                ("16b_yacht_profile", Y(-2f, 3.8f, -30f), Y(-1f, 3f, 0f), false),
+                ("16c_yacht_deck", Y(-18f, 3.2f, -5f), Y(-7f, 2.8f, 0f), false),
+                ("16d_yacht_bow", Y(24f, 6f, -17f), Y(0f, 3f, 0f), false),
+                ("16e_yacht_stairwell", Y(-13.3f, 3.1f, 0f), Y(-17f, .3f, 0f), false),
+                ("16f_yacht_windscreen", Y(10f, 3.4f, -5f), Y(4.7f, 3f, 0f), false),
+                ("16g_yacht_lettering", Y(11.5f, 2.7f, -7f), Y(10.5f, 2.1f, -3.1f), false),
+                ("16h_yacht_flybridge", Y(-5.8f, 5.9f, -4.8f), Y(-1.4f, 4.85f, 0f), false),
+                ("16i_yacht_sunpad", Y(13.2f, 3.6f, -4.6f), Y(9f, 1.9f, 0f), false),
+                ("16j_yacht_stem", Y(22f, 2.4f, -7.5f), Y(14.9f, 1.1f, 0f), false),
+                ("16k_yacht_anchor", Y(17f, 3.1f, -5.5f), Y(14.2f, 1.7f, -1.3f), false),
+                ("16l_yacht_swim_platform", Y(-23f, 1.1f, -5.7f), Y(-17.8f, .15f, 0f), false),
+                ("16m_yacht_aft_lounge", Y(-16.2f, 3.05f, -1.4f), Y(-13.2f, 2.1f, 2f), false),
+                ("16n_yacht_stern_service", Y(-20.3f, 1.4f, -4.8f), Y(-17.07f, .9f, -2.55f), false),
                 ("17_yacht_salon", Y(-7f, L.YachtDeck + 1.6f, 0f), Y(4f, L.YachtDeck + .8f, 0f), true),
+                ("17b_yacht_upholstery", Y(-5.1f, 3f, -.8f), Y(-2.4f, 2.15f, 2f), true),
                 ("18_fire_tower", new Vector3(-74f, 1.8f, 2f), new Vector3(-88f, 4f, -6f), false),
                 ("18b_tower_cab", new Vector3(-86.6f, L.TowerDeck + 1.7f, -4.6f), new Vector3(-89.5f, L.TowerDeck + .9f, -7.5f), false),
                 ("18c_tower_close", new Vector3(-80f, 2.2f, -15f), new Vector3(-88f, 4.5f, -6f), false),
                 ("19_from_the_tower", new Vector3(-87f, L.TowerDeck + 1.6f, -5f), new Vector3(0f, 0f, 0f), false),
                 ("20_vip_clearing", new Vector3(-58f, 1.7f, 58f), new Vector3(-70f, 2.4f, 66f), false),
+                ("20d_picnic_table", new Vector3(-69.3f, 1.5f, 57.2f), new Vector3(-72f, .55f, 58.5f), false),
+                ("32b_trail_bench", T(31f, -L.TrailHalf - 4f, 1.1f), T(30f, -L.TrailHalf - 1.2f, .5f), false),
+                ("32c_trail_bench_side", T(28.8f, -L.TrailHalf - 2f, .8f), T(30f, -L.TrailHalf - 1.2f, .45f), false),
+                ("32d_west_bench", T(151f, -L.TrailHalf - 4f, 1.2f), T(150f, -L.TrailHalf - 1.2f, .5f), false),
+                ("32e_creek_bench", T(317.5f, -L.TrailHalf - 4f, 1.1f), T(316.5f, -L.TrailHalf - 1.2f, .5f), false),
                 ("21_generator_shed", new Vector3(-56f, 1.7f, -54f), new Vector3(-63f, 1.2f, -61f), false),
+                ("21b_generator_shelf", new Vector3(-62.8f, 2.4f, -61.4f), new Vector3(-63.25f, 1.94f, -59.7f), false),
+                ("21c_fuel_cans", new Vector3(-59.45f, .83f, -57.7f), new Vector3(-61.2f, .25f, -58.75f), false),
+                ("21d_toolbox", new Vector3(-61.8f, 2.25f, -60.6f), new Vector3(-62.35f, 1.94f, -59.7f), false),
                 ("22_dead_lights_trail", T(240f, 0f, 1.6f), T(215f, 0f, 1.2f), false),
                 ("23_ranger_station", new Vector3(-30f, 1.7f, -70f), new Vector3(-41f, 2f, -78f), false),
                 ("24_ranger_inside", new Vector3(-37.5f, 1.9f, -76f), new Vector3(-44.5f, 1f, -81f), true),
                 ("25_tents", new Vector3(-74f, 1.7f, 22f), new Vector3(-84f, 1.2f, 27f), false),
+                ("25b_tent_entrance", new Vector3(-80.3f, 1.25f, 26.8f), new Vector3(-78.2f, 1.1f, 30.2f), false),
+                ("25c_tent_side", new Vector3(-74f, 1.4f, 31f), new Vector3(-78f, 1.1f, 30.5f), false),
+                ("25d_tent_inside", new Vector3(-78.5f, 1.25f, 29f), new Vector3(-77.3f, 1.3f, 31f), true),
                 ("26_creek_bridge", new Vector3(62f, 1.4f, -40f), new Vector3(53f, .5f, -31f), false),
                 ("27b_forest_floor", new Vector3(-40f, 1.3f, 74f), new Vector3(-33f, 0f, 78f), false),
                 ("27_woods_thicket", new Vector3(-40f, 1.6f, 74f), new Vector3(-20f, 1.6f, 80f), false),
                 ("28_axe_stump", T(55f, 3f, 1.3f), T(58f, L.TrailHalf + 1.4f, .5f), false),
+                ("28b_chopping_axe", T(57.3f, L.TrailHalf + 3.2f, 1.1f), T(58f, L.TrailHalf + 1.4f, .65f), false),
+                ("28c_chopping_stump", T(58.5f, L.TrailHalf + 2.6f, .75f), T(58f, L.TrailHalf + 1.4f, .3f), false),
+                ("28d_cheesecake_stump", new Vector3(59.4f, 1f, 62.6f), new Vector3(58f, .3f, 64f), false),
+                ("52b_cabin_chopping", new Vector3(89f, 1.1f, L.Cabins[1].z - L.CabinWidth * .5f - 2.3f), new Vector3(87.5f, .6f, L.Cabins[1].z - L.CabinWidth * .5f - 1f), false),
                 ("29_lake_moon", T(90f, -4f, 1.7f), new Vector3(-30f, 8f, -80f), false),
                 ("30_east_woods", new Vector3(62f, 1.6f, 70f), new Vector3(40f, 1.5f, 85f), false),
                 ("31_gate_north", new Vector3(0f, 1.8f, 92f), new Vector3(0f, 2f, 106f), false),
                 ("32_trail_plaques", T(150f, 0f, 1.6f), T(135f, 2f, 2f), false),
+                ("20b_vip_lounge", new Vector3(-60.3f, 1.7f, 59.2f), new Vector3(-69.5f, 1.5f, 64f), false),
+                ("20c_vip_fire", new Vector3(-58.4f, 1.6f, 66.2f), new Vector3(-64.5f, .9f, 67.6f), false),
+                ("11b_base_camp", new Vector3(49f, 1.8f, 80f), new Vector3(40f, 1.1f, 77f), false),
+                ("09b_arch_close", new Vector3(6.5f, 1.7f, 93.5f), new Vector3(0f, 3.4f, 99f), false),
                 ("50_lodge_entry", new Vector3(-12f, 1.7f, 63.9f), new Vector3(0f, 4.2f, 66.5f), false),
                 ("50b_lodge_entry_gable", new Vector3(-7.5f, 1.7f, 63.9f), new Vector3(0f, 4.4f, 65.3f), false),
                 ("51_lodge_roof", new Vector3(-22f, 11f, 58f), new Vector3(0f, 5.5f, 72f), false),
@@ -375,7 +432,7 @@ namespace ProjectHollywood.Editor.CristalLake
             foreach (var s in shots)
             {
                 if (only.Length > 0 && !Array.Exists(only, p => s.name.StartsWith(p.Trim(), StringComparison.Ordinal))) continue;
-                Ambient(s.indoor); Shot(cam, dir + "/" + s.name + (jpg ? ".jpg" : ".png"), s.pos, s.look, jpg);
+                Ambient(s.indoor); if (indoorGrade) indoorGrade.weight = s.indoor ? 1f : 0f; Shot(cam, dir + "/" + s.name + (jpg ? ".jpg" : ".png"), s.pos, s.look, jpg);
             }
             // The same views with Diddy's power cut (GeneratorRules): what PartyEventPresenter does to the mains lights and the
             // ambient, and PowerCutDressing to the glowing things; lanterns, fires, the yacht and the moon stay as they are.
@@ -413,6 +470,7 @@ namespace ProjectHollywood.Editor.CristalLake
             RenderSettings.ambientSkyColor = sky; RenderSettings.ambientEquatorColor = eq; RenderSettings.ambientGroundColor = ground; RenderSettings.reflectionIntensity = reflection;
             if (moon) moon.intensity = moonIntensity;
             UnityEngine.Object.DestroyImmediate(go);
+            foreach (var visual in posedCrowd) UnityEngine.Object.DestroyImmediate(visual);
             ShaderUtil.allowAsyncCompilation = asyncShaders;
             Debug.Log("[CristalLake] review shots in " + dir);
         }

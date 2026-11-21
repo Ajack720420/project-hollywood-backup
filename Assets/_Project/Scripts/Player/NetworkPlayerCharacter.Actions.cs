@@ -299,8 +299,36 @@ namespace ProjectHollywood.Player
             }
             // Nobody in the way: a fallen barricade in front of him takes the chop instead (MatchStateNetwork.Barricades).
             if (axe && !landed && MatchStateNetwork.Instance != null && MatchStateNetwork.Instance.ChopBarricadeServer(this)) return true;
+            // Ambient NPCs in melee reach (fast-food/store staff, party crowd) can be killed by Diddy or Survivors with no weapon wear.
+            if (!landed && TryHitNpcMeleeServer(sweep, range, spatula)) return true;
             if (axe && !landed && !evaded && final) ReportAxeNearMissServer(range);
             return landed;
+        }
+
+        private bool TryHitNpcMeleeServer(Vector3 sweep, float range, bool spatula)
+        {
+            float npcReach = Mathf.Max(range + .4f, 2.75f);
+            int npc = HangoutNpcs.FindMeleeHit(transform.position, sweep, npcReach, transform, out Vector3 hitPoint);
+            if (npc < 0 || MatchStateNetwork.Instance == null ||
+                !MatchStateNetwork.Instance.DropHangoutNpcServer(npc, transform.position, hitPoint)) return false;
+            Vector3 away = hitPoint - transform.position; away.y = 0f;
+            away = away.sqrMagnitude > .01f ? away.normalized : sweep;
+            PlaySoundClientRpc(spatula ? SoundCue.BatStunHit : SoundCue.MeleeHit, hitPoint);
+            PresentNpcMeleeFeelClientRpc(hitPoint, away, Role.Value == PlayerRole.Hunter);
+            return true;
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void PresentNpcMeleeFeelClientRpc(Vector3 hitPoint, Vector3 direction, bool axe)
+        {
+            if (Application.isPlaying)
+                ImpactPosePresenter.For(this)?.Hold(BloodRules.HitStopSeconds(ImpactEffectKind.Elimination));
+            if (axe) BloodPresenter.For(this)?.BloodyAxe(BloodRules.AxeBloodPerHit);
+            if (IsOwner && !IsBot.Value && !IsRecoveryProxy.Value)
+            {
+                AddCameraShake(.26f);
+                AddCombatCameraFeel(CombatFeedbackKind.Hit, hitPoint, 0);
+            }
         }
     }
 }

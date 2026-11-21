@@ -411,7 +411,7 @@ namespace ProjectHollywood.Editor.WhiteParty
             var dcol = dryer.gameObject.AddComponent<BoxCollider>(); dcol.center = new Vector3(0, 1.1f, -.05f); dcol.size = new Vector3(1.2f, 2.2f, 1.4f);
             Marker("LockerExit_" + dryer.name, dryer.entryPoint.position);
             InteriorMarker(new Vector3(-28.4f, ShopFloor, -15.5f));
-            Pickup("Laundromat_Helmet", PickupItemType.Helmet, new Vector3(-30.6f, 1.02f, -13f));
+            Pickup("Laundromat_Helmet", PickupItemType.Helmet, new Vector3(-30.15f, 1.02f, -13f));
             guestSpawns.Add(new Vector3(-28.2f, ShopFloor + .05f, -12f));
             Marker("Laundromat_inside", new Vector3(-28.2f, ShopFloor + .05f, -14f));
         }
@@ -453,7 +453,7 @@ namespace ProjectHollywood.Editor.WhiteParty
             Solid(parent, "Trash bags", at + Vector3.up * .35f, new Vector3(2f, .7f, 1.4f));
         }
 
-        static Transform Car(Transform parent, string model, Vector3 at, float yaw, float length)
+        static Transform Car(Transform parent, string model, Vector3 at, float yaw, float length, bool addSnow = true)
         {
             var asset = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Art/Vehicles/TrafficCars/" + model + ".glb");
             if (!asset) { log.Add("WARN car model missing " + model); return null; }
@@ -471,7 +471,7 @@ namespace ProjectHollywood.Editor.WhiteParty
             foreach (var t in root.GetComponentsInChildren<Transform>(true)) t.gameObject.isStatic = true;
             b = LocalBounds(root);
             var box = root.gameObject.AddComponent<BoxCollider>(); box.center = b.center; box.size = b.size;
-            CarSnow(root, visual, b);
+            if (addSnow) CarSnow(root, visual, b);
             return root;
         }
 

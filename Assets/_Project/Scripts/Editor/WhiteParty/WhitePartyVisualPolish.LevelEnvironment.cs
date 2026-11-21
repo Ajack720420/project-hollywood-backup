@@ -16,7 +16,25 @@ namespace ProjectHollywood.Editor.WhiteParty
             foreach (var renderer in Replace("Ploughed snow", "Sidewalk drifts"))
                 foreach (var bounds in LevelPieces(renderer))
                 {
-                    (renderer.name == "Ploughed snow" ? dirty : clean).Drift(bounds.center, bounds.extents, banks++);
+                    // Break large ploughed banks and drifts into low, asymmetric multi-lobe piles instead of smooth tall capsules.
+                    bool ploughed = renderer.name == "Ploughed snow";
+                    float h = Mathf.Clamp(bounds.extents.y * (ploughed ? .32f : .45f), .07f, ploughed ? .22f : .20f);
+                    Vector3 baseAt = V(bounds.center.x, -0.02f, bounds.center.z);
+                    if (ploughed && Mathf.Max(bounds.extents.x, bounds.extents.z) > 1.1f)
+                    {
+                        bool alongX = bounds.extents.x >= bounds.extents.z;
+                        for (int k = -1; k <= 1; k += 2)
+                        {
+                            Vector3 subAt = baseAt + (alongX ? V(k * bounds.extents.x * .34f, 0, k * .12f) : V(k * .12f, 0, k * bounds.extents.z * .34f));
+                            Vector3 subR = V(bounds.extents.x * (alongX ? .52f : .78f), h * (k < 0 ? 1f : .82f), bounds.extents.z * (alongX ? .78f : .52f));
+                            dirty.Drift(subAt, subR, banks++);
+                        }
+                    }
+                    else
+                    {
+                        Vector3 radii = V(bounds.extents.x * .86f, h, bounds.extents.z * .88f);
+                        (ploughed ? dirty : clean).Drift(baseAt, radii, banks++);
+                    }
                 }
             Emit("LP_Snowbanks_soft_windsculpted", dirty, Original("SnowDirty"));
             Emit("LP_Sidewalk_drifts_soft", clean, Original("Snow"));

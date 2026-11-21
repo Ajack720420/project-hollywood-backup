@@ -106,6 +106,60 @@ namespace ProjectHollywood.Networking
         /// <summary>The guest's wait before reconnect attempt <paramref name="attempt"/> (0-based): 1, 2, 4, then every 8 s.</summary>
         public static float ReconnectDelaySeconds(int attempt) => attempt <= 0 ? 1f : Math.Min(8f, 1 << Math.Min(attempt, 3));
 
+        // ---- Closing the game while online (SessionController.Quit) ----
+
+        /// <summary>What the host tells every guest as it ends the session; IsHostEndedReason matches it on their side.</summary>
+        public const string HostEndedReason = "The host ended the session.";
+
+        /// <summary>
+        /// How long quitting waits for the goodbye (the guests' "host ended", a guest's own leave, the internet lobby):
+        /// well under what a player notices on the way out, and never longer.
+        /// </summary>
+        public const double QuitGoodbyeSeconds = 1.25;
+        /// <summary>Of that, how long a guest waits for the host to confirm it left on purpose.</summary>
+        public const double QuitConfirmSeconds = .5;
+        /// <summary>A goodbye still running this long after it began no longer holds the quit (a second close always works).</summary>
+        public const double QuitGoodbyeGiveUpSeconds = 3;
+
+        /// <summary>
+        /// Does closing the game need a goodbye first? Without one the others can't tell a quit from a dropped link: a
+        /// host's guests retry a dead session for the whole reconnect grace, and a guest's place (and body) is held for
+        /// them. A solo match, or a LAN host nobody has joined, has no one to tell; an internet host always has its
+        /// public lobby to close.
+        /// </summary>
+        public static bool SaysGoodbyeOnQuit(bool online, bool solo, bool host, int remoteClients, bool internetSession)
+            => online && !solo && (!host || remoteClients > 0 || internetSession);
+
+        // ---- What a guest is told ----
+
+        public const string LostConnectionNotice = "Lost connection to the host.";
+        public const string SessionGoneNotice = "The host's session has closed.";
+
+        /// <summary>
+        /// Netcode's own transport report ("[Disconnect Event][Client-1][TransportClientId-1][ProtocolTimeout] ...") is for
+        /// the log. It always starts with a bracket; nothing a host sends as a reason does.
+        /// </summary>
+        public static bool IsEngineDiagnostic(string reason)
+            => !string.IsNullOrWhiteSpace(reason) && reason.TrimStart().StartsWith("[", StringComparison.Ordinal);
+
+        /// <summary>The line a guest reads when its connection ends: the host's own words, or a plain one for a dropped link.</summary>
+        public static string PlayerFacingDisconnect(string reason)
+            => string.IsNullOrWhiteSpace(reason) || IsEngineDiagnostic(reason) ? LostConnectionNotice : "Disconnected: " + reason.Trim();
+
+        private static readonly string[] SessionGoneMarkers = { "not found", "does not exist", "doesn't exist", "no longer exists", "has been deleted" };
+
+        /// <summary>
+        /// A reconnect that failed because the internet lobby itself is gone (the host closed it, or crashed out and the
+        /// service removed it): retrying for the rest of the grace would only repeat it.
+        /// </summary>
+        public static bool SessionGone(string error)
+        {
+            if (string.IsNullOrEmpty(error)) return false;
+            foreach (string marker in SessionGoneMarkers)
+                if (error.IndexOf(marker, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            return false;
+        }
+
         /// <summary>Final outcomes: no reconnect follows, so the guest must give up its internet lobby slot.</summary>
         public static bool LeavesInternetSession(GuestDisconnectOutcome outcome)
             => outcome == GuestDisconnectOutcome.Kicked || outcome == GuestDisconnectOutcome.HostEnded

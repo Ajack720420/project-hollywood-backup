@@ -84,7 +84,7 @@ namespace ProjectHollywood.Gameplay
         public const float GreatRoomHalf = 7f, LodgeHallZ = 78f;
         /// <summary>The party lawn between the lodge and the beach, the white party's marquee on it.</summary>
         public static readonly Patch PartyLawn = new Patch(-26f, 44f, 26f, 65.5f);
-        public static readonly Patch Marquee = new Patch(-11f, 55f, 11f, 63f);
+        public static readonly Patch Marquee = new Patch(-11f, 54f, 11f, 62.6f);
         /// <summary>The forecourt behind the lodge and the drive up to the north gate.</summary>
         public static readonly Patch Forecourt = new Patch(-12f, 85f, 12f, 93f);
         public const float DriveHalf = 3.2f;
@@ -381,7 +381,7 @@ namespace ProjectHollywood.Gameplay
                 (Yacht + Vector3.up * 3f, 55f, .55f),                // the yacht, out on the lake
             },
             ambience = new[] { new Vector3(-80, 1.1f, 80), new Vector3(80, 1.1f, 70), new Vector3(-80, 1.1f, -70), new Vector3(70, 1.1f, -80) },
-            houseBlock = InHouseBlock, area = Area, houseBack = HouseBack,
+            houseBlock = InHouseBlock, area = Area, houseBack = HouseBack, eerieWoods = InWoods,
         };
     }
 }

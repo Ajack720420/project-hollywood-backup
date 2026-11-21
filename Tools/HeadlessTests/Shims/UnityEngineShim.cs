@@ -334,6 +334,32 @@ namespace UnityEngine
             return new Quaternion(axis.x * s, axis.y * s, axis.z * s, (float)Math.Cos(half));
         }
 
+        public static float Dot(Quaternion a, Quaternion b) => a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
+        // The angle between two rotations (degrees); a quaternion and its negative are the same rotation.
+        public static float Angle(Quaternion a, Quaternion b)
+        {
+            // atan2 of the relative rotation: an acos of a dot product cannot see anything under about 0.16 degrees in floats.
+            var r = new Quaternion(-a.x, -a.y, -a.z, a.w) * b;
+            double vector = Math.Sqrt((double)r.x * r.x + (double)r.y * r.y + (double)r.z * r.z);
+            return (float)(2.0 * Math.Atan2(vector, Math.Abs((double)r.w)) * 180.0 / Math.PI);
+        }
+        public static Quaternion Slerp(Quaternion a, Quaternion b, float t)
+        {
+            t = Math.Max(0f, Math.Min(1f, t));
+            float dot = Dot(a, b);
+            if (dot < 0f) { b = new Quaternion(-b.x, -b.y, -b.z, -b.w); dot = -dot; }
+            float k0, k1;
+            if (dot > .9995f) { k0 = 1f - t; k1 = t; }
+            else
+            {
+                float theta = (float)Math.Acos(dot), sin = (float)Math.Sin(theta);
+                k0 = (float)Math.Sin((1f - t) * theta) / sin; k1 = (float)Math.Sin(t * theta) / sin;
+            }
+            float x = a.x * k0 + b.x * k1, y = a.y * k0 + b.y * k1, z = a.z * k0 + b.z * k1, w = a.w * k0 + b.w * k1;
+            float length = (float)Math.Sqrt(x * x + y * y + z * z + w * w);
+            return new Quaternion(x / length, y / length, z / length, w / length);
+        }
+
         public static Quaternion operator *(Quaternion lhs, Quaternion rhs) => new Quaternion(
             lhs.w * rhs.x + lhs.x * rhs.w + lhs.y * rhs.z - lhs.z * rhs.y,
             lhs.w * rhs.y + lhs.y * rhs.w + lhs.z * rhs.x - lhs.x * rhs.z,
@@ -482,11 +508,16 @@ namespace UnityEngine
         // A plain C# object has no native half to free.
         public static void DestroyImmediate(Object obj) { }
     }
+    // Serialized visual references in GameConfig; pure rules never instantiate or inspect these objects.
+    public class GameObject : Object { }
+
     public class ScriptableObject : Object
     {
         // Field initializers run, as in Unity, so a config created this way has its real defaults.
         public static T CreateInstance<T>() where T : ScriptableObject, new() => new T();
     }
+    public class TextAsset : Object { public byte[] bytes = new byte[0]; }
+
     public static class Resources
     {
         // The harness has no assets; callers fall back as they do when an asset is missing.

@@ -43,11 +43,8 @@ namespace ProjectHollywood.Editor.FreakwoodHills
 
         static void Handbag(GeoSet set, Vector3 at, float yaw, Material body, float w = .34f)
         {
-            var rot = Quaternion.Euler(0, yaw, 0); float h = w * .72f;
-            set[body].Bevel(at + Vector3.up * h * .5f, new Vector3(w, h, .12f), rot, .03f);
-            foreach (int s in new[] { -1, 1 }) set[gold].Box(at + rot * new Vector3(s * w * .3f, h + .06f, 0), new Vector3(.015f, .12f, .015f), rot);
-            set[gold].Box(at + rot * new Vector3(0, h + .12f, 0), new Vector3(w * .6f, .015f, .015f), rot);
-            set[gold].Box(at + rot * new Vector3(0, h * .62f, .065f), new Vector3(.05f, .035f, .01f), rot);
+            BoutiqueGarmentShapes.Append(set[body],BoutiqueBagShapes.Body(at,yaw,w));
+            BoutiqueGarmentShapes.Append(set[gold],BoutiqueBagShapes.Hardware(at,yaw,w));
         }
 
         static void Sneaker(GeoSet set, Vector3 at, float yaw, Material upper, float s = 1f)
@@ -67,7 +64,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
         }
 
         static void Gem(GeoSet set, Vector3 at, float s) =>
-            set[gemGlint].Lathe(at, new[] { new Vector2(.0001f, 0f), new Vector2(.35f * s, .12f * s), new Vector2(.45f * s, .2f * s), new Vector2(.0f, .55f * s) }, 6, false, false);
+            JewelleryCaseShapes.Append(set[gemGlint],JewelleryCaseShapes.Gem(at,s));
 
         static void Cake(GeoSet set, Vector3 at, float r, Material sponge, Material icing)
         {
@@ -79,11 +76,9 @@ namespace ProjectHollywood.Editor.FreakwoodHills
 
         static void Trunk(GeoSet set, Vector3 at, float yaw, Vector3 size)
         {
-            var rot = Quaternion.Euler(0, yaw, 0);
             var leather = Mat("TrunkLeather", new Color(.36f, .2f, .1f), .35f);
-            set[leather].Bevel(at + Vector3.up * size.y * .5f, size, rot, .03f);
-            foreach (float k in new[] { -.3f, .3f }) set[gold].Box(at + rot * new Vector3(k * size.x, size.y * .5f, 0), new Vector3(.04f, size.y + .02f, size.z + .02f), rot);
-            set[gold].Box(at + rot * new Vector3(0, size.y * .72f, size.z * .5f + .005f), new Vector3(.06f, .08f, .015f), rot);
+            BoutiqueGarmentShapes.Append(set[leather],BoutiqueTrunkShapes.Body(at,yaw,size));
+            BoutiqueGarmentShapes.Append(set[gold],BoutiqueTrunkShapes.Hardware(at,yaw,size));
         }
 
         // ---------------------------------------------------------------- the windows
@@ -150,7 +145,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                     for (int i = 0; i < 4; i++) set[canvas].Cylinder(P(.5f + i * .02f, top + .04f + i * .09f), .04f, .8f, 8, true, false);
                     break;
                 case 20:          // mugs, a cap and a snow globe
-                    for (int i = -2; i <= 2; i++) set[i % 2 == 0 ? red : whitePaint].Cylinder(P(i * .3f, top), .05f, .1f, 10, false, false);
+                    for (int i = -2; i <= 2; i++) SouvenirShapes.Append(set[i % 2 == 0 ? red : whitePaint],SouvenirShapes.Mug(P(i * .3f, top),.1f,90f));
                     set[red].Lathe(P(-.5f, top + .22f), new[] { new Vector2(.12f, 0f), new Vector2(.1f, .08f), new Vector2(0f, .12f) }, 10, false, false);
                     set[glass].Blob(P(.5f, top + .28f), Vector3.one * .1f, 6, 10);
                     break;
@@ -166,8 +161,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
 
         static void Pendant(GeoSet set, Vector3 at)
         {
-            set[blackPaint].Box(at + Vector3.up * .45f, new Vector3(.012f, .9f, .012f));
-            set[pendantGlow].Lathe(at, new[] { new Vector2(.25f, 0f), new Vector2(.2f, .12f), new Vector2(.05f, .26f), new Vector2(0f, .26f) }, 12, false, true);
+            FramedPendant(set, at, ShopGround - .2f, .24f, .24f, blackPaint);
         }
 
         // The café's chair (FreakwoodHillsBuilder.Furniture: a round cushioned seat, splayed legs, a curved bentwood back).
@@ -290,24 +284,87 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                 case 0:   // the café
                 {
                     var cushion = Mat("CafeChair", new Color(.2f, .45f, .3f), .3f);
+                    Rug(set, new Vector3(39.3f, .02f, zc), 5.6f, 10.6f, rugCream, cushion, gold);
                     foreach (var (x, z) in new[] { (37.5f, sz0 + 2.5f), (41f, sz0 + 2.5f), (37.5f, sz1 - 2.5f), (41f, sz1 - 2.5f), (39.3f, zc) })
                     {
                         Chair(set, boxes, new Vector3(x, 0, z + .75f), 180f, cushion); Chair(set, boxes, new Vector3(x, 0, z - .75f), 0f, cushion);
                         set[bottleClear].Cylinder(new Vector3(x, .76f, z), .03f, .12f, 8, false, false);
                         set[flowerPink].Blob(new Vector3(x, .94f, z), Vector3.one * .07f, 3, 6);
                     }
-                    // A back counter along the partition with the espresso machine on it.
-                    set[whitePaint].Bevel(new Vector3(47.45f, .5f, zc + 5.3f), new Vector3(.8f, 1f, 2.2f), Quaternion.identity, .03f);
+                    // A brass foot-rail along the pastry counter and a back cabinet with the espresso machine on it.
+                    Rod(set, gold, new Vector3(44.88f, .18f, zc + .08f), new Vector3(44.88f, .18f, zc + 5.92f), .02f, 8);
+                    foreach (float rz in new[] { .25f, 3f, 5.75f })
+                    {
+                        set[gold].Cylinder(new Vector3(44.88f, 0f, zc + rz), .016f, .18f, 6);
+                        set[gold].Box(new Vector3(44.94f, .18f, zc + rz), new Vector3(.12f, .022f, .022f));
+                    }
+                    CafeFixtureShapes.Append(set[whitePaint], CafeFixtureShapes.Cabinet(new Vector3(47.45f,1f,zc+5.3f)));
                     boxes.Add((new Vector3(47.45f, .5f, zc + 5.3f), new Vector3(.8f, 1f, 2.2f), Quaternion.identity));
-                    set[chrome].Bevel(new Vector3(47.45f, 1.25f, zc + 5.3f), new Vector3(.5f, .4f, .6f), Quaternion.identity, .03f);
-                    set[blackPaint].Box(new Vector3(47.45f, 1.5f, zc + 5.3f), new Vector3(.4f, .1f, .5f));
+                    CafeFixtureShapes.Append(set[chrome], CafeFixtureShapes.Machine(new Vector3(47.45f, 1f, zc + 5.3f)));
+                    CafeFixtureShapes.Append(set[blackPaint], CafeFixtureShapes.WarmingTray(new Vector3(47.45f, 1f, zc + 5.3f)));
                     EspressoBar(set, new Vector3(47.45f, 1f, zc + 5.3f));
                     Cake(set, new Vector3(45.5f, 1.1f, zc + 3.6f), .22f, Mat("CakeChocolate", new Color(.28f, .14f, .08f), .3f), Mat("CakePink", new Color(.95f, .6f, .7f), .3f));
                     Cake(set, new Vector3(45.5f, 1.1f, zc + 2.2f), .26f, Mat("CakeCream", new Color(.96f, .9f, .75f), .3f), Mat("CakePink", new Color(.95f, .6f, .7f), .3f));
-                    // The chalkboard over the counter, canvases and sconces on the party wall, bay trees either side of the door.
+                    // The brass-framed chalkboard menu over the counter, flanking sconces, canvases and bay trees.
                     set[blackPaint].Bevel(new Vector3(wall - .02f, 2.55f, zc + 3f), new Vector3(.04f, 1.1f, 5.4f), Quaternion.identity, .01f);
-                    set[gold].Box(new Vector3(wall - .025f, 3.12f, zc + 3f), new Vector3(.05f, .04f, 5.5f));
+                    foreach (float cy in new[] { 1.98f, 3.12f }) set[gold].Box(new Vector3(wall - .025f, cy, zc + 3f), new Vector3(.05f, .04f, 5.5f));
+                    foreach (float cz in new[] { .27f, 5.73f }) set[gold].Box(new Vector3(wall - .025f, 2.55f, zc + cz), new Vector3(.05f, 1.18f, .04f));
+                    foreach (float sz in new[] { -.05f, 6.05f }) Sconce(set, new Vector3(wall, 2.55f, zc + sz), Vector3.left);
                     SignText(root, "THE POISON IVY", new Vector3(wall - .05f, 2.8f, zc + 3f), 90f, .09f, gilt);
+
+                    // Brass gallery picture-lights over the menu chalkboard, floating walnut back-bar shelf & counter pendants.
+                    var cafeWalnut = Mat("CafeWalnut", new Color(.22f, .12f, .07f), .32f);
+                    var cafeGreen = Mat("CafeSageShade", new Color(.08f, .24f, .16f), .45f);
+                    var warmBulb = Mat("WarmBulbGlow", new Color(1f, .92f, .7f), .8f);
+                    var syrupRed = Mat("SyrupBerry", new Color(.55f, .08f, .12f), .75f);
+                    var syrupGreen = Mat("SyrupMint", new Color(.1f, .42f, .18f), .75f);
+                    var syrupAmber = Mat("SyrupCaramel", new Color(.65f, .36f, .08f), .75f);
+                    var creamCeramic = Mat("CafePorcelain", new Color(.94f, .92f, .86f), .65f);
+                    foreach (float lz in new[] { zc + 1.55f, zc + 4.45f })
+                    {
+                        Rod(set, gold, new Vector3(wall - .01f, 3.22f, lz - .35f), new Vector3(wall - .18f, 3.22f, lz - .35f), .012f, 8);
+                        Rod(set, gold, new Vector3(wall - .01f, 3.22f, lz + .35f), new Vector3(wall - .18f, 3.22f, lz + .35f), .012f, 8);
+                        Rod(set, gold, new Vector3(wall - .18f, 3.22f, lz - .52f), new Vector3(wall - .18f, 3.22f, lz + .52f), .024f, 10);
+                        set[warmBulb].Box(new Vector3(wall - .17f, 3.195f, lz), new Vector3(.02f, .014f, .92f));
+                    }
+                    // Walnut & brass floating back-bar shelf clear of the espresso machine at zc + 5.3f.
+                    set[cafeWalnut].Bevel(new Vector3(wall - .18f, 1.62f, zc + 2.35f), new Vector3(.34f, .045f, 3.35f), Quaternion.identity, .008f);
+                    Rod(set, gold, new Vector3(wall - .33f, 1.665f, zc + .72f), new Vector3(wall - .33f, 1.665f, zc + 3.98f), .009f, 8);
+                    foreach (float bz in new[] { zc + .85f, zc + 2.35f, zc + 3.85f })
+                    {
+                        set[gold].Box(new Vector3(wall - .12f, 1.53f, bz), new Vector3(.22f, .14f, .025f));
+                        set[gold].Box(new Vector3(wall - .33f, 1.645f, bz), new Vector3(.018f, .04f, .018f));
+                    }
+                    Material[] syrups = { syrupRed, syrupAmber, syrupGreen, syrupAmber };
+                    for (int si = 0; si < syrups.Length; si++)
+                    {
+                        float syz = zc + .98f + si * .2f;
+                        set[syrups[si]].Lathe(new Vector3(wall - .18f, 1.643f, syz), new[] { new Vector2(.036f, 0f), new Vector2(.036f, .15f), new Vector2(.015f, .19f), new Vector2(.014f, .21f) }, 10, true, true);
+                        set[gold].Lathe(new Vector3(wall - .18f, 1.853f, syz), new[] { new Vector2(.012f, 0f), new Vector2(.012f, .04f), new Vector2(.022f, .045f) }, 8, true, true);
+                    }
+                    for (int ci = 0; ci < 3; ci++)
+                    {
+                        float cz = zc + 2.0f + ci * .34f;
+                        set[creamCeramic].Lathe(new Vector3(wall - .18f, 1.643f, cz), new[] { new Vector2(.068f, 0f), new Vector2(.072f, .016f), new Vector2(.045f, .02f), new Vector2(.048f, .12f), new Vector2(.038f, .125f), new Vector2(.046f, .22f) }, 12, true, true);
+                    }
+                    foreach (float jz in new[] { zc + 3.25f, zc + 3.65f })
+                    {
+                        set[creamCeramic].Lathe(new Vector3(wall - .18f, 1.643f, jz), new[] { new Vector2(.068f, 0f), new Vector2(.068f, .21f) }, 12, true, true);
+                        set[gold].Lathe(new Vector3(wall - .18f, 1.853f, jz), new[] { new Vector2(.074f, 0f), new Vector2(.072f, .028f), new Vector2(.02f, .045f) }, 12, true, true);
+                    }
+                    // Paired emerald-and-brass café counter pendants raised cleanly above the chalkboard sightline.
+                    foreach (float pz in new[] { zc + 1.45f, zc + 4.55f })
+                    {
+                        set[gold].Box(new Vector3(45.5f, (ShopGround + 3.48f) * .5f, pz), new Vector3(.02f, ShopGround - 3.48f, .02f));
+                        set[cafeGreen].Lathe(new Vector3(45.5f, 3.28f, pz), new[] { new Vector2(.22f, 0f), new Vector2(.16f, .14f), new Vector2(.05f, .21f) }, 14, true, true);
+                        set[gold].Lathe(new Vector3(45.5f, 3.275f, pz), new[] { new Vector2(.228f, 0f), new Vector2(.224f, .018f) }, 14, true, true);
+                        set[warmBulb].Blob(new Vector3(45.5f, 3.26f, pz), Vector3.one * .055f, 6, 10);
+                    }
+                    // Framed botanical-green & brass wall panelling balancing the wall space right of the back door.
+                    float cPanZ = wallLow + 1.65f;
+                    set[cafeGreen].Box(new Vector3(wall - .01f, 2.4f, cPanZ), new Vector3(.02f, 1.55f, 1.65f));
+                    foreach (float gy in new[] { 1.62f, 3.18f }) set[gold].Box(new Vector3(wall - .022f, gy, cPanZ), new Vector3(.028f, .032f, 1.72f));
+                    foreach (int e in new[] { -1, 1 }) set[gold].Box(new Vector3(wall - .022f, 2.4f, cPanZ + e * .84f), new Vector3(.028f, 1.6f, .032f));
                     SignText(root, "TODAY: PISTACHIO LATTE  $19", new Vector3(wall - .05f, 2.3f, zc + 3f), 90f, .045f, new Color(.9f, .88f, .8f));
                     foreach (var (x, cell) in new[] { (37.6f, 3), (41f, 6), (44.4f, 1) })
                     {
@@ -318,7 +375,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                     boxes.Add((new Vector3(36f, .5f, wallHigh - .6f), new Vector3(.6f, 1f, .6f), Quaternion.identity));
                     break;
                 }
-                case 2:   // the jeweller: gems on the cases, a chandelier, the name in gold on the wall
+                case 2:   // the jeweller: gems on the cases, a chandelier, framed boutique plaque & sconces
                     foreach (var (x, z, sx, sz) in new[] { (42f, sz0 + 3f, 5f, .7f), (42f, sz1 - 3f, 5f, .7f), (46f, zc, .7f, 7f) })
                         for (int k = 0; k < 7; k++)
                         {
@@ -326,17 +383,69 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                             Gem(set, new Vector3(x + (sx > sz ? t * (sx * .5f - .3f) : 0f), 1.01f, z + (sz > sx ? t * (sz * .5f - .3f) : 0f)), .6f);
                         }
                     Chandelier(set, new Vector3(42f, ShopGround - .25f, zc), .9f, .9f);
-                    SignText(root, "I C E", new Vector3(wall - .02f, 2.6f, zc + 3f), 90f, .22f, gilt);
+                    var iceLacquer = Mat("BlackLacquer", new Color(.02f, .02f, .025f), .65f, .1f);
+                    var iceVelvet = Mat("IceVelvetDeck", new Color(.03f, .035f, .06f), .08f);
+                    var iceLed = Mat("IceCaseLed", new Color(1f, .96f, .86f), .9f);
+                    set[gold].Bevel(new Vector3(wall - .01f, 2.6f, zc + 3f), new Vector3(.03f, 1.02f, 3.62f), Quaternion.identity, .008f);
+                    set[iceLacquer].Bevel(new Vector3(wall - .022f, 2.6f, zc + 3f), new Vector3(.025f, .92f, 3.5f), Quaternion.identity, .006f);
+                    SignText(root, "I C E", new Vector3(wall - .048f, 2.6f, zc + 3f), 90f, .22f, gilt);
+                    foreach (float dz in new[] { .8f, 5.2f }) Sconce(set, new Vector3(wall, 2.6f, zc + dz), Vector3.left);
+                    // Gallery picture-light rail above "I C E" & flanking fluted ebony-and-gold pilasters.
+                    Rod(set, gold, new Vector3(wall - .01f, 3.24f, zc + 1.85f), new Vector3(wall - .2f, 3.24f, zc + 1.85f), .012f, 8);
+                    Rod(set, gold, new Vector3(wall - .01f, 3.24f, zc + 4.15f), new Vector3(wall - .2f, 3.24f, zc + 4.15f), .012f, 8);
+                    Rod(set, gold, new Vector3(wall - .2f, 3.24f, zc + 1.65f), new Vector3(wall - .2f, 3.24f, zc + 4.35f), .024f, 10);
+                    set[iceLed].Box(new Vector3(wall - .19f, 3.215f, zc + 3f), new Vector3(.02f, .014f, 2.5f));
+                    foreach (float pilZ in new[] { zc + .32f, zc + 5.68f })
+                    {
+                        set[iceLacquer].Box(new Vector3(wall - .025f, 2.65f, pilZ), new Vector3(.05f, 2.95f, .18f));
+                        set[gold].Box(new Vector3(wall - .03f, 1.18f, pilZ), new Vector3(.06f, .08f, .21f));
+                        set[gold].Box(new Vector3(wall - .03f, 4.1f, pilZ), new Vector3(.06f, .08f, .21f));
+                        set[gold].Box(new Vector3(wall - .052f, 2.64f, pilZ), new Vector3(.018f, 2.8f, .022f));
+                    }
+                    // Inlaid ebony-lacquer architectural gallery panels with inner brass pinstripes, diamond crest medallions & picture lights.
+                    foreach (float pz in new[] { wallLow + 1.5f, wallHigh - 1.5f })
+                    {
+                        set[iceLacquer].Box(new Vector3(wall - .012f, 2.65f, pz), new Vector3(.024f, 1.96f, 2.16f));
+                        set[gold].Box(new Vector3(wall - .02f, 3.65f, pz), new Vector3(.032f, .04f, 2.24f));
+                        set[gold].Box(new Vector3(wall - .02f, 1.65f, pz), new Vector3(.032f, .04f, 2.24f));
+                        foreach (int e in new[] { -1, 1 }) set[gold].Box(new Vector3(wall - .02f, 2.65f, pz + e * 1.1f), new Vector3(.032f, 2.04f, .04f));
+                        foreach (float iy in new[] { 1.88f, 3.42f }) set[gold].Box(new Vector3(wall - .025f, iy, pz), new Vector3(.026f, .022f, 1.72f));
+                        foreach (int e in new[] { -1, 1 }) set[gold].Box(new Vector3(wall - .025f, 2.65f, pz + e * .85f), new Vector3(.026f, 1.56f, .022f));
+                        set[gold].Box(new Vector3(wall - .028f, 2.65f, pz), new Vector3(.02f, .36f, .36f), Quaternion.Euler(45f, 0f, 0f));
+                        set[iceLacquer].Box(new Vector3(wall - .034f, 2.65f, pz), new Vector3(.02f, .24f, .24f), Quaternion.Euler(45f, 0f, 0f));
+                        set[iceLed].Box(new Vector3(wall - .04f, 2.65f, pz), new Vector3(.018f, .1f, .1f), Quaternion.Euler(45f, 0f, 0f));
+                        Rod(set, gold, new Vector3(wall - .01f, 3.76f, pz - .35f), new Vector3(wall - .14f, 3.76f, pz - .35f), .01f, 8);
+                        Rod(set, gold, new Vector3(wall - .01f, 3.76f, pz + .35f), new Vector3(wall - .14f, 3.76f, pz + .35f), .01f, 8);
+                        Rod(set, gold, new Vector3(wall - .14f, 3.76f, pz - .5f), new Vector3(wall - .14f, 3.76f, pz + .5f), .018f, 10);
+                        set[iceLed].Box(new Vector3(wall - .13f, 3.74f, pz), new Vector3(.018f, .012f, .88f));
+                    }
+                    // Brushed-gold plinth toe-kicks, brass vitrine corners, warm upper LED bars & midnight-velvet display decks on all 3 cases.
+                    foreach (var vc in new[] { (42f, sz0 + 3f, 5f, .7f), (42f, sz1 - 3f, 5f, .7f), (46f, zc, .7f, 7f) })
+                    {
+                        float vx = vc.Item1, vz = vc.Item2, vsx = vc.Item3, vsz = vc.Item4;
+                        set[gold].Box(new Vector3(vx, .035f, vz), new Vector3(vsx + .035f, .07f, vsz + .035f));
+                        set[iceVelvet].Box(new Vector3(vx, 1.015f, vz), new Vector3(vsx - .12f, .03f, vsz - .12f));
+                        foreach (int e in new[] { -1, 1 })
+                        {
+                            set[gold].Box(new Vector3(vx, 1.46f, vz + e * (vsz * .5f - .03f)), new Vector3(vsx - .03f, .025f, .028f));
+                            set[gold].Box(new Vector3(vx + e * (vsx * .5f - .03f), 1.46f, vz), new Vector3(.028f, .025f, vsz - .03f));
+                        }
+                        if (vsx > vsz) set[iceLed].Box(new Vector3(vx, 1.445f, vz), new Vector3(vsx - .16f, .016f, .04f));
+                        else set[iceLed].Box(new Vector3(vx, 1.445f, vz), new Vector3(.04f, .016f, vsz - .16f));
+                        foreach (int ex in new[] { -1, 1 })
+                            foreach (int ez in new[] { -1, 1 })
+                                set[gold].Box(new Vector3(vx + ex * (vsx * .5f - .03f), 1.23f, vz + ez * (vsz * .5f - .03f)), new Vector3(.024f, .46f, .024f));
+                    }
                     // Black lacquered wall cases of stones and watch boxes down both party walls, a black rug with a gold ring.
                     foreach (var (z, room) in new[] { (wallLow, Vector3.forward), (wallHigh, Vector3.back) })
-                        ShelfWall(set, boxes, new Vector3(37.2f, 0f, z), new Vector3(46.8f, 0f, z), room, Mat("BlackLacquer", new Color(.02f, .02f, .025f), .65f, .1f), gold, (at, k) =>
+                        ShelfWall(set, boxes, new Vector3(37.2f, 0f, z), new Vector3(46.8f, 0f, z), room, iceLacquer, gold, (at, k) =>
                         {
                             if (k % 2 == 0) Gem(set, at, .5f);
                             else { set[Mat("GarmentBlack", new Color(.05f, .05f, .06f), .2f)].Bevel(at + Vector3.up * .06f, new Vector3(.2f, .12f, .16f), Quaternion.identity, .012f); set[gold].Box(at + Vector3.up * .125f, new Vector3(.08f, .01f, .08f)); }
                         });
                     RoundRug(set, new Vector3(42f, .02f, zc), 3.4f, Mat("RugBlack", new Color(.03f, .03f, .035f), .08f), gold);
                     break;
-                case 4:   // Louis Vuittone Deaf: garments on the racks, luggage by the windows, the name in gold
+                case 4:   // Louis Vuittone Deaf: garments on the racks, luggage by the windows, framed walnut logo plaque & sconces
                 {
                     var tones = new[] { Mat("GarmentRed", new Color(.7f, .08f, .1f), .3f), Mat("GarmentBoucle", new Color(.95f, .94f, .9f), .25f), Mat("GarmentBrown", new Color(.38f, .22f, .12f), .3f), Mat("GarmentYellow", new Color(.95f, .75f, .15f), .3f) };
                     // Hung across the rail on brass hangers, each coat a little shorter or longer than the next.
@@ -344,15 +453,69 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                         for (int k = 0; k < 13; k++)
                         {
                             float x = 40.5f + (k - 6f) * .22f, length = .82f + (k * 5 % 3) * .1f;
-                            set[tones[(k + Mathf.Abs(Mathf.RoundToInt(z))) % tones.Length]].Bevel(new Vector3(x, 1.45f - length * .5f, z), new Vector3(.06f, length, .44f), Quaternion.identity, .018f);
-                            set[gold].Box(new Vector3(x, 1.5f, z), new Vector3(.012f, .09f, .012f));
+                            BoutiqueGarmentShapes.Append(set[tones[(k + Mathf.Abs(Mathf.RoundToInt(z))) % tones.Length]],BoutiqueGarmentShapes.Coat(new Vector3(x,1.45f-length,z),length,k));
+                            BoutiqueGarmentShapes.Append(set[gold],BoutiqueGarmentShapes.Hanger(new Vector3(x,1.5f,z)));
                         }
                     foreach (float z in new[] { sz0 + 1.5f, sz1 - 1.5f })
                     {
                         Trunk(set, new Vector3(37f, 0f, z), 0f, new Vector3(.55f, .6f, .9f)); boxes.Add((new Vector3(37f, .3f, z), new Vector3(.55f, .6f, .9f), Quaternion.identity));
                         Trunk(set, new Vector3(37f, .6f, z), 0f, new Vector3(.45f, .35f, .7f));
                     }
-                    SignText(root, "L V D", new Vector3(wall - .02f, 2.6f, zc + 3f), 90f, .2f, gilt);
+                    set[gold].Bevel(new Vector3(wall - .01f, 2.6f, zc + 3f), new Vector3(.03f, 1.02f, 3.42f), Quaternion.identity, .008f);
+                    set[doorWood].Bevel(new Vector3(wall - .022f, 2.6f, zc + 3f), new Vector3(.025f, .92f, 3.3f), Quaternion.identity, .006f);
+                    SignText(root, "L V D", new Vector3(wall - .048f, 2.6f, zc + 3f), 90f, .2f, gilt);
+                    foreach (float dz in new[] { .9f, 5.1f }) Sconce(set, new Vector3(wall, 2.6f, zc + dz), Vector3.left);
+                    // Classical wall moulding frames along the upper shop party wall.
+                    for (float px = 37.5f; px <= 46.5f; px += 3f)
+                    {
+                        set[gold].Box(new Vector3(px, 3.65f, wallHigh - .012f), new Vector3(2.2f, .035f, .02f));
+                        set[gold].Box(new Vector3(px, 1.65f, wallHigh - .012f), new Vector3(2.2f, .035f, .02f));
+                        foreach (int e in new[] { -1, 1 }) set[gold].Box(new Vector3(px + e * 1.08f, 2.65f, wallHigh - .012f), new Vector3(.035f, 2.0f, .02f));
+                    }
+                    // Couture gallery upgrades visible in LVD: plaque light, south wall frames & handbag lights, travertine cash wrap.
+                    var lvdCream = Mat("LvdTravertine", new Color(.92f, .88f, .8f), .55f);
+                    var lvdLed = Mat("LvdWarmLed", new Color(1f, .94f, .76f), .85f);
+                    Rod(set, gold, new Vector3(wall - .01f, 3.24f, zc + 1.9f), new Vector3(wall - .18f, 3.24f, zc + 1.9f), .012f, 8);
+                    Rod(set, gold, new Vector3(wall - .01f, 3.24f, zc + 4.1f), new Vector3(wall - .18f, 3.24f, zc + 4.1f), .012f, 8);
+                    Rod(set, gold, new Vector3(wall - .18f, 3.24f, zc + 1.7f), new Vector3(wall - .18f, 3.24f, zc + 4.3f), .022f, 10);
+                    set[lvdLed].Box(new Vector3(wall - .17f, 3.215f, zc + 3f), new Vector3(.02f, .014f, 2.4f));
+                    // Rich dark-walnut inlaid panel with cream mat border & double gold moulding over the trunks on wallLow.
+                    float lvdTrX = 37.2f;
+                    set[lvdCream].Box(new Vector3(lvdTrX, 2.65f, wallLow + .01f), new Vector3(2.04f, 1.9f, .02f));
+                    set[doorWood].Box(new Vector3(lvdTrX, 2.65f, wallLow + .018f), new Vector3(1.52f, 1.4f, .02f));
+                    foreach (float iy in new[] { 1.94f, 3.36f }) set[gold].Box(new Vector3(lvdTrX, iy, wallLow + .024f), new Vector3(1.56f, .025f, .024f));
+                    foreach (int e in new[] { -1, 1 }) set[gold].Box(new Vector3(lvdTrX + e * .76f, 2.65f, wallLow + .024f), new Vector3(.025f, 1.44f, .024f));
+                    foreach (float gy in new[] { 1.65f, 3.65f }) set[gold].Box(new Vector3(lvdTrX, gy, wallLow + .024f), new Vector3(2.2f, .038f, .028f));
+                    foreach (int e in new[] { -1, 1 }) set[gold].Box(new Vector3(lvdTrX + e * 1.08f, 2.65f, wallLow + .024f), new Vector3(.038f, 2.04f, .028f));
+                    Sconce(set, new Vector3(lvdTrX, 2.7f, wallLow), Vector3.forward);
+                    // Overhead brass gallery light bar illuminating the handbag ShelfWall on wallLow.
+                    for (float gx = 40.5f; gx <= 44.5f; gx += 2f)
+                    {
+                        Rod(set, gold, new Vector3(gx, 3.18f, wallLow + .01f), new Vector3(gx, 3.18f, wallLow + .26f), .012f, 8);
+                        Rod(set, gold, new Vector3(gx - .75f, 3.18f, wallLow + .26f), new Vector3(gx + .75f, 3.18f, wallLow + .26f), .02f, 10);
+                        set[lvdLed].Box(new Vector3(gx, 3.16f, wallLow + .25f), new Vector3(1.36f, .014f, .02f));
+                    }
+                    // Travertine countertop, brass toe-kick & rail, POS register, stacked hatboxes & twin brass counter lamps.
+                    set[gold].Box(new Vector3(46f, .035f, zc + 2.5f), new Vector3(.84f, .07f, 3.04f));
+                    Rod(set, gold, new Vector3(45.54f, .16f, zc + 1.08f), new Vector3(45.54f, .16f, zc + 3.92f), .015f, 8);
+                    set[lvdCream].Bevel(new Vector3(46f, 1.125f, zc + 2.5f), new Vector3(.88f, .05f, 3.08f), Quaternion.identity, .008f);
+                    foreach (float lz in new[] { zc + 1.32f, zc + 3.68f })
+                    {
+                        set[gold].Lathe(new Vector3(46f, 1.15f, lz), new[] { new Vector2(.08f, 0f), new Vector2(.08f, .028f), new Vector2(.018f, .04f), new Vector2(.016f, .29f), new Vector2(.14f, .31f), new Vector2(.12f, .4f), new Vector2(.04f, .42f) }, 14, true, true);
+                        set[lvdLed].Blob(new Vector3(46f, 1.42f, lz), Vector3.one * .045f, 6, 10);
+                    }
+                    set[blackPaint].Bevel(new Vector3(46f, 1.24f, zc + 2.15f), new Vector3(.26f, .18f, .34f), Quaternion.identity, .01f);
+                    set[gold].Box(new Vector3(45.92f, 1.17f, zc + 2.15f), new Vector3(.3f, .04f, .38f));
+                    set[lvdCream].Lathe(new Vector3(46f, 1.15f, zc + 3.05f), new[] { new Vector2(.18f, 0f), new Vector2(.18f, .23f) }, 16, true, true);
+                    set[gold].Lathe(new Vector3(46f, 1.34f, zc + 3.05f), new[] { new Vector2(.188f, 0f), new Vector2(.188f, .045f) }, 16, true, true);
+                    set[lvdCream].Lathe(new Vector3(46f, 1.385f, zc + 3.05f), new[] { new Vector2(.13f, 0f), new Vector2(.13f, .155f) }, 16, true, true);
+                    set[gold].Lathe(new Vector3(46f, 1.51f, zc + 3.05f), new[] { new Vector2(.136f, 0f), new Vector2(.136f, .035f) }, 16, true, true);
+                    // Weighted walnut-and-gold base runner bars under the 3 couture clothing racks.
+                    foreach (float rz in new[] { sz0 + 3.5f, zc, sz1 - 3.5f })
+                    {
+                        set[doorWood].Box(new Vector3(40.5f, .016f, rz), new Vector3(3.15f, .024f, .14f));
+                        set[gold].Box(new Vector3(40.5f, .029f, rz), new Vector3(3.1f, .008f, .06f));
+                    }
                     // Handbags in walnut wall cases, a runner down the racks, a tall mirror by the fitting rooms.
                     ShelfWall(set, boxes, new Vector3(38.6f, 0f, wallLow), new Vector3(46.2f, 0f, wallLow), Vector3.forward, doorWood, gold, (at, k) =>
                         Handbag(set, at, 0f, tones[k % tones.Length], .34f + (k % 3) * .04f));
@@ -361,6 +524,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                     break;
                 }
                 case 6:   // Star Maps & More: souvenirs on the shelves, a globe, posters
+                {
                     foreach (float z in new[] { sz0 + 4f, zc, sz1 - 4f })
                         foreach (float shelf in GondolaShelves)
                             foreach (int side in new[] { -1, 1 })
@@ -368,10 +532,70 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                                 {
                                     int mix = k + Mathf.RoundToInt(shelf * 10f) + side;
                                     var at = new Vector3(40.5f + (k - 3.5f) * .52f, shelf + .015f, z + side * .2f);
-                                    if (mix % 4 == 3) set[whitePaint].Bevel(at + Vector3.up * .1f, new Vector3(.24f, .2f, .04f), Quaternion.identity, .006f);   // framed maps
-                                    else set[mix % 4 == 0 ? flowerRed : mix % 4 == 1 ? canvas : brass].Cylinder(at, .05f, .11f, 7, true, false);   // mugs and tins
+                                    if (mix % 4 == 3)
+                                    {
+                                        int variant = k + Mathf.RoundToInt(z) + Mathf.RoundToInt(shelf * 100f) + side;
+                                        SouvenirShapes.Append(set[whitePaint],SouvenirMapShapes.Panel(at,side));
+                                        SouvenirShapes.Append(set[brass],SouvenirMapShapes.Frame(at,side,variant));
+                                        SouvenirShapes.Append(set[flowerRed],SouvenirMapShapes.Route(at,side,variant));
+                                    }
+                                    else if (mix % 4 == 2) SouvenirShapes.Append(set[brass],SouvenirShapes.Tin(at,.11f));
+                                    else SouvenirShapes.Append(set[mix % 4 == 0 ? flowerRed : whitePaint],SouvenirShapes.Mug(at,.11f,0,mix % 4 == 0));
                                 }
-                    set[Mat("GlobeBlue", new Color(.1f, .35f, .7f), .5f)].Blob(new Vector3(46f, 1.38f, zc - 3f), Vector3.one * .22f, 8, 14);
+                    var starGlobe = Mat("GlobeBlue", new Color(.1f, .35f, .7f), .5f);
+                    var starCrimson = Mat("StarMapsCrimson", new Color(.48f, .05f, .08f), .18f);
+                    var starCarpet = Mat("StarMapsCarpet", new Color(.36f, .04f, .06f), .08f);
+                    var starCream = Mat("StarMapsCream", new Color(.92f, .86f, .74f), .18f);
+                    var starWalnut = Mat("StarMapsWalnut", new Color(.2f, .1f, .06f), .35f);
+                    var starLed = Mat("StarMapsLed", new Color(1f, .92f, .72f), .85f);
+                    set[starGlobe].Blob(new Vector3(46f, 1.38f, zc - 3f), Vector3.one * .22f, 8, 14);
+                    // Turned walnut & brass meridian cradle grounding the globe to the checkout counter.
+                    set[starWalnut].Lathe(new Vector3(46f, 1.1f, zc - 3f), new[] { new Vector2(.13f, 0f), new Vector2(.12f, .028f), new Vector2(.045f, .04f) }, 14, true, true);
+                    set[gold].Lathe(new Vector3(46f, 1.14f, zc - 3f), new[] { new Vector2(.032f, 0f), new Vector2(.022f, .035f) }, 10, true, true);
+                    Rod(set, gold, new Vector3(46f, 1.15f, zc - 3.24f), new Vector3(46f, 1.61f, zc - 2.76f), .012f, 8);
+                    Rod(set, gold, new Vector3(46f, 1.62f, zc - 3f), new Vector3(46f, 1.62f, zc - 2.76f), .014f, 8);
+                    Rod(set, gold, new Vector3(46f, 1.15f, zc - 3.24f), new Vector3(46f, 1.15f, zc - 3f), .014f, 8);
+                    // Counter brass toe-kick, customer handbag rail, POS checkout screen & tiered souvenir map rack.
+                    set[gold].Box(new Vector3(46f, .035f, zc - 3f), new Vector3(.84f, .07f, 3.04f));
+                    Rod(set, gold, new Vector3(45.54f, .16f, zc - 4.42f), new Vector3(45.54f, .16f, zc - 1.58f), .015f, 8);
+                    set[blackPaint].Bevel(new Vector3(46f, 1.22f, zc - 2.02f), new Vector3(.24f, .2f, .32f), Quaternion.identity, .01f);
+                    set[gold].Box(new Vector3(45.92f, 1.15f, zc - 2.02f), new Vector3(.28f, .04f, .36f));
+                    set[gold].Box(new Vector3(46f, 1.13f, zc - 3.92f), new Vector3(.38f, .06f, .52f));
+                    for (int pi = 0; pi < 3; pi++)
+                    {
+                        float px = 45.88f + pi * .11f;
+                        set[pi % 2 == 0 ? starCrimson : starCream].Box(new Vector3(px, 1.22f + pi * .04f, zc - 3.92f), new Vector3(.02f, .18f, .4f));
+                    }
+                    // Crimson & gold Hollywood aisle runner rug beneath the 3 gondolas.
+                    Rug(set, new Vector3(40.5f, .01f, zc), 6.2f, Mathf.Max(8.5f, sz1 - sz0 - 4.2f), starCarpet, starCream, gold);
+                    // Brass crown toppers with crimson/gold badges, plinth trim & framed Walk-of-Fame promo posters on both end-caps.
+                    foreach (float gz in new[] { sz0 + 4f, zc, sz1 - 4f })
+                    {
+                        set[gold].Box(new Vector3(40.5f, .03f, gz), new Vector3(4.54f, .06f, .74f));
+                        set[gold].Box(new Vector3(40.5f, 1.62f, gz), new Vector3(4.52f, .04f, .72f));
+                        set[blackPaint].Bevel(new Vector3(40.5f, 1.74f, gz), new Vector3(3.6f, .2f, .06f), Quaternion.identity, .008f);
+                        set[starCrimson].Box(new Vector3(40.5f, 1.74f, gz), new Vector3(2.4f, .13f, .07f));
+                        set[gold].Box(new Vector3(40.5f, 1.74f, gz), new Vector3(1.1f, .09f, .078f));
+                        set[gold].Box(new Vector3(40.5f, 1.85f, gz), new Vector3(3.64f, .028f, .08f));
+                        foreach (int ex in new[] { -1, 1 })
+                        {
+                            float exPos = 40.5f + ex * 2.275f;
+                            set[gold].Bevel(new Vector3(exPos, .94f, gz), new Vector3(.032f, .98f, .52f), Quaternion.identity, .006f);
+                            set[starCream].Box(new Vector3(exPos + ex * .006f, .94f, gz), new Vector3(.025f, .88f, .44f));
+                            set[starCrimson].Box(new Vector3(exPos + ex * .01f, 1.04f, gz), new Vector3(.02f, .42f, .34f));
+                            set[gold].Box(new Vector3(exPos + ex * .014f, 1.04f, gz), new Vector3(.02f, .2f, .2f));
+                            set[blackPaint].Box(new Vector3(exPos + ex * .01f, .68f, gz), new Vector3(.02f, .16f, .34f));
+                        }
+                    }
+                    // Hollywood marquee header plaque & picture light on the wall above the red checkout counter.
+                    float mqZ = zc - 4.6f;
+                    set[gold].Bevel(new Vector3(wall - .01f, 2.75f, mqZ), new Vector3(.03f, .92f, 3.32f), Quaternion.identity, .008f);
+                    set[blackPaint].Bevel(new Vector3(wall - .022f, 2.75f, mqZ), new Vector3(.025f, .82f, 3.2f), Quaternion.identity, .006f);
+                    SignText(root, "STAR MAPS & MORE", new Vector3(wall - .048f, 2.75f, mqZ), 90f, .078f, gilt);
+                    Rod(set, gold, new Vector3(wall - .01f, 3.3f, mqZ - .95f), new Vector3(wall - .18f, 3.3f, mqZ - .95f), .012f, 8);
+                    Rod(set, gold, new Vector3(wall - .01f, 3.3f, mqZ + .95f), new Vector3(wall - .18f, 3.3f, mqZ + .95f), .012f, 8);
+                    Rod(set, gold, new Vector3(wall - .18f, 3.3f, mqZ - 1.15f), new Vector3(wall - .18f, 3.3f, mqZ + 1.15f), .022f, 10);
+                    set[starLed].Box(new Vector3(wall - .17f, 3.275f, mqZ), new Vector3(.02f, .014f, 2.15f));
                     Painting(set, new Vector3(wall, 2.4f, zc), Vector3.left, 1.5f, 1.5f, 0);
                     Painting(set, new Vector3(wall, 2.4f, zc + 2.5f), Vector3.left, 1.5f, 1.5f, 5);
                     Painting(set, new Vector3(wall, 2.4f, zc + 5f), Vector3.left, 1.5f, 1.5f, 7);
@@ -379,11 +603,12 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                     ShelfWall(set, boxes, new Vector3(37.2f, 0f, wallHigh), new Vector3(46.8f, 0f, wallHigh), Vector3.back, Mat("StarMapsRed", new Color(.75f, .1f, .12f), .45f), brass, (at, k) =>
                     {
                         if (k % 3 == 2) { set[glass].Blob(at + Vector3.up * .09f, Vector3.one * .08f, 4, 8); set[blackPaint].Cylinder(at, .07f, .03f, 8, true, false); }
-                        else foreach (float d in new[] { -.14f, .14f }) set[k % 3 == 0 ? canvas : flowerRed].Cylinder(at + Vector3.right * d, .05f, .1f, 8, true, false);
+                        else foreach (float d in new[] { -.14f, .14f }) SouvenirShapes.Append(set[k % 3 == 0 ? whitePaint : flowerRed],SouvenirShapes.Mug(at + Vector3.right * d,.1f,0,k % 3 == 1));
                     });
                     foreach (var (x, cell) in new[] { (38f, 2), (41.2f, 4), (44.4f, 6) })
                         Painting(set, new Vector3(x, 2.4f, wallLow), Vector3.forward, 1.5f, 1.5f, cell);
                     break;
+                }
             }
         }
 

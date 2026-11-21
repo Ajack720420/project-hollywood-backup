@@ -9,6 +9,9 @@ namespace ProjectHollywood.UI
     public partial class MainMenuUI
     {
         private RectTransform _page;
+        private RectTransform _pageModeButtonsRoot, _pageLaunchButtonsRoot;
+        private Button _opponentModeBtn;
+        private string _activePageName;
         private RectTransform _frontNavigation;
         private Text _frontTitle, _frontTagline, _frontFooter;
         private RectTransform _frontRule, _frontFade, _liveChip;
@@ -35,23 +38,22 @@ namespace ProjectHollywood.UI
             shade.GetComponent<Image>().raycastTarget = false;
             _liveChip = LiveChip(content);
             _frontNavigation = shade;
-            _frontRule = UiFactory.CreatePanel(shade, "AccentRule", new Vector2(.12f, .83f), new Vector2(.25f, .836f), Vector2.zero, Vector2.zero, _accent);
-            Text title = UiFactory.CreateText(shade, "Title", "FREAK OFF:\nTHE GAME", 38, TextAnchor.UpperLeft, _paper, new Vector2(.12f,.67f),new Vector2(.95f,.81f),Vector2.zero,Vector2.zero);
-            HollywoodUiTheme.ApplyDisplayFont(title, true);
+            _frontRule = UiFactory.CreatePanel(shade, "AccentRule", new Vector2(.12f, .83f), new Vector2(.34f, .836f), Vector2.zero, Vector2.zero, HollywoodUiTheme.Gold);
+            Text title = UiFactory.CreateText(shade, "Title", "FREAK OFF:\nTHE GAME", 38, TextAnchor.UpperLeft, _paper, new Vector2(.12f,.66f),new Vector2(.95f,.815f),Vector2.zero,Vector2.zero);
+            HollywoodUiTheme.ApplyHeroTitleFont(title);
             _frontTitle = title;
-            title.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, .65f);
-            _frontTagline = Label(shade, "ONE HUNTER. FOUR GUESTS.\nNOBODY LEAVES QUIETLY.", .12f,.57f,.94f,.66f,14,new Color(.67f,.69f,.68f));
-            Nav(shade, "PLAY SOLO", .515f, () => ShowPage("solo"));
-            Nav(shade, "HANGOUT", .462f, () => ShowPage("hangout"));
-            Nav(shade, "QUICK PLAY", .409f, () => ShowPage("host"));
+            _frontTagline = Label(shade, "ONE HUNTER. FOUR GUESTS.\nNOBODY LEAVES QUIETLY.", .12f,.57f,.94f,.655f,14,HollywoodUiTheme.Gold);
+            Nav(shade, "PLAY SOLO", .515f, () => { ShowPage("solo"); SurvivorSelectionUI.OpenFlow(MenuFlowMode.Solo, this); SyncFlowRoots(); });
+            Nav(shade, "HANGOUT", .462f, () => { ShowPage("hangout"); SurvivorSelectionUI.OpenFlow(MenuFlowMode.Hangout, this); SyncFlowRoots(); });
+            Nav(shade, "QUICK PLAY", .409f, () => { ShowPage("host"); SurvivorSelectionUI.OpenFlow(MenuFlowMode.QuickPlay, this); SyncFlowRoots(); });
             Nav(shade, "JOIN GAME", .356f, () => ShowPage("join"));
             Nav(shade, "OPTIONS", .303f, () => PlayerMenuUI.Instance?.OpenSettings());
             Nav(shade, "STATS", .25f, () => PlayerMenuUI.Instance?.OpenStats());
             Nav(shade, "CREDITS", .197f, () => ShowPage("credits"));
             // iOS apps don't close themselves (MobilePlatformRules.HasExitButton); the other buttons keep their places.
             if (MobilePlatformRules.HasExitButton(MobilePlatformRules.Current)) Nav(shade, "EXIT", .144f, ExitMenu);
-            _frontFooter = Label(shade,$"Build {NetBuildIdentity.DisplayLabel}  ·  found a bug? Pause > REPORT BUG (F8)",.12f,.04f,.96f,.09f,10,new Color(.45f,.48f,.49f));
-            _page = UiFactory.CreatePanel(content,"MenuPage",new Vector2(.385f,.13f),new Vector2(.91f,.86f),Vector2.zero,Vector2.zero,_panel);
+            _frontFooter = Label(shade,$"Build {NetBuildIdentity.DisplayLabel}  ·  found a bug? Pause > REPORT BUG (F8)",.12f,.04f,.96f,.09f,12,HollywoodUiTheme.Muted);
+            _page = UiFactory.CreatePanel(content,"MenuPage",new Vector2(0f,0f),new Vector2(.36f,1f),Vector2.zero,Vector2.zero,new Color(.032f, .014f, .048f, .96f));
             _page.gameObject.SetActive(false);
             _statusLabel = Label(content,"Ready.",.40f,.03f,.97f,.095f,14,_paper);
             _reconnectMenuButton=UiFactory.CreateButton(content,"ReconnectButton","RECONNECT",13,_accent,_paper,
@@ -62,13 +64,14 @@ namespace ProjectHollywood.UI
                 new Vector2(.58f,.095f),new Vector2(.77f,.13f),Vector2.zero,Vector2.zero,
                 ()=>SessionController.Instance?.LeaveSessionAndReturnToMenu());
             HollywoodUiTheme.StyleButton(_cancelReconnectMenuButton);
+            _cancelConnectionLabel = _cancelReconnectMenuButton.GetComponentInChildren<Text>();
             RememberFrontLayout();
             UpdatePhoneFrontLayout();
             UiNavigation.Wire(shade, "Nav_PLAY SOLO");
         }
 
         /// <summary>The dark panel behind the options list on PC and tablet (a phone clears it so Diddy stays in view).</summary>
-        public static readonly Color PcSideShade = new Color(.014f, .021f, .030f, .79f);
+        public static readonly Color PcSideShade = new Color(.035f, .015f, .054f, .84f);
         private static Sprite _fadeSprite;
 
         // Ink on the left easing to nothing by the right edge (alpha .86 -> 0, smooth), as a 64x1 strip.
@@ -164,107 +167,173 @@ namespace ProjectHollywood.UI
         {
             Text label = UiFactory.CreateText(parent,"Text_"+text.Split('\n')[0],text,size,TextAnchor.MiddleLeft,color??_paper,
                 new Vector2(x0,y0),new Vector2(x1,y1),Vector2.zero,Vector2.zero);
-            if (size >= 26) HollywoodUiTheme.ApplyDisplayFont(label, true);
+            if (size >= 26) HollywoodUiTheme.ApplyHeroTitleFont(label);
+            else if (size <= 14) HollywoodUiTheme.ApplyBodyFont(label);
+            else HollywoodUiTheme.ApplyDisplayFont(label);
             return label;
         }
 
         private void Nav(Transform parent,string text,float y,UnityEngine.Events.UnityAction action)
         {
-            var button=UiFactory.CreateButton(parent,"Nav_"+text,text,21,new Color(1,1,1,.015f),_paper,new Vector2(.10f,y),new Vector2(.95f,y+.05f),Vector2.zero,Vector2.zero,()=>{ AudioManager.Instance?.Play2D(SoundCue.UiClick);action(); });
+            var button=UiFactory.CreateButton(parent,"Nav_"+text,text,22,new Color(1,1,1,.015f),_paper,new Vector2(.10f,y),new Vector2(.95f,y+.05f),Vector2.zero,Vector2.zero,()=>{ AudioManager.Instance?.Play2D(SoundCue.UiClick);action(); });
             _frontButtons.Add((RectTransform)button.transform);
             var label=button.GetComponentInChildren<Text>();label.alignment=TextAnchor.MiddleLeft;
             label.rectTransform.offsetMin = new Vector2(22f, 2f);
             HollywoodUiTheme.ApplyDisplayFont(label, true);
-            var colors=button.colors;colors.highlightedColor=new Color(.91f,.34f,.22f,.8f);colors.selectedColor=HollywoodUiTheme.Gold;colors.pressedColor=new Color(.65f,.22f,.16f,1f);colors.fadeDuration=.06f;button.colors=colors;
+            var colors=button.colors;colors.highlightedColor=new Color(.85f,.14f,.39f,.85f);colors.selectedColor=HollywoodUiTheme.Gold;colors.pressedColor=new Color(.64f,.09f,.28f,1f);colors.fadeDuration=.06f;button.colors=colors;
             button.transition = Selectable.Transition.ColorTint;
         }
 
         private Button ActionButton(string name,string text,float x0,float y0,float x1,float y1,UnityEngine.Events.UnityAction action)
+            => ActionButtonIn(_page, name, text, x0, y0, x1, y1, action);
+
+        private Button ActionButtonIn(Transform parent,string name,string text,float x0,float y0,float x1,float y1,UnityEngine.Events.UnityAction action)
         {
-            bool primary = name == "StartSoloBtn" || name == "QuickMatchBtn" || name == "HostLocalBtn" || name == "JoinLocalBtn" || name == "HostHangoutBtn";
-            var button = UiFactory.CreateButton(_page,name,text,16,primary ? _accent : HollywoodUiTheme.ButtonInk,_paper,
+            bool primary = name == "StartSoloBtn" || name == "QuickMatchBtn" || name == "HostLocalBtn" || name == "JoinLocalBtn" || name == "JoinRelayBtn" || name == "HostHangoutBtn";
+            var button = UiFactory.CreateButton(parent != null ? parent : _page,name,text,15,primary ? _accent : HollywoodUiTheme.ButtonInk,_paper,
                 new Vector2(x0,y0),new Vector2(x1,y1),Vector2.zero,Vector2.zero,action);
             HollywoodUiTheme.StyleButton(button, primary);
+            var label = button.GetComponentInChildren<Text>();
+            if (label != null) { label.resizeTextForBestFit = true; label.resizeTextMinSize = 9; label.resizeTextMaxSize = 15; }
             return button;
         }
 
         private InputField Field(string name,string value,string placeholder,float y,float width=.86f)
+            => FieldIn(_page, name, value, placeholder, y, width);
+
+        private InputField FieldIn(Transform parent,string name,string value,string placeholder,float y,float width=.86f)
         {
-            var field = UiFactory.CreateInputField(_page,name,value,placeholder,new Vector2(.07f,y),new Vector2(width,y+.075f),Vector2.zero,Vector2.zero);
+            var field = UiFactory.CreateInputField(parent != null ? parent : _page,name,value,placeholder,new Vector2(.07f,y),new Vector2(width,y+.07f),Vector2.zero,Vector2.zero);
             field.GetComponent<Image>().color = new Color(.055f, .070f, .082f, .96f);
             return field;
         }
 
+        public void SyncFlowRoots()
+        {
+            if (_pageModeButtonsRoot != null)
+            {
+                bool showMode = !SurvivorSelectionUI.IsOpen && !MapSelectionUI.IsOpen;
+                if (_pageModeButtonsRoot.gameObject.activeSelf != showMode)
+                    _pageModeButtonsRoot.gameObject.SetActive(showMode);
+            }
+            if (_pageLaunchButtonsRoot != null)
+            {
+                bool showLaunch = !MapSelectionUI.IsOpen;
+                if (_pageLaunchButtonsRoot.gameObject.activeSelf != showLaunch)
+                    _pageLaunchButtonsRoot.gameObject.SetActive(showLaunch);
+            }
+        }
+
         private void ShowPage(string page)
         {
+            _onlinePageRevision++;
+            _showingPublicBrowser=false;
             // Free edition: a menu ad still loading gives way to what the player chose (PostMatchAds.MenuIntent).
             ProjectHollywood.Ads.PostMatchAds.MenuIntent();
             if(page=="options") { PlayerMenuUI.Instance?.OpenSettings(); return; }
+            if(page=="join" || page=="credits")
+            {
+                SurvivorSelectionUI.Instance?.DismissForSubPicker(null);
+                MapSelectionUI.Instance?.Cancel();
+            }
+            _activePageName = page;
             for(int i=_page.childCount-1;i>=0;i--) { _page.GetChild(i).gameObject.SetActive(false);Destroy(_page.GetChild(i).gameObject); }
             _page.gameObject.SetActive(true);
             UpdatePhoneFrontLayout();
-            _playerNameInput=null;_portInput=null;_ipAddressInput=null;_relayJoinCodeInput=null;
-            UiFactory.CreatePanel(_page, "PageAccent", new Vector2(.07f, .79f), new Vector2(.20f, .797f),
-                Vector2.zero, Vector2.zero, _accent);
-            var pageTitle = Label(_page,page=="host"?"QUICK PLAY":page=="join"?"JOIN GAME":page=="solo"?"PLAY SOLO":page=="hangout"?"HANGOUT":page.ToUpperInvariant(),.07f,.83f,.85f,.95f,28);
-            HollywoodUiTheme.ApplyDisplayFont(pageTitle, true);
-            UiFactory.CreateButton(_page,"ClosePage","×",24,new Color(0,0,0,0),_paper,new Vector2(.88f,.87f),new Vector2(.98f,.97f),Vector2.zero,Vector2.zero,ClosePage);
-            if(page=="host"||page=="join")
+            _playerNameInput=null;_portInput=null;_ipAddressInput=null;_relayJoinCodeInput=null;_opponentModeBtn=null;
+
+            var rightBorder = UiFactory.CreatePanel(_page, "SideShadeRightBorder", new Vector2(.990f, 0f), Vector2.one, Vector2.zero, Vector2.zero, HollywoodUiTheme.ChampagneBorder);
+            rightBorder.GetComponent<Image>().raycastTarget = false;
+            _pageModeButtonsRoot = UiFactory.CreatePanel(_page, "PageModeButtonsRoot", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, Color.clear);
+            _pageModeButtonsRoot.GetComponent<Image>().raycastTarget = false;
+            _pageLaunchButtonsRoot = UiFactory.CreatePanel(_page, "PageLaunchButtonsRoot", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, Color.clear);
+            _pageLaunchButtonsRoot.GetComponent<Image>().raycastTarget = false;
+
+            var badge = Label(_page, page=="join" ? "★  VIP VELVET ROPE  ·  PARTY ENTRY  ★" : page=="credits" ? "★  STUDIO CREDITS  ·  THE TEAM  ★" : "★  AFTER-HOURS VIP SETUP  ★", .07f, .935f, .85f, .972f, 12, HollywoodUiTheme.Gold);
+            badge.fontStyle = FontStyle.Bold;
+            UiFactory.CreatePanel(_page, "PageAccent", new Vector2(.07f, .848f), new Vector2(.92f, .853f),
+                Vector2.zero, Vector2.zero, HollywoodUiTheme.ChampagneBorder).GetComponent<Image>().raycastTarget = false;
+            var pageTitle = Label(_page,page=="host"?"QUICK PLAY":page=="join"?"JOIN GAME":page=="solo"?"PLAY SOLO":page=="hangout"?"HANGOUT":page.ToUpperInvariant(),.07f,.858f,.85f,.935f,32);
+            HollywoodUiTheme.ApplyHeroTitleFont(pageTitle);
+            UiFactory.CreateButton(_page,"ClosePage","×",24,new Color(0,0,0,0),HollywoodUiTheme.Gold,new Vector2(.86f,.875f),new Vector2(.96f,.965f),Vector2.zero,Vector2.zero,ClosePage);
+            if(page=="host")
             {
-                // Android asks for the mic here, before going online: the prompt pauses the game, which a lobby can't wait out.
                 VoiceMicrophone.AskIfNeeded(NetVivoxVoiceService.VoiceEnabledSetting);
                 Label(_page,"YOUR NAME",.07f,.74f,.8f,.79f,11);
                 string initial=PlayerPrefs.GetString("PlayerName",PlatformServices.DefaultPlayerName(SessionController.Instance!=null?SessionController.Instance.localPlayerName:"Player"));
-                _playerNameInput=Field("PlayerNameInput",initial,"Name",.66f);_playerNameInput.characterLimit=16;
+                _playerNameInput=FieldIn(_pageModeButtonsRoot,"PlayerNameInput",initial,"Name",.66f);_playerNameInput.characterLimit=16;
                 _playerNameInput.onEndEdit.AddListener(v=>{PlayerPrefs.SetString("PlayerName",v);PlayerPrefs.Save();});
-                _rolePrefLabel=Label(_page,"Preferred role: "+RoleLabel(),.07f,.56f,.8f,.64f,15);
-                ActionButton("CycleRoleBtn","CHANGE ROLE",.65f,.575f,.92f,.63f,CycleRolePreference);
-                _portInput=UiFactory.CreateInputField(_page,"PortInput",PlayerPrefs.GetString("LastHostPort","7777"),"Port",new Vector2(.71f,.37f),new Vector2(.92f,.445f),Vector2.zero,Vector2.zero);
-                _portInput.contentType=InputField.ContentType.IntegerNumber;_portInput.characterLimit=5;
-                // Phone keyboards (desktop ignores these): digits for the port and address, letters and digits for a code.
+                _rolePrefLabel=Label(_page,"Preferred role: "+RoleLabel(),.07f,.56f,.63f,.64f,14);
+                ActionButtonIn(_pageModeButtonsRoot,"CycleRoleBtn","CHANGE ROLE",.65f,.575f,.92f,.63f,CycleRolePreference);
+                _sceneSelectLabel=Label(_page,"Arena: "+ArenaLabel(_selectedScene),.07f,.46f,.66f,.54f,14);
+                ActionButton("ChangeMapBtn","CHANGE MAP",.68f,.47f,.92f,.53f,OpenHostMapPicker);
+                _opponentModeBtn = ActionButtonIn(_pageModeButtonsRoot,"OpponentModeBtn",OpponentLabel(),.07f,.36f,.92f,.44f,ToggleQuickPlayOpponent);
+                _ipAddressInput=null;
+                ActionButtonIn(_pageLaunchButtonsRoot,"QuickMatchBtn","FIND A MATCH (INTERNET)",.07f,.27f,.92f,.35f,OnClickQuickMatch);
+                ActionButtonIn(_pageLaunchButtonsRoot,"HostLocalBtn","HOST LOCAL / LAN",.07f,.17f,.92f,.25f,OnClickHostLocal);
+                ActionButtonIn(_pageLaunchButtonsRoot,"HostRelayBtn","HOST INTERNET",.07f,.07f,.92f,.15f,OnClickHostRelay);
+                Label(_page,$"Your build: {NetBuildIdentity.DisplayLabel}",.07f,.015f,.92f,.06f,11,HollywoodUiTheme.Muted);
+            }
+            else if(page=="join")
+            {
+                VoiceMicrophone.AskIfNeeded(NetVivoxVoiceService.VoiceEnabledSetting);
+                // Card 1: Guest Identity & Preferred Role (4-sided Champagne Gold frame, no 4px stripe)
+                var idCard = UiFactory.CreatePanel(_page, "JoinIdentityCard", new Vector2(.055f, .625f), new Vector2(.945f, .835f), Vector2.zero, Vector2.zero, HollywoodUiTheme.VelvetCard);
+                idCard.GetComponent<Image>().raycastTarget = false;
+                HollywoodUiTheme.FramePanel(idCard, HollywoodUiTheme.ChampagneBorder, .005f, .024f);
+                Label(_page, "★  VIP GUEST CHECK-IN & ROLE", .08f, .79f, .92f, .825f, 12, HollywoodUiTheme.Gold).fontStyle = FontStyle.Bold;
+                string initial=PlayerPrefs.GetString("PlayerName",PlatformServices.DefaultPlayerName(SessionController.Instance!=null?SessionController.Instance.localPlayerName:"Player"));
+                _playerNameInput=UiFactory.CreateInputField(_page,"PlayerNameInput",initial,"Your display name",new Vector2(.08f,.71f),new Vector2(.92f,.78f),Vector2.zero,Vector2.zero);
+                _playerNameInput.GetComponent<Image>().color = HollywoodUiTheme.VelvetInput;
+                _playerNameInput.characterLimit=16;
+                _playerNameInput.onEndEdit.AddListener(v=>{PlayerPrefs.SetString("PlayerName",v);PlayerPrefs.Save();});
+                _rolePrefLabel=Label(_page,"Preferred role: "+RoleLabel(),.08f,.638f,.62f,.70f,13);
+                ActionButton("CycleRoleBtn","CHANGE ROLE",.64f,.642f,.92f,.698f,CycleRolePreference);
+
+                // Card 2: Internet Party Join Code (4-sided Champagne Gold frame)
+                var codeCard = UiFactory.CreatePanel(_page, "JoinCodeCard", new Vector2(.055f, .435f), new Vector2(.945f, .61f), Vector2.zero, Vector2.zero, HollywoodUiTheme.VelvetCard);
+                codeCard.GetComponent<Image>().raycastTarget = false;
+                HollywoodUiTheme.FramePanel(codeCard, HollywoodUiTheme.ChampagneBorder, .005f, .026f);
+                Label(_page, "★  VELVET ROPE INVITE CODE (INTERNET)", .08f, .565f, .92f, .60f, 12, HollywoodUiTheme.Gold).fontStyle = FontStyle.Bold;
+                _relayJoinCodeInput=UiFactory.CreateInputField(_page,"RelayCodeInput",PlayerPrefs.GetString("LastJoinCode",""),"Enter join code",new Vector2(.08f,.455f),new Vector2(.46f,.55f),Vector2.zero,Vector2.zero);
+                _relayJoinCodeInput.GetComponent<Image>().color = HollywoodUiTheme.VelvetInput;
+                _relayJoinCodeInput.keyboardType=TouchScreenKeyboardType.ASCIICapable;
+                ActionButton("PasteCodeBtn","PASTE",.475f,.455f,.625f,.55f,PasteJoinCode);
+                ActionButton("JoinRelayBtn","JOIN CODE",.64f,.455f,.92f,.55f,OnClickJoinRelay);
+
+                // Card 3: Public Browser & Character Pick
+                ActionButton("BrowsePublicButton","FIND PUBLIC LOBBIES",.055f,.355f,.62f,.42f,ShowPublicBrowser);
+                ActionButton("JoinSurvivorBtn","SURVIVOR >",.635f,.355f,.945f,.42f,()=>SurvivorSelectionUI.Open());
+
+                // Card 4: Local / Same Wi-Fi (LAN)
+                var lanCard = UiFactory.CreatePanel(_page, "JoinLanCard", new Vector2(.055f, .105f), new Vector2(.945f, .34f), Vector2.zero, Vector2.zero, HollywoodUiTheme.VelvetCard);
+                lanCard.GetComponent<Image>().raycastTarget = false;
+                HollywoodUiTheme.FramePanel(lanCard, HollywoodUiTheme.ChampagneBorder, .005f, .022f);
+                Label(_page, "◆  PRIVATE LAN / SAME WI-FI", .08f, .295f, .92f, .33f, 12, HollywoodUiTheme.Gold).fontStyle = FontStyle.Bold;
+                _ipAddressInput=UiFactory.CreateInputField(_page,"IpInput",PlayerPrefs.GetString("LastHostAddress",""),"Host LAN IP",new Vector2(.08f,.205f),new Vector2(.67f,.285f),Vector2.zero,Vector2.zero);
+                _ipAddressInput.GetComponent<Image>().color = HollywoodUiTheme.VelvetInput;
+                _ipAddressInput.keyboardType=TouchScreenKeyboardType.NumbersAndPunctuation;
+                _portInput=UiFactory.CreateInputField(_page,"PortInput",PlayerPrefs.GetString("LastHostPort","7777"),"Port",new Vector2(.69f,.205f),new Vector2(.92f,.285f),Vector2.zero,Vector2.zero);
+                _portInput.GetComponent<Image>().color = HollywoodUiTheme.VelvetInput;
+                _portInput.contentType=InputField.ContentType.IntegerNumber;
+                _portInput.characterLimit=5;
                 _portInput.keyboardType=TouchScreenKeyboardType.NumberPad;
-                if(page=="host")
-                {
-                    _sceneSelectLabel=Label(_page,"Arena: "+ArenaLabel(_selectedScene),.07f,.46f,.66f,.54f,14);
-                    ActionButton("ChangeMapBtn","CHANGE MAP",.68f,.47f,.92f,.53f,ToggleSelectedScene);
-                    // Co-op reserves one of the five actors for AI Diddy (up to four human Survivors).
-                    ActionButton("OpponentModeBtn",OpponentLabel(),.07f,.36f,.69f,.44f,()=>
-                    {
-                        ApplyProfileToSessionController();
-                        _selectedAiHunter = !_selectedAiHunter;
-                        ShowPage("host");
-                    });
-                    _ipAddressInput=null;
-                    ActionButton("QuickMatchBtn","FIND A MATCH (INTERNET)",.07f,.27f,.92f,.35f,OnClickQuickMatch);
-                    ActionButton("HostLocalBtn","HOST LOCAL / LAN",.07f,.17f,.92f,.25f,OnClickHostLocal);
-                    ActionButton("HostRelayBtn","HOST INTERNET",.07f,.07f,.92f,.15f,OnClickHostRelay);
-                }
-                else
-                {
-                    _ipAddressInput=UiFactory.CreateInputField(_page,"IpInput",PlayerPrefs.GetString("LastHostAddress","127.0.0.1"),"Host IP",new Vector2(.07f,.37f),new Vector2(.68f,.445f),Vector2.zero,Vector2.zero);
-                    _ipAddressInput.keyboardType=TouchScreenKeyboardType.NumbersAndPunctuation;
-                    ActionButton("JoinLocalBtn","JOIN LOCAL / LAN",.07f,.26f,.92f,.35f,OnClickJoinLocal);
-                    ActionButton("BrowsePublicButton","FIND PUBLIC LOBBIES",.07f,.20f,.92f,.25f,ShowPublicBrowser);
-                    // Touch screens have no Ctrl+V: PASTE takes the code out of a copied invite or lobby line.
-                    bool paste=ProjectHollywood.Player.TouchControls.Enabled;
-                    _relayJoinCodeInput=UiFactory.CreateInputField(_page,"RelayCodeInput",PlayerPrefs.GetString("LastJoinCode",""),"Internet join code",new Vector2(.07f,.10f),new Vector2(paste?.40f:.56f,.19f),Vector2.zero,Vector2.zero);
-                    _relayJoinCodeInput.keyboardType=TouchScreenKeyboardType.ASCIICapable;
-                    if(paste)ActionButton("PasteCodeBtn","PASTE",.42f,.10f,.56f,.19f,PasteJoinCode);
-                    ActionButton("JoinRelayBtn","JOIN CODE",.59f,.10f,.92f,.19f,OnClickJoinRelay);
-                }
-                // PC and phone players only see and join each other's lobbies on the same build, so it is shown where they compare.
-                Label(_page,$"Your build: {NetBuildIdentity.DisplayLabel}  ·  friends on PC or phone need the same build",.07f,.015f,.92f,.065f,11,HollywoodUiTheme.Muted);
+                ActionButton("JoinLocalBtn","JOIN LOCAL / LAN",.08f,.12f,.92f,.19f,OnClickJoinLocal);
+
+                ActionButton("JoinBackBtn","BACK",.055f,.035f,.28f,.09f,ClosePage);
+                Label(_page,$"Build {NetBuildIdentity.DisplayLabel} · same build required",.30f,.035f,.945f,.09f,11,HollywoodUiTheme.Muted);
             }
             else if(page=="solo") BuildSoloPage();
             else if(page=="hangout") BuildHangoutPage();
             else
             {
-                Label(_page,"FREAK OFF: THE GAME\n\nCharacter meshes, environments, textures and fonts\nrecovered from the supplied project.\nUnity gameplay and presentation adapted for this port.",.07f,.12f,.92f,.78f,18);
-                // Free edition, where the player's region requires it (UMP): the way back to their ad privacy choices.
+                Label(_page,"FREAK OFF: THE GAME\nRedUmbrella Games\n\nDesign, Gameplay & Systems Engineering\nRedUmbrella Studio\n\nEnvironment, Character & Lighting Art\nProject Hollywood Art Team\n\nMusic, Sound Design & Voice Integration\nParty Audio Direction\n\nBuilt with Unity Engine, Universal Render Pipeline,\nUnity Netcode for GameObjects, Unity Transport & Unity Vivox.",.07f,.18f,.92f,.80f,15);
                 if(ProjectHollywood.Ads.PostMatchAds.PrivacyOptionsRequired)
-                    ActionButton("AdPrivacyBtn","AD PRIVACY CHOICES",.07f,.03f,.50f,.11f,ProjectHollywood.Ads.PostMatchAds.ShowPrivacyOptions);
+                    ActionButton("AdPrivacyBtn","AD PRIVACY CHOICES",.07f,.10f,.92f,.16f,ProjectHollywood.Ads.PostMatchAds.ShowPrivacyOptions);
+                ActionButton("CreditsBackBtn","BACK",.07f,.03f,.35f,.085f,ClosePage);
             }
-            UiNavigation.Wire(_page, page=="host"?"QuickMatchBtn":page=="join"?"JoinRelayBtn":page=="solo"?"StartSoloBtn":page=="hangout"?"HostHangoutBtn":"ClosePage");
+            SyncFlowRoots();
+            UiNavigation.Wire(_page, page=="host"?"QuickMatchBtn":page=="join"?"JoinRelayBtn":page=="solo"?"StartSoloBtn":page=="hangout"?"HostHangoutBtn":"ClosePage", byLayout: true);
         }
 
         private void PasteJoinCode()
@@ -272,14 +341,36 @@ namespace ProjectHollywood.UI
             if(_relayJoinCodeInput!=null)_relayJoinCodeInput.text=PlatformServices.JoinCodeFrom(GUIUtility.systemCopyBuffer);
         }
 
-        private void ClosePage()
+        public void ClosePage()
         {
+            _onlinePageRevision++;
+            _showingPublicBrowser=false;
+            _activePageName=null;
+            _pageModeButtonsRoot=null;
+            _pageLaunchButtonsRoot=null;
             _page.gameObject.SetActive(false);
             UpdatePhoneFrontLayout();
             var canvas = GameObject.Find("MainMenuCanvas");
             if(canvas!=null) UiNavigation.Wire(canvas.transform, "Nav_PLAY SOLO");
         }
 
-        private string RoleLabel() => _selectedRolePref==PlayerRole.Hunter?"P. Diddy / Hunter":_selectedRolePref==PlayerRole.Survivor?"Survivor":"Any";
+        private void OpenHostMapPicker()
+        {
+            MapSelectionUI.Open(_selectedScene, chosen =>
+            {
+                _selectedScene = chosen;
+                ApplyProfileToSessionController();
+                if (_sceneSelectLabel != null) _sceneSelectLabel.text = "Arena: " + ArenaLabel(_selectedScene);
+            });
+        }
+
+        public void OpenActiveMapPicker()
+        {
+            if (_activePageName == "hangout") OpenHangoutMapPicker();
+            else if (_activePageName == "host") OpenHostMapPicker();
+            else OpenSoloMapPicker();
+        }
+
+        private string RoleLabel() => _selectedRolePref==PlayerRole.Hunter?"Hunter (P. Diddy)":_selectedRolePref==PlayerRole.Survivor?"Survivor (Guest)":"Any";
     }
 }

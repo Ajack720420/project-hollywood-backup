@@ -18,14 +18,17 @@ namespace ProjectHollywood.Networking
         private readonly Dictionary<int, float> _npcGetUpAt = new Dictionary<int, float>();
         private readonly List<int> _npcGetUp = new List<int>(8);
 
-        /// <summary>Server: a bullet found NPC <paramref name="index"/>. Returns false when they were already down.</summary>
+        /// <summary>Server: a hit dropped NPC <paramref name="index"/>. Hangout knocks them down temporarily; regular play kills them for the match.</summary>
         public bool DropHangoutNpcServer(int index, Vector3 shooter, Vector3 at)
         {
-            if (!IsServer || !HangoutLive || !HangoutNpcRules.Valid(index)) return false;
+            bool hangout = HangoutLive;
+            bool playing = IsSpawned && Phase.Value == MatchPhase.Playing;
+            if (!IsServer || (!hangout && !playing) || !HangoutNpcRules.Valid(index)) return false;
             var mask = HangoutNpcsDown.Value;
             if (mask.Get(index)) return false;
             HangoutNpcsDown.Value = mask.With(index, true);
-            _npcGetUpAt[index] = Time.time + HangoutNpcRules.DownSeconds;
+            if (hangout) _npcGetUpAt[index] = Time.time + HangoutNpcRules.DownSeconds;
+            else _npcGetUpAt.Remove(index);
             HangoutNpcFellRpc(index, shooter, at);
             return true;
         }
@@ -54,6 +57,8 @@ namespace ProjectHollywood.Networking
             HangoutNpcs.Fell(index, shooter);
             Vector3 away = at - shooter; away.y = 0f;
             CombatImpactEffects.Play(ImpactEffectKind.Elimination, at, away.sqrMagnitude > .01f ? away.normalized : Vector3.forward);
+            if (BloodDecals.Enabled)
+                ProjectHollywood.Audio.AudioManager.Instance?.Play3D(ProjectHollywood.Audio.SoundCue.GoreImpact, at, 16f, .9f);
         }
     }
 }

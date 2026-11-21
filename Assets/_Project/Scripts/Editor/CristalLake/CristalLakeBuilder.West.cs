@@ -27,7 +27,7 @@ namespace ProjectHollywood.Editor.CristalLake
             for (int i = 0; i < steps; i++)
             {
                 var c = foot + dir * (tread * (i + .5f)) + Vector3.up * (riser * (i + 1) - .03f);
-                set[planks].Box(c, new Vector3(width, .06f, tread + .02f), yaw);
+                set[planks].RBox(c, new Vector3(width, .06f, tread + .02f), yaw);
             }
             foreach (int s in new[] { -1, 1 })
             {
@@ -50,7 +50,7 @@ namespace ProjectHollywood.Editor.CristalLake
                     var f = new Vector3(c.x + sx * 2.7f, -.2f, c.z + sz * 2.7f); var tp = new Vector3(c.x + sx * 1.9f, deck, c.z + sz * 1.9f);
                     feet.Add(f); tops.Add(tp);
                     Tube(set[steel], f, tp, .09f, 6);
-                    set[fieldStone].Box(f + Vector3.up * .2f, new Vector3(.7f, .5f, .7f));
+                    set[fieldStone].RBox(f + Vector3.up * .2f, new Vector3(.7f, .5f, .7f));
                     boxes.Add((f + Vector3.up * 1.1f, new Vector3(.5f, 2.2f, .5f), Quaternion.identity));
                 }
             for (int i = 0; i < 4; i++)
@@ -68,28 +68,38 @@ namespace ProjectHollywood.Editor.CristalLake
             var aFoot = new Vector3(c.x - 10f, 0f, szm); var aTop = new Vector3(c.x - 5.6f, deck * .5f, szm);
             var bFoot = new Vector3(c.x - 4.4f, deck * .5f, szm); var bTop = new Vector3(c.x, deck, szm);
             Ramp(set, boxes, aFoot, aTop, 1.1f); Ramp(set, boxes, bFoot, bTop, 1.1f);
-            set[planks].Box(new Vector3(c.x - 5f, deck * .5f - .05f, szm), new Vector3(1.2f, .1f, 1.1f));
+            set[planks].RBox(new Vector3(c.x - 5f, deck * .5f - .05f, szm), new Vector3(1.2f, .1f, 1.1f));
             boxes.Add((new Vector3(c.x - 5f, deck * .5f - .1f, szm), new Vector3(1.2f, .2f, 1.1f), Quaternion.identity));
-            set[planks].Box(new Vector3(c.x + 1f, deck - .05f, (sz0 + dz0) * .5f), new Vector3(2f, .1f, dz0 - sz0));
+            set[planks].RBox(new Vector3(c.x + 1f, deck - .05f, (sz0 + dz0) * .5f), new Vector3(2f, .1f, dz0 - sz0));
             boxes.Add((new Vector3(c.x + 1f, deck - .1f, (sz0 + dz0) * .5f), new Vector3(2f, .2f, dz0 - sz0), Quaternion.identity));
             boxes.Add((new Vector3(c.x + 2.05f, deck + .55f, (sz0 + dz0) * .5f), new Vector3(.1f, 1.1f, dz0 - sz0), Quaternion.identity));
             boxes.Add((new Vector3(c.x + 1f, deck + .55f, sz0 - .05f), new Vector3(2f, 1.1f, .1f), Quaternion.identity));
-            // The deck and the cab: half walls of boards with windows over, a pyramid roof, a gap where the landing comes in.
+            // Visible steel safety guardrails around the lookout landing perimeter (south & east drop-offs).
+            foreach (var p in new[] { new Vector3(c.x, deck, sz0), new Vector3(c.x + 1f, deck, sz0), new Vector3(c.x + 2f, deck, sz0), new Vector3(c.x + 2f, deck, (sz0 + dz0) * .5f), new Vector3(c.x + 2f, deck, dz0) })
+                set[steel].RCylinder(p, .028f, 1.02f, 6);
+            foreach (float ry in new[] { deck + .55f, deck + 1f })
+            {
+                Tube(set[steel], new Vector3(c.x, ry, sz0), new Vector3(c.x + 2f, ry, sz0), .024f, 6);
+                Tube(set[steel], new Vector3(c.x + 2f, ry, sz0), new Vector3(c.x + 2f, ry, dz0), .024f, 6);
+            }
+            // The deck and the cab: half walls of boards with windows over, a pyramid roof, a cased doorway where the landing comes in.
             set[planks].Span(new Vector3(dx0, deck - .1f, dz0), new Vector3(dx1, deck, dz1));
             boxes.Add((new Vector3(c.x, deck - .1f, c.z), new Vector3(4f, .2f, 4f), Quaternion.identity));
             var board = Mat("TowerBoards", new Color(.55f, .45f, .35f), .25f, 0f, Tex(WpTex + "WoodFloor054", "_Color"), null);
+            foreach (float jx in new[] { c.x + .03f, dx1 - .06f }) set[frame].RBox(new Vector3(jx, deck + 1.08f, dz0), new Vector3(.08f, 2.16f, .11f));
+            set[frame].RBox(new Vector3(c.x + 1f, deck + 2.17f, dz0), new Vector3(2.04f, .08f, .11f));
             void HalfWall(Vector3 a, Vector3 b)
             {
                 var mid = (a + b) * .5f; var d = b - a; float len = d.magnitude; var rot = Quaternion.LookRotation(Vector3.Cross(d.normalized, Vector3.up));
-                set[board].Box(mid + Vector3.up * (deck + .5f), new Vector3(len, 1f, .06f), rot);
-                set[glass].Box(mid + Vector3.up * (deck + 1.6f), new Vector3(len, 1.1f, .02f), rot);
+                set[board].RBox(mid + Vector3.up * (deck + .5f), new Vector3(len, 1f, .06f), rot);
+                set[glass].RBox(mid + Vector3.up * (deck + 1.6f), new Vector3(len, 1.1f, .02f), rot);
                 boxes.Add((mid + Vector3.up * (deck + .55f), new Vector3(len, 1.1f, .12f), rot));
             }
             HalfWall(new Vector3(dx0, 0, dz1), new Vector3(dx1, 0, dz1));
             HalfWall(new Vector3(dx0, 0, dz0), new Vector3(dx0, 0, dz1));
             HalfWall(new Vector3(dx1, 0, dz0), new Vector3(dx1, 0, dz1));
             HalfWall(new Vector3(dx0, 0, dz0), new Vector3(c.x, 0, dz0));
-            foreach (int sx in new[] { -1, 1 }) foreach (int sz in new[] { -1, 1 }) set[board].Box(new Vector3(c.x + sx * 1.97f, (deck + cab) * .5f, c.z + sz * 1.97f), new Vector3(.08f, cab - deck, .08f));
+            foreach (int sx in new[] { -1, 1 }) foreach (int sz in new[] { -1, 1 }) set[board].RBox(new Vector3(c.x + sx * 1.97f, (deck + cab) * .5f, c.z + sz * 1.97f), new Vector3(.08f, cab - deck, .08f));
             var apex = new Vector3(c.x, cab + 1.6f, c.z);
             var eaves = new[] { new Vector3(dx0 - .4f, cab, dz0 - .4f), new Vector3(dx1 + .4f, cab, dz0 - .4f), new Vector3(dx1 + .4f, cab, dz1 + .4f), new Vector3(dx0 - .4f, cab, dz1 + .4f) };
             for (int i = 0; i < 4; i++)
@@ -98,15 +108,25 @@ namespace ProjectHollywood.Editor.CristalLake
                 set[shingle].Tri(p, q, apex, n); set[ceilingWood].Tri(p, q, apex, -n);
             }
             // A lantern up in the cab (a landmark from across the lake), a chair, a map pinned on a board.
-            set[lanternGlow].Box(new Vector3(c.x, cab - .3f, c.z), new Vector3(.18f, .26f, .18f));
+            HangingLantern(set, new Vector3(c.x, cab - .02f, c.z), lanternGlow);
             OffGrid(PointLight(root, "Fire tower lantern - Wall lantern glow", new Vector3(c.x, cab - .4f, c.z), new Color(1f, .78f, .48f), 1.4f, 10f));
-            set[planks].Box(new Vector3(c.x - 1.3f, deck + .45f, c.z + 1.3f), new Vector3(.45f, .05f, .45f));
-            set[signBoard].Box(new Vector3(c.x, deck + 1.3f, dz1 - .08f), new Vector3(1.4f, 1f, .04f));
-            SignText(root, "LOOKOUT\nREPORT ALL LEAKS", new Vector3(c.x, deck + 1.3f, dz1 - .11f), 180f, .03f, new Color(.95f, .9f, .8f));
+            RangerAndWestPropShapes.Append(set[planks], RangerAndWestPropShapes.FireTowerChair());
+            set[signBoard].RBox(new Vector3(c.x, deck + 1.3f, dz1 - .08f), new Vector3(1.4f, 1f, .04f));
+            var lookoutSign=SignText(root, "LOOKOUT\nREPORT ALL LEAKS", new Vector3(c.x, deck + 1.3f, dz1 - .11f), 0f, .03f, new Color(.95f, .9f, .8f));
+            lookoutSign.characterSize=.0142f; // Fit the existing signboard.
             var sign = new Vector3(c.x + 4.8f, 0f, c.z + 3f);
-            set[signBoard].Box(sign + Vector3.up * 1.6f, new Vector3(1.8f, 1.1f, .08f), Quaternion.Euler(0, 70f, 0));
-            foreach (int s in new[] { -1, 1 }) set[logEnd].Cylinder(sign + Quaternion.Euler(0, 70f, 0) * new Vector3(s * .7f, 0, 0), .06f, 1.2f, 6);
-            SignText(root, "VIBE DANGER TODAY\nEXTREME", sign + Vector3.up * 1.6f + Quaternion.Euler(0, 70f, 0) * new Vector3(0, 0, -.05f), 70f, .04f, new Color(.95f, .45f, .1f));
+            var signRot = Quaternion.Euler(0, 70f, 0);
+            set[signBoard].RBox(sign + Vector3.up * 1.6f, new Vector3(2.55f, 1.18f, .08f), signRot);
+            foreach (int sy in new[] { -1, 1 }) set[logEnd].RBox(sign + Vector3.up * (1.6f + sy * .6f), new Vector3(2.68f, .075f, .13f), signRot);
+            foreach (int sx in new[] { -1, 1 }) set[logEnd].RBox(sign + Vector3.up * 1.6f + signRot * new Vector3(sx * 1.3f, 0f, 0f), new Vector3(.075f, 1.24f, .13f), signRot);
+            foreach (int s in new[] { -1, 1 }) set[logEnd].RCylinder(sign + signRot * new Vector3(s * 1f, 0, 0), .06f, 1.2f, 6);
+            // Text + elevated hooded marker lamp on the northeast trail-facing face (yaw 250) so lettering stays well inside the frame.
+            SignText(root, "VIBE DANGER TODAY\nEXTREME", sign + Vector3.up * 1.6f + signRot * new Vector3(0, 0, .05f), 250f, .033f, new Color(.98f, .52f, .16f));
+            var signDir = Quaternion.Euler(0, 250f, 0) * Vector3.back;
+            Tube(set[iron], sign + Vector3.up * 2.24f + signRot * new Vector3(0, 0, .03f), sign + Vector3.up * 2.52f + signDir * .48f, .016f, 4);
+            set[iron].RLathe(sign + Vector3.up * 2.42f + signDir * .48f, new[] { new Vector2(.13f, 0f), new Vector2(.03f, .09f) }, 10, false);
+            Bulb(set, lanternGlow, sign + Vector3.up * 2.38f + signDir * .48f);
+            OffGrid(PointLight(root, "Fire tower sign light - Wall lantern glow", sign + Vector3.up * 2.26f + signDir * .65f, new Color(1f, .78f, .46f), 1.05f, 6f));
             YardMarker(new Vector3(c.x + 5f, 0f, c.z - 5.5f)); YardMarker(new Vector3(c.x - 3.5f, 0f, c.z + 6.5f));
             Pickup("FireTower_Bat", PickupItemType.BaseballBat, new Vector3(c.x + 1f, .1f, c.z + 3.6f));
             // Window frames, shutters, roof hardware, the firefinder, the hoist, the stair-foot light.
@@ -114,6 +134,7 @@ namespace ProjectHollywood.Editor.CristalLake
             Emit(set, root, "Fire tower");
             Colliders(root, "Fire tower", boxes);
             KeepClear(c, 7f); KeepClear(new Vector3(c.x - 6f, 0, szm), 5f);
+            KeepClear(new Vector3(c.x + 8.5f, 0f, c.z + 5f), 5f);
         }
 
         static void RangerStation()
@@ -142,25 +163,33 @@ namespace ProjectHollywood.Editor.CristalLake
             Floor(set, boxes, x0, z0, x1, z1, floor);
             Ceiling(set, boxes, x0 + t, z0 + t, x1 - t, z1 - t, top);
             GableRoof(set, x0, z0, x1, z1, top + .02f, 30f, .7f, false, shingle, logWall);
-            // The porch, a flagpole, the sign.
-            set[deckBoards].Box(new Vector3(x1 + .8f, floor * .5f, -78f), new Vector3(1.6f, floor, 4f));
+            // The porch, a flagpole, and the beam-mounted station sign (clear beneath the porch roof eave).
+            set[deckBoards].RBox(new Vector3(x1 + .8f, floor * .5f, -78f), new Vector3(1.6f, floor, 4f));
             boxes.Add((new Vector3(x1 + .8f, floor * .5f, -78f), new Vector3(1.6f, floor, 4f), Quaternion.identity));
-            set[signBoard].Box(new Vector3(x1 + .05f, S(2.55f), -78f), new Vector3(.06f, .4f, 2.6f));
-            SignText(house, "RANGER STATION", new Vector3(x1 + .1f, S(2.55f), -78f), 90f, .045f, new Color(.92f, .82f, .58f));
-            // Inside: the desk with the only landline (an old rotary phone), radio sets, the cot, a locker, the map of the lake.
+            set[signBoard].RBox(new Vector3(x1 + 1.85f, 2.71f, -78f), new Vector3(.06f, .42f, 2.65f));
+            foreach (int sy in new[] { -1, 1 }) set[brass].RBox(new Vector3(x1 + 1.88f, 2.71f + sy * .205f, -78f), new Vector3(.025f, .022f, 2.68f));
+            foreach (int sz in new[] { -1, 1 }) set[brass].RBox(new Vector3(x1 + 1.88f, 2.71f, -78f + sz * 1.33f), new Vector3(.025f, .43f, .022f));
+            foreach (int sz in new[] { -1, 1 }) set[iron].RBox(new Vector3(x1 + 1.72f, 2.71f, -78f + sz * .9f), new Vector3(.24f, .04f, .04f));
+            SignText(house, "RANGER STATION", new Vector3(x1 + 1.90f, 2.71f, -78f), 270f, .038f, new Color(.94f, .84f, .6f));
+            // Inside: the desk with the only landline (an old rotary phone), radio sets, the cot on a grounded steel frame, a locker, lake map, and woven rug.
             Table(set, boxes, new Vector3(-44.2f, floor, -81.35f), new Vector2(2f, .7f), .76f, planks, steel);
             var phoneMat = Mat("RotaryPhone", new Color(.5f, .05f, .05f), .6f);
-            set[phoneMat].Bevel(new Vector3(-44.8f, S(.82f), -81.3f), new Vector3(.24f, .1f, .2f), Quaternion.identity, .03f);
-            set[phoneMat].Bevel(new Vector3(-44.8f, S(.92f), -81.3f), new Vector3(.26f, .06f, .07f), Quaternion.identity, .02f);
-            set[steel].Bevel(new Vector3(-43.6f, S(.95f), -81.35f), new Vector3(.6f, .35f, .4f), Quaternion.identity, .02f);
-            set[glowRed].Box(new Vector3(-43.4f, S(1f), -81.14f), Vector3.one * .03f);
-            set[Mat("CotCanvas", new Color(.3f, .32f, .22f), .2f)].Box(new Vector3(-45.25f, S(.4f), -78f), new Vector3(.8f, .1f, 2f));
-            boxes.Add((new Vector3(-45.25f, S(.25f), -78f), new Vector3(.85f, .5f, 2.05f), Quaternion.identity));
+            RangerAndWestPropShapes.Append(set[phoneMat], RangerAndWestPropShapes.RotaryPhone(floor));
+            RangerAndWestPropShapes.Append(set[steel], RangerAndWestPropShapes.RadioTransceiver(floor));
+            RangerAndWestPropShapes.Append(set[glowRed], RangerAndWestPropShapes.RadioIndicator(floor));
+            // Grounded steel-and-canvas cot + folded olive blanket + camp pillow + stone hearth under the stove + woven centre rug.
+            set[steel].RBox(new Vector3(-45.25f, S(.33f), -78f), new Vector3(.84f, .04f, 2.04f));
+            foreach (int sx in new[] { -1, 1 }) foreach (float cz in new[] { -78.92f, -78f, -77.08f })
+                set[steel].RCylinder(new Vector3(-45.25f + sx * .38f, floor, cz), .022f, .33f, 6);
+            set[Mat("CotCanvas", new Color(.3f, .32f, .22f), .2f)].Soft(new Vector3(-45.25f, S(.4f), -78f), new Vector3(.8f, .1f, 2f), .04f);
+            set[Mat("RangerPillow", new Color(.84f, .8f, .72f), .12f)].Soft(new Vector3(-45.25f, S(.49f), -77.28f), new Vector3(.56f, .09f, .32f), .04f, .02f);
+            set[fieldStone].RBox(new Vector3(x0 + .72f, floor + .03f, z1 - .75f), new Vector3(1.1f, .06f, 1.1f));
+            set.FramedRug(-42.8f, -79.4f, -39.2f, -76.6f, floor, rugRed, walnutOr());
             Hide("Ranger station gear locker", new Vector3(-36.9f, floor, -74.85f), 180f, 1.05f, new Vector3(1.2f, 2.1f, 1.1f));
             set[steel].Bevel(new Vector3(-36.9f, S(1.05f), -74.6f), new Vector3(1.1f, 2.1f, .6f), Quaternion.identity, .02f);
             boxes.Add((new Vector3(-36.9f, S(1.05f), -74.6f), new Vector3(1.1f, 2.1f, .6f), Quaternion.identity));
-            set[cream].Box(new Vector3(-43.4f, S(1.7f), z1 - t - .02f), new Vector3(2.2f, 1.4f, .02f));   // (off the north window at x -41.6..-40.4)
-            SignText(house, "CRISTAL LAKE\nTRAIL MAP", new Vector3(-43.4f, S(2.1f), z1 - t - .04f), 180f, .03f, new Color(.2f, .15f, .1f));
+            set[cream].RBox(new Vector3(-43.4f, S(1.7f), z1 - t - .02f), new Vector3(2.2f, 1.4f, .02f));   // (off the north window at x -41.6..-40.4)
+            SignText(house, "CRISTAL LAKE\nTRAIL MAP", new Vector3(-43.4f, S(2.1f), z1 - t - .04f), 0f, .03f, new Color(.2f, .15f, .1f));
             PointLight(house, "Ranger station light", new Vector3(-41f, top - .5f, -78f), new Color(1f, .86f, .65f), 1.1f, 8f);
             PointLight(house, "Ranger station porch practical", new Vector3(x1 + .6f, S(2.4f), -78f), new Color(1f, .8f, .5f), 1f, 7f);
             RangerExterior(set, boxes, x0, x1, z0, z1, floor, top);
@@ -180,7 +209,7 @@ namespace ProjectHollywood.Editor.CristalLake
             var set = new GeoSet(1.5f); var boxes = new List<Box>();
             var c = L.GeneratorShed; float x0 = c.x - 2f, x1 = c.x + 2f, z0 = c.z - 1.5f, z1 = c.z + 1.5f;
             var tin = Flint(Mat("CorrugatedTin", new Color(.6f, .5f, .42f), .35f, .3f), "Rust001");
-            var galv = Flint(Mat("GalvanisedTin", new Color(.72f, .74f, .74f), .42f, .2f), "Metal055B");
+            var galv = Flint(Mat("GalvanisedTin", new Color(.44f, .46f, .47f), .42f, .2f), "Metal055B");   // (.72 read as a white box under the shed bulb)
             set[Mat("ShedSlab", new Color(.4f, .4f, .38f), .2f)].Span(new Vector3(x0 - .2f, -.2f, z0 - .2f), new Vector3(x1 + .6f, .08f, z1 + .2f));
             foreach (var (a, b2) in new[] { (new Vector3(x0, 0, z1), new Vector3(x0, 0, z0)), (new Vector3(x0, 0, z0), new Vector3(x1, 0, z0)), (new Vector3(x1, 0, z1), new Vector3(x0, 0, z1)) })
             {
@@ -203,24 +232,24 @@ namespace ProjectHollywood.Editor.CristalLake
                 set[tin].Loft(rows, new Vector3(c.x, 0f, c.z));
                 set[tin].Quad(new Vector3(x0 - .3f, 2.83f, z0 - .3f), new Vector3(x1 + .6f, 2.43f, z0 - .3f), new Vector3(x1 + .6f, 2.43f, z1 + .3f), new Vector3(x0 - .3f, 2.83f, z1 + .3f), Vector3.down);
                 foreach (float x in new[] { x0 + .1f, c.x, x1 + .45f })
-                    set[planks].Box(new Vector3(x, 2.85f - (x - x0 + .3f) / (x1 - x0 + .9f) * .4f - .1f, c.z), new Vector3(.1f, .14f, z1 - z0 + .5f));
+                    set[planks].RBox(new Vector3(x, 2.85f - (x - x0 + .3f) / (x1 - x0 + .9f) * .4f - .1f, c.z), new Vector3(.1f, .14f, z1 - z0 + .5f));
             }
-            foreach (int s in new[] { -1, 1 }) set[steel].Cylinder(new Vector3(x1 + .5f, 0f, c.z + s * 1.4f), .05f, 2.45f, 6);
+            foreach (int s in new[] { -1, 1 }) set[steel].RCylinder(new Vector3(x1 + .5f, 0f, c.z + s * 1.4f), .05f, 2.45f, 6);
             // The generator itself: a big yellow diesel set with a dead control panel, the fuel tank, the cable run out to the trail.
             var yellow = Mat("GeneratorYellow", new Color(.75f, .55f, .1f), .45f, .2f);
-            set[yellow].Bevel(new Vector3(c.x - .3f, .75f, c.z), new Vector3(2.4f, 1.4f, 1.2f), Quaternion.identity, .06f);
-            set[blackPaint].Box(new Vector3(c.x + .92f, .95f, c.z), new Vector3(.04f, .6f, .8f));
-            for (int i = 0; i < 3; i++) set[i == 0 ? glowRed : glowDead].Box(new Vector3(c.x + .95f, 1.1f, c.z - .25f + i * .25f), Vector3.one * .05f);
-            set[steel].Cylinder(new Vector3(c.x - 1.2f, 1.45f, c.z + .3f), .08f, 1.2f, 6);
+            RangerAndWestPropShapes.Append(set[yellow], RangerAndWestPropShapes.CampGeneratorCanopy());
+            set[blackPaint].RBox(new Vector3(c.x + .92f, .95f, c.z), new Vector3(.04f, .6f, .8f));
+            for (int i = 0; i < 3; i++) set[i == 0 ? glowRed : glowDead].RBox(new Vector3(c.x + .95f, 1.1f, c.z - .25f + i * .25f), Vector3.one * .05f);
+            set[steel].RCylinder(new Vector3(c.x - 1.2f, 1.45f, c.z + .3f), .08f, 1.2f, 6);
             boxes.Add((new Vector3(c.x - .3f, .75f, c.z), new Vector3(2.4f, 1.5f, 1.2f), Quaternion.identity));
             // A skid base, the radiator grille at the far end, a rusted exhaust stack with its rain cap, the fuel cap, the panel's dials.
-            set[blackPaint].Box(new Vector3(c.x - .3f, .06f, c.z), new Vector3(2.6f, .12f, 1.3f));
-            for (int k = 0; k < 8; k++) set[blackPaint].Box(new Vector3(c.x - 1.515f, .35f + k * .11f, c.z), new Vector3(.02f, .05f, 1f));
+            set[blackPaint].RBox(new Vector3(c.x - .3f, .06f, c.z), new Vector3(2.6f, .12f, 1.3f));
+            for (int k = 0; k < 8; k++) set[blackPaint].RBox(new Vector3(c.x - 1.515f, .35f + k * .11f, c.z), new Vector3(.02f, .05f, 1f));
             Tube(set[rust], new Vector3(c.x - .9f, 1.45f, c.z - .3f), new Vector3(c.x - .9f, 2.25f, c.z - .3f), .06f, 7);
-            set[rust].Box(new Vector3(c.x - .9f, 2.29f, c.z - .3f), new Vector3(.17f, .015f, .17f), Quaternion.Euler(0f, 0f, 22f));
-            set[blackPaint].Cylinder(new Vector3(c.x + .2f, 1.45f, c.z + .35f), .07f, .07f, 8);
-            for (int k = 0; k < 3; k++) set[cream].Disc(new Vector3(c.x + .945f, 1.25f, c.z - .25f + k * .25f), .06f, 10, Vector3.right);
-            foreach (float y in new[] { .4f, 1.05f }) set[blackPaint].Box(new Vector3(c.x - .3f, y, c.z + .605f), new Vector3(2.2f, .025f, .01f));
+            set[rust].RBox(new Vector3(c.x - .9f, 2.29f, c.z - .3f), new Vector3(.17f, .015f, .17f), Quaternion.Euler(0f, 0f, 22f));
+            set[blackPaint].RCylinder(new Vector3(c.x + .2f, 1.45f, c.z + .35f), .07f, .07f, 8);
+            for (int k = 0; k < 3; k++) set[cream].FaceDisc(new Vector3(c.x + .945f, 1.25f, c.z - .25f + k * .25f), .06f, 10, Vector3.right);
+            foreach (float y in new[] { .4f, 1.05f }) set[blackPaint].RBox(new Vector3(c.x - .3f, y, c.z + .605f), new Vector3(2.2f, .025f, .01f));
             SignText(root, "DANGER\nHIGH VOLTAGE", new Vector3(c.x - .3f, .8f, c.z + .62f), 180f, .02f, new Color(.08f, .08f, .08f));
             var cable = Mat("Cable", new Color(.02f, .02f, .02f), .3f);
             var from = new Vector3(c.x + 1f, .05f, c.z + .3f); var to = new Vector3(-47f, 0f, -37f);
@@ -233,28 +262,44 @@ namespace ProjectHollywood.Editor.CristalLake
             }
             foreach (var p in new[] { new Vector3(c.x + 1.6f, 0f, c.z + 2.1f), new Vector3(c.x + 2f, 0f, c.z + 2.4f), new Vector3(c.x - 2.6f, 0f, c.z + 2f) })
             {
-                set[Mat("FuelCanRed", new Color(.6f, .06f, .04f), .4f)].Bevel(p + Vector3.up * .25f, new Vector3(.35f, .5f, .2f), Quaternion.Euler(0, p.x * 40f, 0), .03f);
+                FuelCanGeometry(set[FuelCanPaint()], set[blackPaint], new Vector3(p.x, Height(p.x, p.z), p.z), Quaternion.Euler(0, p.x * 40f, 0), new Vector3(.35f, .5f, .2f));
                 boxes.Add((p + Vector3.up * .25f, new Vector3(.4f, .5f, .3f), Quaternion.identity));
             }
-            set[signBoard].Box(new Vector3(x1 + .62f, 2f, c.z), new Vector3(.04f, .5f, 1.4f));
-            SignText(root, "IF THE LIGHTS GO OUT\nRUN", new Vector3(x1 + .66f, 2f, c.z), 90f, .03f, new Color(.95f, .9f, .2f));
+            set[signBoard].RBox(new Vector3(c.x + 2.62f, 2f, c.z), new Vector3(.05f, .62f, 1.94f));
+            foreach (int sy in new[] { -1, 1 }) set[steel].RBox(new Vector3(c.x + 2.64f, 2f + sy * .315f, c.z), new Vector3(.06f, .03f, 2f));
+            foreach (int sz in new[] { -1, 1 }) set[steel].RBox(new Vector3(c.x + 2.64f, 2f, c.z + sz * .985f), new Vector3(.06f, .65f, .03f));
+            var generatorSign = SignText(root, "IF THE LIGHTS GO OUT\nRUN", new Vector3(c.x + 2.66f, 2f, c.z), 270f, .03f, new Color(.98f, .9f, .24f));
+            generatorSign.characterSize = .0172f; // Bold, centered margin inside the widened steel-framed signboard.
+            // Hazard curb apron & structural steel fascia beam + caged worklight over the shed sign.
+            set[yellow].RBox(new Vector3(x1 + .56f, .085f, c.z), new Vector3(.08f, .02f, 3.2f));
+            set[steel].RBox(new Vector3(x1 + .54f, 2.43f, c.z), new Vector3(.12f, .09f, 3.3f));
+            Tube(set[iron], new Vector3(x1 + .54f, 2.46f, c.z), new Vector3(x1 + 1.04f, 2.54f, c.z), .016f, 4);
+            set[iron].RLathe(new Vector3(x1 + 1.04f, 2.44f, c.z), new[] { new Vector2(.13f, 0f), new Vector2(.03f, .09f) }, 10, false);
+            Bulb(set, glowWarm, new Vector3(x1 + 1.04f, 2.41f, c.z));
+            PointLight(root, "Generator sign light", new Vector3(x1 + 1.32f, 2.3f, c.z), new Color(1f, .86f, .56f), .72f, 6f);
             // A bulb in a wire cage on a short drop, a shelf of jerry cans and a toolbox along the back wall, oil drums out back.
-            set[glowWarm].Box(new Vector3(c.x, 2.3f, c.z), Vector3.one * .08f);
-            set[iron].Cylinder(new Vector3(c.x, 2.38f, c.z), .008f, .25f, 4);
+            Bulb(set, glowWarm, new Vector3(c.x, 2.38f, c.z), 1.3f);
+            for (int i = 0; i < 4; i++)
+            {
+                float a = (i * 90f + 45f) * Mathf.Deg2Rad; var o = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * .055f; var hub = new Vector3(c.x, 2.37f, c.z);
+                Tube(set[iron], hub + o * .4f, hub + Vector3.down * .07f + o, .004f, 3, false);
+                Tube(set[iron], hub + Vector3.down * .07f + o, hub + Vector3.down * .14f, .004f, 3, false);
+            }
+            set[iron].RCylinder(new Vector3(c.x, 2.38f, c.z), .008f, .25f, 4);
             for (int k = 0; k < 6; k++) { float a = k / 6f * Mathf.PI * 2f; Tube(set[iron], new Vector3(c.x + Mathf.Cos(a) * .07f, 2.22f, c.z + Mathf.Sin(a) * .07f), new Vector3(c.x + Mathf.Cos(a) * .07f, 2.38f, c.z + Mathf.Sin(a) * .07f), .005f, 3, false); }
-            set[iron].Disc(new Vector3(c.x, 2.385f, c.z), .09f, 8, Vector3.down);
-            set[planks].Box(new Vector3(c.x - .3f, 1.75f, z1 - .2f), new Vector3(3f, .05f, .32f));
-            foreach (int s in new[] { -1, 1 }) set[iron].Box(new Vector3(c.x - .3f + s * 1.3f, 1.62f, z1 - .1f), new Vector3(.04f, .22f, .2f));
-            var can = Mat("FuelCanRed", new Color(.6f, .06f, .04f), .4f);
-            for (int k = 0; k < 3; k++) set[can].Bevel(new Vector3(c.x - 1.4f + k * .38f, 1.95f, z1 - .2f), new Vector3(.3f, .36f, .16f), Quaternion.identity, .025f);
-            set[Mat("ToolboxBlue", new Color(.06f, .12f, .32f), .5f, .3f)].Bevel(new Vector3(c.x + .65f, 1.87f, z1 - .2f), new Vector3(.55f, .2f, .24f), Quaternion.identity, .02f);
+            set[iron].FaceDisc(new Vector3(c.x, 2.385f, c.z), .09f, 8, Vector3.down);
+            set[planks].RBox(new Vector3(c.x - .3f, 1.75f, z1 - .2f), new Vector3(3f, .05f, .32f));
+            foreach (int s in new[] { -1, 1 }) set[iron].RBox(new Vector3(c.x - .3f + s * 1.3f, 1.62f, z1 - .1f), new Vector3(.04f, .22f, .2f));
+            var can = FuelCanPaint();
+            for (int k = 0; k < 3; k++) FuelCanGeometry(set[can], set[blackPaint], new Vector3(c.x - 1.4f + k * .38f, 1.773f, z1 - .2f), Quaternion.identity, new Vector3(.3f, .36f, .16f));
+            ToolboxGeometry(set[ToolboxPaint()], set[blackPaint], set[iron], new Vector3(c.x + .65f, 1.778f, z1 - .2f));
             var drum = Mat("OilDrum", new Color(.14f, .22f, .16f), .45f, .3f, Tex(WpTex + "Rust001", "_Color"), null);
             foreach (var d in new[] { new Vector3(x0 - .6f, 0f, z0 - .55f), new Vector3(x0 - .55f, 0f, z0 + .15f), new Vector3(x0 - 1.15f, 0f, z0 - .2f) })
             {
                 var f = new Vector3(d.x, Height(d.x, d.z) - .02f, d.z);
-                set[drum].Cylinder(f, .29f, .88f, 12, true);
-                foreach (float y in new[] { .29f, .59f }) set[drum].Cylinder(f + Vector3.up * y, .3f, .03f, 12, false);
-                set[iron].Disc(f + Vector3.up * .885f, .2f, 10, Vector3.up);
+                set[drum].RCylinder(f, .29f, .88f, 12, true);
+                foreach (float y in new[] { .29f, .59f }) set[drum].RCylinder(f + Vector3.up * y, .3f, .03f, 12, false);
+                set[iron].FaceDisc(f + Vector3.up * .885f, .2f, 10, Vector3.up);
                 boxes.Add((f + Vector3.up * .45f, new Vector3(.6f, .9f, .6f), Quaternion.identity));
             }
             PointLight(root, "Generator shed bulb - Path bollard light", new Vector3(c.x + .6f, 2.3f, c.z), new Color(.9f, .85f, .7f), .8f, 6f);
@@ -301,56 +346,76 @@ namespace ProjectHollywood.Editor.CristalLake
             // The white leather couch, a rug under it, side tables, champagne on ice.
             var couch = new Vector3(-71f, G(-71f, 64.5f), 64.5f);
             Sofa(set, boxes, couch, Quaternion.Euler(0, 110f, 0) * Vector3.forward, 3f, whiteLeather);
-            set[Mat("WhiteFurRug", new Color(.85f, .84f, .8f), .1f)].Blob(couch + Quaternion.Euler(0, 110f, 0) * Vector3.forward * 1.5f + Vector3.up * .01f, new Vector3(1.6f, .02f, 1.1f), 2, 10);
+            FurRug(set, couch + Quaternion.Euler(0, 110f, 0) * Vector3.forward * 1.5f + Vector3.up * .03f, 1.1f, 1.6f, 110f, 7);
             var bucket = couch + Quaternion.Euler(0, 110f, 0) * new Vector3(2f, 0, .4f);
-            set[logEnd].Cylinder(bucket, .32f, .5f, 9);
-            set[chrome()].Lathe(bucket + Vector3.up * .5f, new[] { new Vector2(.11f, 0), new Vector2(.14f, .24f) }, 10);
-            set[Mat("ChampagneGreen", new Color(.06f, .14f, .08f), .9f)].Cylinder(bucket + Vector3.up * .55f, .04f, .36f, 6);
+            set[logEnd].RCylinder(bucket, .32f, .5f, 9);
+            set[chrome()].RLathe(bucket + Vector3.up * .5f, new[] { new Vector2(.11f, 0), new Vector2(.14f, .24f) }, 10);
+            set[Mat("ChampagneGreen", new Color(.06f, .14f, .08f), .9f)].RCylinder(bucket + Vector3.up * .55f, .04f, .36f, 6);
             boxes.Add((bucket + Vector3.up * .3f, new Vector3(.6f, .6f, .6f), Quaternion.identity));
-            // The big pine, its branch out over the couch, the chandelier hung from it on a chain.
+            // The big pine beside the lounge; the chandelier hangs directly inside from the pergola's center king beam (no floating sky branch).
             var pine = new Vector3(-70.5f, G(-70.5f, 69f), 69f);
             Pine(set, pine, 19f, 4.2f, .45f, 77);
             boxes.Add((pine + Vector3.up * 2f, new Vector3(.9f, 4f, .9f), Quaternion.identity));
-            var branchEnd = new Vector3(-69f, pine.y + 6f, 65f);
-            Tube(set[bark], pine + Vector3.up * 6.6f, branchEnd, .14f, 7);
-            var hang = new Vector3(branchEnd.x - .2f, pine.y + 3.4f, branchEnd.z + .2f);
-            Tube(set[brass], branchEnd, hang + Vector3.up * .5f, .012f, 4, false);
+            var hangRot = Quaternion.Euler(0, 110f, 0);
+            var hangCentre = couch + hangRot * Vector3.forward * 1.2f;
+            var hang = new Vector3(hangCentre.x, couch.y + 1.98f, hangCentre.z);
             var crystal = Mat("Crystal", new Color(1f, .95f, .85f), .95f, 0f, null, null, new Color(2.6f, 2.2f, 1.6f));
             for (int tier = 0; tier < 3; tier++)
             {
                 float r = .65f - tier * .18f, y = tier * .3f;
-                set[brass].Lathe(hang + Vector3.up * (y - .02f), new[] { new Vector2(r, 0), new Vector2(r, .04f) }, 14);
+                set[brass].RLathe(hang + Vector3.up * (y - .02f), new[] { new Vector2(r, 0), new Vector2(r, .04f) }, 14);
                 for (int k = 0; k < 10 - tier * 2; k++)
                 {
                     float a = k / (10f - tier * 2f) * Mathf.PI * 2f;
-                    set[crystal].Box(hang + new Vector3(Mathf.Cos(a) * r, y - .12f, Mathf.Sin(a) * r), new Vector3(.04f, .16f, .04f), Quaternion.Euler(0, a * Mathf.Rad2Deg, 0));
-                    set[glowWarm].Box(hang + new Vector3(Mathf.Cos(a) * r, y + .08f, Mathf.Sin(a) * r), new Vector3(.03f, .08f, .03f));
+                    var at = hang + new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r);
+                    CrystalDrop(set, crystal, at + Vector3.down * .02f, .17f, a);
+                    set[brass].RCylinder(at + Vector3.up * .02f, .026f, .025f, 8);
+                    ChandelierCandle(set, at + Vector3.up * .045f, .09f);
                 }
             }
             PointLight(root, "Chandelier", hang + Vector3.up * .2f, new Color(1f, .86f, .65f), 1.9f, 13f, true);
             // The picnic table from the poster: a contract, a gold pen, a lit lantern.
             var picnic = new Vector3(-72f, G(-72f, 58.5f), 58.5f);
             var pr = Quaternion.Euler(0, 20f, 0);
-            set[planks].Box(picnic + Vector3.up * .76f, new Vector3(1.9f, .06f, .8f), pr);
-            foreach (int s in new[] { -1, 1 }) set[planks].Box(picnic + pr * new Vector3(0, .45f, s * .62f), new Vector3(1.9f, .05f, .26f), pr);
-            foreach (int s in new[] { -1, 1 }) foreach (int q in new[] { -1, 1 }) Tube(set[planks], picnic + pr * new Vector3(s * .75f, 0, q * .7f), picnic + pr * new Vector3(s * .75f, .76f, 0), .04f, 4, false);
+            PicnicGeometry(set[planks], picnic, pr);
             boxes.Add((picnic + Vector3.up * .45f, new Vector3(1.9f, .9f, 1.6f), pr));
-            set[Mat("ContractPaper", new Color(.92f, .9f, .84f), .2f)].Box(picnic + pr * new Vector3(-.2f, .8f, 0), new Vector3(.3f, .005f, .4f), pr * Quaternion.Euler(0, 8f, 0));
+            set[Mat("ContractPaper", new Color(.92f, .9f, .84f), .2f)].RBox(picnic + pr * new Vector3(-.2f, .8f, 0), new Vector3(.3f, .005f, .4f), pr * Quaternion.Euler(0, 8f, 0));
             SignText(root, "RECORDING\nAGREEMENT", picnic + pr * new Vector3(-.2f, .806f, .05f), 20f, .008f, new Color(.1f, .1f, .1f), 90f);
             Tube(set[gold], picnic + pr * new Vector3(.05f, .81f, -.1f), picnic + pr * new Vector3(.12f, .81f, .05f), .006f, 5);
             var lantern = picnic + pr * new Vector3(.55f, .79f, 0);
-            set[iron].Box(lantern + Vector3.up * .02f, new Vector3(.16f, .04f, .16f)); set[lanternGlow].Box(lantern + Vector3.up * .14f, new Vector3(.11f, .18f, .11f)); set[iron].Box(lantern + Vector3.up * .26f, new Vector3(.16f, .04f, .16f));
+            set[iron].RLathe(lantern, new[] { new Vector2(.072f, 0f), new Vector2(.076f, .022f), new Vector2(.062f, .055f), new Vector2(.045f, .062f) }, 12);
+            set[brass].RLathe(lantern + Vector3.up * .058f, new[] { new Vector2(.048f, 0f), new Vector2(.048f, .016f) }, 12);
+            set[lanternGlow].RLathe(lantern + Vector3.up * .072f, new[] { new Vector2(.034f, 0f), new Vector2(.044f, .048f), new Vector2(.036f, .105f), new Vector2(.026f, .12f) }, 10);
+            for (int w = 0; w < 4; w++)
+            {
+                var off = pr * Quaternion.Euler(0f, w * 90f + 45f, 0f) * Vector3.forward * .052f;
+                Tube(set[iron], lantern + Vector3.up * .055f + off, lantern + Vector3.up * .195f + off * .85f, .005f, 4, false);
+            }
+            set[iron].RLathe(lantern + Vector3.up * .19f, new[] { new Vector2(.065f, 0f), new Vector2(.038f, .035f), new Vector2(.022f, .055f), new Vector2(0f, .062f) }, 12);
+            Tube(set[brass], lantern + Vector3.up * .24f - pr * Vector3.right * .04f, lantern + Vector3.up * .24f + pr * Vector3.right * .04f, .005f, 4);
             OffGrid(PointLight(root, "Picnic lantern", lantern + Vector3.up * .3f, new Color(1f, .75f, .45f), .9f, 6f));
-            // A white fur coat hanging on a branch, the camera on its tripod pointed at nothing.
+            // A white fur coat hanging on a tapered pine bough & brass garment hanger, the camera on its tripod pointed at it.
             var coatTree = new Vector3(-57.5f, G(-57.5f, 70.5f), 70.5f);
             Pine(set, coatTree, 15f, 3.4f, .32f, 31);
             boxes.Add((coatTree + Vector3.up * 2f, new Vector3(.7f, 4f, .7f), Quaternion.identity));
-            Tube(set[bark], coatTree + Vector3.up * 2.2f, coatTree + new Vector3(-1.1f, 2.3f, -.5f), .05f, 5);
-            set[Mat("WhiteFur", new Color(.88f, .87f, .84f), .1f)].Blob(coatTree + new Vector3(-.95f, 1.6f, -.45f), new Vector3(.55f, .75f, .25f), 3, 8);
+            var boughA = coatTree + Vector3.up * 2.24f;
+            var boughB = coatTree + new Vector3(-1.22f, 2.38f, -.58f);
+            var boughDir = (boughB - boughA).normalized;
+            AxisLathe(set[bark], boughA, boughDir, new[] { new Vector2(.11f, 0f), new Vector2(.08f, .45f), new Vector2(.055f, 1.05f), new Vector2(.025f, (boughB - boughA).magnitude) }, 7);
+            Tube(set[bark], Vector3.Lerp(boughA, boughB, .58f), coatTree + new Vector3(-.65f, 2.68f, -.56f), .035f, 5);
+            var hangerHook = coatTree + new Vector3(-.95f, 2.31f, -.45f);
+            var hangerRot = Quaternion.Euler(0f, 22f, 0f);
+            set[brass].RLathe(hangerHook + Vector3.up * .02f, new[] { new Vector2(.022f, 0f), new Vector2(.022f, .05f) }, 8);
+            Tube(set[brass], hangerHook + Vector3.down * .05f, hangerHook + Vector3.up * .05f, .01f, 5);
+            Tube(set[planks], hangerHook + hangerRot * new Vector3(-.18f, -.11f, 0f), hangerHook + Vector3.down * .05f, .018f, 5);
+            Tube(set[planks], hangerHook + Vector3.down * .05f, hangerHook + hangerRot * new Vector3(.18f, -.11f, 0f), .018f, 5);
+            RangerAndWestPropShapes.Append(set[Mat("WhiteFur", new Color(.76f, .74f, .7f), .12f)], RangerAndWestPropShapes.VipHangingFurCoat(coatTree));
             TripodCamera(set, new Vector3(-61f, G(-61f, 71f), 71f), 40f);
             YardMarker(new Vector3(-63f, 0f, 66f)); YardMarker(new Vector3(-68f, 0f, 58f));
             guestSpawns.Add(new Vector3(-65f, .1f, 63f));
             Pickup("Vip_EnergyDrink", PickupItemType.EnergyDrink, bucket + Vector3.up * .62f + Vector3.right * .3f);
+            // The lounge round the couch: pergola, drapes, fairy lights, tables, champagne tower, bar cart, fire bowl, roped entrance.
+            VipLounge(set, boxes, root, couch, 110f, hang);
             Emit(set, root, "VIP clearing");
             Colliders(root, "VIP clearing", boxes);
             KeepClear(c, L.Clearings[1].radius - 1.5f);
@@ -379,11 +444,17 @@ namespace ProjectHollywood.Editor.CristalLake
                 KeepClear(p, 3.4f);
             }
             var fire = new Vector3(-82f, Height(-82f, 26f), 26f);
-            for (int i = 0; i < 10; i++) { float a = i / 10f * Mathf.PI * 2f; Rock(set[fieldStone], fire + new Vector3(Mathf.Cos(a) * .7f, .08f, Mathf.Sin(a) * .7f), new Vector3(.25f, .17f, .21f), i * 11 + 5); }
-            set[Mat("Ash", new Color(.08f, .08f, .08f), .1f)].Disc(fire + Vector3.up * .03f, .55f, 10, Vector3.up);
+            for (int i = 0; i < 10; i++) { float a = i / 10f * Mathf.PI * 2f; Rock(set[FireRingStone()], fire + new Vector3(Mathf.Cos(a) * .7f, .08f, Mathf.Sin(a) * .7f), new Vector3(.25f, .17f, .21f), i * 11 + 5); }
+            set[Mat("Ash", new Color(.08f, .08f, .08f), .1f)].FaceDisc(fire + Vector3.up * .03f, .55f, 10, Vector3.up);
+            set[Mat("Embers", new Color(1f, .45f, .15f), .2f, 0f, null, null, new Color(3f, 1f, .25f))].RBlob(fire + Vector3.up * .08f, new Vector3(.38f, .09f, .38f), 3, 7);
+            for (int i = 0; i < 3; i++) { float a = (i * 58f + 15f) * Mathf.Deg2Rad; Tube(set[logEnd], fire + new Vector3(Mathf.Cos(a) * .38f, .08f, Mathf.Sin(a) * .38f), fire + new Vector3(-Mathf.Cos(a) * .12f, .24f, -Mathf.Sin(a) * .12f), .055f, 6); }
+            OffGrid(PointLight(root, "Tents fire pit glow", fire + Vector3.up * .48f, new Color(1f, .52f, .2f), .9f, 6.5f));
             boxes.Add((fire + Vector3.up * .15f, new Vector3(1.6f, .3f, 1.6f), Quaternion.identity));
             var pole = new Vector3(-80f, Height(-80f, 25f), 24.4f);
-            set[logEnd].Cylinder(pole, .06f, 2.4f, 6); set[lanternGlow].Box(pole + Vector3.up * 2.3f + Vector3.right * .2f, new Vector3(.14f, .2f, .14f));
+            set[logEnd].RCylinder(pole, .06f, 2.4f, 6);
+            Tube(set[iron], pole + Vector3.up * 2.34f, pole + Vector3.up * 2.5f + Vector3.right * .28f, .014f, 4);
+            Tube(set[iron], pole + Vector3.up * 2.5f + Vector3.right * .28f, pole + Vector3.up * 2.44f + Vector3.right * .28f, .008f, 4, false);
+            HangingLantern(set, pole + Vector3.up * 2.46f + Vector3.right * .28f, lanternGlow);
             boxes.Add((pole + Vector3.up * 1.2f, new Vector3(.15f, 2.4f, .15f), Quaternion.identity));
             OffGrid(PointLight(root, "Tent lantern - Wall lantern glow", pole + Vector3.up * 2.2f + Vector3.right * .2f, new Color(1f, .76f, .46f), 1.1f, 9f));
             YardMarker(new Vector3(-84f, 0f, 25.5f));
@@ -407,28 +478,28 @@ namespace ProjectHollywood.Editor.CristalLake
             var dir = new Vector3(-L.TrailA * Mathf.Sin(ar), 0, L.TrailB * Mathf.Cos(ar)).normalized;
             var rot = Quaternion.LookRotation(dir); var side = rot * Vector3.right;
             const float half = 4f, ramp = 2.2f, width = 2.6f, deckY = .32f;
-            for (float u = -half; u < half; u += .28f) set[planks].Box(c + dir * (u + .14f) + Vector3.up * (deckY - .04f), new Vector3(width, .08f, .25f), rot);
+            for (float u = -half; u < half; u += .28f) set[planks].RBox(c + dir * (u + .14f) + Vector3.up * (deckY - .04f), new Vector3(width, .08f, .25f), rot);
             boxes.Add((c + Vector3.up * (deckY - .15f), new Vector3(width, .3f, half * 2f), rot));
             foreach (int s in new[] { -1, 1 })
             {
                 var e0 = c + dir * (s * half); var e1 = c + dir * (s * (half + ramp));
                 e0.y = deckY; e1.y = Height(e1.x, e1.z) + .03f;
                 var mid = (e0 + e1) * .5f; var slope = Quaternion.LookRotation((e1 - e0).normalized);
-                set[planks].Box(mid, new Vector3(width, .08f, (e1 - e0).magnitude), slope);
+                set[planks].RBox(mid, new Vector3(width, .08f, (e1 - e0).magnitude), slope);
                 boxes.Add((mid - slope * Vector3.up * .1f, new Vector3(width, .2f, (e1 - e0).magnitude), slope));
                 // Stringers, rails, posts.
                 Tube(set[logEnd], c + side * (s * width * .45f) + Vector3.up * .12f - dir * (half + ramp), c + side * (s * width * .45f) + Vector3.up * .12f + dir * (half + ramp), .14f, 7);
                 var r0 = c + side * (s * width * .52f) - dir * half; var r1 = c + side * (s * width * .52f) + dir * half;
                 Tube(set[logEnd], r0 + Vector3.up * 1.15f, r1 + Vector3.up * 1.15f, .08f, 7);
-                for (float u = -half; u <= half + .01f; u += 2f) set[logEnd].Cylinder(c + side * (s * width * .52f) + dir * u + Vector3.up * (deckY - .1f), .08f, 1.15f - deckY + .2f, 6);
+                for (float u = -half; u <= half + .01f; u += 2f) set[logEnd].RCylinder(c + side * (s * width * .52f) + dir * u + Vector3.up * (deckY - .1f), .08f, 1.15f - deckY + .2f, 6);
                 boxes.Add(((r0 + r1) * .5f + Vector3.up * .75f, new Vector3(.14f, 1f, half * 2f), rot));
             }
             BridgeDressing(set, c, dir, side, half, width, deckY);
             Marker("Bridge_mid", c + Vector3.up * (deckY + .08f));
             // The culvert where the creek leaves through the fence.
             var exit = new Vector3(L.Fence - .6f, L.CreekBed, -87.5f);
-            for (int i = 0; i < 9; i++) set[rust].Box(exit + new Vector3(0, .7f, -1.8f + i * .45f), new Vector3(.06f, 1.4f, .06f));
-            set[rust].Box(exit + Vector3.up * 1.42f, new Vector3(.12f, .1f, 3.8f));
+            for (int i = 0; i < 9; i++) set[rust].RBox(exit + new Vector3(0, .7f, -1.8f + i * .45f), new Vector3(.06f, 1.4f, .06f));
+            set[rust].RBox(exit + Vector3.up * 1.42f, new Vector3(.12f, .1f, 3.8f));
             Emit(set, root, "Creek footbridge");
             Colliders(root, "Creek footbridge", boxes);
             KeepClear(c, half + ramp + 1.5f);

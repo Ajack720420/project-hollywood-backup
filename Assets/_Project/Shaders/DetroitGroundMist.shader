@@ -27,6 +27,7 @@ Shader "ProjectHollywood/Detroit drifting ground mist"
             #pragma vertex vert
             #pragma fragment frag
             #pragma target 3.5
+            #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             struct Attributes { float4 positionOS : POSITION; UNITY_VERTEX_INPUT_INSTANCE_ID };
@@ -90,6 +91,8 @@ Shader "ProjectHollywood/Detroit drifting ground mist"
                 float warm=lampGlow(midpoint,_Lamp0)+lampGlow(midpoint,_Lamp1)+lampGlow(midpoint,_Lamp2)+lampGlow(midpoint,_Lamp3)
                     +lampGlow(midpoint,_Lamp4)+lampGlow(midpoint,_Lamp5)+lampGlow(midpoint,_Lamp6)+lampGlow(midpoint,_Lamp7);
                 float3 tint=_FogColor.rgb+float3(.15,.075,.025)*saturate(warm);
+                // Far mist takes the scene's fog like everything else, or a distant bank glows through the murk unfogged.
+                tint=MixFog(tint,ComputeFogFactor(TransformWorldToHClip(midpoint).z));
                 return half4(tint,min(.32,1-exp(-optical)));
             }
             ENDHLSL

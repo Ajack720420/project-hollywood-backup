@@ -53,35 +53,85 @@ namespace ProjectHollywood.Editor.CristalLake
             LogCorner(set, new Vector3(x0, 0, z1), floor, top, Vector3.left, Vector3.forward);
         }
 
+        static Material LitBlind() => Mat("LitBlind", new Color(.78f, .66f, .50f), .22f, 0f, null, null, new Color(.42f, .27f, .12f));
+
         /// <summary>A window's frame, cross bars and glass in an opening (u0..u1, sill..head) set a little into the wall, with the
         /// opening's collision; <paramref name="setBack"/> into the wall from its outer face.</summary>
         static void Window(GeoSet set, Face f, float u0, float u1, float sill, float head, List<Box> boxes, float wall = .3f, bool lit = false)
         {
             float u = (u0 + u1) * .5f, w = u1 - u0, h = head - sill, d = -wall * .45f;
             var r = f.Rot;
-            set[frame].Box(f.At(u, sill + .03f, d), new Vector3(w, .06f, .1f), r);
-            set[frame].Box(f.At(u, head - .03f, d), new Vector3(w, .06f, .1f), r);
-            set[frame].Box(f.At(u0 + .03f, (sill + head) * .5f, d), new Vector3(.06f, h, .1f), r);
-            set[frame].Box(f.At(u1 - .03f, (sill + head) * .5f, d), new Vector3(.06f, h, .1f), r);
-            set[frame].Box(f.At(u, (sill + head) * .5f, d), new Vector3(.04f, h, .06f), r);
-            set[frame].Box(f.At(u, sill + h * .55f, d), new Vector3(w, .04f, .06f), r);
-            set[lit ? Mat("LitWindow", new Color(1f, .72f, .42f), .9f, 0f, null, null, new Color(1.6f, .95f, .45f)) : glass].Box(f.At(u, (sill + head) * .5f, d), new Vector3(w - .06f, h - .06f, .012f), r);
+            set[frame].RBox(f.At(u, sill + .03f, d), new Vector3(w, .06f, .1f), r);
+            set[frame].RBox(f.At(u, head - .03f, d), new Vector3(w, .06f, .1f), r);
+            set[frame].RBox(f.At(u0 + .03f, (sill + head) * .5f, d), new Vector3(.06f, h, .1f), r);
+            set[frame].RBox(f.At(u1 - .03f, (sill + head) * .5f, d), new Vector3(.06f, h, .1f), r);
+            set[frame].RBox(f.At(u, (sill + head) * .5f, d), new Vector3(.04f, h, .06f), r);
+            set[frame].RBox(f.At(u, sill + h * .55f, d), new Vector3(w, .04f, .06f), r);
+            // (Polish 2026-11-07: a "lit" window used to be an opaque glowing pane: from outside it hid the furnished, lamplit room
+            // behind it, and from inside it was a glowing yellow slab instead of the night. Every room behind these has its own
+            // lights now, so it is glass: the lamplight shows through from outside, the dark woods from inside.)
+            set[lit ? Mat("RoomGlass", new Color(.55f, .58f, .58f, .13f), .95f) : glass].RBox(f.At(u, (sill + head) * .5f, d), new Vector3(w - .06f, h - .06f, .012f), r);   // clear, or the dark window glass swallowed the room light
+            // Carved wood valance + angled venetian blind slats so lamplit windows read warmly from outside without forming an opaque cardboard block inside.
+            if (lit)
+            {
+                float blind = (h - .06f) * .36f, top = head - .035f, zOff = d - .046f;
+                set[frame].RBox(f.At(u, top - .022f, zOff - .004f), new Vector3(w - .04f, .05f, .034f), r);
+                const int slats = 5;
+                var slatRot = r * Quaternion.Euler(26f, 0f, 0f);
+                for (int s = 0; s < slats; s++)
+                {
+                    float sy = top - .065f - s * ((blind - .08f) / Mathf.Max(1, slats - 1));
+                    set[LitBlind()].RBox(f.At(u, sy, zOff), new Vector3(w - .08f, .034f, .007f), slatRot);
+                }
+                foreach (float cu in new[] { -.28f * (w - .1f), .28f * (w - .1f) })
+                    set[frame].RBox(f.At(u + cu, top - blind * .5f, zOff), new Vector3(.012f, blind, .012f), r);
+                set[frame].RBox(f.At(u, top - blind - .01f, zOff), new Vector3(w - .07f, .024f, .022f), r);
+            }
             // Sill outside.
-            set[planks].Box(f.At(u, sill - .04f, .04f), new Vector3(w + .16f, .07f, .18f), r);
+            set[planks].RBox(f.At(u, sill - .04f, .04f), new Vector3(w + .16f, .07f, .18f), r);
             boxes?.Add((f.At(u, (sill + head) * .5f, d), new Vector3(w, h, .2f), r));
         }
 
-        /// <summary>A pine-board partition from a to b with doorway openings (u from a).</summary>
+        /// <summary>A pine-board partition with timber wainscoting, chair rail, baseboard, crown frieze and cased doorways.</summary>
         static void Partition(GeoSet set, List<Box> boxes, Vector3 a, Vector3 b, float floor, float top, params Geo.Opening[] openings)
         {
             Geo.Wall(set[plaster], set[plaster], a, b, floor, top, .14f, openings, boxes, 6, true);
-            // Door casings round each opening.
-            var dir = (b - a); dir.y = 0; dir.Normalize(); var rot = Quaternion.LookRotation(Vector3.Cross(Vector3.up, dir));
+            var span = b - a; span.y = 0; float len = span.magnitude; if (len < .05f) return;
+            var dir = span / len;
+            var nrm = Vector3.Cross(Vector3.up, dir);
+            var rot = Quaternion.LookRotation(nrm);
+            var wallTrim = walnutOr();
+            // Continuous crown frieze beam along the top of the partition on both faces.
+            set[logEnd].RBox(new Vector3(a.x, 0, a.z) + dir * (len * .5f) + Vector3.up * (top - .08f), new Vector3(len + .02f, .16f, .21f), rot);
+            // Collect solid wall segments between openings for baseboard, dado panelling and chair rail.
+            var sorted = openings.OrderBy(o => o.u0).ToArray();
+            var segs = new List<(float u0, float u1)>();
+            float cur = 0f;
+            foreach (var o in sorted)
+            {
+                if (o.u0 > cur + .06f) segs.Add((cur, o.u0));
+                cur = Mathf.Max(cur, o.u1);
+            }
+            if (len > cur + .06f) segs.Add((cur, len));
+            foreach (var (s0, s1) in segs)
+            {
+                float w = s1 - s0, mid = (s0 + s1) * .5f;
+                Vector3 at = new Vector3(a.x, 0, a.z) + dir * mid;
+                set[logEnd].RBox(at + Vector3.up * (floor + .065f), new Vector3(w, .13f, .19f), rot);
+                set[wallTrim].RBox(at + Vector3.up * (floor + .56f), new Vector3(w, .88f, .165f), rot);
+                set[logEnd].RBox(at + Vector3.up * (floor + 1.03f), new Vector3(w, .07f, .2f), rot);
+                for (float u = s0 + .22f; u < s1 - .14f; u += .38f)
+                    set[logEnd].RBox(new Vector3(a.x, 0, a.z) + dir * u + Vector3.up * (floor + .56f), new Vector3(.04f, .86f, .18f), rot);
+            }
+            // Door casings with plinth blocks and a chamfered transom header round each opening.
             foreach (var o in openings)
             {
-                foreach (float u in new[] { o.u0 - .05f, o.u1 + .05f })
-                    set[planks].Box(new Vector3(a.x, 0, a.z) + dir * u + Vector3.up * (o.sill + (o.head - o.sill) * .5f), new Vector3(.1f, o.head - o.sill + .1f, .2f), rot);
-                set[planks].Box(new Vector3(a.x, 0, a.z) + dir * ((o.u0 + o.u1) * .5f) + Vector3.up * (o.head + .05f), new Vector3(o.u1 - o.u0 + .3f, .1f, .2f), rot);
+                foreach (float u in new[] { o.u0 - .055f, o.u1 + .055f })
+                {
+                    set[logEnd].RBox(new Vector3(a.x, 0, a.z) + dir * u + Vector3.up * (o.sill + .08f), new Vector3(.13f, .16f, .225f), rot);
+                    set[planks].RBox(new Vector3(a.x, 0, a.z) + dir * u + Vector3.up * (o.sill + (o.head - o.sill) * .5f), new Vector3(.11f, o.head - o.sill + .12f, .205f), rot);
+                }
+                set[logEnd].RBox(new Vector3(a.x, 0, a.z) + dir * ((o.u0 + o.u1) * .5f) + Vector3.up * (o.head + .06f), new Vector3(o.u1 - o.u0 + .34f, .12f, .225f), rot);
             }
         }
 
@@ -90,27 +140,43 @@ namespace ProjectHollywood.Editor.CristalLake
         {
             set[top ?? floorBoards].Quad(new Vector3(x0, y + .005f, z0), new Vector3(x1, y + .005f, z0), new Vector3(x1, y + .005f, z1), new Vector3(x0, y + .005f, z1), Vector3.up);
             // The slab's sides above the ground (it stands on the terrain).
-            set[fieldStone].Box(new Vector3((x0 + x1) * .5f, y - .5f, (z0 + z1) * .5f), new Vector3(x1 - x0, 1f, z1 - z0), Quaternion.identity, false, false);
+            set[fieldStone].RBox(new Vector3((x0 + x1) * .5f, y - .5f, (z0 + z1) * .5f), new Vector3(x1 - x0, 1f, z1 - z0), Quaternion.identity, false, false);
             boxes.Add((new Vector3((x0 + x1) * .5f, y - depth * .5f, (z0 + z1) * .5f), new Vector3(x1 - x0, depth, z1 - z0), Quaternion.identity));
         }
 
         static void Ceiling(GeoSet set, List<Box> boxes, float x0, float z0, float x1, float z1, float y)
         {
-            set[ceilingWood].Quad(new Vector3(x0, y - .01f, z0), new Vector3(x1, y - .01f, z0), new Vector3(x1, y - .01f, z1), new Vector3(x0, y - .01f, z1), Vector3.down);
+            // Extend 18 cm into the outer walls so no sliver of night sky or moonlight leaks at the eaves.
+            set[ceilingWood].Quad(new Vector3(x0 - .18f, y - .01f, z0 - .18f), new Vector3(x1 + .18f, y - .01f, z0 - .18f), new Vector3(x1 + .18f, y - .01f, z1 + .18f), new Vector3(x0 - .18f, y - .01f, z1 + .18f), Vector3.down);
             boxes.Add((new Vector3((x0 + x1) * .5f, y + .1f, (z0 + z1) * .5f), new Vector3(x1 - x0, .2f, z1 - z0), Quaternion.identity));
-            // Beams across.
-            for (float x = x0 + 1.8f; x < x1 - .5f; x += 2.4f) set[logEnd].Box(new Vector3(x, y - .12f, (z0 + z1) * .5f), new Vector3(.22f, .22f, z1 - z0), Quaternion.identity);
+            // Perimeter crown beams hugging all four outer wall edges to finish the wall-to-ceiling seam.
+            foreach (float z in new[] { z0 + .06f, z1 - .06f })
+                set[logEnd].RBox(new Vector3((x0 + x1) * .5f, y - .08f, z), new Vector3(x1 - x0 + .08f, .16f, .14f), Quaternion.identity);
+            foreach (float x in new[] { x0 + .06f, x1 - .06f })
+                set[logEnd].RBox(new Vector3(x, y - .08f, (z0 + z1) * .5f), new Vector3(.14f, .16f, z1 - z0 + .08f), Quaternion.identity);
+            // Cross beams with forged iron joist stirrups at the bearing walls.
+            for (float x = x0 + 1.8f; x < x1 - .5f; x += 2.4f)
+            {
+                set[logEnd].RBox(new Vector3(x, y - .12f, (z0 + z1) * .5f), new Vector3(.22f, .22f, z1 - z0), Quaternion.identity);
+                foreach (float z in new[] { z0 + .16f, z1 - .16f })
+                    set[iron].RBox(new Vector3(x, y - .12f, z), new Vector3(.25f, .25f, .08f), Quaternion.identity);
+            }
         }
 
         // ---------------------------------------------------------------- furniture
 
-        static void Sofa(GeoSet set, List<Box> boxes, Vector3 foot, Vector3 facing, float length, Material upholstery)
+        static void Sofa(GeoSet set, List<Box> boxes, Vector3 foot, Vector3 facing, float length, Material upholstery, bool rounded = false)
         {
             var r = Quaternion.LookRotation(facing); var side = r * Vector3.right;
-            set[upholstery].Bevel(foot + Vector3.up * .22f, new Vector3(length, .44f, .9f).Rotated(r), r, .04f);
-            set[upholstery].Bevel(foot + Vector3.up * .5f - facing * .4f, new Vector3(length, .62f, .2f).Rotated(r), r, .05f);
-            foreach (int s in new[] { -1, 1 }) set[upholstery].Bevel(foot + side * (s * (length * .5f - .1f)) + Vector3.up * .35f, new Vector3(.2f, .3f, .9f).Rotated(r), r, .04f);
-            for (int i = 0; i < 3; i++) set[upholstery].Bevel(foot + side * ((i - 1) * length / 3.2f) + Vector3.up * .5f + facing * .05f, new Vector3(length / 3.3f, .12f, .7f).Rotated(r), r, .05f);
+            bool soft = rounded || upholstery == leather || upholstery == whiteLeather;
+            void Part(Vector3 c, Vector3 size, float chamfer, float round, float crown = 0f)
+            {
+                if (soft) set[upholstery].Soft(c, size, r, round, crown); else set[upholstery].Bevel(c, size, r, chamfer);
+            }
+            Part(foot + Vector3.up * .22f, new Vector3(length, .44f, .9f), .04f, .07f);
+            Part(foot + Vector3.up * .5f - facing * .4f, new Vector3(length, .62f, .2f), .05f, .09f);
+            foreach (int s in new[] { -1, 1 }) Part(foot + side * (s * (length * .5f - .1f)) + Vector3.up * .35f, new Vector3(.2f, .3f, .9f), .04f, .09f, .012f);
+            for (int i = 0; i < 3; i++) Part(foot + side * ((i - 1) * length / 3.2f) + Vector3.up * .5f + facing * .05f, new Vector3(length / 3.3f, .12f, .7f), .05f, .055f, .025f);
             boxes.Add((foot + Vector3.up * .4f, new Vector3(length, .8f, .9f), r));
         }
 
@@ -122,7 +188,7 @@ namespace ProjectHollywood.Editor.CristalLake
             var r = Quaternion.Euler(0, yaw, 0);
             set[top].Bevel(foot + Vector3.up * (height - .03f), new Vector3(size.x, .06f, size.y), r, .01f);
             foreach (int sx in new[] { -1, 1 }) foreach (int sz in new[] { -1, 1 })
-                set[legs].Box(foot + r * new Vector3(sx * (size.x * .5f - .07f), (height - .06f) * .5f, sz * (size.y * .5f - .07f)), new Vector3(.06f, height - .06f, .06f), r);
+                set[legs].RBox(foot + r * new Vector3(sx * (size.x * .5f - .07f), (height - .06f) * .5f, sz * (size.y * .5f - .07f)), new Vector3(.06f, height - .06f, .06f), r);
             boxes?.Add((foot + Vector3.up * height * .5f, new Vector3(size.x, height, size.y), r));
         }
 
@@ -130,7 +196,7 @@ namespace ProjectHollywood.Editor.CristalLake
         {
             var dir = b - a; float len = dir.magnitude; dir /= len; var r = Quaternion.LookRotation(Vector3.Cross(dir, Vector3.up));
             var mid = (a + b) * .5f;
-            set[body].Box(mid + Vector3.up * (height - .04f) * .5f, new Vector3(len, height - .04f, depth), Quaternion.LookRotation(Vector3.Cross(Vector3.up, dir)));
+            set[body].RBox(mid + Vector3.up * (height - .04f) * .5f, new Vector3(len, height - .04f, depth), Quaternion.LookRotation(Vector3.Cross(Vector3.up, dir)));
             set[top].Bevel(mid + Vector3.up * (height - .02f), new Vector3(len + .04f, .05f, depth + .04f), Quaternion.LookRotation(Vector3.Cross(Vector3.up, dir)), .01f);
             boxes.Add((mid + Vector3.up * height * .5f, new Vector3(len, height, depth), Quaternion.LookRotation(Vector3.Cross(Vector3.up, dir))));
         }
@@ -138,19 +204,9 @@ namespace ProjectHollywood.Editor.CristalLake
         /// <summary>A gold or platinum record in a black frame, flat on a wall face (centre, outward normal).</summary>
         static void Record(GeoSet set, Vector3 centre, Vector3 outward, bool platinumDisc, float size = .55f)
         {
-            var r = Quaternion.LookRotation(outward);
-            set[blackPaint].Box(centre, new Vector3(size, size * 1.25f, .035f), r);
-            set[cream].Box(centre + outward * .019f + r * Vector3.up * (-size * .5f), new Vector3(size * .7f, size * .1f, .004f), r);
-            // The disc: a flat 12-sided plate (Geo disc faced outward).
-            var g = set[platinumDisc ? platinum : gold];
-            var c = centre + outward * .02f + r * Vector3.up * (size * .08f);
-            var right = r * Vector3.right; var up = r * Vector3.up; float rad = size * .36f;
-            for (int i = 0; i < 12; i++)
-            {
-                float a0 = i / 12f * Mathf.PI * 2f, a1 = (i + 1) / 12f * Mathf.PI * 2f;
-                g.Tri(c, c + (right * Mathf.Cos(a0) + up * Mathf.Sin(a0)) * rad, c + (right * Mathf.Cos(a1) + up * Mathf.Sin(a1)) * rad, outward);
-            }
-            set[blackPaint].Box(c + outward * .003f, new Vector3(rad * .35f, rad * .35f, .003f), r);
+            RangerAndWestPropShapes.Append(set[blackPaint], LodgePropShapes.RecordFrameAndLabel(centre, outward, size));
+            RangerAndWestPropShapes.Append(set[cream], LodgePropShapes.RecordPlaque(centre, outward, size));
+            RangerAndWestPropShapes.Append(set[platinumDisc ? platinum : gold], LodgePropShapes.RecordDisc(centre, outward, size));
         }
 
         /// <summary>A studio: the mixing desk with its faders, two monitors and the screens (the desk's front at <paramref name="foot"/>,
@@ -159,18 +215,26 @@ namespace ProjectHollywood.Editor.CristalLake
         {
             var r = Quaternion.LookRotation(facing); var side = r * Vector3.right;
             var c = foot - facing * .4f;
-            set[blackPaint].Box(c + Vector3.up * .4f, new Vector3(width, .8f, .75f), r);
+            RangerAndWestPropShapes.Append(set[blackPaint], CabinAndStudioPropShapes.MixingDeskBase(foot, facing, width));
             var slope = r * Quaternion.Euler(-14f, 0, 0);
-            set[Mat("ConsoleGrey", new Color(.16f, .16f, .17f), .5f, .3f)].Box(c + Vector3.up * .83f, new Vector3(width - .05f, .06f, .72f), slope);
-            for (int i = 0; i < 18; i++) set[cream].Box(c + side * ((i - 8.5f) * (width - .3f) / 18f) + Vector3.up * .87f + facing * .1f, new Vector3(.025f, .02f, .06f), slope);
-            for (int i = 0; i < 18; i++) set[glowRed].Box(c + side * ((i - 8.5f) * (width - .3f) / 18f) + Vector3.up * .9f - facing * .15f, new Vector3(.015f, .012f, .015f), slope);
+            var consoleGrey = Mat("ConsoleGrey", new Color(.16f, .16f, .17f), .5f, .3f);
+            RangerAndWestPropShapes.Append(set[consoleGrey], CabinAndStudioPropShapes.MixingConsoleSurface(foot, facing, width));
+            for (int i = 0; i < 18; i++) set[cream].RBox(c + side * ((i - 8.5f) * (width - .3f) / 18f) + Vector3.up * .87f + facing * .1f, new Vector3(.025f, .02f, .06f), slope);
+            for (int i = 0; i < 18; i++) set[glowRed].RBox(c + side * ((i - 8.5f) * (width - .3f) / 18f) + Vector3.up * .9f - facing * .15f, new Vector3(.015f, .012f, .015f), slope);
             foreach (int s in new[] { -1, 1 })
-            {
                 set[blackPaint].Bevel(c + side * (s * (width * .5f - .15f)) + Vector3.up * 1.12f - facing * .25f, new Vector3(.24f, .38f, .26f), r, .02f);
-                set[Mat("SpeakerCone", new Color(.3f, .3f, .3f), .4f)].Box(c + side * (s * (width * .5f - .15f)) + Vector3.up * 1.08f - facing * .115f, new Vector3(.16f, .16f, .01f), r);
+            RangerAndWestPropShapes.Append(set[Mat("SpeakerCone", new Color(.3f, .3f, .3f), .4f)], CabinAndStudioPropShapes.StudioMonitorsSpeakerCones(foot, facing, width));
+            set[blackPaint].RBox(c + Vector3.up * 1.15f - facing * .3f, new Vector3(.9f, .52f, .04f), r);
+            set[Mat("MonitorDark", new Color(.03f, .04f, .06f), .85f)].RBox(c + Vector3.up * 1.15f - facing * .278f, new Vector3(.84f, .46f, .005f), r);
+            // Studio DAW track timeline & meters inside the monitor frame instead of a flat glowing slab.
+            for (int lane = 0; lane < 5; lane++)
+            {
+                float ly = 1.02f + lane * .065f;
+                float bw = .22f + ((lane * 17) % 5) * .08f;
+                float bx = -.34f + bw * .5f + (lane % 2) * .12f;
+                set[glowScreen].RBox(c + side * bx + Vector3.up * ly - facing * .273f, new Vector3(bw, .032f, .004f), r);
             }
-            set[blackPaint].Box(c + Vector3.up * 1.15f - facing * .3f, new Vector3(.9f, .52f, .04f), r);
-            set[glowScreen].Box(c + Vector3.up * 1.15f - facing * .275f, new Vector3(.84f, .46f, .005f), r);
+            set[gold].RBox(c + Vector3.up * 1.35f - facing * .273f, new Vector3(.76f, .016f, .004f), r);
             boxes.Add((c + Vector3.up * .45f, new Vector3(width, .9f, .78f), r));
         }
 
@@ -179,12 +243,12 @@ namespace ProjectHollywood.Editor.CristalLake
             var r = Quaternion.LookRotation(along);
             foreach (float y in new[] { .35f, 1.55f })
             {
-                set[planks].Box(foot + Vector3.up * y, new Vector3(1f, .12f, 2.05f), r);
-                set[Mat("Mattress", new Color(.75f, .72f, .66f), .1f)].Bevel(foot + Vector3.up * (y + .14f), new Vector3(.92f, .16f, 1.95f), r, .04f);
-                set[blanket].Bevel(foot + Vector3.up * (y + .23f) + along * .2f, new Vector3(.95f, .05f, 1.4f), r, .02f);
+                set[planks].RBox(foot + Vector3.up * y, new Vector3(1f, .12f, 2.05f), r);
+                set[Mat("Mattress", new Color(.75f, .72f, .66f), .1f)].Soft(foot + Vector3.up * (y + .14f), new Vector3(.92f, .16f, 1.95f), r, .06f, .012f);
+                set[blanket].Soft(foot + Vector3.up * (y + .23f) + along * .2f, new Vector3(.95f, .05f, 1.4f), r, .024f, .008f);
             }
             foreach (int sx in new[] { -1, 1 }) foreach (int sz in new[] { -1, 1 })
-                set[logEnd].Box(foot + r * new Vector3(sx * .5f, .95f, sz * 1.02f), new Vector3(.08f, 1.9f, .08f), r);
+                set[logEnd].RBox(foot + r * new Vector3(sx * .5f, .95f, sz * 1.02f), new Vector3(.08f, 1.9f, .08f), r);
             boxes.Add((foot + Vector3.up * .95f, new Vector3(1.05f, 1.9f, 2.1f), r));
         }
 
@@ -193,26 +257,34 @@ namespace ProjectHollywood.Editor.CristalLake
         {
             var r = Quaternion.LookRotation(facing); var side = r * Vector3.right;
             set[fieldStone].Bevel(foot + Vector3.up * (ceilingY * .5f) + facing * .4f, new Vector3(2.4f, ceilingY, .8f), r, .05f);
-            set[blackPaint].Box(foot + Vector3.up * .55f + facing * .79f, new Vector3(1.1f, .8f, .02f), r);
-            set[planks].Box(foot + Vector3.up * 1.35f + facing * .86f, new Vector3(2.6f, .14f, .3f), r);
-            set[fieldStone].Box(foot + Vector3.up * .06f + facing * 1.1f, new Vector3(2.6f, .12f, .7f), r);
-            if (lit) set[Mat("Embers", new Color(1f, .45f, .15f), .2f, 0f, null, null, new Color(3f, 1f, .25f))].Box(foot + Vector3.up * .2f + facing * .6f, new Vector3(.8f, .12f, .3f), r);
+            set[blackPaint].RBox(foot + Vector3.up * .55f + facing * .79f, new Vector3(1.1f, .8f, .02f), r);
+            // Forged iron surround frame, mantel corbel brackets, twin andirons & glowing crossed firelogs.
+            set[iron].RBox(foot + Vector3.up * .96f + facing * .805f, new Vector3(1.26f, .07f, .04f), r);
+            foreach (int s in new[] { -1, 1 })
+            {
+                set[iron].RBox(foot + side * (s * .59f) + Vector3.up * .55f + facing * .805f, new Vector3(.08f, .84f, .04f), r);
+                set[walnutOr()].Bevel(foot + side * (s * .82f) + Vector3.up * 1.17f + facing * .82f, new Vector3(.14f, .24f, .18f), r, .02f);
+                set[iron].RBox(foot + side * (s * .28f) + Vector3.up * .18f + facing * .62f, new Vector3(.05f, .05f, .34f), r);
+                set[iron].RBox(foot + side * (s * .28f) + Vector3.up * .26f + facing * .76f, new Vector3(.06f, .22f, .06f), r);
+            }
+            set[walnutOr()].RBox(foot + Vector3.up * 1.35f + facing * .86f, new Vector3(2.6f, .14f, .3f), r);
+            set[fieldStone].RBox(foot + Vector3.up * .06f + facing * 1.1f, new Vector3(2.6f, .12f, .7f), r);
+            if (lit)
+            {
+                var ember = Mat("Embers", new Color(1f, .45f, .15f), .2f, 0f, null, null, new Color(3f, 1f, .25f));
+                set[ember].RBox(foot + Vector3.up * .2f + facing * .6f, new Vector3(.8f, .12f, .3f), r);
+                foreach (int s in new[] { -1, 1 })
+                    Tube(set[logBark], foot + side * (s * .38f) + Vector3.up * .23f + facing * .55f, foot - side * (s * .28f) + Vector3.up * .35f + facing * .66f, .065f, 7);
+            }
             boxes.Add((foot + Vector3.up * (ceilingY * .5f) + facing * .45f, new Vector3(2.6f, ceilingY, .9f), r));
         }
 
         /// <summary>A camera on a tripod with its little red recording light, pointed at nothing in particular.</summary>
         static void TripodCamera(GeoSet set, Vector3 foot, float yaw)
         {
-            var r = Quaternion.Euler(0, yaw, 0);
-            for (int i = 0; i < 3; i++)
-            {
-                var leg = r * Quaternion.Euler(0, i * 120f, 0) * Vector3.forward * .42f;
-                Tube(set[blackPaint], foot + leg, foot + Vector3.up * 1.35f, .018f, 5, false);
-            }
-            set[blackPaint].Bevel(foot + Vector3.up * 1.5f, new Vector3(.18f, .22f, .42f), r, .02f);
-            set[blackPaint].Box(foot + Vector3.up * 1.52f + r * Vector3.forward * .27f, new Vector3(.12f, .12f, .14f), r);
-            set[glowScreen].Box(foot + Vector3.up * 1.52f + r * Vector3.forward * .345f, new Vector3(.09f, .09f, .005f), r);
-            set[glowRed].Box(foot + Vector3.up * 1.64f + r * Vector3.forward * .15f, new Vector3(.03f, .03f, .03f), r);
+            RangerAndWestPropShapes.Append(set[blackPaint], PartyAndStudioFurnishingShapes.TripodCameraBlack(foot, yaw));
+            RangerAndWestPropShapes.Append(set[glowScreen], PartyAndStudioFurnishingShapes.TripodCameraScreen(foot, yaw));
+            RangerAndWestPropShapes.Append(set[glowRed], PartyAndStudioFurnishingShapes.TripodCameraRecordingLight(foot, yaw));
         }
 
         /// <summary>
@@ -221,7 +293,7 @@ namespace ProjectHollywood.Editor.CristalLake
         /// with its flaps rolled back, guy ropes out to pegs, the centre pole with a brass finial; inside, a groundsheet, two
         /// sleeping bags with pillows and a crate. A <paramref name="lit"/> tent's canvas glows from the lantern inside.
         /// </summary>
-        static void BellTent(GeoSet set, Vector3 foot, float radius, float yaw, bool lit = false)
+        static void LegacyBellTent(GeoSet set, Vector3 foot, float radius, float yaw, bool lit = false)
         {
             const int seg = 24, rows = 6; const float wallH = .75f, peak = 3.1f, sag = .16f, doorTop = 1.95f;
             var fabric = Tex(WpTex + "Fabric076", "_NormalGL");
@@ -286,27 +358,49 @@ namespace ProjectHollywood.Editor.CristalLake
                 var from = P(a, .1f);
                 var peg = foot + Dir(a) * (radius + 1.45f); peg.y = Height(peg.x, peg.z);
                 Tube(set[rope], from, peg + Vector3.up * .12f, .009f, 3, false);
-                set[steel].Box(peg + Vector3.up * .06f, new Vector3(.03f, .2f, .03f), Quaternion.LookRotation(Dir(a)) * Quaternion.Euler(-25f, 0, 0));
-                set[planks].Box(Vector3.Lerp(peg + Vector3.up * .12f, from, .12f), new Vector3(.025f, .025f, .09f), Quaternion.LookRotation(from - peg));
+                set[steel].RBox(peg + Vector3.up * .06f, new Vector3(.03f, .2f, .03f), Quaternion.LookRotation(Dir(a)) * Quaternion.Euler(-25f, 0, 0));
+                set[planks].RBox(Vector3.Lerp(peg + Vector3.up * .12f, from, .12f), new Vector3(.025f, .025f, .09f), Quaternion.LookRotation(from - peg));
             }
             // The pole and its finial.
-            set[planks].Cylinder(foot, .05f, peak + .12f, 8);
-            set[brass].Lathe(foot + Vector3.up * (peak + .1f), new[] { new Vector2(.05f, 0f), new Vector2(.075f, .05f), new Vector2(.04f, .12f), new Vector2(0f, .2f) }, 8);
+            set[planks].RCylinder(foot, .05f, peak + .12f, 8);
+            set[brass].RLathe(foot + Vector3.up * (peak + .1f), new[] { new Vector2(.05f, 0f), new Vector2(.075f, .05f), new Vector2(.04f, .12f), new Vector2(0f, .2f) }, 8);
             // Inside: the groundsheet, two sleeping bags along the back with pillows, a crate by the pole.
             var face = Quaternion.Euler(0f, yaw, 0f);
-            set[Mat("Groundsheet", new Color(.1f, .14f, .1f), .35f)].Disc(foot + Vector3.up * .025f, radius * .96f, seg, Vector3.up);
+            set[Mat("Groundsheet", new Color(.1f, .14f, .1f), .35f)].FaceDisc(foot + Vector3.up * .025f, radius * .96f, seg, Vector3.up);
             var bags = new[] { Mat("SleepingBagRed", new Color(.42f, .07f, .06f), .45f), Mat("SleepingBagNavy", new Color(.08f, .1f, .2f), .45f) };
             for (int b = 0; b < 2; b++)
             {
                 var c = foot + face * new Vector3((b - .5f) * .95f, 0f, -.85f);
                 var r = face * Quaternion.Euler(0f, (b - .5f) * 14f, 0f);
-                set[bags[b]].Bevel(c + Vector3.up * .09f, new Vector3(.72f, .13f, 1.9f), r, .05f);
-                set[bags[b]].Bevel(c + Vector3.up * .15f + r * new Vector3(0f, 0f, .55f), new Vector3(.74f, .05f, .7f), r * Quaternion.Euler(4f, 0f, 0f), .025f);
-                set[cream].Blob(c + Vector3.up * .17f + r * new Vector3(0f, 0f, -.8f), new Vector3(.25f, .07f, .16f), 3, 8);
+                set[bags[b]].Soft(c + Vector3.up * .09f, new Vector3(.72f, .13f, 1.9f), r, .06f, .02f);
+                set[bags[b]].Soft(c + Vector3.up * .15f + r * new Vector3(0f, 0f, .55f), new Vector3(.74f, .05f, .7f), r * Quaternion.Euler(4f, 0f, 0f), .024f, .01f);
+                set[cream].Soft(c + Vector3.up * .16f + r * new Vector3(0f, 0f, -.8f), new Vector3(.48f, .11f, .3f), r, .05f, .02f);
             }
-            set[planks].Bevel(foot + face * new Vector3(.55f, .2f, .35f), new Vector3(.45f, .4f, .35f), face * Quaternion.Euler(0f, 20f, 0f), .02f);
-            set[lanternGlow].Box(foot + face * new Vector3(.55f, .52f, .35f), new Vector3(.1f, .16f, .1f), face);
-            set[iron].Box(foot + face * new Vector3(.55f, .62f, .35f), new Vector3(.14f, .03f, .14f), face);
+            // Slatted wood camp crate by the center pole topped with a framed brass/iron hurricane lantern.
+            var crateC = foot + face * new Vector3(.55f, 0f, .35f);
+            var crateR = face * Quaternion.Euler(0f, 20f, 0f);
+            Vector3 Cr(float x, float y, float z) => crateC + crateR * new Vector3(x, y, z);
+            set[frame].RBox(Cr(0f, .19f, 0f), new Vector3(.41f, .34f, .31f), crateR);
+            foreach (int sx in new[] { -1, 1 }) foreach (int sz in new[] { -1, 1 })
+                set[planks].RBox(Cr(sx * .205f, .195f, sz * .155f), new Vector3(.038f, .38f, .038f), crateR);
+            for (int rIdx = 0; rIdx < 3; rIdx++)
+            {
+                float sy = .065f + rIdx * .125f;
+                foreach (int sz in new[] { -1, 1 }) set[planks].RBox(Cr(0f, sy, sz * .165f), new Vector3(.44f, .078f, .022f), crateR);
+                foreach (int sx in new[] { -1, 1 }) set[planks].RBox(Cr(sx * .218f, sy, 0f), new Vector3(.022f, .078f, .34f), crateR);
+            }
+            for (int s = -1; s <= 1; s++) set[planks].RBox(Cr(0f, .392f, s * .108f), new Vector3(.46f, .024f, .098f), crateR);
+            var lanBase = Cr(0f, .405f, 0f);
+            set[iron].RLathe(lanBase, new[] { new Vector2(.072f, 0f), new Vector2(.076f, .022f), new Vector2(.062f, .055f), new Vector2(.045f, .062f) }, 12);
+            set[brass].RLathe(lanBase + Vector3.up * .058f, new[] { new Vector2(.048f, 0f), new Vector2(.048f, .016f) }, 12);
+            set[lanternGlow].RLathe(lanBase + Vector3.up * .072f, new[] { new Vector2(.034f, 0f), new Vector2(.044f, .048f), new Vector2(.036f, .105f), new Vector2(.026f, .12f) }, 10);
+            for (int w = 0; w < 4; w++)
+            {
+                var off = Quaternion.Euler(0f, yaw + w * 90f + 45f, 0f) * Vector3.forward * .052f;
+                Tube(set[iron], lanBase + Vector3.up * .055f + off, lanBase + Vector3.up * .195f + off * .85f, .005f, 4, false);
+            }
+            set[iron].RLathe(lanBase + Vector3.up * .19f, new[] { new Vector2(.065f, 0f), new Vector2(.038f, .035f), new Vector2(.022f, .055f), new Vector2(0f, .062f) }, 12);
+            Tube(set[brass], lanBase + Vector3.up * .24f - face * Vector3.right * .04f, lanBase + Vector3.up * .24f + face * Vector3.right * .04f, .005f, 4);
         }
     }
 }

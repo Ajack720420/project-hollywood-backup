@@ -280,8 +280,8 @@ namespace ProjectHollywood.Editor.WhiteParty
             Merged(lod, "Frame", cream, frameMb);
             Merged(lod, "Glass", glass, glassMb, false);
             Merged(lod, "Sill and lintel", brownstoneDark, stone);
-            var sillSnow = new Mb(1f); sillSnow.Box(new Vector3(0, .02f, -.08f), new Vector3(width + .26f, .05f, .2f));
-            Merged(unit, "Sill snow", snow, sillSnow, false);
+            var sillSnow = new Mb(1f); sillSnow.Box(new Vector3(0, .008f, -.05f), new Vector3(width + .16f, .028f, .13f));
+            Merged(unit, "Sill snow", Mat("SillSnow", new Color(.64f, .68f, .73f), .18f), sillSnow, false);
             if (lit)
             {
                 var room = new Mb(1f); room.Box(new Vector3(0, height * .55f, .9f), new Vector3(width + .4f, height * .9f, .02f));

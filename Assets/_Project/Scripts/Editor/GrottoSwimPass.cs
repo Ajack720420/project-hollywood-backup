@@ -86,9 +86,10 @@ namespace ProjectHollywood.Editor
             }
             rock ??= AssetDatabase.FindAssets("t:Material Grotto layered stone").Select(g => AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(g))).FirstOrDefault();
             if (rock == null) throw new InvalidOperationException("Grotto stone material not found");
+            var mossMat = LoadOrBuildMossStoneMaterial(rock);
             var glow = grotto.Find("Grotto cave amber glow")?.GetComponent<Light>();
-            if (glow) { glow.intensity = 4.2f; glow.range = 7f; }
-            log.AppendLine($"Grotto: hid {hidden} old boulders, disabled {colliders} old collision boxes; stone {rock.name}");
+            if (glow) { glow.color = new Color(1f, .64f, .30f); glow.intensity = 6.5f; glow.range = 8.5f; }
+            log.AppendLine($"Grotto: hid {hidden} old boulders, disabled {colliders} old collision boxes; stone {rock.name}, moss {mossMat.name}");
 
             var root = new GameObject(FormationName).transform;
             root.SetParent(grotto, false); root.position = G;
@@ -101,7 +102,7 @@ namespace ProjectHollywood.Editor
             var body = new GameObject("Grotto rock — sculpted layered stone");
             body.transform.SetParent(root, false);
             body.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var r = body.AddComponent<MeshRenderer>(); r.sharedMaterial = rock; r.shadowCastingMode = ShadowCastingMode.On;
+            var r = body.AddComponent<MeshRenderer>(); r.sharedMaterials = new[] { rock, mossMat }; r.shadowCastingMode = ShadowCastingMode.On;
             body.isStatic = true;
 
             // Gameplay collision: outside the water, so the deep end and the cave behind the falls stay swimmable.
@@ -111,14 +112,14 @@ namespace ProjectHollywood.Editor
                 go.transform.position = (min + max) * .5f; go.isStatic = true;
                 go.AddComponent<BoxCollider>().size = max - min;
             }
-            Hull("Grotto west pillar collision", new Vector3(50.0f, 0f, 132.3f), new Vector3(53.55f, 5f, 142.8f));
-            Hull("Grotto east pillar collision", new Vector3(61.65f, 0f, 134.9f), new Vector3(65.4f, 4.6f, 142.8f));
-            Hull("Grotto east ledge collision", new Vector3(61.65f, 1.55f, 132.6f), new Vector3(64.6f, 3.0f, 134.9f));
-            Hull("Grotto back wall collision", new Vector3(53.55f, 0f, 141.9f), new Vector3(61.65f, 5.6f, 144.7f));
+            Hull("Grotto west pillar collision", new Vector3(50.6f, 0f, 132.2f), new Vector3(53.55f, 5.2f, 141.6f));
+            Hull("Grotto east pillar collision", new Vector3(61.65f, 0f, 134.9f), new Vector3(64.5f, 4.8f, 141.6f));
+            Hull("Grotto east ledge collision", new Vector3(61.65f, 1.55f, 132.4f), new Vector3(64.3f, 2.9f, 134.9f));
+            Hull("Grotto back wall collision", new Vector3(53.55f, 0f, 138.35f), new Vector3(61.65f, 5.6f, 141.7f));
             foreach (var (c, s) in Scree)
             {
                 var w = G + c;
-                Hull("Grotto scree collision", new Vector3(w.x - s.x * .8f, 0f, w.z - s.z * .8f), new Vector3(w.x + s.x * .8f, c.y + s.y * .9f, w.z + s.z * .8f));
+                Hull("Grotto scree collision", new Vector3(w.x - s.x * .72f, 0f, w.z - s.z * .72f), new Vector3(w.x + s.x * .72f, c.y + s.y * .85f, w.z + s.z * .72f));
             }
 
             // Re-seat the planting on the new rock tops (a temporary collider of the rock mesh).
@@ -130,48 +131,88 @@ namespace ProjectHollywood.Editor
                 if (!c.gameObject.activeSelf || !(c.name.Contains("Palm") || c.name.Contains("Fern"))) continue;
                 var from = new Vector3(c.position.x, 12f, c.position.z);
                 var hit = Physics.RaycastAll(from, Vector3.down, 14f).Where(h => h.collider == probe).OrderBy(h => h.distance).FirstOrDefault();
-                if (hit.collider == null || hit.normal.y < .55f) { c.gameObject.SetActive(false); dropped++; continue; }
+                if (hit.collider == null || hit.normal.y < .45f) { c.gameObject.SetActive(false); dropped++; continue; }
                 c.position = new Vector3(c.position.x, hit.point.y - .12f, c.position.z); seated++;
             }
             Object.DestroyImmediate(probe);
             log.AppendLine($"Grotto: rock {mesh.vertexCount} vertices, {mesh.triangles.Length / 3} triangles, bounds {mesh.bounds.min + G:F2}..{mesh.bounds.max + G:F2}; plants re-seated {seated}, dropped {dropped}");
         }
 
+        static Material LoadOrBuildMossStoneMaterial(Material fallback)
+        {
+            string path = Out + "/GrottoMossyWetStone.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (!mat)
+            {
+                var rubble = AssetDatabase.FindAssets("t:Material Grotto rubble stone").Select(g => AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(g))).FirstOrDefault() ?? fallback;
+                mat = new Material(rubble) { name = "GrottoMossyWetStone", enableInstancing = true };
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            // Cool damp moss-tinted granite with higher wet sheen for waterfall splash & upper foliage shelves.
+            mat.SetColor("_BaseColor", new Color(.34f, .44f, .33f, 1f));
+            mat.SetFloat("_Smoothness", .48f);
+            mat.SetFloat("_BumpScale", 1.05f);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
         static readonly (Vector3 c, Vector3 r)[] Scree =
         {
-            (new Vector3(-7.7f, .15f, -2.4f), new Vector3(1.1f, .6f, 1.0f)), (new Vector3(-8.1f, .2f, 3.6f), new Vector3(.9f, .5f, 1.15f)),
-            (new Vector3(7.9f, .15f, -.4f), new Vector3(1.0f, .55f, .95f)), (new Vector3(7.8f, .25f, 5.4f), new Vector3(1.2f, .6f, 1.0f)),
-            (new Vector3(2.9f, .2f, 7.7f), new Vector3(1.3f, .5f, .8f)), (new Vector3(-3.1f, .15f, 7.6f), new Vector3(1.0f, .45f, .8f)),
+            (new Vector3(-6.1f, .12f, -3.2f), new Vector3(.95f, .55f, .9f)), (new Vector3(-6.2f, .15f, 1.8f), new Vector3(.85f, .5f, 1.0f)),
+            (new Vector3(6.0f, .12f, -1.6f), new Vector3(.9f, .5f, .9f)), (new Vector3(5.9f, .2f, 2.8f), new Vector3(.95f, .55f, .85f)),
+            (new Vector3(2.4f, .18f, 3.25f), new Vector3(1.1f, .48f, .72f)), (new Vector3(-2.6f, .14f, 3.25f), new Vector3(.95f, .46f, .72f)),
+            (new Vector3(0.1f, .26f, 3.20f), new Vector3(1.65f, .56f, .78f)),
         };
 
         // Signed distance of the formation, in the grotto frame (metres; negative inside).
         public static float Sdf(Vector3 p)
         {
-            float d = RoundBox(p, new Vector3(-6.0f, 2.0f, 1.0f), new Vector3(1.3f, 2.2f, 3.6f), .6f);                 // west pillar
-            d = SmoothMin(d, RoundBox(p, new Vector3(6.1f, 1.75f, 1.45f), new Vector3(1.25f, 2.0f, 3.2f), .6f), .7f);    // east pillar
-            d = SmoothMin(d, Ellipsoid(p, new Vector3(5.0f, 2.3f, -3.7f), new Vector3(1.9f, .7f, 1.2f)), .55f);          // east ledge (side cascade)
-            d = SmoothMin(d, Ellipsoid(p, new Vector3(-5.3f, .9f, -3.8f), new Vector3(1.35f, 1.25f, 1.3f)), .5f);        // west front rock
-            d = SmoothMin(d, RoundBox(p, new Vector3(0f, 3.85f, .3f), new Vector3(4.8f, .35f, 4.3f), .45f), .8f);        // roof slab
-            d = SmoothMin(d, RoundBox(p, new Vector3(0f, 2.4f, 5.6f), new Vector3(4.6f, 2.6f, .8f), .6f), .8f);          // back wall
-            d = SmoothMin(d, Ellipsoid(p, new Vector3(-3.2f, 5.0f, 1.2f), new Vector3(2.3f, 1.0f, 2.4f)), .6f);          // crown
-            d = SmoothMin(d, Ellipsoid(p, new Vector3(1.2f, 5.4f, 2.6f), new Vector3(2.8f, 1.2f, 2.4f)), .6f);
-            d = SmoothMin(d, Ellipsoid(p, new Vector3(4.4f, 4.7f, .2f), new Vector3(1.7f, .9f, 1.9f)), .5f);
-            d = SmoothMin(d, Ellipsoid(p, new Vector3(-.8f, 4.8f, -2.2f), new Vector3(2.4f, .75f, 1.7f)), .5f);
-            d = SmoothMin(d, Ellipsoid(p, new Vector3(5.6f, 3.6f, 3.6f), new Vector3(1.5f, 1.0f, 1.5f)), .5f);
-            foreach (var (c, r) in Scree) d = SmoothMin(d, Ellipsoid(p, c, r), .45f);
-            // The cave under the roof, open to the pool.
-            d = SmoothMax(d, -RoundBox(p, new Vector3(0f, 1.2f, .6f), new Vector3(3.5f, 1.45f, 3.9f), .4f), .5f);
-            // Layered stone. Big lumps break the primitives' flat faces; ridged noise and grain roughen them; vertical
-            // crevices split the faces; strata (uneven spacing, a slight tilt, fading in and out) give the bedding.
-            float lumps = SdfMesher.Fbm(p * .27f + new Vector3(5f, 0f, 2f), 2) - .5f;
-            float ridged = 1f - Mathf.Abs(SdfMesher.Fbm(p * .55f, 3) * 2f - 1f);
-            float grain = SdfMesher.Fbm(p * 1.7f + new Vector3(31f, 7f, 13f), 2) - .5f;
+            // West & east structural pillars bounding (never crowding) the pool sides (pool X = -4..+4).
+            float d = RoundBox(p, new Vector3(-5.35f, 1.85f, -0.35f), new Vector3(1.05f, 2.0f, 3.15f), .55f);        // west pillar
+            d = SmoothMin(d, RoundBox(p, new Vector3(5.35f, 1.75f, 0.0f), new Vector3(1.05f, 1.9f, 2.85f), .55f), .65f); // east pillar
+            // Asymmetric feature shelves: west jump rock + steps, east cascade ledge, front spillway lip.
+            d = SmoothMin(d, RoundBox(p, new Vector3(-4.65f, 1.15f, -4.15f), new Vector3(1.1f, .42f, 1.05f), .28f), .45f); // west jump/diving boulder
+            d = SmoothMin(d, Ellipsoid(p, new Vector3(-5.7f, .55f, -4.85f), new Vector3(1.05f, .62f, .95f)), .4f);       // west step shoulder
+            d = SmoothMin(d, RoundBox(p, new Vector3(3.85f, 2.25f, -3.75f), new Vector3(1.15f, .26f, .7f), .18f), .42f);  // east cascade shelf
+            d = SmoothMin(d, RoundBox(p, new Vector3(0f, 3.24f, -4.15f), new Vector3(1.9f, .22f, .62f), .16f), .38f);     // main waterfall spillway lip
+            // Thick watertight cavern arch roof + organic curved back wall (1.7+ m solid stone above cave ceiling).
+            d = SmoothMin(d, RoundBox(p, new Vector3(0f, 4.18f, -0.45f), new Vector3(4.55f, .92f, 3.65f), .48f), .75f);  // thick arch vault
+            d = SmoothMin(d, RoundBox(p, new Vector3(0f, 2.20f, 2.55f), new Vector3(4.35f, 2.40f, .82f), .55f), .75f);   // contoured back cavern wall
+            // Asymmetric tiered granite crown peaks & stepped upper terraces (kept cleanly below y=6.0 and inside fence bounds).
+            d = SmoothMin(d, Ellipsoid(p, new Vector3(-2.4f, 4.85f, .15f), new Vector3(2.2f, .95f, 2.0f)), .55f);
+            d = SmoothMin(d, Ellipsoid(p, new Vector3(1.6f, 5.25f, .95f), new Vector3(2.35f, 1.05f, 1.85f)), .55f);
+            d = SmoothMin(d, Ellipsoid(p, new Vector3(4.25f, 4.35f, -0.8f), new Vector3(1.55f, .82f, 1.65f)), .5f);
+            d = SmoothMin(d, Ellipsoid(p, new Vector3(-.55f, 4.65f, -2.55f), new Vector3(2.15f, .68f, 1.35f)), .48f);
+            d = SmoothMin(d, Ellipsoid(p, new Vector3(4.45f, 3.1f, 1.65f), new Vector3(1.35f, .95f, 1.25f)), .45f);
+            foreach (var (c, r) in Scree) d = SmoothMin(d, Ellipsoid(p, c, r), .4f);
+
+            // Inner swim cavern under the vault, open to the deep end (x = -3.6..+3.6, z <= +2.1).
+            float cave = -RoundBox(p, new Vector3(0f, 1.15f, -1.0f), new Vector3(3.35f, 1.38f, 2.55f), .42f);
+            d = SmoothMax(d, cave, .45f);
+
+            // Smooth outer envelope before noise so sides & rear keep natural rock strata/bulges (no flat sliced back wall!).
+            d = SmoothMax(d, p.x - 6.38f, .72f);
+            d = SmoothMax(d, -6.48f - p.x, .72f);
+            d = SmoothMax(d, p.z - 3.45f, .85f);
+
+            // Layered stone textures & horizontal strata; fade noise slightly near thin vault edges so no sky holes ever puncture.
+            float lumps = SdfMesher.Fbm(p * .28f + new Vector3(5f, 0f, 2f), 2) - .5f;
+            float ridged = 1f - Mathf.Abs(SdfMesher.Fbm(p * .58f, 3) * 2f - 1f);
+            float grain = SdfMesher.Fbm(p * 1.8f + new Vector3(31f, 7f, 13f), 2) - .5f;
             float crevice = 1f - Mathf.Abs(SdfMesher.Fbm(new Vector3(p.x * .8f, p.y * .16f, p.z * .8f) + new Vector3(3f, 11f, 5f), 2) * 2f - 1f);
             float bedding = SdfMesher.Fbm(p * .45f + new Vector3(9f, 2f, 1f), 2);
-            float strata = Mathf.Sin((p.y + .06f * p.x - .03f * p.z + .55f * SdfMesher.Fbm(p * .33f, 2)) * (Mathf.PI * 2f / .55f));
-            d -= lumps * .95f + ridged * .26f - .13f + grain * .12f + strata * .05f * Mathf.SmoothStep(.35f, .7f, bedding);
-            d += Mathf.Pow(crevice, 6f) * .22f;
-            return Mathf.Max(d, -(p.y + .55f));   // nothing below the ground / waterline that no one sees
+            float strata = Mathf.Sin((p.y + .06f * p.x - .03f * p.z + .45f * SdfMesher.Fbm(p * .33f, 2)) * (Mathf.PI * 2f / .48f));
+            float rawRelief = lumps * .82f + ridged * .24f - .10f + grain * .11f + strata * .055f * Mathf.SmoothStep(.3f, .7f, bedding);
+            // Protect thin cave ceiling slab from negative erosion holes while allowing dramatic relief outside.
+            bool inRoofZone = p.y > 2.2f && p.y < 3.9f && Mathf.Abs(p.x) < 4.0f && p.z > -4.0f && p.z < 2.2f;
+            float relief = inRoofZone ? Mathf.Clamp(rawRelief, -.12f, .28f) : rawRelief;
+            d -= relief;
+            d += Mathf.Pow(crevice, 6f) * .20f;
+            // Outer clearance safety clamp against estate wall (rear z<=4.05, sides within 6.85).
+            d = Mathf.Max(d, p.x - 6.82f);
+            d = Mathf.Max(d, -6.92f - p.x);
+            d = Mathf.Max(d, p.z - 4.02f);
+            return Mathf.Max(d, -(p.y + .55f));
         }
 
         static float RoundBox(Vector3 p, Vector3 c, Vector3 h, float r)
@@ -183,10 +224,17 @@ namespace ProjectHollywood.Editor
         static float SmoothMin(float a, float b, float k) => SdfMesher.SmoothMin(a, b, k);
         static float SmoothMax(float a, float b, float k) => -SmoothMin(-a, -b, k);
 
-        // The formation meshed with surface nets at 18 cm, box-mapped in world metres (2.6 m per texture tile).
+        // The formation meshed with surface nets at 18 cm, box-mapped in world metres (2.4 m per texture tile), 2 submeshes (stone, damp moss).
         static Mesh BuildRockMesh(StringBuilder log)
         {
-            var mesh = SdfMesher.Build("Grotto rock formation", Sdf, new Vector3(-9.6f, -.7f, -6.2f), new Vector3(9.6f, 7.2f, 9.0f), .18f, G, 2.6f);
+            int SubmeshOf(Vector3 pos, Vector3 n)
+            {
+                bool splashFace = pos.y < 3.35f && pos.z < -2.75f && Mathf.Abs(pos.x) < 2.1f && pos.z > -4.9f;
+                bool mossyTop = n.y > .60f && pos.y > 1.15f && (SdfMesher.Fbm(pos * .65f + new Vector3(4f, 1f, 8f), 2) > .46f || splashFace);
+                bool splashWall = Mathf.Abs(pos.x - 3.8f) < 1.1f && pos.y < 2.4f && pos.z < -2.6f;
+                return (mossyTop || splashFace || splashWall) ? 1 : 0;
+            }
+            var mesh = SdfMesher.Build("Grotto rock formation", Sdf, new Vector3(-7.3f, -.7f, -6.0f), new Vector3(7.2f, 6.4f, 4.4f), .18f, G, 2.4f, SubmeshOf, 2);
             log.AppendLine($"Rock mesh: {mesh.vertexCount} vertices");
             return mesh;
         }

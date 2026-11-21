@@ -22,6 +22,8 @@ namespace ProjectHollywood.Player
         public bool SprayUnlocked=>HasPower(DiddyPower.Spray);
         public bool RushUnlocked=>HasPower(DiddyPower.Rush);
         private NetworkPlayerCharacter _oilPullSource;
+        /// <summary>Host: guests this Diddy's oil has started pulling in this match (streams, sprays, switch bursts).</summary>
+        public int OilPullsLanded { get; private set; }
         private float _oilRecharge, _oilImmunity, _oilBlockedTime;
         private Vector3 _oilRushDirection;
 
@@ -133,7 +135,7 @@ namespace ProjectHollywood.Player
         public void PerformOilGunServer(float pitch,bool wide=false,float yawOffset=0,bool padAim=false)
         {
             if (IsCarryingGuest) return;
-            if (IsServer && SwitchActive.Value && !wide) { QueueSwitchShotServer(pitch); return; }
+            if (IsServer && SwitchActive.Value && !wide) { QueueSwitchShotServer(pitch, yawOffset, padAim); return; }
             if (SwitchActive.Value || SwitchBursting) return;
             if(!CanActServer||Role.Value!=PlayerRole.Hunter||IsHidden.Value||OilFireCooldown.Value>0||OilRushRemaining.Value>0||!GameplayPhysics.IsFinite(pitch))return;
             if(wide&&(!SprayUnlocked||OilSprayCooldown.Value>0))return;
@@ -171,6 +173,7 @@ namespace ProjectHollywood.Player
                     if(assisted!=null){target=assisted;point=assisted.transform.position+Vector3.up;}
                 }
                 bool caught=target!=null&&struck.Add(target.NetworkObjectId)&&target.BeginOilSlideServer(this);
+                if(!caught&&TryDropNpcAlongRayServer(origin,direction,OilArsenalRules.ShotRadius,ref point))caught=true;
                 PresentOilShotRpc(origin+transform.right*.25f,point,caught);
             }
         }
@@ -193,7 +196,7 @@ namespace ProjectHollywood.Player
         {
             if(!IsServer||!IsSpawned||!IsAlive.Value||IsHidden.Value||IsDealt||IsRecoveryProxy.Value||Role.Value!=PlayerRole.Survivor||_vaultTimer>0||_oilImmunity>0||IsOilSliding.Value)return false;
             if(source==null||!source.CanActServer||source.Role.Value!=PlayerRole.Hunter||!WithinOilSight(source))return false;
-            _oilPullSource=source;_oilBlockedTime=0;_vaultTimer=0;
+            _oilPullSource=source;_oilBlockedTime=0;_vaultTimer=0;source.OilPullsLanded++;
             IsOilSliding.Value=true;OilSlideRemaining.Value=OilArsenalRules.SlideDuration;
             ApplyOilSlowCoreServer(4f);ResetMovementEpochServer();SendMovementSnapshot(true);
             return true;
@@ -293,6 +296,7 @@ namespace ProjectHollywood.Player
                 if(other==null||other==this||!other.IsSpawned||!other.IsAlive.Value||other.IsHidden.Value||other.IsDealt||other.Role.Value!=PlayerRole.Survivor)continue;
                 Vector3 to=other.transform.position-transform.position;to.y=0;
                 if(to.magnitude>OilArsenalRules.RamReach||Vector3.Dot(_oilRushDirection,to.normalized)<.3f||Mathf.Abs(other.transform.position.y-transform.position.y)>1f)continue;
+                if(!GameplayPhysics.HasLineOfSight(transform.position+Vector3.up*.9f,other.transform.position+Vector3.up*.9f,transform,other.transform))continue;
                 if(!other.TryKnockdownServer(MechanicsRules.StumbleKnockdown))continue;
                 ItemNoticeRpc("OIL RUSH — KNOCKED FLAT");
                 EndOilRushServer(true);

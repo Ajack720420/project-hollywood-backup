@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace ProjectHollywood.Audio
 {
@@ -65,12 +66,26 @@ namespace ProjectHollywood.Audio
     {
         public static AudioManager Instance { get; private set; }
 
-        [Range(0f, 1f)]
-        public float masterVolume = 0.65f;
+        private const float DefaultMasterVolume = 0.65f;
+        [SerializeField, FormerlySerializedAs("masterVolume"), Range(0f, 1f)]
+        private float _masterVolume = DefaultMasterVolume;
+        private float _appliedMasterVolume = -1f;
+
+        public float masterVolume
+        {
+            get => _masterVolume;
+            set
+            {
+                _masterVolume = float.IsNaN(value) ? DefaultMasterVolume : Mathf.Clamp01(value);
+                if (Instance != this) return;
+                AudioListener.volume = _appliedMasterVolume = _masterVolume;
+            }
+        }
 
         private AudioSource _uiSource;
         private NightAmbienceDirector _nightAmbience;
         private readonly Dictionary<SoundCue, AudioClip> _clips = new Dictionary<SoundCue, AudioClip>();
+        private readonly Dictionary<SoundCue, double> _cueReadyAt = new Dictionary<SoundCue, double>();
 
         private void Awake()
         {
@@ -93,6 +108,12 @@ namespace ProjectHollywood.Audio
             LoadSampleVariants();
             _nightAmbience = gameObject.AddComponent<NightAmbienceDirector>();
             gameObject.AddComponent<PartyMusicDirector>();
+        }
+
+        private void LateUpdate()
+        {
+            // Unity's inspector edits the serialized field directly.
+            if (_masterVolume != _appliedMasterVolume && Instance == this) masterVolume = _masterVolume;
         }
 
         private void BuildProceduralClips()
@@ -124,6 +145,7 @@ namespace ProjectHollywood.Audio
             _clips[SoundCue.TeamPing] = CreateChimeClip("TeamPing", .08f, 1175f, 1568f);
             _clips[SoundCue.TeamPingDanger] = CreateChimeClip("TeamPingDanger", .07f, 1397f, 1047f, 1397f, 1047f);
             _clips[SoundCue.XRay] = CreateChimeClip("XRay", .11f, 1760f, 1319f, 988f, 740f);
+            _clips[SoundCue.Heartbeat] = CreateHeartbeatClip();
             BuildReceiptClips();
             BuildPowerFallbacks();
         }
@@ -203,32 +225,50 @@ namespace ProjectHollywood.Audio
         public void Play2D(SoundCue cue, float volumeScale = 1f)
         {
             if (_uiSource == null) return;
-            AudioClip clip = ResolveClip(cue, out _);
+            AudioClip clip = PrepareCue(cue, spatial: false, out _);
             if (clip == null) return;
-            NoteCue(cue, clip);
-            _nightAmbience?.DuckForCue(cue);
-            _uiSource.PlayOneShot(clip, masterVolume * volumeScale);
+            if (masterVolume > 0f && volumeScale > 0f) _nightAmbience?.DuckForCue(cue);
+            _uiSource.PlayOneShot(clip, volumeScale);
         }
 
         public void Play3D(SoundCue cue, Vector3 worldPos, float maxDistance = 18f, float volumeScale = 1f)
         {
-            AudioClip clip = ResolveClip(cue, out float pitch);
+            // A distant sound must not use up the listener's cooldown for the same cue nearby.
+            var camera = Camera.main;
+            if (camera != null && camera.TryGetComponent<AudioListener>(out var listener) && listener.isActiveAndEnabled &&
+                (camera.transform.position - worldPos).sqrMagnitude >= maxDistance * maxDistance) return;
+            AudioClip clip = PrepareCue(cue, spatial: true, out float pitch);
             if (clip == null) return;
-            NoteCue(cue, clip);
-            _nightAmbience?.DuckForCue(cue, worldPos, maxDistance);
-
-            GameObject tempGo = new GameObject($"OneShot_{cue}");
-            tempGo.transform.position = worldPos;
-            AudioSource src = tempGo.AddComponent<AudioSource>();
-            src.clip = clip;
-            src.spatialBlend = 1f;
-            src.rolloffMode = AudioRolloffMode.Linear;
-            src.minDistance = 1.5f;
-            src.maxDistance = maxDistance;
-            src.volume = masterVolume * volumeScale;
-            src.pitch = pitch;
-            src.Play();
-            Destroy(tempGo, clip.length / Mathf.Max(.1f, pitch) + 0.1f);
+            if (masterVolume > 0f && volumeScale > 0f) _nightAmbience?.DuckForCue(cue, worldPos, maxDistance);
+            SpatialOneShot.Play(clip, worldPos, volumeScale, maxDistance, pitch: pitch, voiceName: $"OneShot_{cue}");
         }
+
+        private AudioClip PrepareCue(SoundCue cue, bool spatial, out float pitch)
+        {
+            pitch = 1f;
+            double now = Time.unscaledTimeAsDouble;
+            if (AudioListener.pause || (_cueReadyAt.TryGetValue(cue, out double ready) && now < ready)) return null;
+
+            var clip = ResolveClip(cue, out pitch);
+            if (clip == null) return null;
+            float seconds = spatial ? clip.length / Mathf.Max(.1f, pitch) : clip.length;
+            _cueReadyAt[cue] = now + CueSpacing(cue, seconds);
+            NoteCue(cue, clip);
+            return clip;
+        }
+
+        private static float CueSpacing(SoundCue cue, float clipSeconds) => cue switch
+        {
+            SoundCue.Ringtone => Mathf.Max(4f, clipSeconds),
+            SoundCue.Siren => Mathf.Max(12f, clipSeconds),
+            SoundCue.RoundHorn => Mathf.Max(3f, clipSeconds),
+            SoundCue.AirHorn or SoundCue.Shout or SoundCue.HidingSpotPing => Mathf.Max(2f, clipSeconds),
+            SoundCue.Leak => Mathf.Max(1.2f, clipSeconds),
+            SoundCue.TeamPing or SoundCue.TeamPingDanger or SoundCue.AbilityReady => .7f,
+            SoundCue.BodySlam or SoundCue.CountdownBeep => .35f,
+            SoundCue.CameraFlash => .25f,
+            // Fast interactions still get feedback, while several overlapping takes of the same cue cannot pile up freely.
+            _ => Mathf.Max(.09f, clipSeconds / 3f)
+        };
     }
 }

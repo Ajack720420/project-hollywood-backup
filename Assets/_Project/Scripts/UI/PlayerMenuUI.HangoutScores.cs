@@ -104,7 +104,7 @@ namespace ProjectHollywood.UI
             }
             _scoresMoreLabel.text = pages > 1 ? $"MORE GAMES  {_scoresPage + 1}/{pages}" : "MORE GAMES";
             bool canPage = pages > 1;
-            if (_scoresMore.interactable != canPage) { _scoresMore.interactable = canPage; UiNavigation.Wire(_panel, focus: false); }
+            if (_scoresMore.interactable != canPage) { _scoresMore.interactable = canPage; UiNavigation.Wire(_panel, focus: false, byLayout: true); }
             _scoresChipLabel.text = NbaScoreboard.ChipOn ? "SCORE ON SCREEN: ON" : "SCORE ON SCREEN: OFF";
         }
     }

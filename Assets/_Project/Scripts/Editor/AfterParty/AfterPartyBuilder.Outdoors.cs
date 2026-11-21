@@ -332,13 +332,14 @@ namespace ProjectHollywood.Editor.AfterParty
 
         static void SpeakerStack(Transform parent, Vector3 floorAt)
         {
-            var cab = Mat("SpeakerCab", new Color(.04f, .04f, .045f), .35f); var cone = Mat("SpeakerCone", new Color(.12f, .12f, .13f), .5f, .2f);
+            var cab = Mat("SpeakerCab", new Color(.11f, .12f, .14f), .30f); var cone = Mat("SpeakerCone", new Color(.28f, .29f, .31f), .38f, .08f);
             for (int i = 0; i < 2; i++)
             {
                 var c = floorAt + Vector3.up * (.55f + i * 1.1f);
-                Block(parent, "Speaker cabinet", c, new Vector3(1f, 1.08f, .8f), cab, true, 1f);
+                var cabinet = Block(parent, "Speaker cabinet", c, new Vector3(1f, 1.08f, .8f), cab, true, 1f);
+                cabinet.GetComponent<MeshFilter>().sharedMesh = AfterPartySpeakerShapes.CabinetAsset();
                 foreach (float yy in new[] { -.22f, .22f })
-                    ModelKit.Part(parent, "Woofer", ModelKit.Lathe("AP_Woofer", new[] { new Vector2(0, 0), new Vector2(.2f, .03f), new Vector2(.24f, .07f), new Vector2(.24f, .08f) }, 20), cone,
+                    ModelKit.Part(parent, "Woofer", AfterPartySpeakerShapes.WooferAsset(), cone,
                         c + new Vector3(0, yy, -.41f) - parent.position, new Vector3(-90, 0, 0));
             }
         }

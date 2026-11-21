@@ -59,8 +59,7 @@ namespace ProjectHollywood.Gameplay
     [DefaultExecutionOrder(205)]
     public sealed class ReceiptWorldPresenter : MonoBehaviour
     {
-        private const string PerimeterRoot = "05 Woodland buffer and security perimeter";
-        private const float GateHalfGap = 5.9f;
+        private const string PerimeterRoot = PerimeterGates.Root;
         private const int IgnoreRaycastLayer = 2;
 
         private readonly List<GameObject> _receiptProps = new List<GameObject>();
@@ -72,10 +71,9 @@ namespace ProjectHollywood.Gameplay
         private readonly List<NetworkPlayerCharacter> _staleCarriers = new List<NetworkPlayerCharacter>();
         private readonly List<GameObject> _partySigns = new List<GameObject>();
         private readonly List<GameObject> _raidObjects = new List<GameObject>();
-        private readonly List<Renderer> _hiddenFence = new List<Renderer>();
+        // Gates the raid has blown open (PerimeterGates, shared with the open world's exit gate).
+        private readonly List<PerimeterGates.Opening> _openedGates = new List<PerimeterGates.Opening>();
         private readonly List<(Light light, bool red)> _flashers = new List<(Light, bool)>();
-        private readonly List<Collider> _disabledBoundaries = new List<Collider>();
-        private AudioSource _siren;
         private RaidStage _shownRaid = RaidStage.None, _shownRaidB = RaidStage.None;
         private static readonly Dictionary<string, Material> Materials = new Dictionary<string, Material>();
 
@@ -424,26 +422,7 @@ namespace ProjectHollywood.Gameplay
 
         // ---------- Gates ----------
 
-        public static List<Vector3> FindGates()
-        {
-            var frames = new List<Vector3>();
-            var root = GameObject.Find(PerimeterRoot);
-            if (root == null) return new List<Vector3>();
-            foreach (var t in root.GetComponentsInChildren<Transform>(true))
-                if (t.name == "Locked gate frame") { var p = t.position; p.y = 0f; frames.Add(p); }
-            var gates = new List<Vector3>();
-            foreach (var a in frames)
-                foreach (var b in frames)
-                {
-                    float d = Vector3.Distance(a, b);
-                    if (d < 6f || d > 12f) continue;
-                    var center = (a + b) * .5f;
-                    bool known = false;
-                    foreach (var g in gates) if (Vector3.Distance(g, center) < 3f) known = true;
-                    if (!known) gates.Add(center);
-                }
-            return gates;
-        }
+        public static List<Vector3> FindGates() => PerimeterGates.Find();
 
         private static Vector3 Inward(Vector3 gate)
         {
@@ -501,132 +480,57 @@ namespace ProjectHollywood.Gameplay
             var inward = Inward(gate);
             var along = Vector3.Cross(Vector3.up, inward);
             var van = BuildRaidVan(transform).gameObject;
-            van.transform.SetPositionAndRotation(gate - inward * 7f, Quaternion.LookRotation(along));
+            var vanForward = (along * .92f + inward * .39f).normalized;
+            van.transform.SetPositionAndRotation(gate - inward * 7.6f - along * 1.4f, Quaternion.LookRotation(vanForward));
             _raidObjects.Add(van);
+
+            var flash = van.GetComponent<RaidFlashVisual>();
+            var extraLights = new List<Light>();
+            FbiRaidVisuals.BuildRaidPerimeter(transform, gate, inward, along, flash, _raidObjects, extraLights, compactForCutscene: false);
+            foreach (var l in extraLights)
+                if (l != null) _flashers.Add((l, l.color.r > .5f));
+
             for (int i = 0; i < 4; i++)
             {
                 var light = new GameObject("RaidFlasher").AddComponent<Light>();
+                light.gameObject.layer = 2;
                 light.transform.SetParent(van.transform, false);
-                light.transform.localPosition = new Vector3(i % 2 == 0 ? -.6f : .6f, 2.6f, 1.4f + (i < 2 ? 0f : -2.6f));
-                light.type = LightType.Point; light.range = 16f; light.intensity = 6f; light.shadows = LightShadows.None;
+                light.transform.localPosition = new Vector3(i % 2 == 0 ? -.68f : .68f, 2.75f, 1.02f + (i < 2 ? 0f : -3.45f));
+                light.type = LightType.Point; light.range = 18f; light.intensity = 6.5f; light.shadows = LightShadows.None;
                 bool red = i % 2 == 0;
-                light.color = red ? new Color(1f, .1f, .1f) : new Color(.15f, .3f, 1f);
+                light.color = red ? new Color(1f, .1f, .1f) : new Color(.15f, .35f, 1f);
                 _flashers.Add((light, red));
             }
-            var clip = AudioManager.Instance != null ? AudioManager.Instance.ClipFor(SoundCue.Siren) : null;
-            if (clip != null)
-            {
-                _siren = van.AddComponent<AudioSource>();
-                _siren.clip = clip; _siren.loop = true; _siren.spatialBlend = 1f; _siren.rolloffMode = AudioRolloffMode.Linear;
-                _siren.minDistance = 6f; _siren.maxDistance = 90f;
-                _siren.volume = AudioManager.Instance.masterVolume * .55f;
-                _siren.Play();
-            }
+            AudioManager.Instance?.Play3D(SoundCue.Siren, van.transform.position, 90f, .55f);
         }
 
         /// <summary>The Feds' van: the one that turns up at the gate, for the pre-match scene to park there as well. Visual only.</summary>
-        public static Transform BuildRaidVan(Transform parent)
-        {
-            var van = new GameObject("FBI_RaidVan");
-            van.transform.SetParent(parent, false);
-            var black = Mat("VanBlack", new Color(.05f, .05f, .06f));
-            Part(van.transform, "Body", PrimitiveType.Cube, new Vector3(0f, 1.25f, 0f), new Vector3(2.2f, 2f, 5.2f), black);
-            Part(van.transform, "Windshield", PrimitiveType.Cube, new Vector3(0f, 1.6f, 2.55f), new Vector3(2f, .7f, .1f), Mat("Glass", new Color(.15f, .2f, .25f)));
-            Part(van.transform, "LightBar", PrimitiveType.Cube, new Vector3(0f, 2.33f, 1.4f), new Vector3(1.6f, .14f, .35f), Mat("LightBar", new Color(.8f, .8f, .85f)));
-            for (int side = -1; side <= 1; side += 2)
-            {
-                var label = Sign(van.transform, "FBI", new Vector3(side * 1.12f, 1.35f, 0f), .16f, new Color(1f, .9f, .25f));
-                label.transform.localRotation = Quaternion.Euler(0f, side > 0 ? -90f : 90f, 0f);
-                for (int z = -1; z <= 1; z += 2)
-                    Part(van.transform, "Wheel", PrimitiveType.Cylinder, new Vector3(side * 1.05f, .38f, z * 1.7f), new Vector3(.75f, .12f, .75f), black)
-                        .transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-            }
-            return van.transform;
-        }
+        public static Transform BuildRaidVan(Transform parent) => FbiRaidVisuals.BuildRaidVan(parent);
 
         private void OpenGate(Vector3 gate, Vector3 escapePoint)
         {
             var inward = Inward(gate);
             var along = Vector3.Cross(Vector3.up, inward);
-            var root = GameObject.Find(PerimeterRoot);
-            if (root != null)
-            {
-                // Hide only the short fence pieces in the doorway; long wires/plinths span the whole side.
-                foreach (var renderer in root.GetComponentsInChildren<Renderer>())
-                {
-                    if (!renderer.enabled) continue;
-                    var b = renderer.bounds; var d = b.center - gate; d.y = 0f;
-                    float sizeAlong = Mathf.Abs(along.x) * b.size.x + Mathf.Abs(along.z) * b.size.z;
-                    if (Mathf.Abs(Vector3.Dot(d, along)) < GateHalfGap && Mathf.Abs(Vector3.Dot(d, inward)) < 1.6f && sizeAlong < 10f)
-                    { renderer.enabled = false; _hiddenFence.Add(renderer); }
-                }
+            _openedGates.Add(PerimeterGates.Open(gate, transform));
 
-                // Replace the side's continuous blocking collider with two pieces either side of the opening.
-                BoxCollider boundary = null; float best = float.PositiveInfinity;
-                foreach (var box in root.GetComponentsInChildren<BoxCollider>())
-                {
-                    if (box.name != "Solid continuous boundary" || !box.enabled) continue;
-                    float distance = Vector3.Distance(box.transform.position, gate + Vector3.up * box.transform.position.y);
-                    if (distance < best) { best = distance; boundary = box; }
-                }
-                if (boundary != null && best < 6f)
-                {
-                    var t = boundary.transform;
-                    float half = boundary.size.x * .5f;
-                    float gateX = t.InverseTransformPoint(gate).x;
-                    SplitSegment(t, boundary, -half + boundary.center.x, gateX - GateHalfGap);
-                    SplitSegment(t, boundary, gateX + GateHalfGap, half + boundary.center.x);
-                    boundary.enabled = false;
-                    _disabledBoundaries.Add(boundary);
-                }
-            }
+            // Hide the blown gate's lockdown sign so the extraction signage reads cleanly without overlapping text.
+            foreach (var s in _partySigns)
+                if (s != null && Vector2.Distance(new Vector2(s.transform.position.x, s.transform.position.z), new Vector2(gate.x, gate.z)) < 4f)
+                    s.SetActive(false);
 
-            // Breach puff and a beacon guests can see from anywhere.
-            for (int i = 0; i < 9; i++)
-            {
-                var puff = Part(transform, "BreachSmoke", PrimitiveType.Sphere,
-                    gate + Vector3.up * Random.Range(.5f, 3f) + along * Random.Range(-3f, 3f) + inward * Random.Range(-1f, 2f),
-                    Vector3.one * Random.Range(.8f, 1.6f), Mat(i % 3 == 0 ? "BlastOrange" : "Smoke", i % 3 == 0 ? new Color(1f, .55f, .15f) : new Color(.35f, .35f, .35f)));
-                puff.AddComponent<BreachPuff>();
-            }
-            var flash = new GameObject("BreachFlash").AddComponent<Light>();
-            flash.transform.SetParent(transform, false); flash.transform.position = gate + Vector3.up * 2f;
-            flash.type = LightType.Point; flash.range = 40f; flash.intensity = 12f; flash.color = new Color(1f, .7f, .4f);
-            flash.gameObject.AddComponent<BreachPuff>();
-
-            var beacon = new GameObject("EscapeBeacon");
-            beacon.transform.SetParent(transform, false);
-            beacon.transform.position = escapePoint;
-            Part(beacon.transform, "Beam", PrimitiveType.Cylinder, Vector3.up * 12f, new Vector3(.45f, 12f, .45f), Mat("ExitGreen", new Color(.3f, 1f, .45f)));
-            var exitSign = Sign(beacon.transform, "EXIT", Vector3.up * 4.2f, .14f, new Color(.4f, 1f, .5f));
-            exitSign.gameObject.AddComponent<FaceCamera>();
-            var glow = new GameObject("ExitGlow").AddComponent<Light>();
-            glow.transform.SetParent(beacon.transform, false); glow.transform.localPosition = Vector3.up * 2f;
-            glow.type = LightType.Point; glow.range = 12f; glow.intensity = 4f; glow.color = new Color(.3f, 1f, .45f); glow.shadows = LightShadows.None;
-            _raidObjects.Add(beacon);
-        }
-
-        private void SplitSegment(Transform boundary, BoxCollider source, float from, float to)
-        {
-            if (to - from < .2f) return;
-            var piece = new GameObject("Raided boundary segment");
-            piece.transform.SetParent(transform, false);
-            piece.transform.SetPositionAndRotation(boundary.TransformPoint(new Vector3((from + to) * .5f, source.center.y, source.center.z)), boundary.rotation);
-            var box = piece.AddComponent<BoxCollider>();
-            box.size = new Vector3(to - from, source.size.y, source.size.z);
-            _raidObjects.Add(piece);
+            // Volumetric breach smoke & sparks plus a glowing extraction beacon guests can read from anywhere.
+            FbiRaidVisuals.SpawnBreachVfx(transform, gate, inward, along, _raidObjects);
+            _raidObjects.Add(FbiRaidVisuals.BuildEscapeBeacon(transform, escapePoint, inward));
         }
 
         private void RestoreGate()
         {
-            foreach (var r in _hiddenFence) if (r != null) r.enabled = true;
-            _hiddenFence.Clear();
-            foreach (var boundary in _disabledBoundaries) if (boundary != null) boundary.enabled = true;
-            _disabledBoundaries.Clear();
+            foreach (var opening in _openedGates) PerimeterGates.Restore(opening);
+            _openedGates.Clear();
+            foreach (var s in _partySigns) if (s != null) s.SetActive(true);
             foreach (var o in _raidObjects) if (o != null) Destroy(o);
             _raidObjects.Clear();
             _flashers.Clear();
-            _siren = null;
         }
 
         // ---------- Helpers ----------
@@ -662,6 +566,7 @@ namespace ProjectHollywood.Gameplay
             mesh.font = font; mesh.text = text; mesh.fontSize = 64; mesh.characterSize = size;
             mesh.anchor = TextAnchor.MiddleCenter; mesh.alignment = TextAlignment.Center; mesh.color = color;
             if (font != null) go.GetComponent<MeshRenderer>().sharedMaterial = SignTextMaterial(font);
+            WorldTypography.Apply(mesh);
             return mesh;
         }
 

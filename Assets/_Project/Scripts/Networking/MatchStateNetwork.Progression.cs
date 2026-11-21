@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Unity.Collections;
 using Unity.Netcode;
 using ProjectHollywood.Player;
 using ProjectHollywood.Progression;
@@ -7,11 +9,16 @@ namespace ProjectHollywood.Networking
     /// <summary>End-of-match results for each player's local stats and achievements (PlayerProgress).</summary>
     public partial class MatchStateNetwork
     {
+        private readonly Dictionary<ulong, (MatchResultSummary summary, FixedString64Bytes id, bool withOthers)> _pendingMatchResults =
+            new Dictionary<ulong, (MatchResultSummary, FixedString64Bytes, bool)>();
+
         // The host counts; each player only receives their own line, so nobody can claim a teammate's leaks.
         private void SendMatchResultsServer(MatchWinReason reason)
         {
             // Called just before Phase becomes Results; a second end call for the same match must not count twice.
             if (!IsServer || Phase.Value == MatchPhase.Results || !ProgressionRules.CountsForProgress(reason)) return;
+            FixedString64Bytes resultId = System.Guid.NewGuid().ToString("N");
+            bool withOthers = PlayedWithOthers();
 
             int guests = 0, signed = 0;
             foreach (var p in Players)
@@ -23,8 +30,8 @@ namespace ProjectHollywood.Networking
 
             foreach (var character in FindObjectsByType<NetworkPlayerCharacter>(UnityEngine.FindObjectsSortMode.None))
             {
-                // Bots keep no stats; a recovery proxy's owner is offline until they reconnect.
-                if (!character.IsSpawned || character.IsBot.Value || character.IsRecoveryProxy.Value) continue;
+                // Keep an offline human's result with their reserved session, until they can acknowledge it.
+                if (!character.IsSpawned || character.IsBot.Value) continue;
                 if (!TryGetSessionPlayer(character.SessionClientId, out var player)) continue;
                 _stats.TryGetValue(player.clientId, out var counts);
                 var summary = new MatchResultSummary
@@ -41,9 +48,27 @@ namespace ProjectHollywood.Networking
                 };
                 summary.dare = DareOf(character);
                 summary.dareDone = DareDone(character);
-                RecordSoloResultServer(character, summary);
-                MatchResultRpc(summary, RpcTarget.Single(character.OwnerClientId, RpcTargetUse.Temp));
+                _pendingMatchResults[player.clientId] = (summary, resultId, withOthers);
+                if (!character.IsRecoveryProxy.Value)
+                {
+                    RecordSoloResultServer(character, summary);
+                    DeliverMatchResultServer(character);
+                }
             }
+        }
+
+        private void RestoreMatchResultServer(ulong previousClientId, NetworkPlayerCharacter character)
+        {
+            if (!IsServer || !_pendingMatchResults.TryGetValue(previousClientId, out var result)) return;
+            _pendingMatchResults.Remove(previousClientId);
+            _pendingMatchResults[character.SessionClientId] = result;
+            DeliverMatchResultServer(character);
+        }
+
+        private void DeliverMatchResultServer(NetworkPlayerCharacter character)
+        {
+            if (_pendingMatchResults.TryGetValue(character.SessionClientId, out var result))
+                MatchResultRpc(result.summary, result.id, result.withOthers, RpcTarget.Single(character.OwnerClientId, RpcTargetUse.Temp));
         }
 
         private bool TryGetSessionPlayer(ulong sessionClientId, out PlayerSessionData player)
@@ -55,16 +80,24 @@ namespace ProjectHollywood.Networking
         }
 
         [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
-        private void MatchResultRpc(MatchResultSummary summary, RpcParams rpcParams = default)
+        private void MatchResultRpc(MatchResultSummary summary, FixedString64Bytes resultId, bool withOthers, RpcParams rpcParams = default)
         {
             ProjectHollywood.Gameplay.DiddyDares.Judged(summary.dare, summary.dareDone);
-            PlayerProgress.RecordMatch(summary, PlayedWithOthers());
-            // Free edition only, on this phone only: the finished match may earn one between-match ad (after it is recorded).
-            ProjectHollywood.Ads.PostMatchAds.ResultRecorded();
+            if (PlayerProgress.RecordMatchOnce(resultId.ToString(), summary, withOthers))
+                ProjectHollywood.Ads.PostMatchAds.ResultRecorded();
+            AcknowledgeMatchResultRpc(resultId);
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        private void AcknowledgeMatchResultRpc(FixedString64Bytes resultId, RpcParams rpcParams = default)
+        {
+            ulong client = rpcParams.Receive.SenderClientId;
+            if (_pendingMatchResults.TryGetValue(client, out var result) && result.id.Equals(resultId))
+                _pendingMatchResults.Remove(client);
         }
 
         // For unlocks that ask for playing with other people: anyone else on the roster, online or on the same Wi-Fi.
-        // Solo is you and bots. Read from the replicated roster, so the match result itself is unchanged on the wire.
+        // Capture this at match end, so reconnects cannot change which matches count for online unlocks.
         private bool PlayedWithOthers()
         {
             if (ProjectHollywood.Gameplay.SoloMatch.Active) return false;

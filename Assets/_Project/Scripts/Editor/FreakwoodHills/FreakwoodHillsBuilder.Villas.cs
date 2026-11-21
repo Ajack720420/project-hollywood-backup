@@ -128,24 +128,60 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             Geo.Wall(set[skin], null, new Vector3(VillaW, 0, uz1 - .2f), new Vector3(0f, 0, uz1 - .2f), u0, u1, .4f, upperOpenings, null, 10, true);
             Geo.Wall(set[skin], null, new Vector3(.2f, 0, uz1), new Vector3(.2f, 0, uz0), u0, u1, .4f, new Geo.Opening[0], null, 10, true);
             set[skin].Span(new Vector3(0f, u0 - .25f, uz0), new Vector3(VillaW, u0, uz1), false, true);
+            var modernGlass = Mat("ModernGalleryGlass", new Color(.14f, .19f, .24f, .44f), .95f, .1f);
+            var warmGallery = Mat("WarmGalleryBack", new Color(.52f, .44f, .34f), .2f, 0f, null, null, new Color(.22f, .17f, .11f));
             foreach (var o in upperOpenings)
                 foreach (float z in new[] { uz0, uz1 })
                 {
-                    float cu = (o.u0 + o.u1) * .5f; bool rear = z > uz0 + .1f;
-                    set[darkGlass].Box(new Vector3(cu, (o.sill + o.head) * .5f, z + (rear ? -.3f : .3f)), new Vector3(o.u1 - o.u0, o.head - o.sill, .04f));
-                    // Mullions: one in the middle of a window, every 1.5 m along the modern ribbon.
-                    int bars = modern ? Mathf.RoundToInt((o.u1 - o.u0) / 1.5f) : 2;
-                    for (int k = 1; k < bars; k++)
-                        set[modern ? blackPaint : frame].Box(new Vector3(o.u0 + (o.u1 - o.u0) * k / bars, (o.sill + o.head) * .5f, z + (rear ? -.28f : .28f)), new Vector3(.05f, o.head - o.sill, .06f));
+                    float cu = (o.u0 + o.u1) * .5f, span = o.u1 - o.u0, hOp = o.head - o.sill;
+                    bool rear = z > uz0 + .1f;
+                    float glassZ = z + (rear ? -.22f : .22f), mullZ = z + (rear ? -.15f : .15f);
+                    var barMat = modern ? blackPaint : frame;
+                    if (modern)
+                    {
+                        // Smoked transparent gallery glass over a softly lit warm interior architectural depth wall + columns.
+                        set[modernGlass].Box(new Vector3(cu, (o.sill + o.head) * .5f, glassZ), new Vector3(span, hOp, .03f));
+                        set[warmGallery].Box(new Vector3(cu, (o.sill + o.head) * .5f, z + (rear ? -.72f : .72f)), new Vector3(span - .1f, hOp - .08f, .04f));
+                        for (float px = o.u0 + 2.2f; px < o.u1 - 1f; px += 4.5f)
+                            set[Walnut].Box(new Vector3(px, (o.sill + o.head) * .5f, z + (rear ? -.48f : .48f)), new Vector3(.22f, hOp, .24f));
+                    }
+                    else
+                        set[darkGlass].Box(new Vector3(cu, (o.sill + o.head) * .5f, glassZ), new Vector3(span, hOp, .04f));
+                    foreach (float fy in modern ? new[] { o.sill + .035f, o.head - .035f, (o.sill + o.head) * .5f } : new[] { o.sill + .03f, o.head - .03f })
+                        set[barMat].Box(new Vector3(cu, fy, mullZ), new Vector3(span, .05f, .08f));
+                    int bars = modern ? Mathf.RoundToInt(span / 1.5f) : 2;
+                    for (int k = 0; k <= bars; k++)
+                        set[barMat].Box(new Vector3(o.u0 + span * k / bars, (o.sill + o.head) * .5f, mullZ), new Vector3(.055f, hOp, .08f));
                 }
 
             // Partitions: the front rooms from the hall (z 8), the hall from the back rooms (z 10), between the front rooms (x 12)
             // and the back rooms (x 8, x 14).
-            Geo.Wall(set[plaster], set[plaster], new Vector3(0f, 0, 8f), new Vector3(VillaW, 0, 8f), f, h + f, .15f, new[] { Geo.Opening.Square(2.7f, 4.3f, f, f + 2.2f), Geo.Opening.Square(14.7f, 16.3f, f, f + 2.2f) }, boxes, 8);
-            Geo.Wall(set[plaster], set[plaster], new Vector3(0f, 0, 10f), new Vector3(VillaW, 0, 10f), f, h + f, .15f, new[] { Geo.Opening.Square(2.6f, 4f, f, f + 2.2f), Geo.Opening.Square(9.6f, 11f, f, f + 2.2f), Geo.Opening.Square(15.6f, 17f, f, f + 2.2f) }, boxes, 8);
-            Geo.Wall(set[plaster], set[plaster], new Vector3(12f, 0, 0f), new Vector3(12f, 0, 8f), f, h + f, .15f, new[] { Geo.Opening.Arch(2f, 4.4f, f, f + 2f) }, boxes, 8);
+            var partZ8 = new[] { Geo.Opening.Square(2.7f, 4.3f, f, f + 2.2f), Geo.Opening.Square(14.7f, 16.3f, f, f + 2.2f) };
+            var partZ10 = new[] { Geo.Opening.Square(2.6f, 4f, f, f + 2.2f), Geo.Opening.Square(9.6f, 11f, f, f + 2.2f), Geo.Opening.Square(15.6f, 17f, f, f + 2.2f) };
+            var partX12 = new[] { Geo.Opening.Arch(2f, 4.4f, f, f + 2f) };
+            Geo.Wall(set[plaster], set[plaster], new Vector3(0f, 0, 8f), new Vector3(VillaW, 0, 8f), f, h + f, .15f, partZ8, boxes, 8);
+            Geo.Wall(set[plaster], set[plaster], new Vector3(0f, 0, 10f), new Vector3(VillaW, 0, 10f), f, h + f, .15f, partZ10, boxes, 8);
+            Geo.Wall(set[plaster], set[plaster], new Vector3(12f, 0, 0f), new Vector3(12f, 0, 8f), f, h + f, .15f, partX12, boxes, 8);
             Geo.Wall(set[plaster], set[plaster], new Vector3(8f, 0, 10f), new Vector3(8f, 0, VillaD - t), f, h + f, .15f, new Geo.Opening[0], boxes, 8);
             Geo.Wall(set[plaster], set[plaster], new Vector3(14f, 0, 10f), new Vector3(14f, 0, VillaD - t), f, h + f, .15f, new Geo.Opening[0], boxes, 8);
+
+            // Architectural interior trim: baseboards, door casings, cornices, and exposed rafters/coffers below the upper floor soffit (u0 - .25).
+            float ceilFront = u0 - .25f;
+            float ceilBack = uz1 > 12f ? u0 - .25f : h + f - .02f;
+            var vTrim = modern ? whitePaint : Walnut;
+            var vBeam = Walnut;
+            TrimInteriorWall(set, new Vector3(0, 0, t * .5f), new Vector3(VillaW, 0, t * .5f), f, ceilFront, t, vTrim, null, vTrim, +1, false, false, true, front);
+            TrimInteriorWall(set, new Vector3(VillaW - t * .5f, 0, 0), new Vector3(VillaW - t * .5f, 0, VillaD), f, ceilFront, t, vTrim, null, vTrim, +1, false, false, true, sides);
+            TrimInteriorWall(set, new Vector3(VillaW, 0, VillaD - t * .5f), new Vector3(0, 0, VillaD - t * .5f), f, ceilBack, t, vTrim, null, vTrim, +1, false, false, true, back);
+            TrimInteriorWall(set, new Vector3(t * .5f, 0, VillaD), new Vector3(t * .5f, 0, 0), f, ceilFront, t, vTrim, null, vTrim, +1, false, false, true, sides);
+            TrimInteriorWall(set, new Vector3(0f, 0, 8f), new Vector3(VillaW, 0, 8f), f, ceilFront, .15f, vTrim, null, vTrim, 0, false, false, true, partZ8);
+            TrimInteriorWall(set, new Vector3(0f, 0, 10f), new Vector3(VillaW, 0, 10f), f, ceilFront, .15f, vTrim, null, vTrim, 0, false, false, true, partZ10);
+            TrimInteriorWall(set, new Vector3(12f, 0, 0f), new Vector3(12f, 0, 8f), f, ceilFront, .15f, vTrim, null, vTrim, 0, false, false, true, partX12);
+            TrimInteriorWall(set, new Vector3(8f, 0, 10f), new Vector3(8f, 0, VillaD - t), f, ceilBack, .15f, vTrim, null, vTrim, 0, false, false, true);
+            TrimInteriorWall(set, new Vector3(14f, 0, 10f), new Vector3(14f, 0, VillaD - t), f, ceilBack, .15f, vTrim, null, vTrim, 0, false, false, true);
+            CeilingBeams(set, vBeam, new Vector3(t, 0, t), new Vector3(11.9f, 0, 7.9f), ceilFront, 2, 2, .18f, modern ? .11f : .16f);
+            CeilingBeams(set, vBeam, new Vector3(12.1f, 0, t), new Vector3(VillaW - t, 0, 7.9f), ceilFront, 2, 1, .16f, modern ? .11f : .15f);
+            CeilingBeams(set, vBeam, new Vector3(t, 0, 10.1f), new Vector3(VillaW - t, 0, VillaD - t), ceilBack, 1, 3, .14f, modern ? .1f : .13f);
             // Casa's floor: square Saltillo tiles (the marble's tile pattern in terracotta; Terracotta001 is a roof-tile texture and
             // made the floor look like a roof).
             Surface(set, modern ? marbleFloor : Mat("SaltilloFloor", new Color(.86f, .52f, .36f), .3f, 0f, marbleFloor.GetTexture("_BaseMap"), marbleFloor.GetTexture("_BumpMap")), t, t, VillaW - t, VillaD - t, f + .012f);
@@ -211,8 +247,10 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             InteriorMarker(W(4.5f, f, 9f));
             guestSpawns.Add(W(10.5f, f + .08f, 5f));
             Pickup((modern ? "GlassHouse" : "Casa") + "_Supply", modern ? PickupItemType.Medkit : PickupItemType.BaseballBat, W(16f, f + 1.05f, 4f));
-            PointLight(house, "Villa living light", W(6f, f + h - .4f, 4.5f), new Color(1f, .88f, .7f), 1.5f, 9f);
-            PointLight(house, "Villa back light", W(11f, f + h - .4f, 12f), new Color(1f, .88f, .7f), 1.2f, 8f);
+            DownSpotLight(house, "Villa living light", W(6f, f + h - .15f, 4.2f), new Color(1f, .88f, .72f), 2.2f, 9.5f, 146f);
+            DownSpotLight(house, "Villa kitchen light", W(16f, f + h - .15f, 4.2f), new Color(1f, .9f, .76f), 1.9f, 8.5f, 144f);
+            DownSpotLight(house, "Villa back light", W(10.5f, f + h - .15f, 11.8f), new Color(1f, .88f, .72f), 1.8f, 9f, 146f);
+            PointLight(house, "Villa bounce", W(9f, f + 1.6f, 5f), new Color(1f, .88f, .74f), .4f, 9f);
             EmitHouse(walls, house, modern ? "Glass house walls" : "Casa walls");
             Emit(set, house, modern ? "Glass house" : "Casa Freakwood");
             Colliders(house, modern ? "Glass house" : "Casa Freakwood", boxes);
@@ -256,9 +294,24 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             // Only the piers collide (the arches are the way in).
             boxes.AddRange(loggiaWall.Where(b => b.Item2.y > 1.5f && b.Item2.x < 1f));
             set[clayTile].HipRoof(1f, lz, 13f, 0f, lh, .45f, .35f, set[Mat("RafterWood", new Color(.32f, .2f, .12f), .3f)]);
-            // Iron balconies at the upper front windows.
+            // Architectural belt course, window surrounds, louvered walnut shutters, and iron balconies at the upper front windows.
+            var beltY = VillaWall + VillaFloor + .25f;
+            set[stucco].Bevel(new Vector3(VillaW * .5f, beltY, -.05f), new Vector3(VillaW + .16f, .18f, .14f), Quaternion.identity, .02f);
+            set[clayTile].Box(new Vector3(VillaW * .5f, beltY + .11f, -.07f), new Vector3(VillaW + .2f, .05f, .16f));
             var upper = new Face { origin = new Vector3(0, 0, 0), along = Vector3.right, outward = Vector3.back };
-            foreach (float u in new[] { 3f, 10f, 16f }) JulietBalcony(set, upper, u - .8f, u + .8f, VillaWall + VillaFloor + .9f, .5f);
+            float uy0 = VillaWall + VillaFloor + .9f, uy1 = VillaWall + VillaFloor + 2.3f;
+            foreach (float u in new[] { 3f, 10f, 16f })
+            {
+                JulietBalcony(set, upper, u - .8f, u + .8f, uy0, .5f);
+                set[trim].Box(new Vector3(u, uy1 + .08f, -.04f), new Vector3(1.85f, .12f, .1f));
+                set[clayTile].Box(new Vector3(u, uy0 - .05f, -.05f), new Vector3(1.85f, .08f, .12f));
+                foreach (int sx in new[] { -1, 1 })
+                {
+                    set[doorWood].Bevel(new Vector3(u + sx * 1.08f, (uy0 + uy1) * .5f, -.04f), new Vector3(.42f, 1.44f, .06f), Quaternion.identity, .01f);
+                    for (int sl = 0; sl < 5; sl++)
+                        set[Walnut].Box(new Vector3(u + sx * 1.08f, uy0 + .22f + sl * .25f, -.075f), new Vector3(.32f, .04f, .016f));
+                }
+            }
             // The chimney.
             set[stucco].Box(new Vector3(VillaW - 2f, top + 1.2f, VillaD - 3f), new Vector3(1.2f, 4.5f, 1.2f));
             set[clayTile].HipRoof(VillaW - 2.7f, VillaD - 3.7f, VillaW - 1.3f, VillaD - 2.3f, top + 3.5f, .1f, .5f);
@@ -274,10 +327,20 @@ namespace ProjectHollywood.Editor.FreakwoodHills
         static void GlassHouseDressing(GeoSet set, List<(Vector3, Vector3, Quaternion)> boxes, float top, float uz0, float uz1)
         {
             set[whitePaint].Bevel(new Vector3(VillaW * .5f, top + .15f, (uz0 + uz1) * .5f), new Vector3(VillaW + 1.6f, .3f, uz1 - uz0 + 1.6f), Quaternion.identity, .02f);
+            set[blackPaint].Box(new Vector3(VillaW * .5f, top + .29f, (uz0 + uz1) * .5f), new Vector3(VillaW + 1.62f, .04f, uz1 - uz0 + 1.62f));
             set[whitePaint].Bevel(new Vector3(VillaW * .5f, VillaWall + VillaFloor + .05f, VillaD * .5f), new Vector3(VillaW + 1.2f, .22f, VillaD + 1.2f), Quaternion.identity, .015f);
+            set[blackPaint].Box(new Vector3(VillaW * .5f, VillaWall + VillaFloor + .05f, (uz0 + VillaD) * .5f), new Vector3(VillaW + 1.24f, .05f, VillaD - uz0 + .8f));
             var slats = Mat("CedarSlats", new Color(.62f, .42f, .26f), .35f);
             for (float x = 12.4f; x < 19.4f; x += .22f) set[slats].Box(new Vector3(x, VillaWall + VillaFloor + 1.7f, uz0 - .15f), new Vector3(.07f, 2.9f, .12f));
             set[slats].Box(new Vector3(15.9f, VillaWall + VillaFloor + 3.18f, uz0 - .15f), new Vector3(7.2f, .1f, .2f));
+            // Vertical cedar architectural louver screens on both side walls to articulate the minimalist stucco elevations.
+            foreach (float sx in new[] { -.08f, VillaW + .08f })
+            {
+                for (float z = -1.8f; z <= 3.61f; z += .28f)
+                    set[slats].Box(new Vector3(sx, VillaWall + VillaFloor + 1.55f, z), new Vector3(.09f, 3.2f, .08f));
+                set[slats].Box(new Vector3(sx, VillaWall + VillaFloor + 3.16f, .9f), new Vector3(.14f, .09f, 5.7f));
+                set[slats].Box(new Vector3(sx, VillaWall + VillaFloor - .04f, .9f), new Vector3(.14f, .09f, 5.7f));
+            }
             // The terrace over the back of the ground floor, with its glass balustrade.
             var railGlass = Mat("RailGlass", new Color(.75f, .85f, .88f, .3f), .95f);
             set[railGlass].Box(new Vector3(VillaW * .5f, VillaWall + VillaFloor + .7f, VillaD + .45f), new Vector3(VillaW + .8f, 1f, .03f));
@@ -305,18 +368,58 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                 set[modern ? whitePaint : clayTile].Box(new Vector3((x0 + x1) * .5f, .93f, frontEnd + .3f), new Vector3(x1 - x0 + .05f, .07f, .45f));
                 boxes.Add((new Vector3((x0 + x1) * .5f, .45f, frontEnd + .3f), new Vector3(x1 - x0, .9f, .35f), Quaternion.identity));
             }
+            // Gate piers flanking the walkway and driveway openings, with carriage lanterns on the walk gate posts.
+            foreach (float px in new[] { 5.2f, 8.2f, 13.2f, 19.8f })
+            {
+                set[stucco].Bevel(new Vector3(px, .62f, frontEnd + .3f), new Vector3(.52f, 1.24f, .52f), Quaternion.identity, .03f);
+                set[modern ? whitePaint : clayTile].Bevel(new Vector3(px, 1.28f, frontEnd + .3f), new Vector3(.6f, .1f, .6f), Quaternion.identity, .02f);
+                if (px < 9f) Lantern(set, new Vector3(px, 1.33f, frontEnd + .3f), .7f);
+            }
             // A car on the drive (cover).
             Car(lot, modern ? "benz" : "jeep", lot.TransformPoint(new Vector3(16.5f, 0, frontEnd + 3.5f)), lot.eulerAngles.y + 180f, 4.6f);
-            foreach (float x in new[] { -2f, 22f }) Cypress(lot, lot.TransformPoint(new Vector3(x, 0, -1.5f)), Rand(6.5f, 8f));
+            foreach (float x in new[] { -3f, 23f }) Cypress(lot, lot.TransformPoint(new Vector3(x, 0, -4.2f)), Rand(6.5f, 8f));
+            // Front garden bedding strip along the low front wall + architectural walkway planters framing the porch approach.
+            var bedBloom = modern ? flowerWhite : flowerPink;
+            set[mulch].Box(new Vector3(.4f, .025f, frontEnd + 1.0f), new Vector3(8.6f, .05f, 1.1f));
+            set[mulch].Box(new Vector3(22.6f, .025f, frontEnd + 1.0f), new Vector3(4.6f, .05f, 1.1f));
+            foreach (float bx in new[] { -3.2f, -.8f, 1.6f, 4.0f, 21.2f, 23.8f })
+            {
+                set[hedge].Blob(new Vector3(bx, .72f, frontEnd + 1.0f), new Vector3(1.1f, .88f, .9f), 2, 5);
+                set[bedBloom].Blob(new Vector3(bx, 1.08f, frontEnd + 1.0f), new Vector3(.76f, .34f, .62f), 2, 4);
+                boxes.Add((new Vector3(bx, .55f, frontEnd + 1.0f), new Vector3(.95f, 1.1f, .85f), Quaternion.identity));
+            }
+            foreach (float px in new[] { 5.45f, 8.05f })
+            {
+                if (modern)
+                {
+                    var pPos = new Vector3(px, 0f, -1.2f);
+                    set[blackPaint].Bevel(pPos + Vector3.up * .28f, new Vector3(.56f, .56f, .56f), Quaternion.identity, .015f);
+                    set[hedge].Blob(pPos + Vector3.up * .7f, new Vector3(.48f, .38f, .48f), 2, 4);
+                    set[flowerWhite].Blob(pPos + Vector3.up * .85f, new Vector3(.34f, .18f, .34f), 2, 4);
+                    boxes.Add((pPos + Vector3.up * .4f, new Vector3(.58f, .8f, .58f), Quaternion.identity));
+                }
+                else
+                {
+                    Planter(set, new Vector3(px, 0f, -1.2f), .68f, .54f, flowerPink, .42f);
+                    boxes.Add((new Vector3(px, .48f, -1.2f), new Vector3(.7f, .96f, .7f), Quaternion.identity));
+                }
+            }
+            for (float sz = frontEnd + 1.4f; sz < -1.5f; sz += 2.6f)
+            {
+                var bol = new Vector3(5.65f, 0f, sz);
+                set[blackPaint].Cylinder(bol, .045f, .55f, 8);
+                set[pendantGlow].Cylinder(bol + Vector3.up * .55f, .04f, .09f, 8);
+                set[blackPaint].Cylinder(bol + Vector3.up * .65f, .058f, .03f, 8);
+            }
             // The garden: an in-ground pool you can swim in (it was a 25 cm raised tray that read as an inch of water), a deck
             // round it, loungers, a hedge round the lot's sides and back. The ground has a hole under it (Ground, VillaPoolWorld).
             float back = VillaBack(modern);
             var (px0, px1, pz0, pz1) = VillaPoolLocal(modern);
             var deck = modern ? concrete : travertine;
-            Surface(set, deck, px0 - 1.5f, VillaD + .3f, px1 + 1.5f, pz0, .012f);
-            Surface(set, deck, px0 - 1.5f, pz1, px1 + 1.5f, pz1 + 1.5f, .012f);
+            Surface(set, deck, px0 - 1.5f, VillaD + .3f, px1 + 3.8f, pz0, .012f);
+            Surface(set, deck, px0 - 1.5f, pz1, px1 + 3.8f, pz1 + 1.8f, .012f);
             Surface(set, deck, px0 - 1.5f, pz0, px0, pz1, .012f);
-            Surface(set, deck, px1, pz0, px1 + 1.5f, pz1, .012f);
+            Surface(set, deck, px1, pz0, px1 + 3.8f, pz1, .012f);
             {
                 float floor = VillaPoolFloor;
                 var corners = new[] { new Vector3(px0, 0, pz0), new Vector3(px1, 0, pz0), new Vector3(px1, 0, pz1), new Vector3(px0, 0, pz1) };
@@ -345,11 +448,38 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                 surface.isStatic = true;
             }
             var cushion = Mat("LoungerCushion", new Color(.97f, .96f, .93f), .15f);
+            var teak = Mat("Teak", new Color(.5f, .33f, .2f), .4f);
+            var towelMat = Mat(modern ? "VillaTowelTeal" : "VillaTowelTerracotta", modern ? new Color(.14f, .46f, .54f) : new Color(.68f, .32f, .22f), .2f);
             for (int i = 0; i < 3; i++)
             {
-                var c = new Vector3(px1 + 2.2f, .25f, pz0 + 1f + i * 1.8f);
-                set[cushion].Bevel(c, new Vector3(1.9f, .3f, .75f), Quaternion.identity, .05f);
-                boxes.Add((c, new Vector3(1.9f, .5f, .75f), Quaternion.identity));
+                float lz = pz0 + .9f + i * 2.05f;
+                var lPos = new Vector3(px1 + 1.85f, 0f, lz);
+                FreakwoodHillsLuxuryShapes.LuxuryLounger(set, lPos, 270f, teak, cushion, towelMat, gold, iron);
+                set[towelMat].Bevel(lPos + new Vector3(-.18f, .36f, 0f), new Vector3(.62f, .045f, .52f), Quaternion.identity, .015f);
+                boxes.Add((lPos + Vector3.up * .3f, new Vector3(1.9f, .6f, .75f), Quaternion.identity));
+                if (i == 0 || i == 1)
+                {
+                    var tbl = new Vector3(px1 + 2.0f, 0f, lz + 1.02f);
+                    set[teak].Cylinder(tbl, .2f, .44f, 10);
+                    set[modern ? whitePaint : travertine].Cylinder(tbl + Vector3.up * .44f, .26f, .035f, 12);
+                    set[bottleClear].Lathe(tbl + Vector3.up * .475f, new[] { new Vector2(.035f, 0f), new Vector2(.04f, .1f), new Vector2(.035f, .1f) }, 8, false, true);
+                }
+            }
+            var umbAt = new Vector3(px1 + 2.85f, 0f, (pz0 + pz1) * .5f);
+            FreakwoodHillsLuxuryShapes.LuxuryUmbrella(set, umbAt, teak, cushion, iron, gold, trim);
+            boxes.Add((umbAt + Vector3.up * 1.2f, new Vector3(.14f, 2.4f, .14f), Quaternion.identity));
+            // Stainless pool entry rails & corner limestone planters round the pool terrace.
+            foreach (float dz in new[] { -.24f, .24f })
+            {
+                var rail = new Vector3(px1, 0f, pz0 + .85f + dz);
+                set[chrome].Cylinder(rail + new Vector3(.28f, 0f, 0f), .022f, .76f, 8);
+                set[chrome].Cylinder(rail + new Vector3(-.12f, -.9f, 0f), .022f, 1.66f, 8);
+                Rod(set, chrome, rail + new Vector3(.28f, .76f, 0f), rail + new Vector3(-.12f, .76f, 0f), .022f, 8);
+            }
+            foreach (var pAt in new[] { new Vector3(px0 - .85f, 0f, pz1 + .85f), new Vector3(px1 + .85f, 0f, pz1 + .85f) })
+            {
+                Planter(set, pAt, .82f, .62f, modern ? flowerWhite : flowerPink, .46f);
+                boxes.Add((pAt + Vector3.up * .55f, new Vector3(.84f, 1.1f, .84f), Quaternion.identity));
             }
             // Hedges round the garden (the lot's sides and back), with a gap on the estate side and one at the back corner.
             float hb = VillaD + back - .8f;

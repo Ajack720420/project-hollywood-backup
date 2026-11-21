@@ -77,7 +77,10 @@ namespace ProjectHollywood.Gameplay
         }
 
         /// <summary>Puts <paramref name="count"/> cars out on open ground around the anchors (the spawn points). Returns how many.</summary>
-        public static int SpawnSetServer(IReadOnlyList<Vector3> anchors, int count)
+        public static int SpawnSetServer(IReadOnlyList<Vector3> anchors, int count) => SpawnSetServer(anchors, count, null);
+
+        /// <summary>As above, the first cars being the given models (the cars that had drivers before an open-world trip).</summary>
+        public static int SpawnSetServer(IReadOnlyList<Vector3> anchors, int count, IReadOnlyList<int> firstModels)
         {
             if (!Available) return 0;
             var prefab = Prefab.GetComponent<HangoutVehicle>();
@@ -91,7 +94,7 @@ namespace ProjectHollywood.Gameplay
             var taken = new List<Vector3>();
             for (int n = 0; n < count; n++)
             {
-                int model = order[n % models];
+                int model = firstModels != null && n < firstModels.Count ? Mathf.Clamp(firstModels[n], 0, models - 1) : order[n % models];
                 // Paved ground first (a road, a drive, a sidewalk), a lawn only when nothing else fits.
                 Vector3 position = default; float yaw = 0f;
                 if (!TryFindSpot(anchors, prefab.models[model].size, taken, n, out position, out yaw, true) &&

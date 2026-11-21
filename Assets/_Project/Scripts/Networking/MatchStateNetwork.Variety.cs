@@ -184,13 +184,10 @@ namespace ProjectHollywood.Networking
                 if (!TrySpotPosition(_receiptSpots, null, used, rng, null, out var spot)) continue;
                 if (!NavMesh.SamplePosition(spot, out var hit, 1f, NavMesh.AllAreas)) continue;
                 SpillsSpawned++;
-                HazardSpillRpc(hit.position, i % 2 == 1);
+                SpawnOilSpillServer(hit.position, ulong.MaxValue, i % 2 == 1, MatchVarietyRules.SpillSeconds);
             }
             Announce(AnnouncementKind.Info, "THE PARTY GOT SLOPPY: OIL ALL OVER THE BLOCK. AMBER TRIPS DIDDY, CLEAR TRIPS YOU.");
         }
 
-        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
-        private void HazardSpillRpc(Vector3 point, bool forGuests) =>
-            CookingOilSlick.Spawn(point, IsServer, ulong.MaxValue, forGuests, MatchVarietyRules.SpillSeconds);
     }
 }

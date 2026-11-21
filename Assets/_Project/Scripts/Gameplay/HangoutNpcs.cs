@@ -37,7 +37,11 @@ namespace ProjectHollywood.Gameplay
 
         private static void Sort()
         {
-            if (!s_dirty) return;
+            if (!s_dirty)
+            {
+                for (int i = 0; i < s_ordered.Count; i++) if (s_ordered[i] == null) { s_dirty = true; break; }
+                if (!s_dirty) return;
+            }
             s_dirty = false;
             s_all.RemoveAll(n => n == null);
             s_ordered.Clear(); s_ordered.AddRange(s_all);
@@ -53,15 +57,15 @@ namespace ProjectHollywood.Gameplay
             for (int i = 0; i < s_ordered.Count; i++) s_index[s_ordered[i]] = i;
         }
 
-        /// <summary>Whether the host has this NPC down right now (only during a live hangout).</summary>
+        /// <summary>Whether the host has this NPC down right now (in hangout mode or a playing match).</summary>
         public static bool IsDown(AmbientNpc npc)
         {
             var match = MatchStateNetwork.Instance;
-            if (!MatchStateNetwork.HangoutLive || match == null || !match.IsSpawned) return false;
+            if (match == null || !match.IsSpawned || match.Phase.Value != MatchPhase.Playing) return false;
             return match.HangoutNpcsDown.Value.Get(IndexOf(npc));
         }
 
-        /// <summary>Every peer: the host says this person just went down from a shot fired at <paramref name="shooter"/>'s side.</summary>
+        /// <summary>Every peer: the host says this person just went down from a hit from <paramref name="shooter"/>'s side.</summary>
         public static void Fell(int index, Vector3 shooter)
         {
             var npc = At(index);
@@ -75,9 +79,28 @@ namespace ProjectHollywood.Gameplay
             var mask = MatchStateNetwork.Instance != null ? MatchStateNetwork.Instance.HangoutNpcsDown.Value : default;
             s_feet.Clear();
             for (int i = 0; i < s_ordered.Count; i++) s_feet.Add(s_ordered[i] != null ? s_ordered[i].transform.position : new Vector3(0f, -1000f, 0f));
-            // A phone puts the extras and the far crowd away, so a phone host can't see them to shoot them either.
+            // Check gameObject.activeInHierarchy (not enabled) because headless servers disable AmbientNpc visual LateUpdate.
             return HangoutNpcRules.FirstHit(origin, direction, limit, s_feet,
-                i => !mask.Get(i) && s_ordered[i] != null && s_ordered[i].isActiveAndEnabled && !s_ordered[i].FarHidden, bulletRadius, out distance);
+                i => !mask.Get(i) && s_ordered[i] != null && s_ordered[i].gameObject.activeInHierarchy && !s_ordered[i].FarHidden, bulletRadius, out distance);
+        }
+
+        /// <summary>Host: the nearest standing NPC inside a melee swing with shoulder-height line of sight (clears counters), or -1.</summary>
+        public static int FindMeleeHit(Vector3 from, Vector3 swingDirection, float reach, Transform attacker, out Vector3 hitPoint)
+        {
+            hitPoint = default;
+            Sort();
+            var mask = MatchStateNetwork.Instance != null ? MatchStateNetwork.Instance.HangoutNpcsDown.Value : default;
+            s_feet.Clear();
+            for (int i = 0; i < s_ordered.Count; i++) s_feet.Add(s_ordered[i] != null ? s_ordered[i].transform.position : new Vector3(0f, -1000f, 0f));
+            Vector3 eye = from + Vector3.up * 1.35f;
+            int pick = HangoutNpcRules.FirstMeleeHit(from, swingDirection, reach, s_feet, i =>
+            {
+                var npc = s_ordered[i];
+                if (mask.Get(i) || npc == null || !npc.gameObject.activeInHierarchy || npc.FarHidden) return false;
+                return GameplayPhysics.HasLineOfSight(eye, npc.transform.position + Vector3.up * 1.35f, attacker, null);
+            });
+            if (pick >= 0) hitPoint = s_ordered[pick].transform.position + Vector3.up * 1.15f;
+            return pick;
         }
     }
 }

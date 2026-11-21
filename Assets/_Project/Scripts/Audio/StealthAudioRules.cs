@@ -27,9 +27,9 @@ namespace ProjectHollywood.Audio
         {
             if (crouching) return new StealthStepProfile(.95f, 3.5f, .14f);
             bool hunter = role == PlayerRole.Hunter;
-            var profile = hunter && sprinting ? new StealthStepProfile(1.8f, 20f, .95f)
-                : hunter ? new StealthStepProfile(1.2f, 12f, .65f)
-                : new StealthStepProfile(1.65f, 14f, .65f);
+            var profile = hunter
+                ? (sprinting ? new StealthStepProfile(1.8f, 20f, .95f) : new StealthStepProfile(1.2f, 12f, .65f))
+                : (sprinting ? new StealthStepProfile(1.85f, 19f, .90f) : new StealthStepProfile(1.65f, 14f, .65f));
             return hunter && cloaked ? new StealthStepProfile(profile.Stride, profile.Range * .65f, profile.Gain * .35f) : profile;
         }
 
@@ -48,6 +48,8 @@ namespace ProjectHollywood.Audio
         }
 
         public static float HeartbeatInterval(float threat) => Mathf.Lerp(1.15f, .46f, Mathf.Clamp01(threat));
+
+        public static float NervesHeartbeatInterval(float nerves) => Mathf.Lerp(4.5f, 2.5f, Mathf.InverseLerp(.2f, .4f, nerves));
     }
 
     /// <summary>Distance cadence rejects spawn, warp, airborne and frame-hitch sound bursts.</summary>
@@ -74,16 +76,17 @@ namespace ProjectHollywood.Audio
             Vector3 delta = position - _motionAnchor;
             _position = position; _sampleTime = now;
             float horizontal = new Vector2(delta.x, delta.z).magnitude;
-            if (!active || !grounded || elapsed <= 0 || elapsed > .30 || frameDelta.magnitude > 1.5f)
+            if (!active || !grounded || elapsed <= 0 || elapsed > .30 ||
+                new Vector2(frameDelta.x, frameDelta.z).magnitude > 1.5f || Mathf.Abs(frameDelta.y) > 2f)
             { Reset(position, now); return false; }
             // Keep an anchor until net motion leaves a 2cm dead zone. Slow movement
             // accumulates independently of render rate; bounded stationary jitter does not.
             if (horizontal < .02f) return false;
-            // Server positions can arrive less often than render frames. Measure travel
-            // against the previous movement sample, while bounding every accepted jump.
+            // Server positions can arrive less often than render frames. Measure horizontal travel
+            // against the previous movement sample while rejecting sudden warps on either axis.
             float maxTravel = Mathf.Min(1.5f, Mathf.Max(.5f, (float)(now - _lastMotionTime) * 10f));
             _lastMotionTime = now; _motionAnchor = position;
-            if (delta.magnitude > maxTravel) { Reset(position, now); return false; }
+            if (horizontal > maxTravel || Mathf.Abs(delta.y) > 2f) { Reset(position, now); return false; }
             float stepStride = Mathf.Max(.5f, stride);
             _travel = Mathf.Min(_travel + horizontal, stepStride * 1.5f);
             if (_travel < stepStride || now - _lastStep < StealthAudioRules.MinimumStepInterval) return false;

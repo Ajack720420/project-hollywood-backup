@@ -380,6 +380,7 @@ namespace ProjectHollywood.Editor.WhiteParty
             mesh.alignment = TextAlignment.Center; mesh.color = color;
             var r = go.GetComponent<MeshRenderer>(); r.sharedMaterial = signTextMat; r.shadowCastingMode = ShadowCastingMode.Off;
             go.isStatic = true;
+            ProjectHollywood.Gameplay.WorldTypography.Apply(mesh);
             return mesh;
         }
 
@@ -533,7 +534,7 @@ namespace ProjectHollywood.Editor.WhiteParty
             trainFloor = Mat("TrainFloor", new Color(.8f, .8f, .8f), .3f, 0, Tex("Realistic/realistic_train_floor.png"));
             yellowLine = Mat("PlatformEdge", new Color(.95f, .78f, .15f), .35f);
             orange = Mat("DTrainOrange", new Color(1f, .42f, .05f), .45f, 0, null, null, new Color(.9f, .32f, .02f));
-            warmWindow = Mat("WarmWindow", new Color(.9f, .7f, .45f), .9f, 0, null, null, new Color(1.6f, 1.05f, .55f));
+            warmWindow = Mat("WarmWindow", new Color(.9f, .7f, .45f), .9f, 0, null, null, new Color(.95f, .62f, .32f));
             neonPink = Mat("NeonPink", new Color(1f, .3f, .8f), .5f, 0, null, null, new Color(4f, .8f, 3f));
             neonBlue = Mat("NeonBlue", new Color(.3f, .6f, 1f), .5f, 0, null, null, new Color(.8f, 1.8f, 4.2f));
             neonGreen = Mat("NeonGreen", new Color(.3f, 1f, .4f), .5f, 0, null, null, new Color(.6f, 3.6f, .9f));

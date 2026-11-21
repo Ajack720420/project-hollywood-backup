@@ -85,7 +85,7 @@ namespace ProjectHollywood.UI
                 _gamesGather.interactable = gather;
                 _gamesCars.interactable = HangoutVehicles.Available;
             }
-            if (rewired) UiNavigation.Wire(_panel, focus: false);
+            if (rewired) UiNavigation.Wire(_panel, focus: false, byLayout: true);
         }
 
         private static NetworkPlayerCharacter HangoutTagFind(ulong sessionClientId)

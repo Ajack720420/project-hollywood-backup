@@ -47,6 +47,9 @@ namespace ProjectHollywood.Progression
         public List<string> achievements = new List<string>();
         /// <summary>Unlocked survivor characters, by key (CharacterUnlockRules). Starters are always playable and need no entry.</summary>
         public List<string> characters = new List<string>();
+        // A result may be resent after a disconnect. Keep a bounded receipt history in the same save as the stats.
+        public List<string> recordedMatchResults = new List<string>();
+        public const int MaxRecordedMatchResults = 64;
 
         public bool Has(string id) => achievements != null && achievements.Contains(id);
         public bool HasCharacter(string key) => characters != null && characters.Contains(key);
@@ -78,6 +81,12 @@ namespace ProjectHollywood.Progression
                     if (owned.Count < CharacterUnlockRules.MaxSavedUnlocks && CharacterUnlockRules.IsWellFormedKey(key) && !owned.Contains(key))
                         owned.Add(key);
             characters = owned;
+            var results = new List<string>();
+            if (recordedMatchResults != null)
+                foreach (string id in recordedMatchResults)
+                    if (Guid.TryParseExact(id, "N", out _) && !results.Contains(id)) results.Add(id);
+            if (results.Count > MaxRecordedMatchResults) results.RemoveRange(0, results.Count - MaxRecordedMatchResults);
+            recordedMatchResults = results;
         }
     }
 
@@ -113,12 +122,12 @@ namespace ProjectHollywood.Progression
         {
             new AchievementDefinition("FIRST_MATCH", "Plus One", "Finish your first match.", 1, s => s.matchesPlayed),
             new AchievementDefinition("FIRST_ESCAPE", "Out the Back Door", "Escape the party as a guest.", 1, s => s.escapes),
-            new AchievementDefinition("FIRST_LEAK", "Whistleblower", "Send a photo of the evidence.", 1, s => s.receiptsLeaked),
+            new AchievementDefinition("FIRST_LEAK", "Whistleblower", "Upload a photo of the evidence.", 1, s => s.receiptsLeaked),
             new AchievementDefinition("FIRST_STUN", "Not Today", "Stun the hunter.", 1, s => s.hunterStuns),
             new AchievementDefinition("STILL_STANDING", "Still Standing", "Be alive as a guest when a match ends.", 1, s => s.stillStanding),
             new AchievementDefinition("FIRST_HUNT", "Host With the Most", "Win a match as the hunter.", 1, s => s.hunterWins),
             new AchievementDefinition("CLEAN_SWEEP", "Nobody Leaves", "As the hunter, sign all 3+ guests in a match.", 1, s => s.cleanSweeps),
-            new AchievementDefinition("LEAKS_25", "Investigative Journalist", "Send 25 photos of the evidence.", 25, s => s.receiptsLeaked),
+            new AchievementDefinition("LEAKS_25", "Investigative Journalist", "Upload 25 photos of the evidence.", 25, s => s.receiptsLeaked),
             new AchievementDefinition("STUNS_25", "Stuntman", "Stun the hunter 25 times.", 25, s => s.hunterStuns),
             new AchievementDefinition("GUEST_WINS_10", "Guest List Regular", "Win 10 matches as a guest.", 10, s => s.guestWins),
             new AchievementDefinition("SIGNED_50", "Contract Season", "Sign 50 guests as the hunter.", 50, s => s.guestsSigned),

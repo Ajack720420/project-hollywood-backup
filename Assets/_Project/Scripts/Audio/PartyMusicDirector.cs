@@ -55,6 +55,9 @@ namespace ProjectHollywood.Audio
         private AudioLowPassFilter _menuFilter, _floorFilter;
         private AudioClip _loop, _menuTheme;
         private bool _loadTried, _menuLoadTried;
+        // Started once per map. Not "no speakers yet": a map with none (the open world) would start a new bass floor
+        // every frame, thousands a minute, until the audio system runs out of channels.
+        private bool _speakersStarted;
         private float _bass, _occludeAt, _menuFade;
         private readonly RaycastHit[] _hits = new RaycastHit[16];
 
@@ -81,7 +84,7 @@ namespace ProjectHollywood.Audio
             if (_menu != null && _menu.isPlaying && _menu.clip != null)
             {
                 float seconds = _menu.timeSamples / (float)_menu.clip.frequency;
-                float beats = (seconds - MenuBeatOffset) * MenuBpm / 60f;
+                float beats = _menu.clip == _menuTheme ? (seconds - MenuBeatOffset) * MenuBpm / 60f : seconds * Bpm / 60f;
                 beat = Mathf.FloorToInt(beats); phase = beats - beat;
                 return true;
             }
@@ -128,13 +131,12 @@ namespace ProjectHollywood.Audio
             // Headless servers and null-graphics test hosts have nobody to play to.
             if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
             string scene = SceneManager.GetActiveScene().name;
-            float master = AudioManager.Instance != null ? AudioManager.Instance.masterVolume : .65f;
-            if (scene == MenuScene) { MenuTick(master); return; }
-            if (MapLandmarks.For(scene) != null) { MapTick(master); return; }
+            if (scene == MenuScene) { MenuTick(); return; }
+            if (MapLandmarks.For(scene) != null) { MapTick(); return; }
             StopAll();
         }
 
-        private void MenuTick(float master)
+        private void MenuTick()
         {
             var clip = MenuClip;
             if (!Ready(clip)) return;
@@ -148,13 +150,13 @@ namespace ProjectHollywood.Audio
             }
             // Fades in rather than starting at full volume.
             _menuFade = Mathf.MoveTowards(_menuFade, 1f, Time.unscaledDeltaTime / 1.5f);
-            _menu.volume = master * MenuVolume * _menuFade;
+            _menu.volume = MenuVolume * _menuFade;
         }
 
-        private void MapTick(float master)
+        private void MapTick()
         {
             if (!LoopReady()) return;
-            if (_speakers.Count == 0) StartSpeakers();
+            if (!_speakersStarted) { _speakersStarted = true; StartSpeakers(); }
             var match = MatchStateNetwork.Instance;
             bool drop = match != null && match.PartyEventOn(PartyEvent.BassDrop);
             _bass = Mathf.MoveTowards(_bass, drop ? 1f : 0f, Time.unscaledDeltaTime / (drop ? .5f : 1.5f));
@@ -177,10 +179,10 @@ namespace ProjectHollywood.Audio
                 speaker.cutoff = Mathf.Lerp(speaker.cutoff, target, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 6f));
                 speaker.filter.cutoffFrequency = speaker.cutoff;
                 float mains = ProjectHollywood.Gameplay.GeneratorRules.OnMains(speaker.at) ? _mains : 1f;
-                speaker.source.volume = master * SpeakerVolume * speaker.volume * (1f + _bass * BassDropBoost) * _duck * mains;
+                speaker.source.volume = SpeakerVolume * speaker.volume * (1f + _bass * BassDropBoost) * _duck * mains;
                 speaker.source.maxDistance = speaker.range * (1f + _bass * .8f);
             }
-            if (_floor != null) _floor.volume = master * .3f * _bass;
+            if (_floor != null) _floor.volume = .3f * _bass * _duck;
         }
 
         private void StartSpeakers()
@@ -207,7 +209,7 @@ namespace ProjectHollywood.Audio
             var go = new GameObject(name);
             // Lives with the scene it plays in (the menu or the map): a scene change takes the voices away with it.
             var source = go.AddComponent<AudioSource>();
-            source.clip = clip; source.loop = true; source.playOnAwake = false;
+            source.clip = clip; source.loop = true; source.playOnAwake = false; source.volume = 0f;
             source.spatialBlend = spatial ? 1f : 0f; source.priority = 200;
             filter = go.AddComponent<AudioLowPassFilter>();
             filter.cutoffFrequency = Clear;
@@ -228,12 +230,21 @@ namespace ProjectHollywood.Audio
 
         private void StopAll()
         {
-            foreach (var speaker in _speakers) if (speaker.source) Destroy(speaker.source.gameObject);
+            foreach (var speaker in _speakers) StopVoice(speaker.source);
             _speakers.Clear();
-            if (_menu != null) Destroy(_menu.gameObject);
-            if (_floor != null) Destroy(_floor.gameObject);
+            _speakersStarted = false;
+            StopVoice(_menu);
+            StopVoice(_floor);
             _menu = _floor = null;
-            _bass = 0f;
+            _bass = _occludeAt = 0f;
+            _duck = _mains = 1f;
+        }
+
+        private static void StopVoice(AudioSource source)
+        {
+            if (source == null) return;
+            source.Stop();
+            Destroy(source.gameObject);
         }
     }
 }

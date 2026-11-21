@@ -23,6 +23,11 @@ namespace ProjectHollywood.Config
         public float fieldOfView = 60f;
         // Multiplies the level's night ambient light (1 = the art pass as authored; the default lifts it so the street reads).
         public float brightness = 2.5f;
+        // The Color grade look laid over every map's own grade (ColorGradeLooks; 0 = Original, the maps as authored).
+        // Tabloid Gloss is the default look (18 Nov 2026, the user's pick of the four); Original stays a menu choice.
+        public const int DefaultColorGrade = 1;
+        public int colorGrade = DefaultColorGrade;
+        public static readonly string[] ColorGradeNames = { "Original", "Tabloid Gloss", "Velvet Rope", "Evidence Print" };
         public float lookSensitivity = 180f;
         public float stickDeadzone = .15f;
         public bool invertLookY;
@@ -50,11 +55,16 @@ namespace ProjectHollywood.Config
         /// turns changed 2.4 grey levels per pixel on average with 2x MSAA, 0.55 with TAA). Brightness keeps its look: the
         /// value is the same gain, only shown as a share of the default.
         /// </summary>
-        public const int CurrentRevision = 1;
+        /// <summary>
+        /// Revision 2 (18 Nov 2026): Tabloid Gloss became the default Color grade. The row was a day old, so a save still on
+        /// Original (its old default) moves over once; picking Original again afterwards sticks.
+        /// </summary>
+        public const int CurrentRevision = 2;
         public bool Migrate(bool phone)
         {
             if (settingsRevision >= CurrentRevision) return false;
-            if (!phone && (antiAliasing == 1 || antiAliasing == 2)) antiAliasing = TemporalAntiAliasing;
+            if (settingsRevision < 1 && !phone && (antiAliasing == 1 || antiAliasing == 2)) antiAliasing = TemporalAntiAliasing;
+            if (settingsRevision < 2 && colorGrade == 0) colorGrade = DefaultColorGrade;
             settingsRevision = CurrentRevision;
             return true;
         }
@@ -89,6 +99,7 @@ namespace ProjectHollywood.Config
             if (frameLimit != 30 && frameLimit != 60 && frameLimit != 90 && frameLimit != 120 && frameLimit != 144 && frameLimit != 0) frameLimit = 60;
             fieldOfView = FiniteClamp(fieldOfView, 50, 90, 60);
             brightness = FiniteClamp(brightness, MinBrightness, MaxBrightness, DefaultBrightness);
+            colorGrade = Mathf.Clamp(colorGrade, 0, ColorGradeNames.Length - 1);
             lookSensitivity = FiniteClamp(lookSensitivity, 60, 300, 180);
             if (touchSensitivity <= 0f) { touchSensitivity = lookSensitivity; invertTouchY = invertLookY; }
             touchSensitivity = FiniteClamp(touchSensitivity, 60, 300, 180);
@@ -182,6 +193,20 @@ namespace ProjectHollywood.Config
         /// the moon pass was half or more of a room's draw calls, that removed 7-21% of them (PhoneDrawSurvey, 2 Nov 2026).
         /// </summary>
         public static int ShadowCascades(int shadows, bool phone) => shadows <= 0 ? 1 : shadows == 1 ? (phone ? 1 : 2) : 4;
+
+        /// <summary>
+        /// Maps whose High tier draws two moon cascades instead of four on PC. Detroit's heaviest views drew 12-14k calls at
+        /// High; two cascades took another 2-12% of them off, and only the moon shadows' sharpness near the camera changed
+        /// (0-3.3% of pixels in same-frame pictures, 17 Nov 2026). The user picked it on 18 Nov 2026; other maps keep four.
+        /// </summary>
+        public static readonly string[] TwoCascadeMaps = { "DetroitNeighborhood" };
+
+        /// <summary>ShadowCascades on a map: the TwoCascadeMaps draw two where the tier would draw more, on PC.</summary>
+        public static int ShadowCascades(int shadows, bool phone, string map)
+        {
+            int cascades = ShadowCascades(shadows, phone);
+            return !phone && cascades > 2 && map != null && Array.IndexOf(TwoCascadeMaps, map) >= 0 ? 2 : cascades;
+        }
 
         /// <summary>The moonlight shadow map's size for a Shadows tier (see ShadowCascades).</summary>
         public static int ShadowResolution(int shadows, bool phone) => shadows <= 0 ? 512 : shadows == 1 ? (phone ? 2048 : 1024) : 2048;

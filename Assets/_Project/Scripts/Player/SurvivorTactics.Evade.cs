@@ -43,7 +43,7 @@ namespace ProjectHollywood.Player
         private float _riseRollUntil = -1f;
         /// <summary>Times this bot rolled clear as it got up with him standing over it (tests and the benchmark).</summary>
         public int RiseRolls { get; private set; }
-        private static readonly float[] RiseTurns = { 0f, 35f, -35f, 70f, -70f };
+        private static readonly float[] RiseTurns = { 0f, 35f, -35f, 70f, -70f, 105f, -105f };
 
         // Thrown by his axe (or flat on its back in the oil) and getting up with him standing over them: a player rolls
         // away the moment they can, and the throw's grace (MechanicsRules.LaunchGrace) covers the roll. A bot used to
@@ -62,7 +62,7 @@ namespace ProjectHollywood.Player
                 Vector3 apart = transform.position - _hunter.transform.position; apart.y = 0f;
                 bool line = GameplayPhysics.HasLineOfSight(transform.position + Vector3.up, _hunter.transform.position + Vector3.up, transform, _hunter.transform);
                 if (SurvivorTacticsRules.RollAwayOnRising(apart.magnitude, HunterDangerous, line, SoloMatch.Tuning.guestDodgeSkill, Random.value))
-                    _riseRollUntil = Time.time + .3f;
+                    _riseRollUntil = Time.time + SurvivorTacticsRules.RiseRollWindow;
             }
             if (_riseRollUntil < 0f) return false;
             if (Time.time > _riseRollUntil || !_hunter || _actor.IsHidden.Value || _actor.IsOilSliding.Value) { _riseRollUntil = -1f; return false; }
@@ -76,7 +76,7 @@ namespace ProjectHollywood.Player
                 float room = OpenFloor(heading, EvadeRules.Roll.distance) - Mathf.Abs(turn) * .01f;
                 if (room > bestRoom) { bestRoom = room; bestYaw = Quaternion.LookRotation(heading).eulerAngles.y; }
             }
-            if (bestRoom < 1.5f) { _riseRollUntil = -1f; return false; }
+            if (bestRoom < SurvivorTacticsRules.RiseRollRoom) { _riseRollUntil = -1f; return false; }
             if (!_actor.PerformDodgeServer(Vector2.up, bestYaw)) return false;
             RiseRolls++;
             _riseRollUntil = -1f; _decisionAt = 0f;

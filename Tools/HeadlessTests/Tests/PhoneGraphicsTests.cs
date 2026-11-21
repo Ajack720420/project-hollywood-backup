@@ -99,6 +99,21 @@ namespace ProjectHollywood.Headless.Tests
         }
 
         [Test]
+        public void TabloidGlossIsTheDefaultColorGradeAndASaveOnOriginalMovesOverOnce()
+        {
+            Assert.AreEqual("Tabloid Gloss", PlayerSettingsData.ColorGradeNames[PlayerSettingsData.DefaultColorGrade]);
+            Assert.AreEqual(PlayerSettingsData.DefaultColorGrade, new PlayerSettingsData().colorGrade, "a fresh install starts on it");
+            var saved = new PlayerSettingsData { colorGrade = 0, settingsRevision = 1 };
+            Assert.IsTrue(saved.Migrate(phone: false));
+            Assert.AreEqual(PlayerSettingsData.DefaultColorGrade, saved.colorGrade, "a save made while Original was the default moves over");
+            saved.colorGrade = 0;
+            Assert.IsFalse(saved.Migrate(phone: false), "once per save: choosing Original afterwards sticks");
+            Assert.AreEqual(0, saved.colorGrade);
+            var chosen = new PlayerSettingsData { colorGrade = 2, settingsRevision = 1 }; chosen.Migrate(phone: true);
+            Assert.AreEqual(2, chosen.colorGrade, "another look the player picked is kept");
+        }
+
+        [Test]
         public void BrightnessShowsTheDefaultAsOneHundredPercentAndNeverGoesPitchBlack()
         {
             Assert.AreEqual(100, PlayerSettingsData.BrightnessPercent(PlayerSettingsData.DefaultBrightness));
@@ -281,6 +296,18 @@ namespace ProjectHollywood.Headless.Tests
         {
             Assert.AreEqual(cascades, PlayerSettingsData.ShadowCascades(shadows, phone));
             Assert.AreEqual(resolution, PlayerSettingsData.ShadowResolution(shadows, phone));
+        }
+
+        [Test]
+        public void DetroitDrawsTwoMoonCascadesAtHighOnPc()
+        {
+            Assert.AreEqual(2, PlayerSettingsData.ShadowCascades(2, false, "DetroitNeighborhood"));
+            Assert.AreEqual(4, PlayerSettingsData.ShadowCascades(2, false, "WhiteParty"), "other maps keep High's four");
+            Assert.AreEqual(4, PlayerSettingsData.ShadowCascades(2, false, null), "no map loaded: the tier's own");
+            Assert.AreEqual(4, PlayerSettingsData.ShadowCascades(2, true, "DetroitNeighborhood"), "phones keep their own");
+            Assert.AreEqual(2, PlayerSettingsData.ShadowCascades(1, false, "DetroitNeighborhood"), "Medium is two already");
+            Assert.AreEqual(1, PlayerSettingsData.ShadowCascades(0, false, "DetroitNeighborhood"));
+            Assert.AreEqual(2048, PlayerSettingsData.ShadowResolution(2, false), "the map stays as big");
         }
     }
 }

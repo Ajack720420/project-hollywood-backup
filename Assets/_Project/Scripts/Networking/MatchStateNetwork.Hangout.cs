@@ -48,17 +48,27 @@ namespace ProjectHollywood.Networking
             ResetTagServer();
             ResetHangoutNpcsServer();
             BeginHangoutTvServer();
-            foreach (var character in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
-                if (character.IsSpawned && !character.IsRecoveryProxy.Value) SpawnForHangoutServer(character);
+            // After an open-world trip the party stands at the arrival point (MatchStateNetwork.World), else at the spawns.
+            var trip = HangoutSession.Trip;
+            bool arrived = ArriveFromTripServer(out Vector3 carAnchor, out _);
+            if (!arrived)
+                foreach (var character in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
+                    if (character.IsSpawned && !character.IsRecoveryProxy.Value) SpawnForHangoutServer(character);
+            HangoutSession.Trip = default;
             CurrentRound.Value = RoundStage.None;
             WinReason.Value = MatchWinReason.None;
             PhaseTimer.Value = 0f;
             Phase.Value = MatchPhase.Playing;
-            int cars = SpawnHangoutVehiclesServer();
-            Announce(AnnouncementKind.Info, cars > 0
-                ? "HANGOUT IS LIVE · GUNS AND CARS · INVITE YOUR PEOPLE FROM THE PAUSE MENU"
-                : "HANGOUT IS LIVE · GUNS ON · INVITE YOUR PEOPLE FROM THE PAUSE MENU");
-            SessionController.Instance?.WriteTelemetry($"HANGOUT_BEGIN players={Players.Count}");
+            int cars = WorldSession.Value ? SpawnWorldVehiclesServer(arrived, carAnchor, trip.carModels) : -1;
+            if (cars < 0) cars = SpawnHangoutVehiclesServer();
+            PlaceElectricScooterServer();
+            if (!arrived)
+                Announce(AnnouncementKind.Info, WorldSession.Value && InOpenWorldScene
+                    ? "OPEN WORLD · FOUR CORNERS · DRIVE A ROAD TO ITS GATE TO VISIT A MAP"
+                    : cars > 0
+                    ? "HANGOUT IS LIVE · GUNS AND CARS · INVITE YOUR PEOPLE FROM THE PAUSE MENU"
+                    : "HANGOUT IS LIVE · GUNS ON · INVITE YOUR PEOPLE FROM THE PAUSE MENU");
+            SessionController.Instance?.WriteTelemetry($"HANGOUT_BEGIN players={Players.Count} scene={gameObject.scene.name} world={WorldSession.Value} arrived={arrived} cars={cars}");
         }
 
         private void SpawnForHangoutServer(NetworkPlayerCharacter character)
@@ -82,9 +92,22 @@ namespace ProjectHollywood.Networking
                 if (!_hangoutDownSince.TryGetValue(character, out float since)) _hangoutDownSince[character] = since = Time.time;
                 if (Time.time - since >= HangoutRules.RespawnSeconds) _hangoutRespawns.Add(character);
             }
-            foreach (var character in _hangoutRespawns) { _hangoutDownSince.Remove(character); SpawnForHangoutServer(character); }
+            foreach (var character in _hangoutRespawns)
+            {
+                _hangoutDownSince.Remove(character);
+                // In the open world, back up on the road near where it happened, not a three-minute drive away.
+                if (TryWorldRespawnSpot(character, out Vector3 spot, out float yaw))
+                {
+                    character.RidingVehicle?.ExitServer(character, true);
+                    character.ResetForMatchServer(PlayerRole.Survivor, spot, yaw);
+                    SyncPlayerStatsServer(character);
+                }
+                else SpawnForHangoutServer(character);
+            }
             TickHangoutTagServer(dt);
             TickHangoutNpcsServer();
+            TickElectricScooterServer(dt);
+            TickWorldServer();
         }
 
         /// <summary>Server: BACK TO SPAWN from the pause menu, for anyone stuck or lost.</summary>
@@ -101,6 +124,9 @@ namespace ProjectHollywood.Networking
         public void StartMatchFromHangoutServer()
         {
             if (!IsServer || !HangoutMode.Value) return;
+            // The open world's own scene has no match to play; a map reached from it ends the open world for this room.
+            if (InOpenWorldScene) return;
+            if (WorldSession.Value) { WorldSession.Value = false; HangoutSession.World = false; WorldTrip.Value = WorldTripState.Idle; }
             HangoutMode.Value = false;
             _hangoutDownSince.Clear();
             ResetTagServer();   // a real match has no game of tag

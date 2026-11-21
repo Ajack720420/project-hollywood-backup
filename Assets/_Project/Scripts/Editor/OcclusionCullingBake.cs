@@ -151,7 +151,13 @@ namespace ProjectHollywood.Editor
                 {
                     var go = renderer.gameObject;
                     bool hidden = perimeter || !go.activeInHierarchy || !renderer.enabled || renderer.shadowCastingMode == ShadowCastingMode.ShadowsOnly;
-                    var size = merged || NeighborhoodArt.DetroitVisualPolish.IsServiceDetail(renderer.transform) ? Vector3.zero : renderer.bounds.size;
+                    // These Cristal Lake batches collect separated cut faces or a cabin woodpile plus its chopping block.
+                    // Their enlarged combined bounds do not make them a continuous surface that can hide scenery.
+                    bool choppingBatch = scene.name == "CristalLake" &&
+                        (go.name == "Loop trail - StumpRings" || go.name == "Loop trail - StumpMid" || go.name == "Loop trail - StumpHeart" ||
+                         (go.name.EndsWith(" - LogBark", StringComparison.Ordinal) && renderer.transform.parent != null &&
+                          renderer.transform.parent.parent != null && renderer.transform.parent.parent.name.StartsWith("CL_Lot_Cabin_", StringComparison.Ordinal)));
+                    var size = merged || choppingBatch || NeighborhoodArt.DetroitVisualPolish.IsServiceDetail(renderer.transform) ? Vector3.zero : renderer.bounds.size;
                     var reason = OcclusionBakeRules.Classify(Moves(renderer.transform), hidden, SeeThrough(renderer), size.x, size.y, size.z);
                     counts[(int)reason]++;
                     var role = OcclusionBakeRules.Role(reason);

@@ -93,7 +93,7 @@ namespace ProjectHollywood.UI
                    WheelLines(false) +
                    "• Crouch against a wall or under a table: in cover he can barely see you.\n" +
                    "• Closets hide you and muffle your phone, but a traitor can lock you in.\n" +
-                   "• Decoy burners buzz just like a phone full of photos. Throw them away from where you're going.\n" +
+                   "• Decoy phones buzz just like a phone full of photos. Throw them away from where you're going.\n" +
                    "• Stun him with a camera, subpoena or air horn. Bats are rare and break in one hit.\n" +
                    "• Hurt, you drip blood and he can follow the trail. A medkit stops the bleeding.\n" +
                    "• Chased? Run into a house and shut the door: it's braced, he has to kick it in. Then dive out a back window. He can't fit, so he goes round.\n" +

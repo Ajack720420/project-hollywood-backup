@@ -10,11 +10,21 @@ namespace ProjectHollywood.Editor.CristalLake
     // courses on the log walls (the logs used to be painted on a flat wall), a lofted canoe/rowboat hull.
     public static partial class CristalLakeBuilder
     {
-        static Material needlesB, logRound;
+        static Material needlesB, logRound, pineSpray, pineSprayB, pineShadow;
 
         static void ModelMaterials()
         {
-            needlesB = Mat("PineNeedlesBlue", new Color(.105f, .15f, .14f), .06f, 0f, Tex(ExtTex + "Foliage001", "_Color"), null);
+            needlesB = NeedleMaterial("PineNeedlesBlue", new Color(.15f, .185f, .2f));   // the blue-green spruces
+            // The pines' lowest whorls carry spray cards (2026-11-09): their straight paper edges, and the straight-edged moon
+            // shadows they threw on the woods floor, were the widest ones.
+            pineSpray = SprayMaterial("PineSpray", new Color(.42f, .42f, .4f));
+            pineSprayB = SprayMaterial("PineSprayBlue", new Color(.33f, .4f, .43f));
+            // The moon's shade under the pines (2026-11-09, user: the moonlight landed on the woods floor as big straight-edged
+            // shapes): the solid whorls' straight spoke edges were the outline of every patch. Now the whorls cast nothing; the
+            // spray cards on every whorl cast the canopy's shadow (cut-out, so its edge is ragged and dappled), over a shadow-only
+            // core at 62% of each whorl's reach that keeps the shade under the middle of the tree as dense as before.
+            pineShadow = Mat("PineShadowCore", new Color(.05f, .06f, .05f), 0f);
+            noShadowMaterials.Add(needles); noShadowMaterials.Add(needlesB); shadowOnlyMaterials.Add(pineShadow);
             logRound = Flint(Mat("LogRound", new Color(.52f, .44f, .37f), .22f), "Wood095");
         }
 
@@ -25,15 +35,16 @@ namespace ProjectHollywood.Editor.CristalLake
         {
             var r = new System.Random(seed);
             float F(float a, float b) => (float)(a + r.NextDouble() * (b - a));
-            set[bark].Lathe(foot + Vector3.down * .3f, new[] { new Vector2(trunk * 1.3f, 0f), new Vector2(trunk, .9f), new Vector2(trunk * .3f, height * .95f + .3f) }, 7, false, false, true, F(0f, 6f));
+            float trunkTwist = F(0f, 6f);
+            PineTrunk(set[bark], foot, height, trunk, trunkTwist);
             float bottom = height * F(.24f, .34f);
-            int stubs = r.Next(2, 5);
+            int stubs = r.Next(2, 4);
             for (int i = 0; i < stubs; i++)
             {
-                float a = F(0f, Mathf.PI * 2f), y = F(1.4f, Mathf.Max(1.6f, bottom * .95f));
-                var dir = new Vector3(Mathf.Cos(a), F(-.25f, .05f), Mathf.Sin(a));
-                var p = foot + Vector3.up * y;
-                Tube(set[bark], p + dir * trunk * .6f, p + dir * F(.5f, 1.1f), .035f, 3, false);
+                float a = F(0f, Mathf.PI * 2f), y = F(2.15f, Mathf.Max(2.35f, bottom * .95f)), len = F(.16f, .36f);
+                var dir = new Vector3(Mathf.Cos(a), F(-.42f, -.16f), Mathf.Sin(a)).normalized;
+                var p = foot + Vector3.up * y + dir * (trunk * .62f);
+                AxisLathe(set[bark], p, dir, new[] { new Vector2(.055f, 0f), new Vector2(.036f, .05f), new Vector2(.022f, len * .65f), new Vector2(.008f, len) }, 6);
             }
             var leaves = r.NextDouble() < .55 ? needles : needlesB;
             int tiers = height > 15f ? 8 : height > 11f ? 7 : 6;
@@ -44,20 +55,24 @@ namespace ProjectHollywood.Editor.CristalLake
                 float y = Mathf.Lerp(bottom, height * .9f, Mathf.Pow(t, .92f));
                 float rad = spread * Mathf.Lerp(1f, .14f, t) * F(.86f, 1.1f);
                 var c = foot + Vector3.up * y + new Vector3(F(-.1f, .1f), 0f, F(-.1f, .1f));
-                Whorl(set[leaves], c, rad, tierH * 1.35f, tierH * F(.55f, .8f) * Mathf.Lerp(1f, .5f, t), t > .7f ? 7 : 10, F(0f, 6f), r, true);
+                float droop = tierH * F(.55f, .8f) * Mathf.Lerp(1f, .5f, t), twist = F(0f, 6f);
+                int spokes = t > .7f ? 7 : 10;
+                Whorl(set[leaves], c, rad, tierH * 1.35f, droop, spokes, twist, r, true);
+                SprayCards(set[leaves == needles ? pineSpray : pineSprayB], c, rad * 1.08f, tierH * .6f, droop * 1.1f, spokes, twist + Mathf.PI / spokes, r, false, 1.3f);
+                Whorl(set[pineShadow], c, rad * .62f, tierH * 1.1f, droop * .6f, 6, twist, r, false);
             }
             // The leader at the very top.
             var top = foot + Vector3.up * height * .9f;
-            set[leaves].Lathe(top, new[] { new Vector2(spread * .1f, 0f), new Vector2(0f, height * .12f) }, 5, false, false, true);
-            // Root flare: four roots spreading off the base into the ground.
+            set[leaves].RLathe(top, new[] { new Vector2(spread * .1f, 0f), new Vector2(0f, height * .12f) }, 5, false, false, true);
+            // The same four root directions form a continuous buttressed collar that tapers beneath the soil.
             int roots = 4; float rootTwist = F(0f, Mathf.PI * 2f);
+            var rootAngles = new float[roots]; var rootReaches = new float[roots];
             for (int i = 0; i < roots; i++)
             {
                 float a = rootTwist + i / (float)roots * Mathf.PI * 2f + F(-.3f, .3f);
-                var d = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                float reach = trunk * F(2.6f, 3.6f);
-                Tube(set[bark], foot + Vector3.up * trunk * .9f + d * trunk * .55f, foot + d * reach + Vector3.down * .12f, trunk * .32f, 4, false);
+                rootAngles[i] = a; rootReaches[i] = trunk * F(2.6f, 3.6f);
             }
+            PineRootBase(set[bark], foot, trunk, trunkTwist, rootAngles, rootReaches);
         }
 
         /// <summary>One whorl of branches: ragged tips drooping out from the trunk, notches between them, a soft underside.</summary>
@@ -105,7 +120,7 @@ namespace ProjectHollywood.Editor.CristalLake
         /// Thicket undergrowth: a clump of two or three young spruce, each a stack of ragged drooping whorls like the pines', the
         /// clump filling <paramref name="scale"/> round <paramref name="centre"/> (the old lumpy sphere read as a boulder).
         /// </summary>
-        static void Bush(Geo g, Vector3 centre, Vector3 scale, int seed)
+        static void Bush(Geo g, Geo sprays, Vector3 centre, Vector3 scale, int seed)
         {
             var r = new System.Random(seed * 7919 + 13);
             float F(float a, float b) => (float)(a + r.NextDouble() * (b - a));
@@ -122,7 +137,8 @@ namespace ProjectHollywood.Editor.CristalLake
                 {
                     float t = i / (float)(tiers - 1);
                     var c = foot + Vector3.up * (h * Mathf.Lerp(.32f, .78f, t)) + new Vector3(F(-.06f, .06f), 0f, F(-.06f, .06f));
-                    Whorl(g, c, w * Mathf.Lerp(1f, .42f, t) * F(.85f, 1.1f), h * (tiers == 3 ? .34f : .5f), h * .2f * Mathf.Lerp(1f, .5f, t), t > .6f ? 6 : 8, F(0f, 6f), r, t < .6f);
+                    // (2026-11-09: a solid core and spray cards, SpruceTier; the bare whorl read as a paper cone.)
+                    SpruceTier(g, sprays, c, w * Mathf.Lerp(1f, .42f, t) * F(.85f, 1.1f), h * (tiers == 3 ? .34f : .5f), h * .2f * Mathf.Lerp(1f, .5f, t), t > .6f ? 6 : 8, F(0f, 6f), r, k == 0 && i == 0);
                 }
             }
         }
@@ -151,49 +167,90 @@ namespace ProjectHollywood.Editor.CristalLake
                 }
         }
 
-        /// <summary>A fern: fronds arching up and out from one crown and drooping at their tips.</summary>
+        /// <summary>A fern: fronds arching up and out from one crown and drooping back toward the ground at their tips, each a
+        /// little rolled and a different length, with two or three short young fronds standing up in the middle. (Polish
+        /// 2026-11-08: the fronds were the same straight blades fanned evenly round the crown, a stiff star.) Mapped with the
+        /// cut-out frond sheet along each frond (FernMaterial).</summary>
         static void Fern(Geo g, Vector3 foot, float size, int seed)
         {
             var r = new System.Random(seed);
-            int fronds = 6 + r.Next(3);
-            for (int f = 0; f < fronds; f++)
+            float F(float lo, float hi) => (float)(lo + r.NextDouble() * (hi - lo));
+            int outer = 6 + r.Next(3), young = 2 + r.Next(2);
+            float twist = F(0f, Mathf.PI * 2f);
+            for (int f = 0; f < outer + young; f++)
             {
-                float a = (f + (float)r.NextDouble() * .5f) / fronds * Mathf.PI * 2f;
+                bool isYoung = f >= outer;
+                float a = twist + (isYoung ? F(0f, Mathf.PI * 2f) : (f + F(-.3f, .3f)) / outer * Mathf.PI * 2f);
                 var d = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)); var side = Vector3.Cross(Vector3.up, d);
-                float len = size * (.8f + (float)r.NextDouble() * .4f), lift = size * (.45f + (float)r.NextDouble() * .25f);
-                Vector3 P(float t) => foot + d * len * t + Vector3.up * (lift * Mathf.Sin(t * Mathf.PI * .85f) + .03f);
-                float W(float t) => size * .16f * Mathf.Sin(Mathf.Clamp01(t * 1.1f) * Mathf.PI) + .01f;
-                for (int k = 0; k < 3; k++)
+                float len = size * (isYoung ? F(.5f, .65f) : F(.8f, 1.2f)), rise = size * (isYoung ? F(.38f, .48f) : F(.42f, .62f));
+                float roll = F(-.35f, .35f);
+                // Height along the frond: young ones climb nearly straight, the outer ones arch and droop back down at the tip.
+                float H(float t) => isYoung ? rise * (1.7f * t - .55f * t * t) : rise * (2.2f * t - 2.05f * t * t);
+                Vector3 P(float t) => foot + d * (len * t * (isYoung ? .85f : 1f)) + Vector3.up * (H(t) + .03f);   // (young ones lean out: upright, they faced away from the moon as a dark spike)
+                float W(float t) => size * (isYoung ? .16f : .24f) * Mathf.Sin(Mathf.Clamp(t * 1.1f + .12f, 0f, 1f) * Mathf.PI) + .012f;
+                int segs = isYoung ? 3 : 5;
+                for (int k = 0; k < segs; k++)
                 {
-                    float t0 = k / 3f, t1 = (k + 1) / 3f;
-                    Vector3 a0 = P(t0) - side * W(t0), b0 = P(t0) + side * W(t0), a1 = P(t1) - side * W(t1), b1 = P(t1) + side * W(t1);
-                    var up0 = (Vector3.up + d * (t0 - .3f)).normalized; var up1 = (Vector3.up + d * (t1 - .3f)).normalized;
-                    g.TriSmooth(a0, b0, a1, up0, up0, up1); g.TriSmooth(b0, b1, a1, up0, up1, up1);
+                    float t0 = k / (float)segs, t1 = (k + 1) / (float)segs;
+                    Vector3 Edge(float t, float s) => P(t) + side * (s * W(t)) + Vector3.up * (s * W(t) * roll);
+                    var tangent = (P(t1) - P(t0)).normalized;
+                    var up = Vector3.Cross(tangent, side).normalized; if (up.y < 0f) up = -up;
+                    up = (up + Vector3.up * 1.4f).normalized;   // foliage normals lean up: the sheet is double-sided, and a frond facing away from the moon read black
+                    g.QuadUV(Edge(t0, -1f), Edge(t0, 1f), Edge(t1, 1f), Edge(t1, -1f), new Vector2(0f, t0), new Vector2(1f, t0), new Vector2(1f, t1), new Vector2(0f, t1), up);
                 }
             }
         }
 
-        /// <summary>A faceted rock: a squashed sphere broken up by noise, flat-shaded so each face catches the light.</summary>
+        /// <summary>Loose stones round a fire: the woods' boulder rock (the walls' field-stone photo made each stone look built of pebbles).</summary>
+        static Material FireRingStone() => Flint(Mat("Boulder", new Color(.42f, .42f, .4f), .25f), "Rock022");
+
+        /// <summary>A rock: a squashed sphere broken up by two layers of noise, with a few flat broken faces cut into it (real stone
+        /// splits along planes) and smooth shading over the rest. (Polish 2026-11-07: it was 24 flat facets lit along the line from
+        /// the centre, not the face, so every rock read as a grey gem.) Stones over half a metre get a finer grid.</summary>
         static void Rock(Geo g, Vector3 centre, Vector3 scale, int seed)
         {
-            const int rings = 4, segs = 6;
-            var pts = new Vector3[rings + 1, segs];
+            bool big = Mathf.Max(scale.x, Mathf.Max(scale.y, scale.z)) > .5f;
+            int rings = big ? 6 : 4, segs = big ? 11 : 8;
+            var r = new System.Random(seed * 31 + 7);
+            var cuts = new Vector3[3]; var cutAt = new float[3];
+            for (int k = 0; k < 3; k++)
+            {
+                float a = (float)(r.NextDouble() * Mathf.PI * 2f), y = (float)(r.NextDouble() * 1.1f - .2f);
+                cuts[k] = new Vector3(Mathf.Cos(a), y, Mathf.Sin(a)).normalized; cutAt[k] = .62f + .2f * (float)r.NextDouble();
+            }
+            var pts = new Vector3[rings + 1, segs]; var nrm = new Vector3[rings + 1, segs];
             for (int ri = 0; ri <= rings; ri++)
                 for (int s = 0; s < segs; s++)
                 {
                     float phi = ri / (float)rings * Mathf.PI, th = (s + (ri % 2) * .5f) / segs * Mathf.PI * 2f + seed;
                     var d = new Vector3(Mathf.Sin(phi) * Mathf.Cos(th), Mathf.Cos(phi), Mathf.Sin(phi) * Mathf.Sin(th));
-                    float bump = .72f + .5f * Mathf.PerlinNoise(d.x * 2.3f + seed * .53f, d.z * 2.3f + d.y * 1.9f + seed * .29f);
+                    float bump = .76f + .34f * Mathf.PerlinNoise(d.x * 2.3f + seed * .53f, d.z * 2.3f + d.y * 1.9f + seed * .29f)
+                                      + .12f * (Mathf.PerlinNoise(d.x * 6.1f + seed * .17f, d.z * 6.1f - d.y * 5.3f + seed * .41f) - .5f);
                     if (d.y < -.2f) bump *= .8f;   // sunk into the ground, flatter underneath
-                    pts[ri, s] = centre + Vector3.Scale(d, scale) * bump;
+                    var q = d * bump;
+                    for (int k = 0; k < 3; k++) { float over = Vector3.Dot(q, cuts[k]) - cutAt[k]; if (over > 0f) q -= cuts[k] * over; }
+                    pts[ri, s] = q;
                 }
+            // Smooth normals from the faces round each point (in the unit shape, then squashed with it).
             for (int ri = 0; ri < rings; ri++)
                 for (int s = 0; s < segs; s++)
                 {
                     int n = (s + 1) % segs;
-                    Vector3 Out(Vector3 a, Vector3 b, Vector3 c) => ((a + b + c) / 3f - centre).normalized;
-                    if (ri > 0) g.Tri(pts[ri, s], pts[ri + 1, s], pts[ri, n], Out(pts[ri, s], pts[ri + 1, s], pts[ri, n]));
-                    g.Tri(pts[ri, n], pts[ri + 1, s], pts[ri + 1, n], Out(pts[ri, n], pts[ri + 1, s], pts[ri + 1, n]));
+                    var f1 = Vector3.Cross(pts[ri + 1, s] - pts[ri, s], pts[ri, n] - pts[ri, s]);
+                    var f2 = Vector3.Cross(pts[ri + 1, s] - pts[ri, n], pts[ri + 1, n] - pts[ri, n]);
+                    if (Vector3.Dot(f1, pts[ri, s]) < 0f) f1 = -f1; if (Vector3.Dot(f2, pts[ri, n]) < 0f) f2 = -f2;
+                    nrm[ri, s] += f1; nrm[ri + 1, s] += f1 + f2; nrm[ri, n] += f1 + f2; nrm[ri + 1, n] += f2;
+                }
+            var inv = new Vector3(1f / scale.x, 1f / scale.y, 1f / scale.z);
+            Vector3 P(int ri, int s) => centre + Vector3.Scale(pts[ri, s], scale);
+            Vector3 N(int ri, int s) => Vector3.Scale(nrm[ri, s].sqrMagnitude > 1e-10f ? nrm[ri, s] : pts[ri, s], inv).normalized;
+            for (int ri = 0; ri < rings; ri++)
+                for (int s = 0; s < segs; s++)
+                {
+                    int n = (s + 1) % segs;
+                    var face = (N(ri, s) + N(ri + 1, s) + N(ri, n) + N(ri + 1, n)).normalized;
+                    if (ri > 0) g.TriSmooth(P(ri, s), P(ri + 1, s), P(ri, n), N(ri, s), N(ri + 1, s), N(ri, n), face);
+                    g.TriSmooth(P(ri, n), P(ri + 1, s), P(ri + 1, n), N(ri, n), N(ri + 1, s), N(ri + 1, n), face);
                 }
         }
 
@@ -229,7 +286,7 @@ namespace ProjectHollywood.Editor.CristalLake
 
         static void Round(Geo g, Geo ends, Vector3 a, Vector3 dir, Vector3 outward, float u0, float u1, float y, float face, float radius)
         {
-            const int arc = 5;
+            const int arc = 7;   // (was 5: the half-round read as facets up close)
             var rows = new List<Vector3[]>();
             foreach (float u in new[] { u0, u1 })
             {
@@ -270,6 +327,27 @@ namespace ProjectHollywood.Editor.CristalLake
         /// <summary>A flat slab (a roof, a hardtop) from <paramref name="a0"/> to <paramref name="a1"/> along the yacht, its front
         /// corners rounded with <paramref name="round"/>, <paramref name="halfWidth"/> either side, <paramref name="thick"/> deep
         /// downward from <paramref name="origin"/>'s height.</summary>
+        /// <summary>A lathe turned about any axis: <paramref name="profile"/> is (radius, distance along the axis), walked from the inside
+        /// face out; each face's normal points away from the solid.</summary>
+        static void AxisLathe(Geo g, Vector3 centre, Vector3 axis, IList<Vector2> profile, int segments)
+        {
+            axis.Normalize();
+            var a = Vector3.Cross(axis, Mathf.Abs(axis.y) > .9f ? Vector3.right : Vector3.up).normalized; var b = Vector3.Cross(axis, a);
+            for (int i = 0; i < segments; i++)
+            {
+                float t0 = i / (float)segments * Mathf.PI * 2f, t1 = (i + 1) / (float)segments * Mathf.PI * 2f;
+                Vector3 d0 = a * Mathf.Cos(t0) + b * Mathf.Sin(t0), d1 = a * Mathf.Cos(t1) + b * Mathf.Sin(t1), dm = (d0 + d1).normalized;
+                for (int k = 0; k + 1 < profile.Count; k++)
+                {
+                    Vector2 p = profile[k], q = profile[k + 1];
+                    var n2 = new Vector2(q.y - p.y, -(q.x - p.x));
+                    var n = dm * n2.x + axis * n2.y; if (n.sqrMagnitude < 1e-10f) continue;
+                    Vector3 p0 = centre + axis * p.y + d0 * p.x, p1 = centre + axis * p.y + d1 * p.x, q0 = centre + axis * q.y + d0 * q.x, q1 = centre + axis * q.y + d1 * q.x;
+                    if (p.x < 1e-5f) g.Tri(p0, q0, q1, n); else if (q.x < 1e-5f) g.Tri(p0, p1, q0, n); else g.Quad(p0, q0, q1, p1, n);
+                }
+            }
+        }
+
         static void RoundedSlab(Geo g, Vector3 origin, float a0, float a1, float halfWidth, float round, float thick)
         {
             var outline = new List<Vector2> { new Vector2(a0, -halfWidth) };
@@ -277,7 +355,7 @@ namespace ProjectHollywood.Editor.CristalLake
             for (int i = 0; i <= 5; i++) { float th = -90f + i * 18f; outline.Add(new Vector2(a1 - round + Mathf.Cos(th * Mathf.Deg2Rad) * round, -halfWidth + round + Mathf.Sin(th * Mathf.Deg2Rad) * round)); }
             for (int i = 0; i <= 5; i++) { float th = i * 18f; outline.Add(new Vector2(a1 - round + Mathf.Cos(th * Mathf.Deg2Rad) * round, halfWidth - round + Mathf.Sin(th * Mathf.Deg2Rad) * round)); }
             outline.Add(new Vector2(a0, halfWidth));
-            g.Slab(origin + Vector3.down * thick, Vector3.right, Vector3.forward, Vector3.up, thick, outline);
+            g.RSlab(origin + Vector3.down * thick, Vector3.right, Vector3.forward, Vector3.up, thick, outline);
         }
 
         /// <summary>A tapering box (a raked deckhouse): the bottom from b0 to b1 along and bw either side, the top from t0 to t1
@@ -299,7 +377,7 @@ namespace ProjectHollywood.Editor.CristalLake
 
         /// <summary>A canoe or rowboat hull, lofted: pointed (or square-sterned) ends, the gunwale sweeping up at the ends, the
         /// inside drawn too; <paramref name="along"/> is the boat's length direction.</summary>
-        static void SmallHull(GeoSet set, Material outside, Material inside, Vector3 centre, Vector3 along, float length, float beam, float depth, bool squareStern)
+        static void LegacySmallHull(GeoSet set, Material outside, Material inside, Vector3 centre, Vector3 along, float length, float beam, float depth, bool squareStern)
         {
             along.y = 0f; along.Normalize(); var side = Vector3.Cross(Vector3.up, along);
             const int stations = 9, half = 4;
@@ -331,7 +409,7 @@ namespace ProjectHollywood.Editor.CristalLake
             {
                 int i = Mathf.RoundToInt((t + .5f) * (stations - 1));
                 var p0 = outer[i][1]; var p1 = outer[i][half * 2 - 1];
-                set[logEnd].Box((p0 + p1) * .5f + Vector3.down * .05f, new Vector3((p1 - p0).magnitude, .03f, .22f), Quaternion.LookRotation(along));
+                set[logEnd].RBox((p0 + p1) * .5f + Vector3.down * .05f, new Vector3((p1 - p0).magnitude, .03f, .22f), Quaternion.LookRotation(along));
             }
         }
     }

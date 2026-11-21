@@ -116,7 +116,7 @@ namespace ProjectHollywood.UI
         {
             var audio = AudioManager.Instance;
             if (clip == null || audio == null || audio.masterVolume <= 0f) return;
-            _cue.PlayOneShot(clip, Mathf.Clamp01(audio.masterVolume * volume));
+            _cue.PlayOneShot(clip, volume);
         }
 
         private void LateUpdate()
@@ -153,18 +153,16 @@ namespace ProjectHollywood.UI
             float target = ChaseRules.MusicLevel(heat, chasing);
             float rate = target > _level ? 3f : alive ? .45f : 2.5f;
             _level = Mathf.MoveTowards(_level, target, rate * dt);
-            var audioManager = AudioManager.Instance;
-            float master = audioManager != null ? audioManager.masterVolume : 0f;
             if (_level > .005f && _loop != null)
             {
                 // Waits for the track's data (it loads in the background) rather than starting on silence.
-                if (!_music.isPlaying && _loop.loadState == AudioDataLoadState.Loaded)
+                if (!_music.isPlaying && !AudioListener.pause && _loop.loadState == AudioDataLoadState.Loaded)
                 {
                     if (_theme) _music.timeSamples = Mathf.Clamp(Mathf.RoundToInt(ChaseRules.ThemeStart(_resume, _loop.length) * _loop.frequency), 0, _loop.samples - 1);
                     _music.Play();
                 }
                 float volume = _theme ? ThemeVolume * (hunter ? HunterThemeFactor : 1f) : MusicVolume;
-                _music.volume = Mathf.Clamp01(master * volume * _level);
+                _music.volume = volume * _level;
             }
             else if (_music.isPlaying)
             {

@@ -70,16 +70,31 @@ namespace ProjectHollywood.UI
         {
             string state = player.IsStunned.Value ? $" · STUN {player.StunRemaining.Value:0.0}s" :
                 player.IsHidden.Value ? (player.IsRidingVehicle ? " · IN A CAR" : " · HIDDEN") : player.IsOilSlowed.Value ? $" · SLOWED {player.OilSlowRemaining.Value:0.0}s" : "";
-            string action = player.ActionBusy ? $" · {player.ActionState.Value.kind}" : "";
+            string action = !player.ActionBusy ? "" : player.ActionState.Value.kind switch
+            {
+                CharacterAction.Equip => " · Switching",
+                CharacterAction.Axe or CharacterAction.Bat => " · Swinging",
+                CharacterAction.Fire => " · Firing",
+                CharacterAction.Throw => " · Throwing",
+                CharacterAction.Eliminate => " · Finishing",
+                CharacterAction.Pour => " · Pouring",
+                _ => ""
+            };
             string ready(float seconds) => seconds > 0 ? $"{seconds:0.0}s" : "READY";
             string text = $"<color=#E8573A><b>HEALTH</b></color>  {player.Health.Value}/{maxHp}{state}\n";
             if (player.Role.Value == PlayerRole.Hunter)
             {
+                string equipment = player.ActiveHunterEquipment.Value switch
+                {
+                    HunterEquipment.OilGun => "Oil gun",
+                    HunterEquipment.Throwable => "Oil bottle",
+                    _ => "Axe"
+                };
                 string spray = player.SprayUnlocked ? ready(player.OilSprayCooldown.Value) : "in the power case";
                 string rush = player.RushUnlocked ? ready(player.OilRushCooldown.Value) : "in the power case";
                 if (player.SprayUnlocked && player.OilGunPressure.Value < 3) spray = "Need 3 pressure";
                 if (player.RushUnlocked && player.OilGunPressure.Value < 2) rush = "Need 2 pressure";
-                text += $"{player.ActiveHunterEquipment.Value}{action} · Pressure {player.OilGunPressure.Value}/{player.OilGunCapacity} · Bottles {player.BabyOilCount.Value}\n";
+                text += $"{equipment}{action} · Pressure {player.OilGunPressure.Value}/{player.OilGunCapacity} · Bottles {player.BabyOilCount.Value}\n";
                 text += $"Spray {spray} · Rush {rush}\n";
                 text += player.SwitchActive.Value || player.SwitchBursting ? $"Switch: {player.SwitchQueuedShots.Value} queued · {player.SwitchCharge.Value * 100:0}%" :
                     player.SwitchUnlocked ? $"Switch {player.SwitchCharge.Value * 100:0}% · {ready(player.SwitchRecoveryRemaining.Value)}" : "Switch is in the power case";

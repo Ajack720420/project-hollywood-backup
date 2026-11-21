@@ -38,6 +38,7 @@ Shader "ProjectHollywood/Pool water"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "RainRipples.hlsl"
+            #include "SwimWaves.hlsl"
 
             float _SunShowerRain, _SunShowerFlash;
             TEXTURE2D(_Ripples); SAMPLER(sampler_Ripples);
@@ -74,6 +75,7 @@ Shader "ProjectHollywood/Pool water"
                 half3 a = UnpackNormal(SAMPLE_TEXTURE2D(_Ripples, sampler_Ripples, uv + float2(.031, .019) * t));
                 half3 b = UnpackNormal(SAMPLE_TEXTURE2D(_Ripples, sampler_Ripples, uv * 1.73 + float2(-.027, .043) * t + .37));
                 float2 rain = RainRipples(i.positionWS.xz, t) * .3 * _SunShowerRain;
+                rain += SwimWaves(i.positionWS.xz, t);   // the surface bending round swimmers
                 half3 normal = normalize(half3((a.x + b.x) * _RippleStrength + rain.x, 1, (a.y + b.y) * _RippleStrength + rain.y));
 
                 half3 view = SafeNormalize(GetWorldSpaceViewDir(i.positionWS));

@@ -49,15 +49,22 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             void Floor(Material m, float x0, float z0, float x1, float z1, float y) => set[m].Quad(C(x0, y, z0), C(x1, y, z0), C(x1, y, z1), C(x0, y, z1), Vector3.up);
             void Ceil(float x0, float z0, float x1, float z1, float y) => set[ceiling].Quad(C(x0, y, z0), C(x1, y, z0), C(x1, y, z1), C(x0, y, z1), Vector3.down);
             // Ground floor: marble in the hall, the corridors and the kitchen; oak parquet in the rooms.
-            Floor(marbleFloor, -7f, -2f, 7f, 22f, f);
+            // Extend through doorway thresholds and corridor walls so the hollow podium never reveals green grass at door bottoms.
+            Floor(marbleFloor, -7.5f, -2f, 7.5f, 22f, f);
             foreach (int s in new[] { -1, 1 })
             {
-                float a = s * 7.5f, b = s * 24.5f;
-                Floor(marbleFloor, Mathf.Min(a, b), CorrS + .1f, Mathf.Max(a, b), CorrN - .1f, f);
-                Floor(oak, Mathf.Min(s * 7.5f, s * 18f), .5f, Mathf.Max(s * 7.5f, s * 18f), CorrS - .1f, f);
-                Floor(oak, Mathf.Min(s * 7.5f, s * 18f), CorrN + .1f, Mathf.Max(s * 7.5f, s * 18f), 19.5f, f);
-                Floor(s > 0 ? marbleFloor : oak, Mathf.Min(s * 18.5f, s * 24.5f), -.5f, Mathf.Max(s * 18.5f, s * 24.5f), CorrS - .1f, f);
-                Floor(marbleFloor, Mathf.Min(s * 18.5f, s * 24.5f), CorrN + .1f, Mathf.Max(s * 18.5f, s * 24.5f), 20.5f, f);
+                float wx0 = Mathf.Min(s * 7.25f, s * 18.25f), wx1 = Mathf.Max(s * 7.25f, s * 18.25f);
+                float px0 = Mathf.Min(s * 18.25f, s * 24.5f), px1 = Mathf.Max(s * 18.25f, s * 24.5f);
+                float cx0 = Mathf.Min(s * 7f, s * 24.5f), cx1 = Mathf.Max(s * 7f, s * 24.5f);
+                Floor(oak, wx0, .25f, wx1, CorrS, f);
+                Floor(oak, wx0, CorrN, wx1, 19.75f, f);
+                Floor(s > 0 ? marbleFloor : oak, px0, -.5f, px1, CorrS, f);
+                Floor(marbleFloor, px0, CorrN, px1, 20.5f, f);
+                Floor(marbleFloor, cx0, CorrS - .12f, cx1, CorrN + .12f, f + .002f);
+                // Crisp stone doorway saddles under corridor/wing doors.
+                foreach (float z in new[] { CorrS, CorrN })
+                    set[trim].Bevel(C(s * 12.75f, f + .005f, z), new Vector3(1.5f, .01f, .24f), Quaternion.identity, .003f);
+                set[trim].Bevel(C(s * 21.5f, f + .005f, CorrS), new Vector3(1.5f, .01f, .24f), Quaternion.identity, .003f);
             }
             // The upper floor: a slab over everything but the hall's double-height part and the service stairs' wells.
             float slabTop = Upper, slab = .22f;
@@ -82,10 +89,52 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                 Ceil(x0, z0, x1, z1, EaveWall - .25f);
                 boxes.Add((C((x0 + x1) * .5f, EaveWall - .15f, (z0 + z1) * .5f), new Vector3(x1 - x0, .2f, z1 - z0), Quaternion.identity));
             }
-            // A coffered band round the hall's ceiling and a ceiling rose for the chandelier.
+            // A coffered band round the hall's ceiling, transverse coffer ribs, and a ceiling rose for the chandelier.
             // Walked clockwise, so the cove stands out into the room.
             set[trim].Extrude(new[] { C(-7f, EaveWall - .55f, -2f), C(-7f, EaveWall - .55f, 22f), C(7f, EaveWall - .55f, 22f), C(7f, EaveWall - .55f, -2f) }, new[] { new Vector2(0f, 0f), new Vector2(.04f, .02f), new Vector2(.12f, .12f), new Vector2(.3f, .26f), new Vector2(.3f, .3f), new Vector2(0f, .3f) }, true);
             set[gold].Lathe(C(0f, EaveWall - .55f, 5f), new[] { new Vector2(.9f, 0f), new Vector2(.7f, .2f), new Vector2(0f, .3f) }, 16, false, true);
+            CeilingBeams(set, whitePaint, new Vector3(-6.9f, 0f, -1.9f), new Vector3(6.9f, 0f, 21.9f), EaveWall - .25f, 5, 2, .22f, .18f, true);
+            CeilingBeams(set, whitePaint, new Vector3(-6.9f, 0f, CorrS + .2f), new Vector3(6.9f, 0f, 21.8f), slabTop - slab, 2, 2, .18f, .12f, true);
+            foreach (int s in new[] { -1, 1 })
+            {
+                float wx0 = s > 0 ? 7.5f : -18f, wx1 = s > 0 ? 18f : -7.5f;
+                float px0 = s > 0 ? 18.5f : -24.5f, px1 = s > 0 ? 24.5f : -18.5f;
+                foreach (float cy in new[] { slabTop - slab, EaveWall - .25f })
+                {
+                    CeilingBeams(set, whitePaint, new Vector3(wx0, 0f, .4f), new Vector3(wx1, 0f, CorrS - .15f), cy, 2, 2, .15f, .11f, true);
+                    CeilingBeams(set, whitePaint, new Vector3(wx0, 0f, CorrN + .15f), new Vector3(wx1, 0f, 19.6f), cy, 1, 2, .15f, .11f, true);
+                    CeilingBeams(set, whitePaint, new Vector3(px0, 0f, -.4f), new Vector3(px1, 0f, CorrS - .15f), cy, 2, 1, .15f, .11f, true);
+                    // Transverse coffer ribs down the long wing & pavilion corridors so corridor ceilings match the rooms.
+                    CeilingBeams(set, whitePaint, new Vector3(wx0, 0f, CorrS + .1f), new Vector3(wx1, 0f, CorrN - .1f), cy, 3, 0, .14f, .1f, true);
+                    CeilingBeams(set, whitePaint, new Vector3(px0, 0f, CorrS + .1f), new Vector3(px1, 0f, CorrN - .1f), cy, 1, 0, .14f, .1f, true);
+                }
+            }
+            PerimeterInteriorTrim(set);
+        }
+
+        static void PerimeterInteriorTrim(GeoSet set)
+        {
+            var panel = Mat("Wainscot", new Color(.86f, .84f, .79f), .35f);
+            for (int i = 0; i < Outline.Length; i++)
+            {
+                var a = Outline[i]; var b = Outline[(i + 1) % Outline.Length];
+                var (s, e, dir) = Centreline(i);
+                var holes = HolesFor(a, b);
+                Geo.Opening ToOp(Hole h)
+                {
+                    float u = Vector3.Dot(FacePoint(a, b, h.centre) - s, dir);
+                    return h.arched ? Geo.Opening.Arch(u - h.width * .5f, u + h.width * .5f, h.sill, h.spring) : Geo.Opening.Square(u - h.width * .5f, u + h.width * .5f, h.sill, h.spring);
+                }
+                var groundOps = holes.Where(h => h.sill < Upper - .4f).Select(ToOp).ToArray();
+                var upperOps = holes.Where(h => h.spring + (h.arched ? h.width * .5f : 0f) > Upper + .2f).Select(h =>
+                {
+                    float u = Vector3.Dot(FacePoint(a, b, h.centre) - s, dir);
+                    float sill = Mathf.Max(Upper, h.sill), head = Mathf.Max(sill + .2f, h.spring);
+                    return h.arched && h.sill >= Upper ? Geo.Opening.Arch(u - h.width * .5f, u + h.width * .5f, sill, head) : Geo.Opening.Square(u - h.width * .5f, u + h.width * .5f, sill, head);
+                }).ToArray();
+                TrimInteriorWall(set, s, e, Ffl, Upper - .22f, WallT, whitePaint, panel, whitePaint, +1, true, true, true, groundOps);
+                TrimInteriorWall(set, s, e, Upper, EaveWall - .25f, WallT, whitePaint, panel, whitePaint, +1, true, true, true, upperOps);
+            }
         }
 
         // ---------------------------------------------------------------- walls
@@ -308,9 +357,14 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             set[whitePaint].Bevel(C(19.1f, Ffl + 1.1f, 9.6f), new Vector3(.6f, 2.2f, 1.3f), Quaternion.identity, .02f);
             boxes.Add((C(19.1f, Ffl + 1.1f, 9.6f), new Vector3(.6f, 2.2f, 1.3f), Quaternion.identity));
 
-            // The ballroom (west garden room): a DJ booth, a sunken dance floor look, speaker stacks.
+            // The ballroom (west garden room): a DJ booth, slatted walnut acoustic backdrop, sunken dance floor look, speaker stacks.
             set[blackLacquer].Box(C(-13f, Ffl + .02f, 5.5f), new Vector3(6f, .02f, 6f));
             DanceFloor(set, C(-13f, Ffl + .034f, 5.5f), 5.8f, 11);
+            set[blackLacquer].Box(C(-7.67f, Ffl + 1.85f, 5.5f), new Vector3(.04f, 3.1f, 4.4f));
+            set[gold].Box(C(-7.69f, Ffl + 3.42f, 5.5f), new Vector3(.06f, .06f, 4.52f));
+            set[gold].Box(C(-7.69f, Ffl + .28f, 5.5f), new Vector3(.06f, .05f, 4.52f));
+            for (float sz = 3.45f; sz <= 7.56f; sz += .22f)
+                set[Walnut].Box(C(-7.70f, Ffl + 1.85f, sz), new Vector3(.03f, 3.04f, .09f));
             DjBooth(set, boxes, C(-8.4f, Ffl, 5.5f), Vector3.left, 2.8f, .9f, 1.1f);
             foreach (int k in new[] { -1, 1 }) StageSpeaker(set, boxes, C(-8.1f, Ffl, 5.5f + k * 2.4f), Vector3.left, .9f, 1.8f, .8f);
             // The library: shelves along the walls, the desk, the deal table in front of it (MapLandmarks), and the bookcase
@@ -321,6 +375,15 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             boxes.Add((C(-15.5f, Ffl + .4f, 16.8f), new Vector3(2f, .8f, 1f), Quaternion.identity));   // the desk (ChateauDecor dresses it)
             var bookcase = Hide("Chateau library bookcase", C(-8.25f, Ffl, 17.4f), 270f, 1.0f, new Vector3(1.4f, 2.2f, 1.1f));
             set[shelfMat].Bevel(C(-7.95f, Ffl + 1.2f, 17.4f), new Vector3(.4f, 2.4f, 1.3f), Quaternion.identity, .02f);
+            set[shelfMat].Bevel(C(-7.99f, Ffl + 2.42f, 17.4f), new Vector3(.48f, .1f, 1.4f), Quaternion.identity, .015f);
+            foreach (float sz in new[] { -0.58f, 0f, 0.58f }) set[doorWood].Bevel(C(-8.155f, Ffl + 1.2f, 17.4f + sz), new Vector3(.05f, 2.36f, .09f), Quaternion.identity, .008f);
+            set[doorWood].Bevel(C(-8.155f, Ffl + .8f, 17.4f), new Vector3(.05f, .08f, 1.26f), Quaternion.identity, .008f);
+            foreach (float ds in new[] { -.29f, .29f })
+            {
+                set[doorWood].Bevel(C(-8.15f, Ffl + .4f, 17.4f + ds), new Vector3(.04f, .64f, .44f), Quaternion.identity, .008f);
+                set[gold].Box(C(-8.18f, Ffl + .62f, 17.4f + ds * .4f), new Vector3(.02f, .08f, .02f));
+            }
+            Books(set, C(-8.165f, Ffl + .88f, 16.88f), C(-8.165f, Ffl + .88f, 17.92f), Ffl + .88f, Ffl + 2.32f, Vector3.left);
             boxes.Add((C(-7.95f, Ffl + 1.2f, 17.4f), new Vector3(.4f, 2.4f, 1.3f), Quaternion.identity));
             // The bar (west pavilion): a long counter and stools, a back bar.
             Counter(set, boxes, C(-21.5f, Ffl, 6f), new Vector3(4.5f, 1.1f, .7f), Mat("BarFront", new Color(.16f, .09f, .06f), .45f), blackLacquer, gold);
@@ -360,9 +423,37 @@ namespace ProjectHollywood.Editor.FreakwoodHills
                 boxes.Add((rowAt + Vector3.up * .35f, new Vector3(3.4f, .7f, .9f), Quaternion.identity));
                 foreach (int s in new[] { -1, 0, 1 }) Recliner(set, rowAt + Vector3.right * (s * 1.12f), Vector3.back, velvet);
             }
+            set[gold].Bevel(C(-21.5f, Upper + 2f, -.385f), new Vector3(5.2f, 3f, .04f), Quaternion.identity, .018f);
+            set[blackLacquer].Box(C(-21.5f, Upper + 2f, -.37f), new Vector3(5.05f, 2.85f, .06f));
             set[Mat("CinemaScreen", new Color(.9f, .9f, .92f), .1f)].Box(C(-21.5f, Upper + 2f, -.35f), new Vector3(4.8f, 2.6f, .04f));
+            // Velvet stage console apron, warm valance cove glow, crimson acoustic wall panels, sconces, carpet & ceiling chandeliers.
+            var cinemaGlow = Mat("CinemaCoveGlow", new Color(1f, .86f, .62f), .9f, 0f, null, null, new Color(1.8f, 1.35f, .7f));
+            set[velvet].Bevel(C(-21.5f, Upper + .34f, -.24f), new Vector3(5.1f, .68f, .34f), Quaternion.identity, .02f);
+            set[gold].Box(C(-21.5f, Upper + .68f, -.22f), new Vector3(5.14f, .035f, .38f));
+            set[blackLacquer].Bevel(C(-21.5f, Upper + .42f, -.14f), new Vector3(1.1f, .24f, .24f), Quaternion.identity, .01f);
+            set[cinemaGlow].Box(C(-21.5f, Upper + 3.31f, -.1f), new Vector3(5.6f, .022f, .04f));
+            Rug(set, C(-21.5f, Upper + .013f, 4.4f), 4.2f, 6.6f, velvet, Mat("CinemaCream", new Color(.9f, .85f, .76f), .1f), gold);
+            foreach (float cz in new[] { 2.4f, 5.8f }) Chandelier(set, C(-21.5f, EaveWall - .26f, cz), .45f, .55f);
+            foreach (float sx in new[] { -24.22f, -18.78f })
+            {
+                Vector3 nrm = sx < -21.5f ? Vector3.right : Vector3.left;
+                foreach (float pz in new[] { 1.05f, 2.15f })
+                {
+                    set[velvet].Box(C(sx, Upper + 2.42f, pz), new Vector3(.024f, 1.62f, .82f));
+                    set[gold].Box(C(sx + nrm.x * .006f, Upper + 2.42f, pz), new Vector3(.018f, 1.68f, .88f));
+                    set[velvet].Box(C(sx + nrm.x * .012f, Upper + 2.42f, pz), new Vector3(.014f, 1.54f, .76f));
+                }
+                Sconce(set, C(sx, Upper + 2.35f, 1.6f), nrm);
+            }
+            set[velvet].Box(C(-24.22f, Upper + 2.42f, 5.8f), new Vector3(.024f, 1.62f, 1.15f));
+            Sconce(set, C(-24.22f, Upper + 2.35f, 5.1f), Vector3.right);
             var curtain = Hide("Chateau cinema curtain", C(-23.6f, Upper, .4f), 90f, 1.0f, new Vector3(1.3f, 2.1f, 1.1f));
-            set[velvet].Bevel(C(-23.9f, Upper + 1.5f, .4f), new Vector3(.25f, 3f, 1.4f), Quaternion.identity, .05f);
+            Rod(set, Brass, C(-24.65f, Upper + 3.52f, -.12f), C(-18.35f, Upper + 3.52f, -.12f), .03f, 8);
+            set[velvet].Bevel(C(-21.5f, Upper + 3.44f, -.12f), new Vector3(6.2f, .24f, .18f), Quaternion.identity, .03f);
+            set[gold].Box(C(-21.5f, Upper + 3.33f, -.03f), new Vector3(6.22f, .03f, .03f));
+            foreach (int s in new[] { -1, 1 })
+                for (int f = 0; f < 4; f++)
+                    set[velvet].Cylinder(C(-21.5f + s * (2.68f + f * .18f), Upper, -.16f), .12f, 3.48f, 10);
             boxes.Add((C(-24.1f, Upper + 1.5f, .4f), new Vector3(.2f, 3f, 1.4f), Quaternion.identity));
             ChateauDecor(set, boxes, root);
         }
@@ -370,22 +461,24 @@ namespace ProjectHollywood.Editor.FreakwoodHills
         /// <summary>A crystal chandelier: a gilded frame of rings and arms, prisms in glowing glass.</summary>
         static void Chandelier(GeoSet set, Vector3 top, float radius, float drop)
         {
-            var crystal = Mat("ChandelierCrystal", new Color(1f, .96f, .88f), .9f, 0f, null, null, new Color(1.8f, 1.5f, 1.05f));
-            set[gold].Box(top - Vector3.up * (drop * .3f), new Vector3(.04f, drop * .6f, .04f));
+            var crystal = Mat("ChandelierCrystal", new Color(1f, .96f, .88f), .9f, 0f, null, null, new Color(1.45f, 1.2f, .82f));
+            set[gold].Cylinder(top - Vector3.up * (drop * .88f), .028f, drop * .88f, 8);
             for (int ring = 0; ring < 3; ring++)
             {
-                float r = radius * (1f - ring * .3f), y = -drop * (.6f + ring * .14f);
+                float r = radius * (1f - ring * .28f), y = -drop * (.58f + ring * .15f);
                 int arms = 10 - ring * 2;
+                set[gold].Annulus(top + Vector3.up * y, Mathf.Max(.04f, r - .03f), r + .02f, 20);
                 for (int i = 0; i < arms; i++)
                 {
                     float a = i * Mathf.PI * 2f / arms + ring * .3f;
                     var p = top + new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r);
-                    set[gold].Box((top + Vector3.up * y + p) * .5f, new Vector3(.03f, .03f, r), Quaternion.LookRotation(new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a))));
-                    set[crystal].Lathe(p, new[] { new Vector2(.05f, 0f), new Vector2(.07f, .08f), new Vector2(.02f, .2f), new Vector2(0f, .22f) }, 6, false, true);
-                    set[crystal].Lathe(p - Vector3.up * .28f, new[] { new Vector2(0f, 0f), new Vector2(.04f, .1f), new Vector2(0f, .22f) }, 4, false, false);
+                    set[gold].Box((top + Vector3.up * y + p) * .5f, new Vector3(.026f, .026f, r), Quaternion.LookRotation(new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a))));
+                    set[crystal].Lathe(p, new[] { new Vector2(.045f, 0f), new Vector2(.06f, .08f), new Vector2(.02f, .18f), new Vector2(0f, .2f) }, 6, false, true);
+                    set[crystal].Lathe(p - Vector3.up * .24f, new[] { new Vector2(0f, 0f), new Vector2(.036f, .09f), new Vector2(0f, .19f) }, 4, false, false);
                 }
             }
-            set[crystal].Lathe(top - Vector3.up * drop, new[] { new Vector2(0f, 0f), new Vector2(.25f, .3f), new Vector2(.35f, .7f), new Vector2(0f, .9f) }, 12, false, false);
+            // Lower crystal finial drop hanging cleanly beneath the bottom tier.
+            set[crystal].Lathe(top - Vector3.up * (drop + .28f), new[] { new Vector2(0f, 0f), new Vector2(.14f, .14f), new Vector2(.16f, .24f), new Vector2(0f, .34f) }, 12, false, false);
         }
 
         // ---------------------------------------------------------------- doors, hiding spots, receipts, supplies, spawns
@@ -436,19 +529,23 @@ namespace ProjectHollywood.Editor.FreakwoodHills
         static void ChateauLights(Transform root)
         {
             var warm = new Color(1f, .86f, .66f);
-            PointLight(root, "Chandelier glow", C(0f, EaveWall - 3.6f, 5f), warm, 3.2f, 16f);
-            PointLight(root, "Gallery chandelier", C(0f, Upper - 1.2f, 17f), warm, 1.6f, 9f);
+            DownSpotLight(root, "Chandelier glow", C(0f, EaveWall - 3.2f, 5f), warm, 3.8f, 16f, 150f);
+            PointLight(root, "Chandelier bounce", C(0f, Ffl + 3.2f, 5f), warm, .65f, 13f);
+            DownSpotLight(root, "Gallery chandelier", C(0f, Upper - .45f, 17f), warm, 1.8f, 9f, 145f);
+            DownSpotLight(root, "Gallery upper light", C(0f, EaveWall - .45f, 17f), warm, 1.8f, 10f, 145f);
             foreach (int s in new[] { -1, 1 })
             {
-                PointLight(root, "Room light garden", C(s * 12.75f, Ffl + 3.6f, 5.5f), warm, 1.6f, 10f);
-                PointLight(root, "Room light front", C(s * 12.75f, Ffl + 3.4f, 16.6f), warm, 1.4f, 8f);
-                PointLight(root, "Corridor light", C(s * 16f, Ffl + 3.2f, 12.35f), warm, 1.1f, 9f);
-                PointLight(root, "Pavilion light", C(s * 21.5f, Ffl + 3.4f, 5f), warm, 1.5f, 9f);
-                PointLight(root, "Upper corridor light", C(s * 16f, Upper + 2.6f, 12.35f), warm, 1f, 9f);
-                PointLight(root, "Upper room light", C(s * 13f, Upper + 2.8f, 5f), warm, 1.3f, 9f);
-                PointLight(root, "Upper pavilion light", C(s * 21.5f, Upper + 2.8f, 5f), s < 0 ? new Color(.55f, .45f, 1f) : warm, 1.2f, 8f);
+                DownSpotLight(root, "Room light garden", C(s * 12.75f, Upper - .38f, 5.5f), warm, 2.2f, 10f, 146f);
+                PointLight(root, "Room fill garden", C(s * 12.75f, Ffl + 1.8f, 5.5f), warm, .45f, 9f);
+                DownSpotLight(root, "Room light front", C(s * 12.75f, Upper - .38f, 16.6f), warm, 1.9f, 8.5f, 145f);
+                DownSpotLight(root, "Corridor light", C(s * 16f, Upper - .35f, 12.35f), warm, 1.5f, 9f, 142f);
+                DownSpotLight(root, "Pavilion light", C(s * 21.5f, Upper - .38f, 5f), warm, 2f, 9f, 145f);
+                DownSpotLight(root, "Upper corridor light", C(s * 16f, EaveWall - .38f, 12.35f), warm, 1.35f, 9f, 142f);
+                DownSpotLight(root, "Upper room light", C(s * 13f, EaveWall - .38f, 5f), warm, 1.8f, 9f, 145f);
+                PointLight(root, "Upper room fill", C(s * 13f, Upper + 1.6f, 5f), warm, .4f, 8f);
+                DownSpotLight(root, "Upper pavilion light", C(s * 21.5f, EaveWall - .38f, 5f), s < 0 ? new Color(.55f, .45f, 1f) : warm, 1.65f, 8.5f, 144f);
             }
-            PointLight(root, "Ballroom party wash", C(-12.75f, Ffl + 3.4f, 4f), new Color(1f, .35f, .85f), 2f, 9f);
+            DownSpotLight(root, "Ballroom party wash", C(-12.75f, Upper - .42f, 4f), new Color(1f, .35f, .85f), 2.4f, 9f, 145f);
         }
     }
 }

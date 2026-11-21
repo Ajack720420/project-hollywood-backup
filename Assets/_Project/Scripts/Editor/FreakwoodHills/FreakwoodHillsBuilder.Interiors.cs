@@ -140,8 +140,8 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             var stone = modern ? marbleFloor : Mat("Travertine counter", new Color(.86f, .8f, .7f), .45f);
             var cabinets = modern ? whitePaint : Mat("SageCabinet", new Color(.52f, .58f, .48f), .35f);
 
-            // Living room (x 0-12, z 0-8): the sofa facing the front windows across a coffee table, on a rug; a lamp at the
-            // sofa's end, a plant in the corner by the kitchen arch, a canvas on the hall wall behind.
+            // Living room (x 0-12, z 0-8): chandelier over the coffee table, draped side window, art & sconces along the hall wall.
+            Chandelier(set, new Vector3(5.6f, f + h - .26f, 4.1f), .68f, .72f);
             Rug(set, new Vector3(5.5f, f + .013f, 4.7f), 4.4f, 3.3f, modern ? rugCream : rugBurgundy, modern ? rugNavy : rugCream, gold);
             Sofa(set, boxes, new Vector3(5.5f, f, 5.6f), Vector3.back, 3.2f, .95f, sofa, pillow, modern ? Brass : Walnut);
             CoffeeTable(set, boxes, new Vector3(5.5f, f, 3.9f), new Vector2(1.6f, .8f), stone);
@@ -156,36 +156,84 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             set[stone].Bevel(board + Vector3.up * .755f, new Vector3(2.24f, .03f, .47f), Quaternion.identity, .005f);
             set[Brass].Lathe(board + new Vector3(-.7f, .77f, 0f), new[] { new Vector2(.08f, 0f), new Vector2(.1f, .2f), new Vector2(.03f, .34f), new Vector2(.03f, .42f) }, 12, false, false);
             set[pendantGlow].Lathe(board + new Vector3(-.7f, 1.19f, 0f), new[] { new Vector2(.17f, 0f), new Vector2(.12f, .22f) }, 12, false, false);
+            set[rugBurgundy].Bevel(board + new Vector3(-.05f, .79f, 0f), new Vector3(.26f, .04f, .34f), Quaternion.Euler(0f, 8f, 0f), .005f);
+            set[gold].Box(board + new Vector3(-.05f, .82f, 0f), new Vector3(.22f, .03f, .28f));
             FlowerBowl(set, board + new Vector3(.55f, .77f, 0f), modern ? rugCream : flowerWhite);
             boxes.Add((board + Vector3.up * .4f, new Vector3(2.2f, .8f, .45f), Quaternion.identity));
             HousePlant(set, boxes, new Vector3(11.35f, f, .95f), 1.7f);
             Painting(set, new Vector3(7.6f, f + 1.85f, 7.92f), Vector3.back, 1.6f, 1f, modern ? 6 : 3);
+            foreach (float sx in new[] { 6.52f, 8.68f }) Sconce(set, new Vector3(sx, f + 1.85f, 7.92f), Vector3.back);
+            Painting(set, new Vector3(10.35f, f + 1.85f, 7.92f), Vector3.back, .95f, 1.25f, modern ? 0 : 7);
+            // Draped linen curtains & brass/iron rod framing the west living window (x .42, z 3.0..4.4).
+            var curtainMat = modern ? rugCream : Fabric("VillaDrapery", new Color(.84f, .79f, .71f));
+            Rod(set, modern ? blackPaint : Brass, new Vector3(.46f, f + 2.5f, 2.55f), new Vector3(.46f, f + 2.5f, 4.85f), .022f, 8);
+            foreach (float cz in new[] { 2.75f, 4.65f })
+                set[curtainMat].Bevel(new Vector3(.46f, f + 1.25f, cz), new Vector3(.12f, 2.46f, .38f), Quaternion.identity, .025f);
 
-            // Kitchen (x 12-20): the island (stools on the living side), the counter run on the end wall with a sink under
-            // the window, a cooktop and upper cabinets either side of the window, a tall fridge in the corner, pendants.
+            // Kitchen (x 12-20): glowing island pendants, styled island ends clear of center pickup, kitchen runner, cookware & culinary art.
             Island(set, new Vector3(16f, f, 4f), new Vector3(3f, .92f, 1.1f), cabinets, stone);
             boxes.Add((new Vector3(16f, f + .46f, 4f), new Vector3(3f, .92f, 1.1f), Quaternion.identity));
             foreach (float x in new[] { 15f, 16f, 17f }) BarStool(set, boxes, new Vector3(x, f, 2.95f), modern ? Fabric("TanLeather", new Color(.55f, .36f, .2f)) : sofa);
-            foreach (float x in new[] { 15f, 16f, 17f }) Pendant(set, new Vector3(x, f + h - .92f, 4f));
+            foreach (float x in new[] { 15f, 16f, 17f })
+            {
+                Pendant(set, new Vector3(x, f + h - .92f, 4f));
+                set[pendantGlow].Blob(new Vector3(x, f + h - 1.12f, 4f), Vector3.one * .065f, 6, 10);
+            }
+            Rug(set, new Vector3(17.75f, f + .013f, 4.1f), 1.15f, 3.8f, modern ? rugNavy : rugBurgundy, rugCream, gold);
+            // West island end: walnut cutting board, ceramic bowl of citrus & bottle; East end: espresso machine & mugs (center 16f left open for pickup).
+            set[Walnut].Bevel(new Vector3(14.85f, f + .935f, 3.95f), new Vector3(.42f, .03f, .32f), Quaternion.Euler(0, 6f, 0), .006f);
+            set[stone].Lathe(new Vector3(14.95f, f + .95f, 4.18f), new[] { new Vector2(.05f, 0f), new Vector2(.14f, .06f), new Vector2(.15f, .075f), new Vector2(0f, .02f) }, 12, false, false);
+            set[Mat("CitrusGold", new Color(.9f, .62f, .1f), .4f)].Blob(new Vector3(14.95f, f + 1.01f, 4.18f), new Vector3(.07f, .05f, .07f), 6, 10);
+            set[bottleGreen].Lathe(new Vector3(14.72f, f + .95f, 3.82f), new[] { new Vector2(.04f, 0f), new Vector2(.042f, .18f), new Vector2(.018f, .25f), new Vector2(.018f, .3f) }, 8, true, true);
+            set[blackPaint].Bevel(new Vector3(17.15f, f + 1.07f, 4.08f), new Vector3(.26f, .3f, .28f), Quaternion.identity, .012f);
+            set[Brass].Box(new Vector3(17.15f, f + 1.06f, 3.93f), new Vector3(.18f, .08f, .04f));
+            foreach (float mz in new[] { 3.74f, 3.86f })
+                set[whitePaint].Lathe(new Vector3(16.95f, f + .92f, mz), new[] { new Vector2(.038f, 0f), new Vector2(.04f, .09f) }, 10, true, true);
             set[blackPaint].Box(new Vector3(19.25f, f + .05f, 4f), new Vector3(.5f, .1f, 4.9f));
             set[cabinets].Bevel(new Vector3(19.27f, f + .5f, 4f), new Vector3(.6f, .8f, 5f), Quaternion.identity, .01f);
             for (int i = 1; i < 6; i++) set[blackPaint].Box(new Vector3(18.965f, f + .5f, 1.5f + i * 5f / 6f), new Vector3(.01f, .66f, .008f));
+            for (int i = 0; i < 6; i++) set[Brass].Box(new Vector3(18.955f, f + .68f, 1.65f + i * 5f / 6f), new Vector3(.016f, .14f, .016f));
             set[stone].Bevel(new Vector3(19.25f, f + .9f, 4f), new Vector3(.68f, .05f, 5.04f), Quaternion.identity, .006f);
+            // Split backsplash either side of the east kitchen window [3.0..4.4] and crisp shaker doors / pulls on upper cupboards & island.
+            foreach (var (bz0, bz1) in new[] { (1.52f, 2.91f), (4.49f, 6.48f) })
+                set[modern ? SubwayTile : stone].Box(new Vector3(19.585f, f + 1.3f, (bz0 + bz1) * .5f), new Vector3(.022f, .76f, bz1 - bz0));
+            foreach (int i in new[] { 0, 1, 2 }) set[Brass].Box(new Vector3(16f + (i - 1) * .95f, f + .7f, 3.44f), new Vector3(.18f, .018f, .018f));
             set[darkGlass].Box(new Vector3(19.28f, f + .925f, 3.7f), new Vector3(.42f, .01f, .55f));
             set[blackPaint].Box(new Vector3(19.25f, f + .93f, 5.6f), new Vector3(.5f, .012f, .6f));
+            set[Brass].Lathe(new Vector3(19.25f, f + .938f, 5.5f), new[] { new Vector2(.1f, 0f), new Vector2(.11f, .14f), new Vector2(.03f, .18f) }, 12, true, true);
             set[Brass].Cylinder(new Vector3(19.52f, f + .92f, 3.7f), .02f, .3f, 6);
+            Painting(set, new Vector3(13.3f, f + 1.85f, .40f), Vector3.forward, .95f, .75f, modern ? 5 : 4);
             boxes.Add((new Vector3(19.25f, f + .46f, 4f), new Vector3(.6f, .92f, 5f), Quaternion.identity));
             foreach (var (z0, z1) in new[] { (1.5f, 2.8f), (4.6f, 6.5f) })
-                set[cabinets].Bevel(new Vector3(19.47f, f + 2.05f, (z0 + z1) * .5f), new Vector3(.35f, .75f, z1 - z0), Quaternion.identity, .01f);
+            {
+                float cz = (z0 + z1) * .5f, span = z1 - z0;
+                set[cabinets].Bevel(new Vector3(19.47f, f + 2.05f, cz), new Vector3(.35f, .75f, span), Quaternion.identity, .01f);
+                int nd = span > 1.5f ? 3 : 2;
+                float dw = span / nd;
+                for (int d = 0; d < nd; d++)
+                {
+                    float dz = z0 + dw * (d + .5f);
+                    set[stone].Box(new Vector3(19.29f, f + 2.05f, dz), new Vector3(.012f, .6f, dw - .1f));
+                    set[cabinets].Box(new Vector3(19.285f, f + 2.05f, dz), new Vector3(.01f, .52f, dw - .16f));
+                    set[Brass].Box(new Vector3(19.275f, f + 1.82f, dz + (d % 2 == 0 ? .1f : -.1f)), new Vector3(.016f, .11f, .016f));
+                }
+            }
             var fridge = new Vector3(19.25f, f + 1f, 7.15f);
             set[modern ? Mat("BrushedSteel", new Color(.72f, .73f, .74f), .6f, .9f) : cabinets].Bevel(fridge, new Vector3(.62f, 2f, .78f), Quaternion.identity, .02f);
             set[Brass].Box(fridge + new Vector3(-.33f, .1f, -.3f), new Vector3(.025f, .9f, .025f));
             boxes.Add((fridge, new Vector3(.62f, 2f, .78f), Quaternion.identity));
 
-            // Bedroom (x 0-8, z 10-14): the bed, its head to the back wall, a canvas over it, a rug, a reading light.
+            // Bedroom (x 0-8, z 10-14): nightstand + warm bedside lamp, tufted bench, companion art & warm pendant, keeping back window [2.4..3.6] clear.
             Rug(set, new Vector3(4f, f + .013f, 12f), 2.9f, 2.5f, modern ? rugNavy : rugCream, modern ? rugCream : rugBurgundy, gold);
             Bed(set, boxes, new Vector3(4f, f, 12.3f), Vector3.forward, 1.9f, 2f, Fabric("Linen", new Color(.93f, .91f, .86f)),
                 modern ? Fabric("GreyVelvet", new Color(.42f, .43f, .45f)) : Fabric("RustVelvet", new Color(.55f, .26f, .16f)), pillow);
+            var nstand = new Vector3(5.45f, f, 13.35f);
+            set[Walnut].Bevel(nstand + Vector3.up * .28f, new Vector3(.52f, .56f, .46f), Quaternion.identity, .012f);
+            foreach (float dy in new[] { .18f, .42f }) set[Brass].Box(nstand + new Vector3(0f, dy, -.235f), new Vector3(.14f, .018f, .016f));
+            set[Brass].Lathe(nstand + new Vector3(0f, .56f, 0f), new[] { new Vector2(.06f, 0f), new Vector2(.07f, .16f), new Vector2(.025f, .26f) }, 10, true, true);
+            set[pendantGlow].Lathe(nstand + new Vector3(0f, .82f, 0f), new[] { new Vector2(.15f, 0f), new Vector2(.1f, .18f) }, 10, true, true);
+            boxes.Add((nstand + Vector3.up * .28f, new Vector3(.52f, .56f, .46f), Quaternion.identity));
+            Chandelier(set, new Vector3(4f, f + h - .2f, 12.1f), .45f, .55f);
             Painting(set, new Vector3(4.5f, f + 1.95f, 13.62f), Vector3.back, .8f, .55f, modern ? 2 : 5);
             Sconce(set, new Vector3(5.32f, f + 1.45f, 13.64f), Vector3.back);
 
@@ -198,9 +246,16 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             Sofa(set, boxes, new Vector3(13.05f, f, 12.4f), Vector3.left, 1f, .9f, pillow, sofa, Walnut);
             FloorLamp(set, boxes, new Vector3(13.45f, f, 13.4f));
 
-            // Bathroom (x 14-20): the vanity on the back wall, a freestanding tub, a plant.
+            // Bathroom (x 14-20): vanity sconces, bath runner rug, heated brass towel rail, apothecary jars & flush ceiling lantern.
             Vanity(set, new Vector3(18.6f, f, 13.65f), Vector3.back, 1.6f, .6f);
             boxes.Add((new Vector3(18.6f, f + .45f, 13.35f), new Vector3(1.6f, .9f, .6f), Quaternion.identity));
+            foreach (float sx in new[] { 17.64f, 19.52f }) Sconce(set, new Vector3(sx, f + 1.6f, 13.62f), Vector3.back);
+            foreach (float jx in new[] { 17.98f, 18.14f })
+                set[whitePaint].Lathe(new Vector3(jx, f + .92f, 13.38f), new[] { new Vector2(.045f, 0f), new Vector2(.045f, .14f), new Vector2(.025f, .17f) }, 8, true, true);
+            Rug(set, new Vector3(17.2f, f + .013f, 12.1f), 2.1f, 1.05f, rugCream, pillow, gold);
+            Rod(set, Brass, new Vector3(15.55f, f + 1.25f, 13.56f), new Vector3(16.25f, f + 1.25f, 13.56f), .016f, 8);
+            set[whitePaint].Bevel(new Vector3(15.9f, f + 1.02f, 13.56f), new Vector3(.45f, .46f, .04f), Quaternion.identity, .012f);
+            set[pendantGlow].Lathe(new Vector3(17.2f, f + h - .28f, 12.1f), new[] { new Vector2(.22f, 0f), new Vector2(.2f, .16f), new Vector2(0f, .18f) }, 14, true, true);
             Bathtub(set, boxes, new Vector3(14.7f, f, 12.45f), Vector3.forward, 1.7f, .8f);
             HousePlant(set, boxes, new Vector3(19.4f, f, 10.55f), 1.2f);
         }

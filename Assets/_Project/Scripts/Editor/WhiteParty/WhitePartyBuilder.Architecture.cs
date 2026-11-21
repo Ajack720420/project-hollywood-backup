@@ -130,11 +130,11 @@ namespace ProjectHollywood.Editor.WhiteParty
             archCorniceIron = FlintPbr("CorniceIron", "SheetMetal002", new Color(.2f, .18f, .17f), .7f, .7f);
             archSashBlack = Mat("SashBlack", new Color(.07f, .07f, .075f), .45f);
             archSashGreen = Mat("SashGreen", new Color(.06f, .17f, .12f), .45f);
-            archDim = Mat("WarmWindowDim", new Color(.7f, .5f, .35f), .9f, 0, null, null, new Color(.9f, .55f, .3f));
+            archDim = Mat("WarmWindowDim", new Color(.7f, .5f, .35f), .9f, 0, null, null, new Color(.55f, .34f, .19f));
             archTv = Mat("WindowTv", new Color(.24f, .27f, .34f), .9f, 0, null, null, new Color(.22f, .28f, .48f));
-            archFluoro = Mat("WindowFluorescent", new Color(.8f, .85f, .8f), .9f, 0, null, null, new Color(1.1f, 1.2f, 1.1f));
+            archFluoro = Mat("WindowFluorescent", new Color(.8f, .85f, .8f), .9f, 0, null, null, new Color(.68f, .76f, .7f));
             archBlind = Mat("BlindCream", new Color(.62f, .58f, .5f), .2f);
-            archBlindLit = Mat("BlindLit", new Color(.85f, .7f, .5f), .2f, 0, null, null, new Color(1.1f, .78f, .45f));
+            archBlindLit = Mat("BlindLit", new Color(.85f, .7f, .5f), .2f, 0, null, null, new Color(.72f, .52f, .3f));
             archAc = Mat("AirConditioner", new Color(.7f, .7f, .66f), .35f, .3f);
             archShop = Mat("ShopDisplay", new Color(.5f, .45f, .38f), .6f, 0, null, null, new Color(.5f, .4f, .28f));
         }

@@ -4,7 +4,7 @@ using ProjectHollywood.Gameplay;
 
 namespace ProjectHollywood.Headless.Tests
 {
-    /// <summary>When the night mist hides a static piece completely (FogDetailCulling on phones).</summary>
+    /// <summary>When the night mist hides a static piece completely, or deeply enough to skip High's normals prepass (FogDetailCulling).</summary>
     public sealed class FogCullRulesTests
     {
         const float Outdoors = .026f;   // Detroit and the After-Party's exp2 mist
@@ -101,6 +101,31 @@ namespace ProjectHollywood.Headless.Tests
         {
             Assert.Less(FogCullRules.CullDepth(1f, Outdoors, FogCullRules.PixelsPerRadian(90f)),
                 FogCullRules.CullDepth(1f, Outdoors, FogCullRules.PixelsPerRadian(50f)));
+        }
+
+        [Test]
+        public void OnlyPiecesDeepInTheMistSkipTheNormalsPrepass()
+        {
+            float depth = FogCullRules.PrepassDepth(Outdoors);
+            // There the mist leaves a piece the prepass share of its colour; outdoors that is about 67 m, inside the far clip.
+            Assert.AreEqual(FogCullRules.PrepassTransmittance, FogCullRules.Transmittance(depth, Outdoors), 1e-4);
+            Assert.That(depth, Is.InRange(60f, 75f));
+            // Judged a little nearer than it is, like the culling; nothing level with or behind the camera.
+            Assert.IsFalse(FogCullRules.SkipsPrepass(depth, depth));
+            Assert.IsTrue(FogCullRules.SkipsPrepass(depth / FogCullRules.StaleMargin + .1f, depth));
+            Assert.IsFalse(FogCullRules.SkipsPrepass(-5f, depth));
+            // Indoors the haze is thin: nothing a room holds skips it, and clear air never does.
+            Assert.Greater(FogCullRules.PrepassDepth(Indoors), 250f);
+            Assert.IsTrue(float.IsPositiveInfinity(FogCullRules.PrepassDepth(0f)));
+        }
+
+        [Test]
+        public void ThePrepassSkipNeedsNoEyeRuleSinceThePieceStillDraws()
+        {
+            // A rooftop far up the street keeps its silhouette (it is not culled) but loses its prepass draw.
+            float depth = FogCullRules.PrepassDepth(Outdoors);
+            Assert.IsFalse(FogCullRules.Hidden(100f, 60f, 6f, 1.7f), "still drawn");
+            Assert.IsTrue(FogCullRules.SkipsPrepass(100f, depth), "but without its prepass draw");
         }
     }
 }

@@ -43,8 +43,13 @@ namespace ProjectHollywood.Audio
             pitch = 1f;
             if (_samples.TryGetValue(cue, out var variants) && variants.Length > 0)
             {
-                int pick = Random.Range(0, variants.Length);
-                if (variants.Length > 1 && _lastSample.TryGetValue(cue, out int last) && pick == last) pick = (pick + 1) % variants.Length;
+                int pick;
+                if (variants.Length > 1 && _lastSample.TryGetValue(cue, out int last))
+                {
+                    pick = Random.Range(0, variants.Length - 1);
+                    if (pick >= last) pick++;
+                }
+                else pick = Random.Range(0, variants.Length);
                 _lastSample[cue] = pick;
                 pitch = 1f + Random.Range(-samplePitchVariance, samplePitchVariance);
                 if (variants[pick] != null) return variants[pick];

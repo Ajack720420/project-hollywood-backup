@@ -106,6 +106,10 @@ namespace ProjectHollywood.Editor.CristalLake
             long tris = filters.Sum(f => Tris(f.sharedMesh));
             foreach (var g in filters.GroupBy(f => f.transform.root.name).OrderByDescending(g => g.Sum(f => Tris(f.sharedMesh))))
                 log.Add($"tris by root {g.Key}: {g.Sum(f => Tris(f.sharedMesh)):N0} in {g.Count()} renderers");
+            // (2026-11-09) by material too, top 25: which kind of surface the triangles go to (foliage vs bark vs buildings).
+            foreach (var g in filters.Where(f => f.TryGetComponent<Renderer>(out var rr) && rr.sharedMaterial).GroupBy(f => f.GetComponent<Renderer>().sharedMaterial.name)
+                .OrderByDescending(g => g.Sum(f => Tris(f.sharedMesh))).Take(25))
+                log.Add($"tris by material {g.Key}: {g.Sum(f => Tris(f.sharedMesh)):N0} in {g.Count()} renderers");
             foreach (var g in filters.GroupBy(f => f.sharedMesh).OrderByDescending(g => g.Count() * Tris(g.Key)).Take(20))
                 log.Add($"heavy mesh {g.Key.name}: {g.Count()} x {Tris(g.Key):N0} = {g.Count() * Tris(g.Key):N0}");
             log.Insert(0, $"Cristal Lake built: interiors {interiorCount}, yards {yardCount}, network objects {UnityEngine.Object.FindObjectsByType<Unity.Netcode.NetworkObject>(FindObjectsSortMode.None).Length}, renderers {renderers}, triangles {tris:N0}, meshes {pendingCount}, trees {treeCount}, colliders {UnityEngine.Object.FindObjectsByType<Collider>(FindObjectsSortMode.None).Length}");
@@ -139,7 +143,8 @@ namespace ProjectHollywood.Editor.CristalLake
 
         static void ResetState()
         {
-            log.Clear(); interiorCount = yardCount = 0; meshNames.Clear(); matCache.Clear(); pendingMeshes.Clear(); pendingCount = 0;
+            flintDone.Clear(); // Materials are reset on every build; reapply their PBR maps in this build too.
+            log.Clear(); interiorCount = yardCount = 0; meshNames.Clear(); matCache.Clear(); roofMaterials.Clear(); noShadowMaterials.Clear(); shadowOnlyMaterials.Clear(); pendingMeshes.Clear(); pendingCount = 0;
             guestSpawns.Clear(); hunterSpawns.Clear(); reservedDoors.Clear(); keepClear.Clear(); treeCount = 0;
             rng = new System.Random(2026_11_06);
         }
@@ -198,12 +203,17 @@ namespace ProjectHollywood.Editor.CristalLake
             foreach (var kv in set.parts)
             {
                 if (kv.Value.Empty) continue;
+                if (kv.Key.name == "CL_LogBark" || kv.Key.name == "CL_MossyLog") kv.Value.SwapUvAxes();
                 var go = new GameObject(name + " - " + kv.Key.name.Replace("CL_", ""));
                 go.transform.SetParent(parent, false);
                 go.AddComponent<MeshFilter>().sharedMesh = Queue(kv.Value.ToMesh(name), name + "_" + kv.Key.name);
                 var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = kv.Key;
                 bool glows = kv.Key.IsKeywordEnabled("_EMISSION");
-                r.shadowCastingMode = kv.Key.renderQueue >= 3000 || glows ? ShadowCastingMode.Off : shadows; r.receiveShadows = receiveShadows;
+                r.shadowCastingMode = kv.Key.renderQueue >= 3000 || glows ? ShadowCastingMode.Off
+                    : shadowOnlyMaterials.Contains(kv.Key) ? ShadowCastingMode.ShadowsOnly
+                    : noShadowMaterials.Contains(kv.Key) ? ShadowCastingMode.Off
+                    : shadows == ShadowCastingMode.On && roofMaterials.Contains(kv.Key) ? ShadowCastingMode.TwoSided : shadows;
+                r.receiveShadows = receiveShadows;
                 go.isStatic = true;
                 made.Add(go);
             }
@@ -356,11 +366,11 @@ namespace ProjectHollywood.Editor.CristalLake
 
         static void Materials()
         {
-            logWall = Mat("LogWall", new Color(.8f, .68f, .56f), .22f, 0f, Sheet("LogWall_v1", 512, 512, LogWallPixels, true));
+            logWall = Mat("LogWall", new Color(1f, .98f, .95f), .22f, 0f, Sheet("LogWall_v1", 512, 512, LogWallPixels, true));
             logEnd = Flint(Mat("LogEnds", new Color(.48f, .4f, .35f), .2f), "Wood095");
             chinking = Mat("Chinking", new Color(.42f, .4f, .36f), .1f);
             planks = Flint(Mat("WeatheredPlanks", new Color(.5f, .47f, .46f), .26f), "Wood095", normalScale: .8f);
-            floorBoards = Flint(Mat("FloorBoards", new Color(.62f, .55f, .47f), .3f), "WoodFloor054", normalScale: .7f);
+            floorBoards = Flint(Mat("FloorBoards", new Color(.83f, .79f, .74f), .3f), "WoodFloor054", normalScale: .7f);
             deckBoards = Flint(Mat("DeckBoards", new Color(.92f, .88f, .84f), .24f), "WoodSiding006", tiling: 2f);
             // Only the carpet, the dock and the mud are wet.
             wetPlanks = Flint(Mat("WetDockPlanks", new Color(.32f, .28f, .25f), .72f), "Wood095", contrast: .6f);
@@ -373,17 +383,17 @@ namespace ProjectHollywood.Editor.CristalLake
             gold = Mat("GoldRecord", new Color(1f, .78f, .38f), .82f, 1f);
             platinum = Mat("PlatinumRecord", new Color(.86f, .88f, .92f), .86f, 1f);
             brass = Mat("Brass", new Color(.86f, .66f, .34f), .6f, .9f);
-            steel = Flint(Mat("GalvanisedSteel", new Color(.5f, .52f, .54f), .45f, .35f), "Metal055B", albedo: false);
+            steel = Flint(Mat("GalvanisedSteel", new Color(.32f, .33f, .35f), .45f, .35f), "Metal055B", albedo: false);
             rust = Flint(Mat("RustedSteel", new Color(.7f, .55f, .45f), .3f, .2f), "Rust001");
             whitePaint = Mat("WhitePaint", new Color(.86f, .86f, .84f), .55f);
             blackPaint = Mat("BlackEnamel", new Color(.02f, .02f, .024f), .6f, .2f);
             cream = Mat("CreamPaint", new Color(.8f, .74f, .6f), .3f);
-            plaster = Flint(Mat("PineBoardInterior", new Color(.59f, .48f, .37f), .25f), "Wood095");
-            ceilingWood = Flint(Mat("CeilingBoards", new Color(.41f, .33f, .25f), .2f), "Wood095");
-            rugRed = Mat("WoolRug", new Color(.42f, .1f, .08f), .05f, 0f, Tex(WpTex + "Carpet001", "_Color"), null);
+            plaster = Flint(Mat("PineBoardInterior", new Color(.72f, .69f, .65f), .18f), "Wood095");
+            ceilingWood = Flint(Mat("CeilingBoards", new Color(.56f, .52f, .47f), .15f), "Wood095");
+            rugRed = Mat("WoolRug", new Color(.48f, .12f, .09f), .04f, 0f, Sheet("WovenRug_v1", 256, 256, WovenRugPixels, true), null);
             leather = Flint(Mat("BrownLeather", new Color(.22f, .12f, .07f), .45f), "AIGenLeather001", albedo: false, tiling: 4f);
             whiteLeather = Flint(Mat("WhiteLeather", new Color(.86f, .84f, .8f), .5f), "AIGenLeather001", albedo: false, tiling: 4f);
-            canvas = Mat("MarqueeCanvas", new Color(.86f, .85f, .82f), .15f, 0f, null, Tex(WpTex + "Fabric076", "_NormalGL"), null, .3f);
+            canvas = CanvasMaterial("MarqueeCanvas", new Color(.8f, .79f, .77f));   // welded panels, stitching, weave (CristalLakeBuilder.Canvas.cs); was a flat .86 white
             glowWarm = Mat("BulbWarm", new Color(1f, .82f, .55f), .3f, 0f, null, null, new Color(2.2f, 1.4f, .65f));
             glowDead = Mat("BulbDead", new Color(.08f, .07f, .06f), .9f);
             // Oil and battery lanterns: they stay lit when Diddy cuts the camp's power (GeneratorRules).
@@ -393,12 +403,13 @@ namespace ProjectHollywood.Editor.CristalLake
             glowScreen = Mat("ScreenGlow", new Color(.5f, .6f, .8f), .8f, 0f, null, null, new Color(.35f, .45f, .7f));
             ExteriorMaterials();
 
-            bark = Mat("PineBark", new Color(.42f, .36f, .3f), .1f, 0f, Tex(WpTex + "Bark001", "_Color"), Tex(WpTex + "Bark001", "_NormalGL"));
+            bark = NaturalPineBark();
             var foliage = Tex(ExtTex + "Foliage001", "_Color");
-            needles = Mat("PineNeedles", new Color(.12f, .16f, .125f), .06f, 0f, foliage, null);
+            needles = NeedleMaterial("PineNeedles", new Color(.2f, .2f, .19f));   // drawn fir sprigs (CristalLakeBuilder.Needles.cs), was a leaf-pile photo
             needlesFar = Mat("PineNeedlesFar", new Color(.06f, .085f, .07f), .02f);
             undergrowth = Mat("Undergrowth", new Color(.1f, .135f, .085f), .04f, 0f, foliage, Tex(ExtTex + "Foliage001", "_NormalGL"));
-            moss = Mat("MossyLog", new Color(.32f, .34f, .22f), .15f, 0f, Tex(WpTex + "Bark001", "_Color"), Tex(WpTex + "Bark001", "_NormalGL"));
+            logBark = NaturalBarkMaterial("LogBark", new Color(.9f, .88f, .84f));
+            moss = NaturalBarkMaterial("MossyLog", new Color(.68f, .75f, .56f));
             wetMud = Flint(Mat("WetMud", new Color(.11f, .09f, .07f), .78f), "Ground068", normalScale: .8f, contrast: .5f);
             // The red carpet: a deep wet red, near enough to a trail of blood (the photo is already a deep red).
             redCarpet = Mat("WetRedCarpet", new Color(.5f, .06f, .07f), .62f, 0f, Tex(WpTex + "Carpet001", "_Color"), Tex(WpTex + "Carpet001", "_NormalGL"), null, .5f);
@@ -432,6 +443,27 @@ namespace ProjectHollywood.Editor.CristalLake
             return px;
         }
 
+        // Woven kilim/diamond rug pattern so large interior carpets read as rich textile rather than a flat slab.
+        static Color[] WovenRugPixels()
+        {
+            const int n = 256; var px = new Color[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float u = (x / (float)n * 8f) % 1f, v = (y / (float)n * 8f) % 1f;
+                    float du = Mathf.Abs(u - .5f), dv = Mathf.Abs(v - .5f);
+                    float d = du + dv;
+                    bool goldMotif = Mathf.Abs(d - .34f) < .045f || (du < .08f && dv < .08f);
+                    bool darkLine = Mathf.Abs(d - .52f) < .03f;
+                    float weave = ((x + y) % 2 == 0 ? .04f : -.04f) + (Hash(x, y, 73) - .5f) * .06f;
+                    Color baseCol = goldMotif ? new Color(.84f, .68f, .42f) : darkLine ? new Color(.48f, .38f, .34f) : new Color(.94f, .9f, .86f);
+                    baseCol += new Color(weave, weave, weave, 0f);
+                    baseCol.a = 1f;
+                    px[y * n + x] = baseCol;
+                }
+            return px;
+        }
+
         // Chain-link diamonds of galvanised wire, cut out (alpha) between the wires.
         static Color[] ChainLinkPixels()
         {
@@ -459,22 +491,76 @@ namespace ProjectHollywood.Editor.CristalLake
             moon.name = "Moonlight"; moon.transform.SetParent(night, true);
             // A low moon in the south-south-west: looking out over the lake from the lodge, it hangs over the water.
             moon.transform.rotation = Quaternion.Euler(34f, 18f, 0f);
-            moon.color = new Color(.7f, .78f, 1f); moon.intensity = .46f;   // NightLightingDirector multiplies by its moon gain
-            moon.shadows = LightShadows.Soft; moon.shadowStrength = .75f; moon.shadowBias = .06f; moon.shadowNormalBias = .5f;
+            moon.color = new Color(.8f, .83f, .9f); moon.intensity = .46f;   // NightLightingDirector multiplies by its moon gain (colour 2026-11-09: was .66/.75/.97, the whole level read "blue shaded")
+            moon.shadows = LightShadows.Soft; moon.shadowStrength = .86f; moon.shadowBias = .06f; moon.shadowNormalBias = .5f;
             RenderSettings.sun = moon;
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(.24f, .27f, .36f); RenderSettings.ambientEquatorColor = new Color(.19f, .205f, .25f);
+            RenderSettings.ambientSkyColor = new Color(.26f, .27f, .3f); RenderSettings.ambientEquatorColor = new Color(.2f, .2f, .215f);
             RenderSettings.ambientGroundColor = new Color(.12f, .12f, .13f);
             RenderSettings.ambientIntensity = 1f; RenderSettings.reflectionIntensity = .25f;
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
             // Fog off the lake: blue-black, thick enough to swallow the far shore and the woods, thin enough to read the trail.
-            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared; RenderSettings.fogDensity = .0145f;
-            RenderSettings.fogColor = new Color(.13f, .155f, .2f);   // moonlit haze: trunks silhouette against it (was .085/.1/.135, black on black)
+            // (Scarier, 2026-11-07: .0145 -> .019. Inside the 18 m a guest sees Diddy at, it costs 4% of contrast; at 40 m the woods
+            // are half gone and the far shore is a shape in the murk. Greyer and a touch green rather than clean blue.)
+            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared; RenderSettings.fogDensity = .019f;
+            RenderSettings.fogColor = new Color(.13f, .138f, .145f);   // moonlit haze: trunks silhouette against it (was .085/.1/.135, black on black)
             NightSky();
             camera.clearFlags = CameraClearFlags.Skybox; camera.backgroundColor = RenderSettings.fogColor; camera.allowHDR = true;
             if (!camera.TryGetComponent<UniversalAdditionalCameraData>(out var data)) data = camera.gameObject.AddComponent<UniversalAdditionalCameraData>();
             data.renderPostProcessing = true; data.requiresDepthTexture = true;
             var volume = night.gameObject.AddComponent<Volume>(); volume.isGlobal = true; volume.priority = 100; volume.sharedProfile = NightGrade();
+            // Indoors a lighter grade takes over as the view goes inside (IndoorGradeVolume follows the indoor blend).
+            var indoor = new GameObject(IndoorGradeName); indoor.transform.SetParent(night, false);
+            var indoorVolume = indoor.AddComponent<Volume>(); indoorVolume.isGlobal = true; indoorVolume.priority = 101; indoorVolume.weight = 0f;
+            indoorVolume.sharedProfile = IndoorGrade(); indoor.AddComponent<IndoorGradeVolume>();
+            LakeMist();
+        }
+
+        public const string IndoorGradeName = "Indoor grade";
+
+        /// <summary>The rooms' grade: lamp warmth back, softer contrast, a lighter vignette; grain and bloom carry on from the night.</summary>
+        static VolumeProfile IndoorGrade()
+        {
+            string path = AssetRoot + "/Generated/CL_IndoorGrade.asset";
+            var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(path);
+            if (!profile) { profile = ScriptableObject.CreateInstance<VolumeProfile>(); AssetDatabase.CreateAsset(profile, path); }
+            foreach (var c in profile.components.ToArray()) UnityEngine.Object.DestroyImmediate(c, true);
+            profile.components.Clear();
+            T Add<T>() where T : VolumeComponent { var c = profile.Add<T>(false); c.name = typeof(T).Name; AssetDatabase.AddObjectToAsset(c, profile); return c; }
+            var color = Add<ColorAdjustments>(); color.postExposure.Override(.95f); color.contrast.Override(8f); color.saturation.Override(-5f);
+            var wb = Add<WhiteBalance>(); wb.temperature.Override(-2f); wb.tint.Override(0f);
+            var split = Add<SplitToning>(); split.shadows.Override(new Color(.5f, .5f, .5f)); split.highlights.Override(new Color(.5f, .5f, .5f)); split.balance.Override(0f);
+            var lgg = Add<LiftGammaGain>(); lgg.lift.Override(new Vector4(1f, 1f, 1f, 0f)); lgg.gain.Override(new Vector4(1.02f, 1f, 1f, 0f));
+            var vignette = Add<Vignette>(); vignette.intensity.Override(.27f); vignette.smoothness.Override(.48f);
+            EditorUtility.SetDirty(profile);
+            return profile;
+        }
+
+        /// <summary>Mist lying on the lake, drifting (the Detroit ground-mist volume shader: depth-clipped, densest at the water,
+        /// feathered at its edges, warmed round the nearest lamps). Its top stays under the yacht's deck and the box stops short of
+        /// the boathouse, so no room has mist in it; the dock, the swim and the yacht's hull stand in it.</summary>
+        static void LakeMist()
+        {
+            var shader = Shader.Find("ProjectHollywood/Detroit drifting ground mist");
+            if (!shader) { log.Add("WARN no ground mist shader"); return; }
+            var centre = new Vector3(0f, (L.WaterY + 1.2f) * .5f, 0f); var size = new Vector3(L.LakeA * 2f + 4f, 1.2f - L.WaterY, 82f);
+            string path = Mats + "/CL_LakeMist.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (!material) { material = new Material(shader); AssetDatabase.CreateAsset(material, path); } else material.shader = shader;
+            material.SetVector("_VolumeMin", centre - size * .5f); material.SetVector("_VolumeMax", centre + size * .5f);
+            // Subtle moonlit mist matching the water's luminance (bright chalky mist made clear noise troughs read as black potholes).
+            material.SetFloat("_Density", .15f); material.SetColor("_FogColor", new Color(.24f, .26f, .29f));
+            var lamps = UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Where(l => l.type == LightType.Point)
+                .OrderBy(l => Vector2.Distance(new Vector2(l.transform.position.x, l.transform.position.z), new Vector2(Mathf.Clamp(l.transform.position.x, -size.x * .5f, size.x * .5f), Mathf.Clamp(l.transform.position.z, -size.z * .5f, size.z * .5f))))
+                .Take(8).ToArray();
+            for (int i = 0; i < 8; i++) { Vector4 p = i < lamps.Length ? (Vector4)lamps[i].transform.position : Vector4.zero; p.w = i < lamps.Length ? .45f : 0f; material.SetVector("_Lamp" + i, p); }
+            EditorUtility.SetDirty(material);
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube); go.name = "Drifting lake mist";
+            UnityEngine.Object.DestroyImmediate(go.GetComponent<Collider>());
+            go.transform.SetParent(night, false); go.transform.position = centre; go.transform.localScale = size; go.layer = 1;
+            var renderer = go.GetComponent<MeshRenderer>(); renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off; renderer.receiveShadows = false;
+            renderer.lightProbeUsage = LightProbeUsage.Off; renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
         }
 
         static void NightSky()
@@ -484,12 +570,14 @@ namespace ProjectHollywood.Editor.CristalLake
             string path = Mats + "/CL_LakeNightSky.mat";
             var sky = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (!sky) { sky = new Material(source); AssetDatabase.CreateAsset(sky, path); } else sky.shader = source.shader;
-            sky.SetColor("_Zenith", new Color(.006f, .011f, .026f)); sky.SetColor("_Horizon", new Color(.04f, .055f, .08f));
+            // The lake's own clouds: banks with clear sky between, moonlit edges (Shaders/LakeNightSky.shader; Detroit's drew smoke swirls).
+            var lakeSky = Shader.Find("ProjectHollywood/Lake night sky"); if (lakeSky) sky.shader = lakeSky; else log.Add("WARN no lake sky shader");
+            sky.SetColor("_Zenith", new Color(.008f, .01f, .016f)); sky.SetColor("_Horizon", new Color(.045f, .05f, .058f));
             // No city: a faint cold glow low over the trees instead of sodium.
-            sky.SetColor("_GlowColor", new Color(.03f, .045f, .07f)); sky.SetFloat("_GlowHeight", 12f); sky.SetVector("_GlowDirection", new Vector4(0, 0, -1, 0));
-            sky.SetFloat("_CloudCover", .42f); sky.SetColor("_CloudColor", new Color(.07f, .08f, .11f)); sky.SetFloat("_CloudSpeed", .003f);
-            sky.SetFloat("_Stars", .55f); sky.SetFloat("_MoonBrightness", 2.6f); sky.SetFloat("_MoonSize", 2.8f);
-            sky.SetColor("_MoonColor", new Color(.84f, .9f, 1f));
+            sky.SetColor("_GlowColor", new Color(.035f, .037f, .042f)); sky.SetFloat("_GlowHeight", 12f); sky.SetVector("_GlowDirection", new Vector4(0, 0, -1, 0));
+            sky.SetFloat("_CloudCover", .55f); sky.SetColor("_CloudColor", new Color(.09f, .092f, .098f)); sky.SetFloat("_CloudSpeed", .003f);
+            sky.SetFloat("_Stars", .32f); sky.SetFloat("_MoonBrightness", 2.6f); sky.SetFloat("_MoonSize", 2.8f);
+            sky.SetColor("_MoonColor", new Color(.9f, .92f, .95f));
             // A ragged line of pines all round the horizon.
             sky.SetFloat("_RidgeHeight", 3.2f); sky.SetFloat("_RidgePeak", 1.2f); sky.SetFloat("_RidgeLights", 0f);
             sky.SetVector("_MoonDirection", -RenderSettings.sun.transform.forward);
@@ -498,6 +586,9 @@ namespace ProjectHollywood.Editor.CristalLake
         }
 
         // Cold and contrasty, with bloom for the bulbs, the yacht and the recording lights. It folds into the LUT except bloom.
+        // Scarier (2026-11-07): most of the colour drained (the party's warm bulbs read as islands, not a festival), a green cast
+        // in the shadows, harder contrast, a heavier vignette and fine film grain. Exposure is left alone: the first night pass
+        // showed darker is not scarier, it is just unreadable.
         static VolumeProfile NightGrade()
         {
             string path = AssetRoot + "/Generated/CL_NightGrade.asset";
@@ -508,10 +599,12 @@ namespace ProjectHollywood.Editor.CristalLake
             T Add<T>() where T : VolumeComponent { var c = profile.Add<T>(false); c.name = typeof(T).Name; AssetDatabase.AddObjectToAsset(c, profile); return c; }
             var tone = Add<Tonemapping>(); tone.mode.Override(TonemappingMode.ACES);
             var bloom = Add<Bloom>(); bloom.threshold.Override(.95f); bloom.intensity.Override(.42f); bloom.scatter.Override(.68f);
-            var color = Add<ColorAdjustments>(); color.postExposure.Override(.8f); color.contrast.Override(9f); color.saturation.Override(-4f);
-            var wb = Add<WhiteBalance>(); wb.temperature.Override(-7f); wb.tint.Override(1f);
-            var lgg = Add<LiftGammaGain>(); lgg.gain.Override(new Vector4(1.02f, 1f, 1f, 0f));
-            var vignette = Add<Vignette>(); vignette.intensity.Override(.24f); vignette.smoothness.Override(.45f);
+            var color = Add<ColorAdjustments>(); color.postExposure.Override(.8f); color.contrast.Override(13f); color.saturation.Override(-15f);
+            var wb = Add<WhiteBalance>(); wb.temperature.Override(-2f); wb.tint.Override(-2f);
+            var split = Add<SplitToning>(); split.shadows.Override(new Color(.47f, .5f, .5f)); split.highlights.Override(new Color(.52f, .51f, .49f)); split.balance.Override(-10f);
+            var lgg = Add<LiftGammaGain>(); lgg.gain.Override(new Vector4(1.02f, 1f, 1f, 0f)); lgg.lift.Override(new Vector4(1f, 1f, 1.004f, 0f));   // cold blacks (a lift offset of even .02 washes the whole frame grey)
+            var vignette = Add<Vignette>(); vignette.intensity.Override(.36f); vignette.smoothness.Override(.5f);
+            var grain = Add<FilmGrain>(); grain.type.Override(FilmGrainLookup.Medium3); grain.intensity.Override(.22f); grain.response.Override(.85f);
             EditorUtility.SetDirty(profile);
             return profile;
         }
@@ -587,7 +680,7 @@ namespace ProjectHollywood.Editor.CristalLake
         /// every renderer drawn in one of those materials, except the yacht's (its own generator) and the dead car's (battery).</summary>
         static void PowerCutDressing()
         {
-            var mains = new HashSet<Material> { glowWarm, glowScreen, Mat("LitWindow", new Color(1f, .72f, .42f), .9f, 0f, null, null, new Color(1.6f, .95f, .45f)),
+            var mains = new HashSet<Material> { glowWarm, glowScreen, LitBlind(), Mat("LitWindow", new Color(1f, .72f, .42f), .9f, 0f, null, null, new Color(1.6f, .95f, .45f)),
                 Mat("Crystal", new Color(1f, .95f, .85f), .95f, 0f, null, null, new Color(2.6f, 2.2f, 1.6f)),
                 Mat("LampShade", new Color(.85f, .75f, .58f), .2f, 0f, null, null, new Color(.55f, .38f, .18f)),
                 Mat("BankerGreen", new Color(.05f, .3f, .14f), .9f, 0f, null, null, new Color(.05f, .35f, .12f)) };
@@ -648,6 +741,7 @@ namespace ProjectHollywood.Editor.CristalLake
             mesh.alignment = TextAlignment.Center; mesh.color = color;
             var r = go.GetComponent<MeshRenderer>(); r.sharedMaterial = signTextMat; r.shadowCastingMode = ShadowCastingMode.Off;
             go.isStatic = true;
+            ProjectHollywood.Gameplay.WorldTypography.Apply(mesh);
             return mesh;
         }
 
@@ -672,18 +766,18 @@ namespace ProjectHollywood.Editor.CristalLake
             for (int i = 0; i < boards; i++)
             {
                 float u = (i + .5f) * w / boards;
-                if (glazed) set[planks].Box(P(u, height * .27f), new Vector3(w / boards - .008f, height * .52f, t), rot);
-                else set[planks].Box(P(u, height * .5f), new Vector3(w / boards - .008f, height - .02f, t), rot);
+                if (glazed) set[planks].RBox(P(u, height * .27f), new Vector3(w / boards - .008f, height * .52f, t), rot);
+                else set[planks].RBox(P(u, height * .5f), new Vector3(w / boards - .008f, height - .02f, t), rot);
             }
             if (glazed)
             {
-                set[glass].Box(P(w * .5f, height * .76f), new Vector3(w - .16f, height * .42f, .012f), rot);
-                foreach (float u in new[] { .04f, w - .04f }) set[planks].Box(P(u, height * .76f), new Vector3(.08f, height * .46f, t), rot);
-                set[planks].Box(P(w * .5f, height - .04f), new Vector3(w, .08f, t), rot);
+                set[glass].RBox(P(w * .5f, height * .76f), new Vector3(w - .16f, height * .42f, .012f), rot);
+                foreach (float u in new[] { .04f, w - .04f }) set[planks].RBox(P(u, height * .76f), new Vector3(.08f, height * .46f, t), rot);
+                set[planks].RBox(P(w * .5f, height - .04f), new Vector3(w, .08f, t), rot);
             }
-            foreach (float y in new[] { .3f, height - .3f }) foreach (int s in new[] { -1, 1 }) set[planks].Box(P(w * .5f, y, s * t * .7f), new Vector3(w - .1f, .12f, .03f), rot);
-            set[iron].Box(P(w - .12f, 1.02f, .06f), new Vector3(.03f, .2f, .03f), rot);
-            set[iron].Box(P(w - .12f, 1.02f, -.06f), new Vector3(.03f, .2f, .03f), rot);
+            foreach (float y in new[] { .3f, height - .3f }) foreach (int s in new[] { -1, 1 }) set[planks].RBox(P(w * .5f, y, s * t * .7f), new Vector3(w - .1f, .12f, .03f), rot);
+            set[iron].RBox(P(w - .12f, 1.02f, .06f), new Vector3(.03f, .2f, .03f), rot);
+            set[iron].RBox(P(w - .12f, 1.02f, -.06f), new Vector3(.03f, .2f, .03f), rot);
             foreach (var go in Emit(set, leaf.transform, name + " leaf", ShadowCastingMode.On)) go.isStatic = false;
             var door = ExpansionKit.Door(gameplay, name, hinge, hingeRot, leaf, new Vector3(width * .5f, height * .5f, 0), new Vector3(width - .02f, height - .02f, .1f), openYaw);
             leaf.transform.SetParent(door.hingePivot, true);
@@ -740,15 +834,43 @@ namespace ProjectHollywood.Editor.CristalLake
         /// <summary>A round bar between two points (logs, rails, ropes, chains, pipes), with optional end caps.</summary>
         static void Tube(Geo g, Vector3 a, Vector3 b, float radius, int segments = 8, bool caps = true)
         {
+            // Smooth-shaded round its girth (logs, posts and rails read round, not faceted), more sides on the thick ones.
+            if (radius >= .1f) segments = Mathf.Max(segments, 12); else if (radius >= .04f) segments = Mathf.Max(segments, 8);
             var axis = b - a; float len = axis.magnitude; if (len < 1e-4f) return; axis /= len;
             var side = Vector3.Cross(axis, Mathf.Abs(axis.y) > .9f ? Vector3.right : Vector3.up).normalized;
             var up = Vector3.Cross(side, axis);
+            // Capped ends of anything thicker than a rail get an eased rim (no razor edge round a post top or a beam end).
+            float e = Mathf.Min(radius * .25f, .025f);
+            if (caps && radius >= .05f && len > e * 4f)
+            {
+                var a2 = a + axis * e; var b2 = b - axis * e;
+                for (int i = 0; i < segments; i++)
+                {
+                    float t0 = i / (float)segments * Mathf.PI * 2f, t1 = (i + 1) / (float)segments * Mathf.PI * 2f;
+                    Vector3 d0 = side * Mathf.Cos(t0) + up * Mathf.Sin(t0), d1 = side * Mathf.Cos(t1) + up * Mathf.Sin(t1), m = (d0 + d1).normalized;
+                    g.TriSmooth(a2 + d0 * radius, b2 + d0 * radius, b2 + d1 * radius, d0, d0, d1, m);
+                    g.TriSmooth(a2 + d0 * radius, b2 + d1 * radius, a2 + d1 * radius, d0, d1, d1, m);
+                    foreach (var (end, ax) in new[] { (b2, axis), (a2, -axis) })
+                    {
+                        Vector3 R(Vector3 d, float k) => end + ax * (e * k) + d * (radius - e * (k < .9f ? .3f : 1f) * (k > 0f ? 1f : 0f));
+                        Vector3 N(Vector3 d, float k) => (d * (1f - k * .75f) + ax * k).normalized;
+                        foreach (var (k0, k1) in new[] { (0f, .7f), (.7f, 1f) })
+                        {
+                            g.TriSmooth(R(d0, k0), R(d0, k1), R(d1, k1), N(d0, k0), N(d0, k1), N(d1, k1), (m + ax).normalized);
+                            g.TriSmooth(R(d0, k0), R(d1, k1), R(d1, k0), N(d0, k0), N(d1, k1), N(d1, k0), (m + ax).normalized);
+                        }
+                        g.Tri(end + ax * e, R(d0, 1f), R(d1, 1f), ax);
+                    }
+                }
+                return;
+            }
             for (int i = 0; i < segments; i++)
             {
                 float a0 = i / (float)segments * Mathf.PI * 2f, a1 = (i + 1) / (float)segments * Mathf.PI * 2f;
                 Vector3 d0 = side * Mathf.Cos(a0) + up * Mathf.Sin(a0), d1 = side * Mathf.Cos(a1) + up * Mathf.Sin(a1);
                 var mid = (d0 + d1).normalized;
-                g.Quad(a + d0 * radius, b + d0 * radius, b + d1 * radius, a + d1 * radius, mid);
+                g.TriSmooth(a + d0 * radius, b + d0 * radius, b + d1 * radius, d0, d0, d1, mid);
+                g.TriSmooth(a + d0 * radius, b + d1 * radius, a + d1 * radius, d0, d1, d1, mid);
                 if (caps) { g.Tri(a, a + d0 * radius, a + d1 * radius, -axis); g.Tri(b, b + d0 * radius, b + d1 * radius, axis); }
             }
         }
@@ -763,8 +885,16 @@ namespace ProjectHollywood.Editor.CristalLake
 
         /// <summary>A gable roof over a rectangle (ridge along x when <paramref name="ridgeAlongX"/>): shingle courses, a soffit, fascia
         /// boards, gable walls right up to the soffit, a frieze closing the slot over each eave wall, and the trim (RoofTrim).</summary>
+        /// <summary>Materials laid as roofs: their renderers cast shadows from both faces, or the moon gets in through the gaps
+        /// between shingle courses (each course's step faces down-slope, so it is culled from the shadow pass on the far slope).</summary>
+        static readonly HashSet<Material> roofMaterials = new HashSet<Material>();
+        /// <summary>Drawn but casting no shadow (the pines' solid whorls), and casting a shadow but never drawn (their shadow cores):
+        /// see Pine for why.</summary>
+        static readonly HashSet<Material> noShadowMaterials = new HashSet<Material>(), shadowOnlyMaterials = new HashSet<Material>();
+
         static float GableRoof(GeoSet set, float x0, float z0, float x1, float z1, float eave, float pitchDeg, float overhang, bool ridgeAlongX, Material roof, Material gableFace)
         {
+            roofMaterials.Add(roof);
             float tan = Mathf.Tan(pitchDeg * Mathf.Deg2Rad);
             float span = ridgeAlongX ? z1 - z0 : x1 - x0; float rise = tan * (span * .5f + overhang);
             float ridgeY = eave + rise, atWall = eave + tan * overhang - .1f;
@@ -780,7 +910,7 @@ namespace ProjectHollywood.Editor.CristalLake
                     var n = Vector3.Cross(e1 - e0, r0 - e0).normalized; if (n.y < 0) n = -n;
                     ShingledPlane(g, e0, e1, r0, r1, n, s + 3);
                     g.Quad(e0 + Vector3.down * .12f, e1 + Vector3.down * .12f, r1 + Vector3.down * .12f, r0 + Vector3.down * .12f, -n);
-                    g.Quad(e0, e1, e1 + Vector3.down * .12f, e0 + Vector3.down * .12f, new Vector3(0, 0, s));
+                    RoofEdge(set, e0, e1, new Vector3(0, 0, s));
                     float zw = s < 0 ? z0 - .01f : z1 + .01f;
                     face.Quad(new Vector3(x0, eave - .06f, zw), new Vector3(x1, eave - .06f, zw), new Vector3(x1, atWall, zw), new Vector3(x0, atWall, zw), new Vector3(0, 0, s));
                 }
@@ -802,7 +932,7 @@ namespace ProjectHollywood.Editor.CristalLake
                     var n = Vector3.Cross(e1 - e0, r0 - e0).normalized; if (n.y < 0) n = -n;
                     ShingledPlane(g, e0, e1, r0, r1, n, s + 5);
                     g.Quad(e0 + Vector3.down * .12f, e1 + Vector3.down * .12f, r1 + Vector3.down * .12f, r0 + Vector3.down * .12f, -n);
-                    g.Quad(e0, e1, e1 + Vector3.down * .12f, e0 + Vector3.down * .12f, new Vector3(s, 0, 0));
+                    RoofEdge(set, e0, e1, new Vector3(s, 0, 0));
                     float xw = s < 0 ? x0 - .01f : x1 + .01f;
                     face.Quad(new Vector3(xw, eave - .06f, z0), new Vector3(xw, eave - .06f, z1), new Vector3(xw, atWall, z1), new Vector3(xw, atWall, z0), new Vector3(s, 0, 0));
                 }
@@ -822,9 +952,18 @@ namespace ProjectHollywood.Editor.CristalLake
         {
             for (float y = y0 + .14f; y < y1; y += .56f)
             {
-                Tube(set[logEnd], corner + Vector3.up * y - outA * .3f, corner + Vector3.up * y + outA * .32f, .15f, 7);
-                Tube(set[logEnd], corner + Vector3.up * (y + .28f) - outB * .3f, corner + Vector3.up * (y + .28f) + outB * .32f, .15f, 7);
+                LogEnd(set, corner + Vector3.up * y - outA * .3f, corner + Vector3.up * y + outA * .32f, .15f);
+                LogEnd(set, corner + Vector3.up * (y + .28f) - outB * .3f, corner + Vector3.up * (y + .28f) + outB * .32f, .15f);
             }
+        }
+
+        /// <summary>A log stub from a to b whose outer end (b) is eased round its rim and shows its end grain.</summary>
+        static void LogEnd(GeoSet set, Vector3 a, Vector3 b, float r)
+        {
+            var dir = (b - a).normalized; const float ease = .03f;
+            Tube(set[logEnd], a, b - dir * ease, r, 14, false);
+            AxisLathe(set[logEnd], b - dir * ease, dir, new[] { new Vector2(r, 0f), new Vector2(r - .006f, ease * .7f), new Vector2(r - .025f, ease) }, 14);
+            EndGrain(set, b, r - .025f, 14, dir);
         }
     }
 }

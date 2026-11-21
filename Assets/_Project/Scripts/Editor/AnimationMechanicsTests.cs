@@ -94,6 +94,14 @@ namespace ProjectHollywood.Editor.Tests
                 Assert.Greater(t, 0);
                 Assert.AreEqual(MechanicsRules.KnockdownPhase.Done, MechanicsRules.Knockdown(variant, total + .01f, out _));
             }
+            // A slip on one of Diddy's traps (2026-11-17): the same fall and get-up, twice as long in all, the extra time on the floor.
+            byte trap = MechanicsRules.TrapSlipKnockdown;
+            Assert.IsTrue(MechanicsRules.IsSlip(trap) && MechanicsRules.IsSlip(MechanicsRules.SlipKnockdown) && !MechanicsRules.IsSlip(MechanicsRules.StumbleKnockdown));
+            Assert.AreEqual(2f * MechanicsRules.KnockdownSeconds(MechanicsRules.SlipKnockdown), MechanicsRules.KnockdownSeconds(trap), .001f, "twice a puddle slip");
+            Assert.AreEqual(MechanicsRules.KnockdownFall(MechanicsRules.SlipKnockdown), MechanicsRules.KnockdownFall(trap), "the same fall");
+            Assert.AreEqual(MechanicsRules.KnockdownPhase.Down, MechanicsRules.Knockdown(trap, MechanicsRules.KnockdownFall(trap) + 3f, out _), "still on the floor 3 s after landing");
+            Assert.AreEqual(MechanicsRules.KnockdownPhase.GettingUp, MechanicsRules.Knockdown(trap, MechanicsRules.KnockdownSeconds(trap) - .01f, out _));
+            Assert.AreEqual(MechanicsRules.KnockdownPhase.Done, MechanicsRules.Knockdown(trap, MechanicsRules.KnockdownSeconds(trap) + .01f, out _));
             Assert.Greater(MechanicsTuning.Instance.knockdownImmunity, 3f, "immunity prevents chains");
         }
 

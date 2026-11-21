@@ -155,6 +155,80 @@ namespace ProjectHollywood.Editor.Tests
             yield return RecordMatch("survivor_match", match, survivor, () => pilot.Step(), 2400f);
         }
 
+        // Cristal Lake (2026-11-09): the survivor who runs, and Diddy's match, both at High and 900p, the game's own render.
+        [UnityTest, Explicit, Timeout(3600000)]
+        public IEnumerator FootageCristalLakeSurvivorMatchHigh900()
+        {
+            var restore = HighAt900();
+            try
+            {
+                yield return WaitGame(1f);
+                var players = new Players();
+                yield return SoloStart(CristalLakeLayout.Scene, SoloRole.Survivor, 18851, players);
+                var match = players.Match; var survivor = players.Me;
+                Assert.AreEqual(PlayerRole.Survivor, survivor.Role.Value, "the player is a survivor");
+                Assert.AreEqual(CristalLakeLayout.Scene, SceneManager.GetActiveScene().name, "on Cristal Lake");
+                yield return WaitGame(2f);
+                var pilot = new GameplayVideoPilot { Me = survivor, Hunter = false };
+                yield return RecordMatch("cristal_lake_survivor_high_900p", match, survivor, () => pilot.Step(), FootageLimitSeconds, 1600, 900);
+            }
+            finally { restore(); }
+        }
+
+        // A scripted minute on Cristal Lake (2026-11-09) to show the swimming fixes: out in the lake, swim to the dock head and
+        // haul out onto it, walk the dock ashore and into the woods past the trunks. The survivor is steered to each waypoint in
+        // turn with the same input the controller uses; nothing is teleported after the start.
+        [UnityTest, Explicit, Timeout(1800000)]
+        public IEnumerator FootageCristalLakeSwimAndWoods()
+        {
+            var restore = HighAt900();
+            try
+            {
+                yield return WaitGame(1f);
+                var players = new Players();
+                yield return SoloStart(CristalLakeLayout.Scene, SoloRole.Survivor, 18853, players);
+                var match = players.Match; var me = players.Me;
+                Assert.AreEqual(CristalLakeLayout.Scene, SceneManager.GetActiveScene().name, "on Cristal Lake");
+                me.TeleportServer(new Vector3(-24f, CristalLakeLayout.SwimTop + .02f, -6f), 150f);
+                yield return WaitGame(1.5f);
+                Assert.IsTrue(me.IsSwimming, "out in the lake");
+                var route = new[] { new Vector3(-1f, 0f, -23.2f), new Vector3(0f, 0f, -30f), new Vector3(0f, 0f, -41.5f), new Vector3(-10f, 0f, -52f), new Vector3(-22f, 0f, -60f), new Vector3(-30f, 0f, -52f) };
+                int leg = 0; float legStarted = Time.time;
+                void Step()
+                {
+                    if (leg >= route.Length) { me.SetReviewPredictionInput(Vector2.zero, me.transform.eulerAngles.y, false, false); return; }
+                    Vector3 to = route[leg] - me.transform.position; to.y = 0f;
+                    if (to.magnitude < 1.2f || Time.time - legStarted > 25f) { Debug.Log($"[Footage] leg {leg} done at {me.transform.position} swimming {me.IsSwimming}"); leg++; legStarted = Time.time; return; }
+                    float yaw = Quaternion.LookRotation(to).eulerAngles.y;
+                    me.SetReviewPredictionInput(new Vector2(0f, 1f), yaw, false, false);
+                }
+                yield return RecordMatch("cristal_lake_swim_and_woods", match, me, Step, 75f, 1600, 900);
+            }
+            finally { restore(); }
+        }
+
+        [UnityTest, Explicit, Timeout(3600000)]
+        public IEnumerator FootageCristalLakeDiddyMatchHigh900()
+        {
+            var restore = HighAt900();
+            try
+            {
+                yield return WaitGame(1f);
+                var players = new Players();
+                yield return SoloStart(CristalLakeLayout.Scene, SoloRole.Hunter, 18852, players);
+                var match = players.Match; var diddy = players.Me;
+                Assert.AreEqual(PlayerRole.Hunter, diddy.Role.Value, "the player is Diddy");
+                Assert.AreEqual(CristalLakeLayout.Scene, SceneManager.GetActiveScene().name, "on Cristal Lake");
+                diddy.SelectHunterEquipmentServer(HunterEquipment.Axe);
+                var pilot = new BenchHunterPilot { Me = diddy };
+                pilot.Listen(true);
+                yield return WaitGame(2f);
+                yield return RecordMatch("cristal_lake_diddy_high_900p", match, diddy, () => pilot.Step(), FootageLimitSeconds, 1600, 900);
+                pilot.Listen(false);
+            }
+            finally { restore(); }
+        }
+
         // The Freakwood Hills match on the PC tier at High and 900p, with the Game view locked to 1600x900 by the recorder, so the
         // clip is the game's own 900p render, pixel for pixel. Graphics and the resolution are put back when the clip ends.
         [UnityTest, Explicit, Timeout(3600000)]
@@ -196,6 +270,62 @@ namespace ProjectHollywood.Editor.Tests
                 pilot.Listen(false);
             }
             finally { restore(); }
+        }
+
+        // 2026-11-17: Diddy against four survivor bots on each map in the rotation, the same match on all four, High at 900p,
+        // each clip until the match ends (or 900 s), into Recordings/Footage_2026-11-17 (the clips in Footage_2026-11-02 are
+        // left as they were). The first takes had the benchmark's pilot play Diddy: it only shouts and swings the axe, so it
+        // never fired the oil gun or set a trap mid-chase, and lost all four. These are the game's own AI Diddy
+        // (HunterBotController at Normal, the brain a solo guest plays against), named *_ai_*, and the summary lists his kit use.
+        const string DiddyFootageFolder = "Recordings/Footage_2026-11-17";
+
+        [UnityTest, Explicit, Timeout(3600000)]
+        public IEnumerator FootageFreakwoodHillsDiddyVsFour() => DiddyVersusFour(FreakwoodHillsLayout.Scene, "freakwood_hills_ai_diddy_vs_4_900p", 18931);
+
+        [UnityTest, Explicit, Timeout(3600000)]
+        public IEnumerator FootageWhitePartyDiddyVsFour() => DiddyVersusFour(WhitePartyLayout.Scene, "white_party_ai_diddy_vs_4_900p", 18932);
+
+        [UnityTest, Explicit, Timeout(3600000)]
+        public IEnumerator FootageCristalLakeDiddyVsFour() => DiddyVersusFour(CristalLakeLayout.Scene, "cristal_lake_ai_diddy_vs_4_900p", 18933);
+
+        [UnityTest, Explicit, Timeout(3600000)]
+        public IEnumerator FootageDetroitNeighborhoodDiddyVsFour() => DiddyVersusFour("DetroitNeighborhood", "detroit_neighborhood_ai_diddy_vs_4_900p", 18934);
+
+        // The AI Diddy against four survivor guests on one map, High at 900p, recorded through RecordMatch.
+        static IEnumerator DiddyVersusFour(string scene, string clip, ushort port)
+        {
+            var restore = HighAt900();
+            AiGuestCamera cameraDriver = null;
+            int sprung = 0;
+            System.Action<Vector3, string> countSprung = (at, who) => sprung++;
+            MatchStateNetwork.OilTrapSprung += countSprung;
+            try
+            {
+                yield return WaitGame(1f);
+                var players = new Players();
+                yield return SoloStart(scene, SoloRole.Hunter, port, players);
+                var match = players.Match; var diddy = players.Me;
+                Assert.AreEqual(PlayerRole.Hunter, diddy.Role.Value, "the player is Diddy");
+                Assert.AreEqual(scene, SceneManager.GetActiveScene().name, "on " + scene);
+                // Hand him to the AI, as FootageAiGuestMatch does a guest: the bots' brain plays him and the player's own input
+                // is ignored from now on. The game moves the follow camera only for a player who isn't a bot, so AiGuestCamera
+                // runs that same update for him (his HUD stays up).
+                var brain = diddy.GetComponent<HunterBotController>();
+                Assert.IsNotNull(brain, "the host gives every player Diddy's brain");
+                diddy.IsBot.Value = true; brain.enabled = true;
+                cameraDriver = new GameObject("Footage AI-Diddy camera").AddComponent<AiGuestCamera>();
+                cameraDriver.Me = diddy;
+                yield return WaitGame(2f);
+                yield return RecordMatch(clip, match, diddy, () => { }, FootageLimitSeconds, 1600, 900, DiddyFootageFolder, () =>
+                    $"kit: streams={brain.Streams} pulls={diddy.OilPullsLanded} trapsPoured={brain.TrapsPoured} chaseTraps={brain.ChaseTraps} trapsSprung={sprung} " +
+                    $"bottles={brain.BottlesThrown} rushes={brain.Rushes} sprays={brain.Sprays} switchBursts={brain.SwitchBursts}\n");
+            }
+            finally
+            {
+                MatchStateNetwork.OilTrapSprung -= countSprung;
+                if (cameraDriver != null) Object.Destroy(cameraDriver.gameObject);
+                restore();
+            }
         }
 
         // What an eliminated guest sees: the spectator camera on the hunter who got them, on Freakwood Hills.
@@ -337,9 +467,9 @@ namespace ProjectHollywood.Editor.Tests
 
         // Plays one match to its end (or the time limit) with `step` run every frame, then holds the results screen.
         static IEnumerator RecordMatch(string clip, MatchStateNetwork match, NetworkPlayerCharacter me, System.Action step, float maxSeconds,
-            int width = FootageWidth, int height = FootageHeight)
+            int width = FootageWidth, int height = FootageHeight, string folder = FootageFolder, System.Func<string> extraSummary = null)
         {
-            var footage = new FootageRecorder(clip, width, height);
+            var footage = new FootageRecorder(clip, width, height, 16, folder);
             try
             {
                 yield return footage.Begin();
@@ -349,7 +479,8 @@ namespace ProjectHollywood.Editor.Tests
                     $"clip={clip}\nseconds={Time.time - started:F1}\nphase={match.Phase.Value}\n" +
                     $"win={(match.Phase.Value == MatchPhase.Playing ? "none, time limit" : match.WinReason.Value.ToString())}\n" +
                     $"receipts={match.ReceiptsLeaked.Value}/{match.ReceiptsRequired.Value}\n" +
-                    $"player={me.PlayerNameNet.Value} role={me.Role.Value} alive={me.IsAlive.Value} escaped={me.HasEscaped.Value}\n");
+                    $"player={me.PlayerNameNet.Value} role={me.Role.Value} alive={me.IsAlive.Value} escaped={me.HasEscaped.Value}\n" +
+                    (extraSummary != null ? extraSummary() : ""));
                 yield return WaitGame(12f);
             }
             finally { footage.End(); }
@@ -376,10 +507,13 @@ namespace ProjectHollywood.Editor.Tests
             int _sizeWas = -1;
             FootageDriver _driver;
 
-            public FootageRecorder(string name, int width = FootageWidth, int height = FootageHeight)
+            readonly int _crf;
+
+            // crf and folder default to the scripted clips' settings; the live recorder (FootageLive.cs) passes its own.
+            public FootageRecorder(string name, int width = FootageWidth, int height = FootageHeight, int crf = 16, string folder = FootageFolder)
             {
-                _name = name; _width = width; _height = height;
-                _folder = Path.GetFullPath(Path.Combine(Application.dataPath, "..", FootageFolder));
+                _name = name; _width = width; _height = height; _crf = crf;
+                _folder = Path.GetFullPath(Path.Combine(Application.dataPath, "..", folder));
                 _picture = Path.Combine(_folder, name + "_picture.mp4");
                 _audio = Path.Combine(_folder, name + "_audio.wav");
                 _final = Path.Combine(_folder, name + ".mp4");
@@ -403,7 +537,7 @@ namespace ProjectHollywood.Editor.Tests
                 var go = new GameObject("Footage driver");
                 Object.DontDestroyOnLoad(go);
                 _driver = go.AddComponent<FootageDriver>();
-                _driver.Begin(_picture, _audio, _width, _height, FootageFps);
+                _driver.Begin(_picture, _audio, _width, _height, FootageFps, _crf);
                 File.WriteAllText(Path.Combine(_folder, _name + "_graphics.txt"), GraphicsReport());
                 Debug.Log($"[Footage] {_name}: recording to {_picture}. {GraphicsReport().Replace('\n', ' ')}");
             }
@@ -525,7 +659,7 @@ namespace ProjectHollywood.Editor.Tests
 
             public bool HasSound => _samples > 0;
 
-            public void Begin(string picturePath, string audioPath, int width, int height, int fps)
+            public void Begin(string picturePath, string audioPath, int width, int height, int fps, int crf = 16)
             {
                 _width = width; _height = height; _fps = fps;
                 var info = new ProcessStartInfo(ShowcaseEncoder.Ffmpeg,
@@ -533,7 +667,7 @@ namespace ProjectHollywood.Editor.Tests
                     // A master to trim and re-encode from, so light on compression. The RGB to YUV matrix is named outright: left to
                     // itself ffmpeg writes BT.601 and players read 720p and up as BT.709, which shifts the game's colours.
                     "-vf \"scale=out_color_matrix=bt709:out_range=tv,format=yuv420p\" -colorspace bt709 -color_primaries bt709 -color_trc bt709 " +
-                    $"-c:v libx264 -preset veryfast -crf 16 -movflags +faststart \"{Path.GetFullPath(picturePath)}\"")
+                    $"-c:v libx264 -preset veryfast -crf {crf} -movflags +faststart \"{Path.GetFullPath(picturePath)}\"")
                 { UseShellExecute = false, RedirectStandardInput = true, CreateNoWindow = true };
                 _ffmpeg = Process.Start(info);
                 _pictures = _ffmpeg.StandardInput.BaseStream;

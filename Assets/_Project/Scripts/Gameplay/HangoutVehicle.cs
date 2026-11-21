@@ -51,6 +51,9 @@ namespace ProjectHollywood.Gameplay
         private GameObject _visual;
         private int _visualModel = -1;
         private Vector3 _home; private float _homeYaw;
+        // The open world (HangoutWorldLayout): a longer top end, the body follows the road's rise and fall, headlights reach further.
+        private bool _world;
+        private Vector3 _groundNormalSum; private int _groundContacts;
 
         // host
         private DriveInput _input;
@@ -70,6 +73,8 @@ namespace ProjectHollywood.Gameplay
         /// <summary>Signed speed along the car's heading, m/s (negative reversing).</summary>
         public float SpeedMetresPerSecond => _speedShown;
         public Vector3 Home => _home;
+        /// <summary>True for a car in the open world (its top speed and steering are the open world's).</summary>
+        public bool OpenWorld => _world;
         /// <summary>This peer's speaker for the car's radio (null on a host with nobody to play to).</summary>
         public CarRadio Radio => _radio;
 
@@ -87,6 +92,7 @@ namespace ProjectHollywood.Gameplay
             // A client already holds the model it was sent; the host sets it right after spawning (HangoutVehicles.SpawnServer).
             if (!IsServer) ApplyModel();
             if (IsServer) { _home = transform.position; _homeYaw = transform.eulerAngles.y; }
+            _world = gameObject.scene.name == HangoutWorldLayout.Scene || UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == HangoutWorldLayout.Scene;
             _lastPosition = transform.position; _haveLast = false;
         }
 
@@ -309,7 +315,7 @@ namespace ProjectHollywood.Gameplay
         public void HonkServer()
         {
             if (!IsServer || Time.time < _nextHonk) return;
-            _nextHonk = Time.time + .4f;
+            _nextHonk = Time.time + 2.5f;
             HonkRpc();
         }
 
@@ -329,6 +335,56 @@ namespace ProjectHollywood.Gameplay
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         private void RamRpc(Vector3 at) => AudioManager.Instance?.Play3D(SoundCue.MeleeHit, at, 40f, 1.4f);
 
+        /// <summary>Server: surges or governs the car along its ramp or runway heading and adds an optional vertical launch kick.</summary>
+        public void ApplyStuntBoostServer(float minForwardSpeed, float upImpulse = 0f, Vector3 alignDir = default, float maxForwardSpeed = 0f)
+        {
+            if (!IsServer || _body == null) return;
+            Vector3 v = _body.linearVelocity;
+            Vector3 horizFwd = transform.forward; horizFwd.y = 0f;
+            horizFwd = horizFwd.sqrMagnitude > .001f ? horizFwd.normalized : Vector3.forward;
+            float alignSlope = 0f;
+            if (alignDir.sqrMagnitude > .01f)
+            {
+                Vector3 a = new Vector3(alignDir.x, 0f, alignDir.z);
+                float hLen = a.magnitude;
+                if (hLen > .001f)
+                {
+                    a /= hLen;
+                    // Ignore boost pads when backing or driving wrong-way into a jump lip.
+                    if (Vector3.Dot(horizFwd, a) < .2f && Vector3.Dot(v, a) < 2f) return;
+                    if (Vector3.Dot(horizFwd, a) > .45f) horizFwd = Vector3.Slerp(horizFwd, a, .38f).normalized;
+                    if (alignDir.y > .08f) alignSlope = Mathf.Clamp(alignDir.y / hLen, 0f, .95f);
+                }
+            }
+            float horizSpeed = Mathf.Sqrt(v.x * v.x + v.z * v.z);
+            float slope = v.y > 0f && horizSpeed > 2f ? Mathf.Clamp(v.y / horizSpeed, 0f, .95f) : 0f;
+            slope = Mathf.Max(slope, alignSlope);
+            Vector3 boostDir = new Vector3(horizFwd.x, slope, horizFwd.z).normalized;
+            float current = Vector3.Dot(v, boostDir);
+            if (current < minForwardSpeed) v += boostDir * (minForwardSpeed - current);
+            else if (maxForwardSpeed > 0f && current > maxForwardSpeed) v -= boostDir * ((current - maxForwardSpeed) * .95f);
+            if (upImpulse > 0f) v.y = Mathf.Max(v.y, upImpulse);
+            _body.linearVelocity = v;
+            StuntPulseRpc(0, transform.position);
+        }
+
+        /// <summary>Server: adds a modest horizontal speed bonus on true rigidbody velocity when threading a sky ring.</summary>
+        public void AddStuntSpeedServer(float delta)
+        {
+            if (!IsServer || _body == null || delta <= 0f) return;
+            Vector3 v = _body.linearVelocity;
+            Vector3 dir = new Vector3(v.x, 0f, v.z);
+            dir = dir.sqrMagnitude > .25f ? dir.normalized : new Vector3(transform.forward.x, 0f, transform.forward.z).normalized;
+            _body.linearVelocity = v + dir * delta;
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        public void StuntPulseRpc(byte kind, Vector3 at)
+        {
+            if (kind == 0) GunSfx.StuntBoost(at);
+            else if (kind == 1) GunSfx.StuntChime(at);
+        }
+
         private void FixedUpdate()
         {
             if (!IsServer || !IsSpawned || _body == null) return;
@@ -337,7 +393,7 @@ namespace ProjectHollywood.Gameplay
             DriveInput input = driver != null && VehicleRules.InputFresh(driver.DriveInputAge) ? _input : default;
             Drive(input, Time.fixedDeltaTime);
             Ram();
-            if (transform.position.y < VehicleRules.FallRespawnY) GoHome();
+            if (transform.position.y < VehicleRules.FallY(_world)) GoHome();
         }
 
         private void Drive(DriveInput input, float dt)
@@ -346,13 +402,26 @@ namespace ProjectHollywood.Gameplay
             Vector3 forward = transform.forward; forward.y = 0f;
             forward = forward.sqrMagnitude > .001f ? forward.normalized : Vector3.forward;
             Vector3 right = Vector3.Cross(Vector3.up, forward);
-            float along = Vector3.Dot(velocity, forward), across = Vector3.Dot(velocity, right);
+            // In the open world the car drives along the ground under it (long grades at 40 m/s), not a level plane.
+            Vector3 up = Vector3.up;
+            if (_world && _groundContacts > 0)
+            {
+                Vector3 n = _groundNormalSum / _groundContacts;
+                if (n.y > .7f)
+                {
+                    up = n.normalized;
+                    forward = Vector3.ProjectOnPlane(forward, up).normalized;
+                    right = Vector3.Cross(up, forward);
+                }
+            }
+            _groundNormalSum = Vector3.zero; _groundContacts = 0;
+            float along = Vector3.Dot(velocity, forward), across = Vector3.Dot(velocity, right), lift = Vector3.Dot(velocity, up);
             if (Time.time - _lastGrounded < .15f)
             {
-                along = VehicleRules.ForwardStep(along, input.throttle, input.handbrake, dt);
+                along = VehicleRules.ForwardStep(along, input.throttle, input.handbrake, dt, _world);
                 across = VehicleRules.LateralStep(across, input.handbrake, dt);
-                _body.angularVelocity = Vector3.up * (VehicleRules.YawRate(along, input.steer) * Mathf.Deg2Rad);
-                _body.linearVelocity = forward * along + right * across + Vector3.up * velocity.y;
+                _body.angularVelocity = Vector3.up * (VehicleRules.YawRate(along, input.steer, _world) * Mathf.Deg2Rad);
+                _body.linearVelocity = forward * along + right * across + up * lift;
             }
             _speed = along;
         }
@@ -360,8 +429,16 @@ namespace ProjectHollywood.Gameplay
         private void OnCollisionStay(Collision collision)
         {
             if (!IsServer) return;
+            bool grounded = false;
             for (int i = 0; i < collision.contactCount; i++)
-                if (collision.GetContact(i).normal.y > .45f) { _lastGrounded = Time.time; return; }
+            {
+                var normal = collision.GetContact(i).normal;
+                if (normal.y <= .45f) continue;
+                grounded = true;
+                if (!_world) break;
+                _groundNormalSum += normal; _groundContacts++;
+            }
+            if (grounded) _lastGrounded = Time.time;
         }
 
         // A moving car throws whoever it meets, just ahead of the bumper, before the two ever touch.
@@ -369,7 +446,7 @@ namespace ProjectHollywood.Gameplay
         {
             if (!VehicleRules.Rams(_speed)) return;
             var driver = Driver;
-            if (driver != null && driver.IsHangoutChilling) return;
+            bool allowPlayerPrank = driver == null || !driver.IsHangoutChilling;
             var size = Info.size;
             float sign = _speed >= 0f ? 1f : -1f;
             float lookAhead = Mathf.Clamp(Mathf.Abs(_speed) * .08f, .4f, 1.8f);
@@ -378,7 +455,17 @@ namespace ProjectHollywood.Gameplay
             int count = Physics.OverlapBoxNonAlloc(centre, half, _sweep, transform.rotation, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
-                var victim = _sweep[i] ? _sweep[i].GetComponentInParent<NetworkPlayerCharacter>() : null;
+                var hitCol = _sweep[i];
+                if (hitCol == null) continue;
+                var zombie = hitCol.GetComponentInParent<HangoutZombie>();
+                if (zombie != null && zombie.IsActive && !zombie.IsDead)
+                {
+                    Vector3 zAway = (transform.forward * sign + Vector3.up * .35f).normalized;
+                    zombie.CarSplatterServer(driver, zAway);
+                    continue;
+                }
+                if (!allowPlayerPrank) continue;
+                var victim = hitCol.GetComponentInParent<NetworkPlayerCharacter>();
                 if (victim == null || !victim.IsSpawned || !victim.IsAlive.Value || victim.IsHidden.Value || victim.IsRecoveryProxy.Value || victim.IsHangoutChilling || SeatOf(victim) >= 0) continue;
                 if (_rammed.TryGetValue(victim.SessionClientId, out float until) && Time.time < until) continue;
                 Vector3 side = transform.right * (Vector3.Dot(victim.transform.position - transform.position, transform.right) >= 0f ? 1f : -1f);
@@ -407,6 +494,17 @@ namespace ProjectHollywood.Gameplay
                 if (!live || rider == null || !rider.IsAlive.Value || !rider.IsHidden.Value) { seats = seats.With(seat, VehicleSeats.Free); if (seat == 0) _input = default; }
             }
             if (!seats.Equals(Seats.Value)) Seats.Value = seats;
+        }
+
+        /// <summary>Server: puts the car down at a point (the open world's edge brought it back in), riders and heading kept, stopped.</summary>
+        public void PutBackServer(Vector3 at)
+        {
+            if (!IsServer || _body == null) return;
+            _body.linearVelocity = Vector3.zero; _body.angularVelocity = Vector3.zero;
+            var rotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
+            Vector3 position = at + Vector3.up * .3f;
+            _body.position = position; _body.rotation = rotation;
+            transform.SetPositionAndRotation(position, rotation);
         }
 
         public void GoHome()
@@ -439,7 +537,13 @@ namespace ProjectHollywood.Gameplay
                 if (_radio == null) _radio = CarRadio.Attach(this);
                 _radio.Tick(Time.unscaledDeltaTime);
             }
-            if (_lights != null) foreach (var l in _lights) if (l) l.enabled = driven;
+            if (_lights != null)
+                foreach (var l in _lights)
+                {
+                    if (!l) continue;
+                    l.enabled = driven;
+                    if (_world && driven) { l.range = VehicleRules.LightRange(_speedShown, true); l.intensity = VehicleRules.LightIntensity(_speedShown, true); }
+                }
         }
 
         private void UpdateEngine(bool on)
@@ -451,9 +555,8 @@ namespace ProjectHollywood.Gameplay
                 _engine.clip = GunSfx.EngineClip(); _engine.loop = true; _engine.spatialBlend = 1f; _engine.rolloffMode = AudioRolloffMode.Logarithmic;
                 _engine.minDistance = 4f; _engine.maxDistance = 45f; _engine.playOnAwake = false; _engine.dopplerLevel = 0f;
             }
-            float rpm = Mathf.Clamp01(Mathf.Abs(_speedShown) / VehicleRules.MaxForward);
-            float master = AudioManager.Instance ? AudioManager.Instance.masterVolume : .65f;
-            float wanted = on ? master * (.28f + rpm * .3f) : 0f;
+            float rpm = VehicleRules.Revs(_speedShown, _world);
+            float wanted = on ? .28f + rpm * .3f : 0f;
             _engine.volume = Mathf.MoveTowards(_engine.volume, wanted, Time.deltaTime * 2f);
             _engine.pitch = Mathf.Lerp(.8f, 2.2f, rpm);
             if (_engine.volume > .001f && !_engine.isPlaying) _engine.Play();

@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace ProjectHollywood.UI
 {
-    public enum MapMarkerKind : byte { Phone, Exit, Receipt, Teammate, Downed, Traitor, Diddy, Event, Table, Trap, Ping, Seen, Find }
+    public enum MapMarkerKind : byte { Phone, Exit, Receipt, Teammate, Downed, Traitor, Diddy, Event, Table, Trap, Ping, Seen, Find, Scooter }
 
     public struct MapMarker
     {
@@ -28,12 +28,19 @@ namespace ProjectHollywood.UI
     {
         public static readonly Color PhoneColor = new Color(1f, .82f, .3f), ReceiptColor = new Color(.95f, .95f, .95f),
             MateColor = new Color(.35f, .75f, 1f), DownColor = new Color(1f, .55f, .2f), DiddyColor = new Color(1f, .3f, .25f),
-            ExitColor = new Color(.35f, 1f, .45f), TableColor = new Color(.97f, .78f, .34f), TrapColor = new Color(1f, .5f, .85f);
+            ExitColor = new Color(.35f, 1f, .45f), TableColor = new Color(.97f, .78f, .34f), TrapColor = new Color(1f, .5f, .85f),
+            ScooterColor = new Color(.16f, .94f, .34f);
 
         public static void Collect(NetworkPlayerCharacter local, MatchStateNetwork match, List<MapMarker> into)
         {
             if (local == null || match == null) return;
             bool hunter = local.Role.Value == PlayerRole.Hunter, traitor = local.IsTraitor.Value;
+            // The open world's gates (to the four maps), and in a map reached from it, the way back out.
+            if (match.IsHangout && match.WorldSession.Value)
+            {
+                if (match.InOpenWorldScene) foreach (var road in HangoutWorldLayout.Roads) Add(into, road.End, ExitColor, 13f, true, MapMarkerKind.Exit);
+                else if (WorldExitGate.Active != null) Add(into, WorldExitGate.Active.TriggerCentre, ExitColor, 13f, true, MapMarkerKind.Exit);
+            }
             if (match.ReceiptMode.Value)
             {
                 // Phones sit at the origin until the match places them.
@@ -64,6 +71,11 @@ namespace ProjectHollywood.UI
                 if (ping.forDiddy == hunter && ping.until > Time.time)
                     Add(into, ping.at, ping.color, 11f, true, XRayVision.IsMarker(ping.sender) ? MapMarkerKind.Seen
                         : ShadesPresenter.IsMarker(ping.sender) ? MapMarkerKind.Find : ping.sender != 0 ? MapMarkerKind.Ping : MapMarkerKind.Event);
+            if (!hunter && match.IsScooterActive)
+            {
+                var sc = match.ElectricScooter.Value;
+                if (sc.IsParked && sc.HasCharge) Add(into, sc.position, ScooterColor, 9f, false, MapMarkerKind.Scooter);
+            }
             if (hunter && match.OilTraps != null)
                 for (int i = 0; i < match.OilTraps.Count; i++) Add(into, match.OilTraps[i].position, TrapColor, 7f, false, MapMarkerKind.Trap);
             if (hunter && local.IsCarryingGuest)
@@ -77,7 +89,8 @@ namespace ProjectHollywood.UI
             switch (kind)
             {
                 case MapMarkerKind.Phone: return "Starlink (upload photos here)";
-                case MapMarkerKind.Exit: return "The way out";
+                case MapMarkerKind.Exit: return MatchStateNetwork.Instance != null && MatchStateNetwork.Instance.IsSpawned && MatchStateNetwork.Instance.WorldSession.Value
+                    ? "Gate: everyone heads through together" : "The way out";
                 case MapMarkerKind.Receipt: return "Evidence to photograph";
                 case MapMarkerKind.Teammate: return "Guest";
                 case MapMarkerKind.Downed: return "Guest down";
@@ -89,6 +102,7 @@ namespace ProjectHollywood.UI
                 case MapMarkerKind.Ping: return "Guest's ping (red: danger)";
                 case MapMarkerKind.Seen: return "Guest your X-ray found (amber: hiding)";
                 case MapMarkerKind.Find: return "Your power case / the Blackout Shades";
+                case MapMarkerKind.Scooter: return "Electric scooter (limited battery)";
                 default: return "";
             }
         }

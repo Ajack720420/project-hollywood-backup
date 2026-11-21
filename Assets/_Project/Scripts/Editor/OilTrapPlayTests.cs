@@ -79,7 +79,9 @@ namespace ProjectHollywood.Editor.Tests
             float t0 = Time.time;
             while (Time.time - t0 < 3f && !runner.IsKnockedDown) { runner.SetBotInputServer(Vector2.up, yaw, true); yield return null; }
             Assert.IsTrue(runner.IsKnockedDown, "running through the trap slips them");
-            Assert.AreEqual(MechanicsRules.SlipKnockdown, runner.BodyAction.Value.variant);
+            Assert.AreEqual(MechanicsRules.TrapSlipKnockdown, runner.BodyAction.Value.variant, "a trap's own slip");
+            Assert.AreEqual(2f * MechanicsRules.KnockdownSeconds(MechanicsRules.SlipKnockdown), runner.BodyAction.Value.duration, .05f,
+                "a trap downs them twice as long as a puddle slip");
             yield return Until(() => sprung.HasValue, "every peer hears the trap go off", 5);
             Assert.Less(Vector3.Distance(sprung.Value, trap), .1f);
             int uses = Enumerable.Range(0, match.OilTraps.Count).Where(i => match.OilTraps[i].position == trap).Select(i => (int)match.OilTraps[i].uses).FirstOrDefault();

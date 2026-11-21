@@ -261,6 +261,7 @@ namespace ProjectHollywood.Editor.AfterParty
             mesh.alignment = TextAlignment.Center; mesh.color = color;
             var r = go.GetComponent<MeshRenderer>(); r.sharedMaterial = signTextMat; r.shadowCastingMode = ShadowCastingMode.Off;
             go.isStatic = true;
+            ProjectHollywood.Gameplay.WorldTypography.Apply(mesh);
             return mesh;
         }
 

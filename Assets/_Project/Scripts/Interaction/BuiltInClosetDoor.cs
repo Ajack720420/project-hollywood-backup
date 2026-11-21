@@ -103,12 +103,16 @@ namespace ProjectHollywood.Interaction
         }
 
         public bool HasAvailableAction(NetworkPlayerCharacter player) => hidingSpot == null || !hidingSpot.IsOccupied.Value ||
-            (player != null && player.Role.Value == PlayerRole.Hunter);
+            (player != null && player.Role.Value == PlayerRole.Hunter) || hidingSpot.CanUnlockFromOutside(player);
 
         public string GetPromptText(NetworkPlayerCharacter player)
         {
             if(hidingSpot!=null&&hidingSpot.IsOccupied.Value)
+            {
+                // Diddy's traitor locked a teammate in: the hiding spot itself only answers from inside, so the door lets them out.
+                if(hidingSpot.CanUnlockFromOutside(player))return $"[F] Unlock the {hidingSpot.spotDisplayName} — someone's locked in";
                 return player!=null&&player.Role.Value==PlayerRole.Hunter?"[F] Search closet":"Closet occupied";
+            }
             return IsOpen.Value?"[F] Close closet door":"[F] Open closet door";
         }
 
@@ -130,7 +134,7 @@ namespace ProjectHollywood.Interaction
             if(!IsServer||player==null||!player.CanActServer||!CanInteract(player))return;
             if(hidingSpot.IsOccupied.Value)
             {
-                if(player.Role.Value!=PlayerRole.Hunter)return;
+                if(player.Role.Value!=PlayerRole.Hunter){hidingSpot.UnlockFromOutsideServer(player);return;}
                 if(NetworkManager!=null&&NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(hidingSpot.OccupantObjectId.Value,out var occupant))
                 {
                     var survivor=occupant.GetComponent<NetworkPlayerCharacter>();

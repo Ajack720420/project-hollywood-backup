@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ProjectHollywood.Audio;
 using ProjectHollywood.Networking;
 using ProjectHollywood.Player;
 using Unity.Netcode;
@@ -79,14 +80,13 @@ namespace ProjectHollywood.Gameplay
         {
             if (cars == null || cars.Length < SubwayRules.Cars * 2) return;
             double t = Now();
-            float master = Audio.AudioManager.Instance != null ? Audio.AudioManager.Instance.masterVolume : .65f;
             for (int train = 0; train < 2; train++)
             {
                 int direction = train == 0 ? 1 : -1;
                 var state = SubwayRules.At(t, direction);
                 Trains[train] = state;
                 Place(train, state);
-                Sound(train, state, master);
+                Sound(train, state);
             }
             for (int i = 0; i < doorLeaves.Length; i++)
                 if (doorLeaves[i] != null) doorLeaves[i].localPosition = doorRest[i] + doorSlides[i] * Trains[_leafTrain[i]].doors;
@@ -111,19 +111,19 @@ namespace ProjectHollywood.Gameplay
 
         // The rumble follows the train's speed; the doors chime as they start to close; the horn sounds once a trip at the
         // local player if they're down on this train's track in front of it.
-        private void Sound(int train, in SubwayRules.Train state, float master)
+        private void Sound(int train, in SubwayRules.Train state)
         {
             var source = _rumble[train];
-            if (source == null) return;
+            if (source == null || AudioListener.pause) return;
             float speed = Mathf.Abs(state.speed) / SubwayRules.Cruise;
-            float target = state.running ? master * (.18f + .82f * speed) : 0f;
+            float target = state.running ? .18f + .82f * speed : 0f;
             source.volume = Mathf.MoveTowards(source.volume, target, Time.deltaTime * 2f);
             source.pitch = .62f + .55f * speed;
             if (state.running && !source.isPlaying && source.isActiveAndEnabled) source.Play();
             else if (!state.running && source.isPlaying) source.Stop();
             float doors = state.doors;
             if (_doorsBefore[train] >= .99f && doors < .99f && state.phase == SubwayRules.Phase.Dwelling)
-                AudioSource.PlayClipAtPoint(_chimeClip, source.transform.position, master * .9f);
+                SpatialOneShot.Play(_chimeClip, source.transform.position, .9f, 32f, voiceName: "Train door chime");
             _doorsBefore[train] = doors;
             var local = NetworkPlayerCharacter.LocalPlayer;
             if (local != null && local.IsAlive.Value && _hornTrip[train] != state.trip &&
@@ -132,7 +132,8 @@ namespace ProjectHollywood.Gameplay
             {
                 _hornTrip[train] = state.trip; HornsPlayed++;
                 float nose = state.x + Mathf.Sign(state.direction) * SubwayRules.TrainLength * .5f;
-                AudioSource.PlayClipAtPoint(_hornClip, new Vector3(nose, WhitePartyLayout.TrackY + 2f, state.z), master * 1.2f);
+                SpatialOneShot.Play(_hornClip, new Vector3(nose, WhitePartyLayout.TrackY + 2f, state.z),
+                    1f, 70f, minDistance: 4f, voiceName: "Train horn");
             }
         }
 

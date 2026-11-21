@@ -7,25 +7,28 @@ namespace ProjectHollywood.Gameplay
     /// Diddy's baby-oil slip traps (MatchStateNetwork.OilTraps). Holding the bottle button pours one on the floor in front of
     /// him; it stays there all round, hard to see, until a guest runs through it and goes flying (the slip knockdown and
     /// its ragdoll slide), when Diddy gets a ping on where. Planting the seeds early is the point: the phones, the shops and
-    /// the doorways guests have to use. A trap works twice, then dries; at most MaxActive lie about (a new one dries the
-    /// oldest); charges come back one at a time. Guests who see one can tiptoe through it crouched.
+    /// the doorways guests have to use. A trap works UsesPerTrap times, then dries; at most MaxActive lie about (a new one
+    /// dries the oldest); charges come back one at a time. Guests who see one can tiptoe through it crouched.
     /// 2026-11-04 (user: make them last a little longer and a little bigger): 3 uses (was 2), radius 1.6 m (was 1.35),
     /// the slipper's oil coat 4 s (was 3); the spacing grew with the radius so two puddles never overlap.
+    /// 2026-11-17 (user: "more powerful and down the enemy for twice as long"): a trap slip is its own knockdown
+    /// (MechanicsRules.TrapSlipKnockdown), 6.2 s on the floor and getting up where a puddle slip is 3.1 s; radius 2 m (was
+    /// 1.6) and spacing 4.5 m (was 4); the oil coat 8 s (was 4), so it still outlasts the longer knockdown by a little.
     /// </summary>
     public static class OilTrapRules
     {
         public const int MaxActive = 5, StartCharges = 3, MaxCharges = 3, UsesPerTrap = 3;
         public const float RechargeSeconds = 22f;
         /// <summary>How close to the centre a guest's feet must come, and how fast they must be going (a crouch never slips).</summary>
-        public const float Radius = 1.6f, TriggerSpeed = 1.2f, MaxStep = 1.2f;
+        public const float Radius = 2f, TriggerSpeed = 1.2f, MaxStep = 1.2f;
         /// <summary>Traps keep this far apart, and go down at most this far in front of Diddy.</summary>
-        public const float MinSpacing = 4f, PlaceReach = 4.5f;
+        public const float MinSpacing = 4.5f, PlaceReach = 4.5f;
         /// <summary>Holding the bottle button this long pours a trap; a shorter press throws the bottle as before.</summary>
         public const float HoldToPour = .4f;
         /// <summary>A guest sees a trap's sheen only this close; Diddy always sees his own.</summary>
         public const float GuestSeeDistance = 5f;
         /// <summary>How long Diddy's ping stays up after a trap goes off, and the oil a slipper carries away.</summary>
-        public const float SprungPingSeconds = 7f, CoatSeconds = 4f;
+        public const float SprungPingSeconds = 7f, CoatSeconds = 8f;
         /// <summary>A floor this far above or below Diddy's feet still takes a pour (stairs, a kerb, a slope).</summary>
         public const float MaxPourRise = 1.5f;
 

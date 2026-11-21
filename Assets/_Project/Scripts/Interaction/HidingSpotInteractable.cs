@@ -156,7 +156,25 @@ namespace ProjectHollywood.Interaction
             }
 
             // A teammate outside can let a locked-in guest out.
-            return Locked && !player.IsHidden.Value && !player.IsTraitor.Value && !player.IsDealt;
+            return CanUnlockFromOutside(player);
+        }
+
+        /// <summary>
+        /// Could this guest unlock the spot for whoever Diddy's traitor locked in? A built-in closet only takes interaction
+        /// from inside its access volume, so outside it its door (BuiltInClosetDoor) asks this instead.
+        /// </summary>
+        public bool CanUnlockFromOutside(NetworkPlayerCharacter player) =>
+            player != null && Locked && player.Role.Value == PlayerRole.Survivor && player.IsAlive.Value && !player.IsStunned.Value &&
+            !player.IsHidden.Value && !player.IsTraitor.Value && !player.IsDealt && OccupantObjectId.Value != player.NetworkObjectId;
+
+        /// <summary>Server: a teammate outside forces the lock. False when they can't (see CanUnlockFromOutside).</summary>
+        public bool UnlockFromOutsideServer(NetworkPlayerCharacter player)
+        {
+            if (!IsServer || player == null || !player.CanActServer || !CanUnlockFromOutside(player)) return false;
+            LockedUntil.Value = 0;
+            player.PresentInteractionServer(InteractionKind.Door);
+            FindOccupant()?.ItemNoticeRpc($"{player.PlayerNameNet.Value.ToString().ToUpperInvariant()} GOT THE DOOR OPEN");
+            return true;
         }
 
         public void InteractServer(NetworkPlayerCharacter player)
@@ -173,9 +191,7 @@ namespace ProjectHollywood.Interaction
 
             if (Locked && OccupantObjectId.Value != player.NetworkObjectId)
             {
-                LockedUntil.Value = 0;
-                player.PresentInteractionServer(InteractionKind.Door);
-                FindOccupant()?.ItemNoticeRpc($"{player.PlayerNameNet.Value.ToString().ToUpperInvariant()} GOT THE DOOR OPEN");
+                UnlockFromOutsideServer(player);
                 return;
             }
             if (!IsOccupied.Value)

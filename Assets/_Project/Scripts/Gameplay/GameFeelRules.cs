@@ -133,17 +133,21 @@ namespace ProjectHollywood.Gameplay
             return FootSurface.Concrete;
         }
 
+        private static readonly string[] HardFloorWords = { "tile", "marble", "concrete", "asphalt", "stone", "paving",
+            "terrazzo", "limestone", "brick", "slate", "granite", "plaster", "stucco", "chrome", "metal", "steel",
+            "membrane", "shingle", "roof", "ceiling" };
         private static readonly string[] CarpetWords = { "carpet", "rug", "velvet", "fabric", "felt", "upholster", "bathmat" };
         private static readonly string[] GrassWords = { "grass", "lawn", "turf", "terrain", "soil", "dirt", "mulch", "moss", "woodland",
-            "garden", "hedge", "earth", "mud", "forest", "meadow", "_ground" };
+            "garden", "hedge", "earth", "mud", "forest", "meadow", "_ground", "snow" };
         private static readonly string[] WoodWords = { "wood", "oak", "plank", "parquet", "teak", "walnut", "timber", "floorboard",
-            "veneer", "laminate", "boardwalk" };
+            "veneer", "laminate", "boardwalk", "mahogany", "hardwood", "deck" };
 
         private static bool TryClassify(string name, out FootSurface surface)
         {
             surface = FootSurface.Concrete;
             if (string.IsNullOrEmpty(name)) return false;
             if (ContainsAny(name, CarpetWords)) { surface = FootSurface.Carpet; return true; }
+            if (ContainsAny(name, HardFloorWords)) { surface = FootSurface.Concrete; return true; }
             if (ContainsAny(name, GrassWords)) { surface = FootSurface.Grass; return true; }
             if (ContainsAny(name, WoodWords)) { surface = FootSurface.Wood; return true; }
             return false;

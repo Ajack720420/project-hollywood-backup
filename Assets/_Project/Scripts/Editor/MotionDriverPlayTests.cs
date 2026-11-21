@@ -39,8 +39,12 @@ namespace ProjectHollywood.Editor.Tests
             Physics.SyncTransforms();
 
             yield return Until(() => survivorMotion.CurrentKey == "idle", "Standing survivor should idle, got " + survivorMotion.CurrentKey);
-            Assert.AreEqual("legacy", Settle(hunterMotion, out _), "Standing hunter keeps the original recovered idle");
+            Assert.AreEqual(ProjectHollywood.Motion.MotionDriver.LegacyLocomotion ? "legacy" : "k_idle", Settle(hunterMotion, out _), "Standing hunter plays his own recovered idle (baked into his pack)");
 
+            // Aiming squares the drawn body up to the look (BodyFacing's strafe stance), so the eight-way clips play; without it
+            // the body turns toward the travel and the forward set plays (checked further down).
+            survivor.PresentationFlags.Value = NetworkPlayerCharacter.PresentAiming;
+            hunter.PresentationFlags.Value = NetworkPlayerCharacter.PresentAiming;
             survivor.IsCrouching.Value = true;
             yield return Until(() => survivorMotion.CurrentKey == "idle_crouch", "Crouching survivor should use the crouch idle, got " + survivorMotion.CurrentKey);
             yield return MoveSurvivor(survivor, Vector3.forward, 2f, 0.6f);
@@ -65,17 +69,35 @@ namespace ProjectHollywood.Editor.Tests
             yield return MoveSurvivor(survivor, Vector3.forward, 6f, 0.6f);
             Assert.AreEqual("sprint_f", survivorMotion.CurrentKey, "6 m/s forward");
             yield return MoveSurvivor(survivor, Vector3.right, 6f, 0.6f);
-            Assert.AreEqual("run_r", survivorMotion.CurrentKey, "strafing right");
+            Assert.AreEqual("sprint_r", survivorMotion.CurrentKey, "strafing right at full speed: the sprint strafe (phase 2)");
             yield return MoveSurvivor(survivor, Vector3.left, 6f, 0.6f);
-            Assert.AreEqual("run_l", survivorMotion.CurrentKey, "strafing left");
+            Assert.AreEqual("sprint_l", survivorMotion.CurrentKey, "strafing left at full speed");
             yield return MoveSurvivor(survivor, Vector3.back, 6f, 0.6f);
-            Assert.AreEqual("run_b", survivorMotion.CurrentKey, "backpedalling");
+            Assert.AreEqual("sprint_b", survivorMotion.CurrentKey, "backpedalling at full speed");
             yield return MoveSurvivor(survivor, Vector3.forward, 2f, 0.6f);
             Assert.AreEqual("walk_f", survivorMotion.CurrentKey, "2 m/s forward");
             yield return MoveSurvivor(hunter, Vector3.forward, 2.2f, 0.6f);
-            Assert.AreEqual("legacy", hunterMotion.CurrentKey, "Hunter walking forward keeps the original killer walk");
+            Assert.AreEqual(ProjectHollywood.Motion.MotionDriver.LegacyLocomotion ? "legacy" : "k_walk", hunterMotion.CurrentKey, "Hunter walking forward keeps the original killer walk");
             yield return MoveSurvivor(hunter, Vector3.left, 2.2f, 0.6f);
             Assert.AreEqual("run_l", hunterMotion.CurrentKey, "Hunter strafing has no original clip, so the baked set takes over");
+
+            // Not aiming (the travel stance): the drawn body turns toward the travel and plays the forward gait, while the
+            // capsule (the look) keeps facing where it did.
+            survivor.PresentationFlags.Value = 0; hunter.PresentationFlags.Value = 0;
+            var survivorFacing = survivor.GetComponent<SkeletalActionPresentation>();
+            var hunterFacing = hunter.GetComponent<SkeletalActionPresentation>();
+            yield return MoveSurvivor(survivor, Vector3.right, 6f, 0.8f);
+            Assert.AreEqual("sprint_f", survivorMotion.CurrentKey, "running right in the travel stance plays the forward sprint");
+            Assert.AreEqual(90f, survivorFacing.BodyYawOffset, 12f, "with the drawn body turned right");
+            yield return MoveSurvivor(survivor, Vector3.back, 6f, 0.9f);
+            Assert.AreEqual("sprint_f", survivorMotion.CurrentKey, "backing off: the body turns round and runs");
+            Assert.Greater(Mathf.Abs(survivorFacing.BodyYawOffset), 165f, "facing away from the look");
+            yield return MoveSurvivor(hunter, Vector3.left, 2.2f, 0.8f);
+            Assert.AreEqual(ProjectHollywood.Motion.MotionDriver.LegacyLocomotion ? "legacy" : "k_walk", hunterMotion.CurrentKey, "Diddy walking left turns and walks");
+            Assert.AreEqual(-90f, hunterFacing.BodyYawOffset, 12f);
+            yield return MoveSurvivor(hunter, Vector3.back, 2.2f, 0.8f);
+            Assert.AreEqual("run_b", hunterMotion.CurrentKey, "Diddy backing up is past his 120 degree limit: he backpedals facing the look");
+            Assert.Less(Mathf.Abs(hunterFacing.BodyYawOffset), 12f);
 
             // A confirmed hit must not break anything and the pose must differ from the untouched pose while it plays.
             survivor.ApplyDamageServer(10, hunter.OwnerClientId);

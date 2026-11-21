@@ -375,7 +375,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             flowerPink = Mat("Bougainvillea", new Color(.93f, .2f, .56f), .25f, 0f, null, leafNormal, null, 1.2f);
             flowerWhite = Mat("Hydrangea", new Color(.95f, .95f, .92f), .2f, 0f, null, leafNormal, null, 1.2f);
             flowerRed = Mat("Geranium", new Color(.85f, .1f, .12f), .25f, 0f, null, leafNormal, null, 1.2f);
-            blackPaint = Mat("BlackEnamel", new Color(.025f, .025f, .028f), .55f, .2f);
+            blackPaint = Mat("BlackEnamel", new Color(.08f, .085f, .10f), .42f, .15f);
             chrome = Mat("Chrome", new Color(.78f, .8f, .82f), .85f, 1f);
             chaparral = Mat("Chaparral", new Color(.22f, .3f, .17f), .05f, 0f, leaves, null);
             tennisBlue = Mat("TennisCourtBlue", new Color(.16f, .36f, .58f), .25f);
@@ -729,6 +729,12 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             l.transform.position = world; return l;
         }
 
+        static Light DownSpotLight(Transform parent, string name, Vector3 world, Color color, float intensity, float range, float outerAngle = 144f, bool shadows = false)
+        {
+            var l = ExpansionKit.Light(parent, name, Vector3.zero, color, intensity, range, LightType.Spot, shadows, outerAngle);
+            l.transform.position = world; return l;
+        }
+
         /// <summary>The nearest point (rings out to 2.5 m) where a player stands on floor without touching anything.</summary>
         static Vector3 FreeFloor(Vector3 near)
         {
@@ -765,6 +771,7 @@ namespace ProjectHollywood.Editor.FreakwoodHills
             mesh.alignment = TextAlignment.Center; mesh.color = color;
             var r = go.GetComponent<MeshRenderer>(); r.sharedMaterial = signTextMat; r.shadowCastingMode = ShadowCastingMode.Off;
             go.isStatic = true;
+            ProjectHollywood.Gameplay.WorldTypography.Apply(mesh);
             return mesh;
         }
 

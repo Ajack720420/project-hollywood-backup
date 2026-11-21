@@ -114,16 +114,22 @@ namespace ProjectHollywood.Editor.WhiteParty
             var frame = new PropMesh(); var face = new PropMesh(); var hangers = new PropMesh();
             foreach (int station in new[] { -1, 1 }) foreach (int side in new[] { -1, 1 })
             {
-                Vector3 c = V(station * (L.FareX + 2), L.DeckY - 1.1f, side * (L.Trench + .9f)); Vector3 normal = Vector3.right * -station;
-                Quaternion q = Quaternion.LookRotation(normal);
-                frame.SoftBox(c, V(1.36f, .47f, .14f), .025f, q); face.SoftBox(c + normal * .079f, V(1.24f, .36f, .016f), .012f, q);
+                Vector3 c = V(station * (L.FareX + 2), L.DeckY - 1.1f, side * (L.Trench + .9f)); Vector3 baseNormal = Vector3.right * -station;
+                frame.SoftBox(c, V(1.36f, .47f, .14f), .025f, Quaternion.LookRotation(baseNormal));
+                foreach (int faceDir in new[] { -1, 1 })
+                {
+                    Vector3 normal = baseNormal * faceDir;
+                    Quaternion q = Quaternion.LookRotation(normal);
+                    face.SoftBox(c + normal * .079f, V(1.24f, .36f, .016f), .012f, q);
+                    Sign("D  " + (side > 0 ? "BABY OIL AV" : "PARTY PL"), c + normal * .092f + Vector3.up * .065f, normal, .0105f, new Color(1, .6f, .14f));
+                    Sign("LOCAL SERVICE", c + normal * .092f - Vector3.up * .09f, normal, .007f, new Color(.76f, .62f, .34f));
+                }
+                Quaternion qBase = Quaternion.LookRotation(baseNormal);
                 foreach (int edge in new[] { -1, 1 })
                 {
-                    Vector3 at = c + q * V(edge * .48f, .24f, 0);
+                    Vector3 at = c + qBase * V(edge * .48f, .24f, 0);
                     hangers.Rod(at, V(at.x, L.DeckY - .08f, at.z), .012f, .012f, 8);
                 }
-                Sign("D  " + (side > 0 ? "BABY OIL AV" : "PARTY PL"), c + normal * .092f + Vector3.up * .065f, normal, .0105f, new Color(1, .6f, .14f));
-                Sign("LOCAL SERVICE", c + normal * .092f - Vector3.up * .09f, normal, .007f, new Color(.76f, .62f, .34f));
             }
             Emit("CV_Subway_hanging_information_cases", frame, Original("Steel")); Emit("CV_Subway_recessed_information_screens", face, Original("Black"));
             Emit("CV_Subway_information_board_hangers", hangers, Original("Steel"));
