@@ -13,6 +13,8 @@ namespace ProjectHollywood.Audio
     /// <summary>Local sound balance; never modifies movement, health or network state.</summary>
     public static class StealthAudioRules
     {
+        /// <summary>Footsteps in time with the feet: characters this close (metres) and in view, a step owed this soon (seconds).</summary>
+        public const float FootfallSyncRange = 20f, FootfallSyncLead = .12f;
         public const float HeartbeatRadius = 22f;
         // Inside this, the guest feels it rather than hears it: through walls, with a red pulse at the screen's edge and a
         // rumble on each beat, so they know to freeze, hide or slip past even when they can't see him.
@@ -91,6 +93,20 @@ namespace ProjectHollywood.Audio
             _travel = Mathf.Min(_travel + horizontal, stepStride * 1.5f);
             if (_travel < stepStride || now - _lastStep < StealthAudioRules.MinimumStepInterval) return false;
             _travel -= stepStride; _lastStep = now;
+            return true;
+        }
+
+        /// <summary>
+        /// A foot was seen to land: take the step now if the distance would owe it within <paramref name="lead"/> metres, so
+        /// the sound comes with the foot (locomotion plan phase 7). The stride it takes is then not owed again, so the number
+        /// of steps over a distance stays the same; otherwise the distance fires the step as it always did.
+        /// </summary>
+        public bool TakeEarly(double now, float stride, float lead)
+        {
+            if (!_initialized || lead < 0f) return false;
+            float stepStride = Mathf.Max(.5f, stride);
+            if (_travel + lead < stepStride || now - _lastStep < StealthAudioRules.MinimumStepInterval) return false;
+            _travel = Mathf.Max(0f, _travel - stepStride); _lastStep = now;
             return true;
         }
 

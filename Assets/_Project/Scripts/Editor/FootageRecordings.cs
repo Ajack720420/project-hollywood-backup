@@ -292,7 +292,12 @@ namespace ProjectHollywood.Editor.Tests
         public IEnumerator FootageDetroitNeighborhoodDiddyVsFour() => DiddyVersusFour("DetroitNeighborhood", "detroit_neighborhood_ai_diddy_vs_4_900p", 18934);
 
         // The AI Diddy against four survivor guests on one map, High at 900p, recorded through RecordMatch.
-        static IEnumerator DiddyVersusFour(string scene, string clip, ushort port)
+        // The locomotion plan's closing reel (phase 7): the same AI match on Freakwood Hills, 90 s (FOOTAGE_SECONDS), in its own
+        // folder so it never overwrites the 17 Nov clips' reference frames.
+        [UnityTest, Explicit, Timeout(3600000)]
+        public IEnumerator FootageLocomotionReel() => DiddyVersusFour(FreakwoodHillsLayout.Scene, "locomotion_reel_freakwood_900p", 18935, "Recordings/Locomotion_2026-11");
+
+        static IEnumerator DiddyVersusFour(string scene, string clip, ushort port, string folder = DiddyFootageFolder)
         {
             var restore = HighAt900();
             AiGuestCamera cameraDriver = null;
@@ -316,7 +321,7 @@ namespace ProjectHollywood.Editor.Tests
                 cameraDriver = new GameObject("Footage AI-Diddy camera").AddComponent<AiGuestCamera>();
                 cameraDriver.Me = diddy;
                 yield return WaitGame(2f);
-                yield return RecordMatch(clip, match, diddy, () => { }, FootageLimitSeconds, 1600, 900, DiddyFootageFolder, () =>
+                yield return RecordMatch(clip, match, diddy, () => { }, FootageLimitSeconds, 1600, 900, folder, () =>
                     $"kit: streams={brain.Streams} pulls={diddy.OilPullsLanded} trapsPoured={brain.TrapsPoured} chaseTraps={brain.ChaseTraps} trapsSprung={sprung} " +
                     $"bottles={brain.BottlesThrown} rushes={brain.Rushes} sprays={brain.Sprays} switchBursts={brain.SwitchBursts}\n");
             }
@@ -346,7 +351,9 @@ namespace ProjectHollywood.Editor.Tests
         }
 
         // 900p at CRF 16 runs near 100 MB a minute, and this PC's C: drive is close to full.
-        const float FootageLimitSeconds = 900f;
+        // A match clip runs to its end or this long; FOOTAGE_SECONDS shortens it (the locomotion reel is 90 s).
+        static float FootageLimitSeconds => float.TryParse(System.Environment.GetEnvironmentVariable("FOOTAGE_SECONDS"),
+            System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float seconds) && seconds > 5f ? seconds : 900f;
 
         // The High preset and the Resolution row's 1600x900, full render scale. Returns what puts the player's own back.
         static System.Action HighAt900()

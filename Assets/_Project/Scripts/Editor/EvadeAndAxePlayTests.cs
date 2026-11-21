@@ -67,7 +67,7 @@ namespace ProjectHollywood.Editor.Tests
                 if (hunterMotion != null && hunterMotion.ActionLayerKey != "none") swingClip = hunterMotion.ActionLayerKey;
                 yield return null;
             }
-            if (hunterMotion != null && !ProjectHollywood.Motion.MotionDriver.LegacyLocomotion)
+            if (hunterMotion != null)
                 Assert.AreEqual("k_axe", swingClip, "Diddy's swing is his own recovered clip, played from his pack by the motion driver");
             yield return Until(() => guest.HitReactionAt.Value > hitBefore || !hunter.ActionBusy, "The swing did not finish", 3);
             Assert.Greater(guest.HitReactionAt.Value, hitBefore, "the axe found the guest off-centre");

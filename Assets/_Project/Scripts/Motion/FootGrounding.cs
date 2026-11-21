@@ -312,7 +312,8 @@ namespace ProjectHollywood.Motion
         private static bool FullDetailFor(FootGrounding me)
         {
             if (ForceFullDetail || me._actor == NetworkPlayerCharacter.LocalPlayer) return true;
-            if (Application.isMobilePlatform) return false;
+            // A phone, or the phone profile on a PC (PH_EMULATE_PHONE=1 in the editor, for measuring its cost).
+            if (!ProjectHollywood.Config.RuntimePlayerSettings.DesktopDisplay) return false;
             if (_rankedFrame != Time.frameCount)
             {
                 _rankedFrame = Time.frameCount;

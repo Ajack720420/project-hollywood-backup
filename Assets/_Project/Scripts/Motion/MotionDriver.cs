@@ -15,7 +15,8 @@ namespace ProjectHollywood.Motion
     //   hit layer     - flinch on the upper body when a confirmed hit lands
     // Sideways and backwards, the walk and jog clips of the two nearest directions are blended at one shared step
     // (LocomotionBlend). Diddy's own idle, walk and run are baked into his pack as k_idle, k_walk and k_run (they used to
-    // play on the legacy Animation component with this driver faded out; PH_LOCOMOTION=legacy still does that). Every
+    // play on the legacy Animation component with this driver faded out, which is still the fallback for a pack without
+    // them). Every
     // switch of the drawn pose is smoothed by inertialization (PoseInertializer, in FinishPose).
     // Nothing here moves the controller or can cause damage.
     public sealed class MotionDriver
@@ -107,6 +108,22 @@ namespace ProjectHollywood.Motion
         public float SeatAlignment { get; private set; }
         public float AirTime => _airTime;
         public float Speed => _speed;
+
+        // The frame a foot of the base gait came down (its baked contact window opened; MotionContacts), for footstep sounds
+        // in time with the feet (StealthAudioDirector). Only walking and running loops; never a one-off clip.
+        public int TouchdownFrame { get; private set; } = int.MinValue / 2;
+        private MotionClipData _touchClip;
+        private bool _leftWasDown, _rightWasDown;
+
+        private void NoteTouchdown(MotionClipData clip, bool driven)
+        {
+            if (clip == null || driven || !clip.loop || !_moving || clip.leftContacts == null || clip.rightContacts == null || !GaitMatchRules.IsGait(clip.key))
+            { _touchClip = null; return; }
+            bool left = MotionContacts.IsDown(clip.leftContacts, _curTime, clip.duration, true);
+            bool right = MotionContacts.IsDown(clip.rightContacts, _curTime, clip.duration, true);
+            if (clip == _touchClip && ((left && !_leftWasDown) || (right && !_rightWasDown))) TouchdownFrame = Time.frameCount;
+            _touchClip = clip; _leftWasDown = left; _rightWasDown = right;
+        }
         /// <summary>Observed ground velocity (smoothed) and whether it counts as moving, as of the last Apply. BodyFacing reads them.</summary>
         public Vector3 PlanarVelocity => _planarVelocity;
         public bool Moving => _moving;
@@ -216,11 +233,9 @@ namespace ProjectHollywood.Motion
                 actor.survivorVisualRoot && actor.survivorVisualRoot.TryGetComponent<SurvivorLooks>(out var looks) ? looks.PackName : "Survivor");
         }
 
-        /// <summary>PH_LOCOMOTION=legacy: Diddy's idle, walk and run on the old legacy Animation player, for before/after footage.</summary>
-        public static readonly bool LegacyLocomotion = System.Environment.GetEnvironmentVariable("PH_LOCOMOTION") == "legacy";
 
         // Diddy's own clips baked into his pack (MotionBake, k_idle / k_walk / k_run), and not switched off for footage.
-        private static bool DiddyOwnClips(Rig rig) => rig != null && !LegacyLocomotion && rig.pack.Get("k_idle") != null && rig.pack.Get("k_walk") != null && rig.pack.Get("k_run") != null;
+        private static bool DiddyOwnClips(Rig rig) => rig != null && rig.pack.Get("k_idle") != null && rig.pack.Get("k_walk") != null && rig.pack.Get("k_run") != null;
 
         // The legacy player keeps running underneath, as it always did while he strafes: the driver takes the 52 pack bones at
         // full weight, and his idle's twist bones (forearm, upper arm, thigh, calf), which the pack cannot carry, still move.
@@ -254,11 +269,11 @@ namespace ProjectHollywood.Motion
         public bool HandlesHit => _active != null && _active.pack.Get("hit_a") != null;
         public bool HandlesElimination => _active != null && _active.pack.Get("death_back") != null;
         public bool HandlesAction(CharacterAction kind) => _active != null && ActionKey(kind) != null && _active.pack.Get(ActionKey(kind)) != null;
-        // Diddy's axe swing is his own recovered clip baked into his pack (k_axe); PH_LOCOMOTION=legacy leaves it to the old
-        // whole-skeleton sample in SkeletalActionPresentation, for before/after footage.
+        // Diddy's axe swing is his own recovered clip baked into his pack (k_axe); a pack without it leaves the swing to the old
+        // whole-skeleton sample in SkeletalActionPresentation.
         private static string ActionKey(CharacterAction kind) =>
             kind == CharacterAction.Bat ? "bat_swing" : kind == CharacterAction.Throw ? "throw" : kind == CharacterAction.Fire ? "fire" :
-            kind == CharacterAction.Axe && !LegacyLocomotion ? "k_axe" : null;
+            kind == CharacterAction.Axe ? "k_axe" : null;
 
         // A one-shot full-body clip another presenter plays over the base pose (Diddy's door kick). Call after Apply in the same
         // frame. Returns false when the active pack has no such clip; contact is the clip's key moment in seconds.
@@ -294,6 +309,7 @@ namespace ProjectHollywood.Motion
             _baseWeight = Mathf.MoveTowards(_baseWeight, weightTarget, dt / (clip != null && clip.key.StartsWith("death") ? 0.06f : 0.15f));
 
             if (clip != null) AdvanceBase(rig, clip, dt, driven, drivenTime);
+            NoteTouchdown(legacy ? null : _cur, driven);
             if (_baseWeight > 0.001f && _cur != null)
             {
                 SampleBase(rig, out var pelvis);

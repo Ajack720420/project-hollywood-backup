@@ -68,7 +68,7 @@ namespace ProjectHollywood.Editor.Tests
                 Assert.Less(Mathf.Abs(motion.WarpDegrees), 5f, "the strafe keeps the hips square");
                 // Diddy's own forward walk turns its hips the same way.
                 yield return MoveSurvivor(hunter, new Vector3(-1f, 0f, 1f).normalized, 2.2f, .8f);
-                Assert.AreEqual(ProjectHollywood.Motion.MotionDriver.LegacyLocomotion ? "legacy" : "k_walk", hunterMotion.CurrentKey, "Diddy walking forward-left keeps his own walk");
+                Assert.AreEqual("k_walk", hunterMotion.CurrentKey, "Diddy walking forward-left keeps his own walk");
                 Assert.That(hunterMotion.WarpDegrees, Is.InRange(-55f, -35f), "with the hips turned toward the travel");
                 // Not aiming (the travel stance): the whole drawn body turns toward the travel instead, square hips, the chest
                 // turned back toward the look, and the turn itself does not jump the pose either.

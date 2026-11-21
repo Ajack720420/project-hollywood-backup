@@ -44,7 +44,8 @@ namespace ProjectHollywood.UI
         private MotionPack _pack; private MotionRigBinding _binding;
         private readonly List<MotionClipData> _clips = new List<MotionClipData>();
         private Quaternion[] _pose, _previous;
-        private int _dance, _previousDance = -1; private float _time, _previousTime, _blend = 1, _danceClock;
+        private int _dance, _previousDance = -1; private float _time, _danceClock;
+        private PoseSmoother _smoother;
         private bool _phone;
         private float _beat;
         private readonly List<(Transform beam, Vector3 aim, float phase)> _beams = new List<(Transform, Vector3, float)>();
@@ -133,23 +134,23 @@ namespace ProjectHollywood.UI
         {
             if (!Dancing) return;
             _danceClock += dt;
+            bool switched = false;
             if (_clips.Count > 1 && _danceClock >= DanceSeconds)
             {
-                _danceClock = 0; _previousDance = _dance; _previousTime = _time; _blend = 0;
-                _dance = (_dance + 1) % _clips.Count; _time = 0;
+                _danceClock = 0; _previousDance = _dance;
+                _dance = (_dance + 1) % _clips.Count; _time = 0; switched = true;
             }
-            _time += dt; _previousTime += dt;
-            _blend = Mathf.MoveTowards(_blend, 1, dt / BlendSeconds);
+            _time += dt;
             var clip = _clips[_dance];
             _pack.Sample(clip, Wrap(clip, _time), _pose, out var pelvis);
-            if (_blend < 1 && _previousDance >= 0)
+            // The next dance takes over through the players' smoothing (PoseSmoother) rather than a cross-fade.
+            if (_smoother == null) _smoother = new PoseSmoother(_pose.Length);
+            if (switched)
             {
-                var old = _clips[_previousDance];
-                _pack.Sample(old, Wrap(old, _previousTime), _previous, out var oldPelvis);
-                float t = Mathf.SmoothStep(0, 1, _blend);
-                for (int i = 0; i < _pose.Length; i++) _pose[i] = Quaternion.Slerp(_previous[i], _pose[i], t);
-                pelvis = Vector3.Lerp(oldPelvis, pelvis, t);
+                _pack.Sample(clip, Wrap(clip, Mathf.Max(0f, _time - dt)), _previous, out var before);
+                _smoother.Switch(_pose, pelvis, _previous, before, dt, BlendSeconds);
             }
+            _smoother.Finish(_pose, ref pelvis, dt);
             _binding.Apply(_pose, pelvis, 1f);
         }
 

@@ -20,6 +20,9 @@ namespace ProjectHollywood.Audio
             public readonly LandingTracker landing = new LandingTracker();
             public int variation;
             public uint epoch;
+            // The actor's motion driver (its feet), and the last touchdown frame a step was taken on.
+            public ProjectHollywood.Motion.MotionDriver motion;
+            public int touchdownUsed = int.MinValue / 2;
         }
 
         private readonly struct SurfaceKey : System.IEquatable<SurfaceKey>
@@ -99,6 +102,32 @@ namespace ProjectHollywood.Audio
             AudioManager.Instance?.StopStealthAudio(); _wasPlaying = false;
         }
 
+        // A character close by and in view whose foot just came down (MotionDriver.TouchdownFrame): its step sounds now if the
+        // distance owes one within StealthAudioRules.FootfallSyncLead seconds, so the sound lands with the foot.
+        private bool FootLanded(NetworkPlayerCharacter actor, ActorTrack track, Vector3 feet, Camera camera, float stride, double now)
+        {
+            if (camera == null) return false;
+            if (track.motion == null)
+                track.motion = actor.TryGetComponent<ProjectHollywood.Player.SkeletalActionPresentation>(out var presentation) ? presentation.Motion : null;
+            var motion = track.motion;
+            if (motion == null || Time.frameCount - motion.TouchdownFrame > 1 || motion.TouchdownFrame == track.touchdownUsed) return false;
+            track.touchdownUsed = motion.TouchdownFrame;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            FootfallTouchdowns++;
+#endif
+            // In view: the chest (the over-the-shoulder camera looks across the body, so the feet are often under the frame).
+            Vector3 view = camera.WorldToViewportPoint(feet + Vector3.up * 1.1f);
+            if (view.z <= 0f || view.z > StealthAudioRules.FootfallSyncRange || view.x < -.05f || view.x > 1.05f || view.y < -.05f || view.y > 1.05f) return false;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            FootfallInView++;
+#endif
+            if (!track.cadence.TakeEarly(now, stride, motion.Speed * StealthAudioRules.FootfallSyncLead)) return false;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            FootfallSyncedSteps++;
+#endif
+            return true;
+        }
+
         private void LateUpdate()
         {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -166,7 +195,7 @@ namespace ProjectHollywood.Audio
                 float impact = track.landing.Sample(feet.y, now);
                 bool landed = impact > 0f && grounded;
                 if (landed) track.cadence.Reset(feet, now);
-                else if (!track.cadence.Sample(feet, now, active, grounded, profile.Stride)) continue;
+                else if (!track.cadence.Sample(feet, now, active, grounded, profile.Stride) && !(grounded && FootLanded(actor, track, feet, camera, profile.Stride, now))) continue;
                 bool clear = actor == viewer || ClearSoundPath(body + Vector3.up * 1.4f,
                     feet + Vector3.up * (actor.IsCrouching.Value ? .85f : 1.3f), viewer.transform, actor.transform);
                 float gain = profile.Gain * (clear ? 1f : StealthAudioRules.WallGain(hunterEars)) * (actor == viewer ? .4f : 1f);
@@ -323,6 +352,11 @@ namespace ProjectHollywood.Audio
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         public int FootstepDecisions { get; private set; }
+        /// <summary>Steps taken when a foot was seen to land rather than by distance alone. For tests.</summary>
+        public int FootfallSyncedSteps { get; private set; }
+        /// <summary>Feet seen landing on a heard character, and those in view (for tests and the gym).</summary>
+        public int FootfallTouchdowns { get; private set; }
+        public int FootfallInView { get; private set; }
         public int RemoteFootstepDecisions { get; private set; }
         public int FootstepsPlayed { get; private set; }
         public int HeartbeatDecisions { get; private set; }

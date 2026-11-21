@@ -177,7 +177,7 @@ namespace ProjectHollywood.Player
             }
             var state = _actor.ActionState.Value;
             // The motion driver plays Diddy's swing from his pack (k_axe, on the upper body with a soft waist) when it has it;
-            // this whole-skeleton sample of the recovered clip is the fallback, and PH_LOCOMOTION=legacy's before picture.
+            // this whole-skeleton sample of the recovered clip is the fallback for a pack without it.
             if (_actor.ActionBusy && state.kind == CharacterAction.Axe && _sourceHunter && rig == _hunter && (_motion == null || !_motion.HandlesAction(CharacterAction.Axe)))
             {
                 // The recovered first strike reaches maximum hand/upper-arm velocity at frame 13.

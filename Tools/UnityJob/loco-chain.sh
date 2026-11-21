@@ -4,8 +4,9 @@
 #   powershell -File Tools/UnityJob/start.ps1 loco-chain.sh <label> <step> [step...]
 # Steps: gym                  the locomotion course (LocomotionGymCourse): numbers, strips and a clip in Recordings/Locomotion_2026-11/<label>/
 #        gym-novideo          the same without the clip (quicker)
+#        gym-phone            the course with the phone profile (PH_EMULATE_PHONE=1), folder <label>-phone
+#        footage:<Test>       a windowed match clip (ControllerMenuPlayTests.<Test>), 90 s unless FOOTAGE_SECONDS is set
 #        gym-only:a,b         only the segments whose name contains a or b (folder <label>-only)
-#        gym-legacy-only:a,b  the same with PH_LOCOMOTION=legacy (folder <label>-legacy)
 #        gym-look-only:a,b    the same with PH_FACING=look, the body always facing the look (folder <label>-look)
 #        gym-noair-only:a,b   the same with PH_AIR=off, the air, landings and vaults as before phase 5 (folder <label>-noair)
 #        gym-weight-only:a,b  the same with the movement weight on (PH_WEIGHT, phase 6; folder <label>-weight); gym-weight: whole course, no clip
@@ -41,6 +42,8 @@ for step in "$@"; do
     case "$step" in
         gym) LOCO_GYM_LABEL="$label" gym ;;
         gym-novideo) LOCO_GYM_LABEL="$label" LOCO_GYM_VIDEO=0 gym ;;
+        gym-phone) PH_EMULATE_PHONE=1 LOCO_GYM_LABEL="$label-phone" LOCO_GYM_VIDEO=0 gym ;;   # the phone profile's level of detail and costs
+        footage:*) name="${step#footage:}"; FOOTAGE_SECONDS="${FOOTAGE_SECONDS:-90}" "$U" -force-d3d11 -projectPath "$P" -runTests -testPlatform EditMode -testResults "$O/$name.xml" -testFilter "$T.$name;$T.NoSuchTestPlaceholder" -logFile "$O/$name.log" ;;   # windowed match clip, 90 s unless FOOTAGE_SECONDS
         gym-only:*) LOCO_GYM_LABEL="$label-only" LOCO_GYM_ONLY="${step#gym-only:}" gym ;;
         gym-noground-only:*) PH_GROUNDING=off LOCO_GYM_LABEL="$label-noground" LOCO_GYM_ONLY="${step#gym-noground-only:}" gym ;;   # feet on the ground off (before phase 3)
         gym-noground) PH_GROUNDING=off LOCO_GYM_LABEL="$label-noground" LOCO_GYM_VIDEO=0 gym ;;
@@ -51,7 +54,6 @@ for step in "$@"; do
         gym-weight) PH_WEIGHT="${LOCO_WEIGHT:-0.15,0.12}" LOCO_GYM_LABEL="$label-weight" LOCO_GYM_VIDEO=0 gym ;;
         weight-raw:*) spec="${step#weight-raw:}"; name="${spec%%=*}"; filter="${spec#*=}"   # raw tests with the movement weight on
             PH_WEIGHT="${LOCO_WEIGHT:-0.15,0.12}" "$U" -force-d3d11 -batchmode -projectPath "$P" -runTests -testPlatform EditMode -testResults "$O/$name.xml" -testFilter "$filter;$T.NoSuchTestPlaceholder" -logFile "$O/$name.log" ;;
-        gym-legacy-only:*) PH_LOCOMOTION=legacy LOCO_GYM_LABEL="$label-legacy" LOCO_GYM_ONLY="${step#gym-legacy-only:}" gym ;;   # Diddy on his old legacy player, for before/after
         tests:*) spec="${step#tests:}"; name="${spec%%=*}"; list="${spec#*=}"; filter=""
             IFS=',' read -ra wanted <<< "$list"
             for w in "${wanted[@]}"; do case "$w" in *.*) filter="$filter;ProjectHollywood.Editor.Tests.$w" ;; *) filter="$filter;$T.$w" ;; esac; done

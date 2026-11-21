@@ -376,8 +376,9 @@ namespace ProjectHollywood.Editor.Tests
             // His axe swing (CombatTimeline.AxeDuration 0.74 s plus its cooldown), standing, walking and walking at an angle in
             // front, where the hips turn toward the travel (the orientation warp) and the swing has to come from the chest.
             Add("diddy", "axe_standing", 3.4f, t => In(0, 0), -1f, "axe swing standing, twice").swingAt = new[] { .4f, 1.9f };
-            Add("diddy", "axe_walking", 3.4f, t => In(0, 1), walk, "axe swing walking forward, twice").swingAt = new[] { .6f, 2.1f };
-            Add("diddy", "axe_walk_diagonal", 3.4f, t => In(d, d), walk, "axe swing walking forward-right, twice").swingAt = new[] { .6f, 2.1f };
+            // No speed is expected here: the axe's lunge carries him at about 3.4 m/s through the swing.
+            Add("diddy", "axe_walking", 3.4f, t => In(0, 1), -1f, "axe swing walking forward, twice").swingAt = new[] { .6f, 2.1f };
+            Add("diddy", "axe_walk_diagonal", 3.4f, t => In(d, d), -1f, "axe swing walking forward-right, twice").swingAt = new[] { .6f, 2.1f };
             return list;
         }
     }
@@ -643,7 +644,9 @@ namespace ProjectHollywood.Editor.Tests
 
         private void TakeSample()
         {
-            ProjectHollywood.Motion.FootGrounding.ForceFullDetail = true;   // the gym drives a guest no camera may draw
+            // The gym drives a guest no camera may draw. With the phone profile (PH_EMULATE_PHONE=1) it keeps the phone's own level of
+            // detail instead, so the guest's segments measure another character on a phone and Diddy's the phone's own player.
+            ProjectHollywood.Motion.FootGrounding.ForceFullDetail = Environment.GetEnvironmentVariable("PH_EMULATE_PHONE") != "1";
             var rig = RigOf(_actor);
             var motion = _actor.GetComponent<SkeletalActionPresentation>().Motion;
             var sample = new Sample
@@ -822,8 +825,16 @@ namespace ProjectHollywood.Editor.Tests
             File.WriteAllText(Path.Combine(_folder, "segments.tsv"), text.ToString());
             File.WriteAllText(Path.Combine(_folder, "run.txt"),
                 $"label {_label}\nwritten {DateTime.Now:yyyy-MM-dd HH:mm}\nunity {Application.unityVersion}\nsimulated frames a second {SimFps}\nphysics tick {Time.fixedDeltaTime:F4} s\n" +
-                $"locomotion mode {Environment.GetEnvironmentVariable("PH_LOCOMOTION") ?? "(default)"}\nsamples {_samples.Count}\nvideo frames {_videoFrames}\n" +
-                $"stopwatch ticks a second {Stopwatch.Frequency}\n");
+                $"phone emulated {(Environment.GetEnvironmentVariable("PH_EMULATE_PHONE") == "1" ? "yes" : "no")}\nsamples {_samples.Count}\nvideo frames {_videoFrames}\n" +
+                $"stopwatch ticks a second {Stopwatch.Frequency}\n" + FootstepLine());
+        }
+
+        // How the footstep sounds went (StealthAudioDirector): steps decided, and how many came with a foot landing (phase 7).
+        private static string FootstepLine()
+        {
+            var director = Object.FindFirstObjectByType<ProjectHollywood.Audio.StealthAudioDirector>();
+            return director == null ? "footsteps: no director\n"
+                : $"footsteps decided {director.FootstepDecisions}, with a foot landing {director.FootfallSyncedSteps}; feet seen landing {director.FootfallTouchdowns}, in view {director.FootfallInView}\n";
         }
 
         private static Vector2 Flat(Vector3 v) => new Vector2(v.x, v.z);

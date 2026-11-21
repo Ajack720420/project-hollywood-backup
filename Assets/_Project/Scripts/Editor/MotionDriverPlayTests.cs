@@ -39,7 +39,7 @@ namespace ProjectHollywood.Editor.Tests
             Physics.SyncTransforms();
 
             yield return Until(() => survivorMotion.CurrentKey == "idle", "Standing survivor should idle, got " + survivorMotion.CurrentKey);
-            Assert.AreEqual(ProjectHollywood.Motion.MotionDriver.LegacyLocomotion ? "legacy" : "k_idle", Settle(hunterMotion, out _), "Standing hunter plays his own recovered idle (baked into his pack)");
+            Assert.AreEqual("k_idle", Settle(hunterMotion, out _), "Standing hunter plays his own recovered idle (baked into his pack)");
 
             // Aiming squares the drawn body up to the look (BodyFacing's strafe stance), so the eight-way clips play; without it
             // the body turns toward the travel and the forward set plays (checked further down).
@@ -77,7 +77,7 @@ namespace ProjectHollywood.Editor.Tests
             yield return MoveSurvivor(survivor, Vector3.forward, 2f, 0.6f);
             Assert.AreEqual("walk_f", survivorMotion.CurrentKey, "2 m/s forward");
             yield return MoveSurvivor(hunter, Vector3.forward, 2.2f, 0.6f);
-            Assert.AreEqual(ProjectHollywood.Motion.MotionDriver.LegacyLocomotion ? "legacy" : "k_walk", hunterMotion.CurrentKey, "Hunter walking forward keeps the original killer walk");
+            Assert.AreEqual("k_walk", hunterMotion.CurrentKey, "Hunter walking forward keeps the original killer walk");
             yield return MoveSurvivor(hunter, Vector3.left, 2.2f, 0.6f);
             Assert.AreEqual("run_l", hunterMotion.CurrentKey, "Hunter strafing has no original clip, so the baked set takes over");
 
@@ -93,7 +93,7 @@ namespace ProjectHollywood.Editor.Tests
             Assert.AreEqual("sprint_f", survivorMotion.CurrentKey, "backing off: the body turns round and runs");
             Assert.Greater(Mathf.Abs(survivorFacing.BodyYawOffset), 165f, "facing away from the look");
             yield return MoveSurvivor(hunter, Vector3.left, 2.2f, 0.8f);
-            Assert.AreEqual(ProjectHollywood.Motion.MotionDriver.LegacyLocomotion ? "legacy" : "k_walk", hunterMotion.CurrentKey, "Diddy walking left turns and walks");
+            Assert.AreEqual("k_walk", hunterMotion.CurrentKey, "Diddy walking left turns and walks");
             Assert.AreEqual(-90f, hunterFacing.BodyYawOffset, 12f);
             yield return MoveSurvivor(hunter, Vector3.back, 2.2f, 0.8f);
             Assert.AreEqual("run_b", hunterMotion.CurrentKey, "Diddy backing up is past his 120 degree limit: he backpedals facing the look");

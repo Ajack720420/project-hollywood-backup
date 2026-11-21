@@ -43,7 +43,10 @@ namespace ProjectHollywood.Gameplay
         private MotionPack _pack; private MotionRigBinding _binding;
         private Quaternion[] _pose, _previous;
         private Vector3 _pelvis, _previousPelvis;
-        private string _key, _previousKey; private float _blend = 1, _clipTime, _previousTime;
+        private string _key; private float _clipTime;
+        // Clip switches are smoothed as the players' are (PoseSmoother); the old two-slot cross-fade popped when a third
+        // clip came mid-fade (a cheer straight after a change of activity, a shot extra falling mid-switch).
+        private PoseSmoother _smoother;
         private Transform _handR, _head;
         private GameObject _phone;
         // One-shot reaction to Diddy on top of the activity (cheer, applause), with its own clock and weight.
@@ -224,26 +227,26 @@ namespace ProjectHollywood.Gameplay
             var activity = ActivityAt(MechanicsWorldDirector.Now);
             if (seat != null) activity = NpcActivity.SeatedTalk;
             string key = special ?? ClipFor(activity);
+            bool switched = false;
             if (key != _key)
             {
-                _previousKey = _key; _previousTime = _clipTime; _blend = _previousKey == null ? 1 : 0;
+                switched = _key != null;
                 _key = key;
-                if (_previousKey != null) _clipTime = 0;
+                if (switched) _clipTime = 0;
             }
-            _clipTime += dt; _previousTime += dt;
+            _clipTime += dt;
             if (special != null) _clipTime = specialTime;
-            _blend = Mathf.MoveTowards(_blend, 1, dt / (special != null ? .15f : .5f));
 
             var clip = _pack.Get(_key);
             if (clip == null) return;
             _pack.Sample(clip, _clipTime, _pose, out _pelvis);
-            if (_blend < 1 && _pack.Get(_previousKey) != null)
+            if (_smoother == null) _smoother = new PoseSmoother(_pose.Length);
+            if (switched)
             {
-                _pack.Sample(_pack.Get(_previousKey), _previousTime, _previous, out _previousPelvis);
-                float t = Mathf.SmoothStep(0, 1, _blend);
-                for (int i = 0; i < _pose.Length; i++) _pose[i] = Quaternion.Slerp(_previous[i], _pose[i], t);
-                _pelvis = Vector3.Lerp(_previousPelvis, _pelvis, t);
+                _pack.Sample(clip, Mathf.Max(0f, _clipTime - dt), _previous, out _previousPelvis);
+                _smoother.Switch(_pose, _pelvis, _previous, _previousPelvis, dt, special != null ? .15f : .5f, every);
             }
+            _smoother.Finish(_pose, ref _pelvis, dt, every);
             _binding.Apply(_pose, _pelvis, 1f);
             if (seat != null && special == null && _binding.pelvis != null) _binding.pelvis.position += Vector3.ClampMagnitude(seat.PelvisTarget - _binding.pelvis.position, .35f);
 
@@ -253,7 +256,7 @@ namespace ProjectHollywood.Gameplay
             {
                 float t = react.loop ? Mathf.Repeat(_reactTime, react.duration) : Mathf.Min(_reactTime, react.duration);
                 _pack.Sample(react, t, _previous, out var reactPelvis);
-                _binding.Apply(_previous, reactPelvis, Mathf.SmoothStep(0, 1, _react) * .9f, _binding.upperBody);
+                _binding.Apply(_previous, Mathf.SmoothStep(0, 1, _react) * .9f, _binding.upperWeight);   // bends at the waist, as the players' layers do
             }
 
             bool phone = _key == "ambient_phone" && _react < .5f && _handR && _head;

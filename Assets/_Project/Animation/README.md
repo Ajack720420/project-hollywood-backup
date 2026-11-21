@@ -2,10 +2,14 @@
 
 Locomotion, reactions and combat poses for the hunter and survivor rigs come from a
 curated set of clips in `Source/` (UE5 "Quinn" skeleton, from the Mixamo library). They are
-retargeted offline onto both rigs and shipped as two small binary packs:
+retargeted offline onto every rig and shipped as one binary pack a rig (Diddy's, the stand-in
+survivor's, and one for each CC4 character):
 
     Assets/_Project/Resources/Motion/HunterPack.bytes
-    Assets/_Project/Resources/Motion/SurvivorPack.bytes
+    Assets/_Project/Resources/Motion/CC4<Character>Pack.bytes
+
+How the clips become movement (facing, blending, feet on the ground, starts and stops, jumps,
+footsteps) is in [LOCOMOTION.md](LOCOMOTION.md).
 
 At runtime `Scripts/Motion/MotionDriver.cs` poses the characters from the packs. It is
 presentation only: it reads replicated state and moves bones. It never moves the controller and
@@ -16,9 +20,9 @@ animation, so nothing breaks.
 
 | Situation | Clip(s) |
 |---|---|
-| Standing | `idle` (hunter keeps the original killer idle) |
-| Moving, any direction | 8-way `run_*` (jog) with phase sync, `walk_f` at low speed, `sprint_f` above ~4.3 m/s |
-| Hunter moving forward | original recovered walk/run (unchanged); baked clips take over for strafe/backpedal |
+| Standing | `idle`; Diddy his own `k_idle` |
+| Moving | forward: `walk_f` / `run_f` / `sprint_f` by speed, the body facing where it goes; sideways and backwards: the walk and jog clips of the two nearest directions blended (`LocomotionBlend`); Diddy forward: his own `k_walk` / `k_run` |
+| Setting off, stopping, turning on the spot | start, stop and turn clips played by distance and turn (`DistanceMatchRules`, root curves) |
 | Crouching | `idle_crouch`, `crouch_f/b/l/r` (natural, lowered hands; see below) |
 | Survivor at or under 50% health | `idle_injured`, `injured_walk`, `injured_run` |
 | Oil-slowed | `idle_drunk`, `drunk_walk` |
