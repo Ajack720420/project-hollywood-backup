@@ -29,6 +29,21 @@ namespace ProjectHollywood.Gameplay
 
 namespace ProjectHollywood.Gameplay
 {
+    // Mirror of the one ElectricScooterRules constant AutoDoorRules reads (the real file needs SwimWater and Bounds).
+    public static class ElectricScooterRules
+    {
+        public const float AutoDoorReach = 2.85f;
+    }
+}
+
+namespace ProjectHollywood.Gameplay
+{
+    // Mirror of the enum in Gameplay/SoloMatch.cs (the solo session beside it needs the network manager).
+    public enum SoloDifficulty { Easy = 0, Normal = 1, Hard = 2, Nightmare = 3 }
+}
+
+namespace ProjectHollywood.Gameplay
+{
     // Mirror of the enum in Gameplay/DiddyDares.cs (the dare tracker beside it needs the match and player objects).
     public enum DiddyDare : byte
     {

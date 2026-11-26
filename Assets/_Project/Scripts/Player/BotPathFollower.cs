@@ -391,6 +391,10 @@ namespace ProjectHollywood.Player
             if (alignment > TurnInPlace) { NoteInput(false, Time.time - _newGoalAt < .4f ? "turn to new goal" : "turn at corner"); _actor.SetBotInputServer(Vector2.zero, turned, false); MarkProgress(); return; }
             float lookAhead = Mathf.Min(direction.magnitude, sprint ? .9f : .65f);
             var blocker = BotCollisionSteering.Blocker(transform.position,direction,lookAhead,transform,_clearanceProbe);
+            // Another character in the way (not the one at the end of the route): step round them when there's room. A bot
+            // used to stop dead and wait behind anyone in its path; on a woodland trail AI Diddy crept along behind his own
+            // slow-walking traitor at 1 m/s for half a minute (Cristal Lake bench, 2026-11-22).
+            if (blocker && SidestepAround(blocker, direction, lookAhead, out var around)) { direction = around; blocker = null; Sidesteps++; }
             _lastBlocker=blocker ? blocker.name : "controller contact";
             if (blocker)
             {
@@ -427,6 +431,37 @@ namespace ProjectHollywood.Player
             // no further than the point (so it stops on a corner, not past it) and the stretch Blocker just checked.
             _stallMoves++;
             NoteInput(true, null); _actor.SetBotInputServer(new Vector2(local.x,local.z) * (allowDoor && alignment > 20 ? .55f : 1), turned, sprint && alignment < 20, lookAhead);
+        }
+
+        /// <summary>Times this bot stepped round a character in its way (tests and the benchmark).</summary>
+        public int Sidesteps { get; private set; }
+        private float _sideSign = 1f, _sideUntil;
+
+        // Round a character in the way, keeping to one side for a moment so the bot doesn't dither: the first of 35 or 65
+        // degrees either side whose stretch is on the navmesh and clear. Never round whoever stands at the end of the route.
+        private bool SidestepAround(Collider blocker, Vector3 direction, float lookAhead, out Vector3 around)
+        {
+            around = direction;
+            var body = blocker.GetComponentInParent<NetworkPlayerCharacter>();
+            if (body == null || body == _actor || Flat(body.transform.position - _destination).magnitude < 2.5f) return false;
+            if (Time.time >= _sideUntil)
+            {
+                // Pass on the side the body is not: it leans off the line toward one side or the other.
+                Vector3 off = body.transform.position - transform.position; off.y = 0f;
+                _sideSign = Vector3.Cross(direction, off).y > 0f ? -1f : 1f;
+            }
+            foreach (float angle in new[] { 35f, 65f, -35f, -65f })
+            {
+                Vector3 candidate = Quaternion.Euler(0f, angle * _sideSign, 0f) * direction;
+                Vector3 reach = transform.position + candidate.normalized * (lookAhead + .4f);
+                if (NavMesh.Raycast(transform.position, reach, out _, NavMesh.AllAreas)) continue;
+                if (BotCollisionSteering.Blocker(transform.position, candidate, lookAhead, transform, _clearanceProbe)) continue;
+                if (angle < 0f) _sideSign = -_sideSign;
+                _sideUntil = Time.time + .6f;
+                around = candidate.normalized * direction.magnitude;
+                return true;
+            }
+            return false;
         }
 
         private DoorInteractable NearbyRouteDoor(Vector3 direction)

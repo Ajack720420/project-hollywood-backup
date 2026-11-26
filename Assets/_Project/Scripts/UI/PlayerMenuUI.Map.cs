@@ -205,21 +205,6 @@ namespace ProjectHollywood.UI
             return where + "   ·   " + progress + next;
         }
 
-        private static string AreaPhrase(Vector3 p)
-        {
-            if (MapLandmarks.Current.areaPhrase != null) return MapLandmarks.Current.areaPhrase(p);
-            switch (MapLandmarks.Current.Area(p))
-            {
-                case MapLandmarks.Club: return "down in <b>THE CLUB</b>, under the mansion";
-                case MapLandmarks.Houses: return $"on <b>{MapLandmarks.Current.houseStreet}</b>";
-                case MapLandmarks.Dispensary: return "in <b>HEXLEAF</b>, the dispensary";
-                case MapLandmarks.Salvage: return "in <b>BAD BOY SALVAGE</b>";
-                case MapLandmarks.PartyLot: return "at <b>THE PARTY LOT</b>";
-                case MapLandmarks.WalDebt: return "in <b>WAL-DEBT</b>";
-                case MapLandmarks.Combover: return "at <b>COMBOVER BURGER</b>";
-                case MapLandmarks.Mansion: return p.y > 3f ? "upstairs in <b>THE MANSION</b>" : "at <b>THE MANSION</b>";
-                default: return "outside, on the grounds";
-            }
-        }
+        private static string AreaPhrase(Vector3 p) => MapLandmarks.Current.Where(p);
     }
 }

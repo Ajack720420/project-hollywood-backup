@@ -89,6 +89,9 @@ namespace ProjectHollywood.Networking
             }
             if (Raid.Value != RaidStage.None) return;
             _sinceEventEnded += dt;
+            // Cristal Lake's power cut is an event of its own: nothing else starts while the camp is dark, and the next one
+            // waits a while after the lights come back (a blackout on top of a cut was the same darkness twice).
+            if (GeneratorRules.PowerOut) { _nextEventIn = Mathf.Max(_nextEventIn, PartyEventRules.AfterPowerCutSeconds); return; }
             _nextEventIn = PartyEventRules.Pace(_nextEventIn - dt, _quietFor, _sinceEventEnded, PartyEventRules.SweepLeft(_eventBag, _lastEvent));
             if (_nextEventIn <= 0f) StartPartyEventServer(PartyEventRules.Draw(_eventBag, _lastEvent, _eventRng ??= new System.Random(), mood));
         }

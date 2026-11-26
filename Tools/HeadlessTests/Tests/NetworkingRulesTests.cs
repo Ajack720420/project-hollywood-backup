@@ -342,5 +342,25 @@ namespace ProjectHollywood.Headless.Tests
             Assert.AreEqual("Muted", VoicePlayerLevels.Label(-5));
             Assert.AreEqual("Loud", VoicePlayerLevels.Label(50));
         }
+
+        [Test]
+        public void VoiceOutputRulesRespectMasterVolumePauseAndSoloHangout()
+        {
+            Assert.IsTrue(VoiceOutputRules.EffectiveOutputMuted(false, 0f, false));
+            Assert.IsTrue(VoiceOutputRules.EffectiveOutputMuted(false, float.NaN, false));
+            Assert.IsTrue(VoiceOutputRules.EffectiveOutputMuted(false, 0.8f, true));
+            Assert.IsTrue(VoiceOutputRules.EffectiveOutputMuted(true, 0.8f, false));
+            Assert.IsFalse(VoiceOutputRules.EffectiveOutputMuted(false, 0.65f, false));
+
+            Assert.AreEqual(VoiceOutputRules.MinOutputGainDb, VoiceOutputRules.VivoxOutputVolume(0f));
+            Assert.AreEqual(VoiceOutputRules.MaxOutputGainDb, VoiceOutputRules.VivoxOutputVolume(1f));
+            Assert.AreEqual(-6, VoiceOutputRules.VivoxOutputVolume(0.5f));
+
+            Assert.IsFalse(VoiceOutputRules.NeedsAudioSession(true, true, false, 0.65f, false), "solo hangout never opens Vivox audio");
+            Assert.IsFalse(VoiceOutputRules.NeedsAudioSession(true, true, true, 0f, false), "0% master volume tears down Vivox audio");
+            Assert.IsFalse(VoiceOutputRules.NeedsAudioSession(true, true, true, 0.65f, true), "paused audio tears down Vivox audio");
+            Assert.IsFalse(VoiceOutputRules.NeedsAudioSession(true, false, true, 0.65f, false));
+            Assert.IsTrue(VoiceOutputRules.NeedsAudioSession(true, true, true, 0.65f, false));
+        }
     }
 }

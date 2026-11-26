@@ -289,6 +289,11 @@ namespace ProjectHollywood.Gameplay
             // The biggest map yet (210 m square, a lake in the middle): Diddy starts well clear of everyone, receipts turn up
             // a fair walk from him. Starting numbers, to be benched like the others.
             diddyStartGap = 85f, receiptDiddyGap = 38f,
+            // Spread for a 210 m map (EvidencePacingRules): the first playtest (2026-11-22) had two Starlinks near each other and
+            // evidence turning up back to back round the lodge, so a guest photographed a pile of it without leaving the area.
+            // Waiting evidence 40 m apart, a new piece 35 m from every guest, 32 m from either Starlink; Starlinks 80 m apart
+            // to start, a moved one 65 m from the other and 50 m from whoever just uploaded.
+            spacing = new EvidencePacingRules.Spacing { pieceGap = 40f, guestGap = 35f, starlinkGap = 32f, starlinksApart = 80f, movedApart = 65f, fromCaller = 50f },
             // Ways round when Diddy holds the straight route: through the lodge's hall, across the camp green, out along the dock
             // (the water beside it), past the fire tower, through the VIP clearing.
             detours = new[]

@@ -26,12 +26,13 @@ namespace ProjectHollywood.Player
         {
             var match = MatchStateNetwork.Instance;
             bool playing = match != null && match.IsSpawned && match.Phase.Value == MatchPhase.Playing;
-            if (!playing || !IsAlive.Value || IsRecoveryProxy.Value || IsDealt) { SetChaseHeatServer(0f); return; }
+            if (!playing || !IsAlive.Value || IsRecoveryProxy.Value || IsDealt) { SetChaseHeatServer(0f); NoteChaseVoiceServer(false); return; }
 
             if (Role.Value == PlayerRole.Survivor)
             {
                 if (Time.time >= _chaseSightAt) { _chaseSightAt = Time.time + .15f; SenseHuntersServer(); }
                 SetChaseHeatServer(ChaseRules.Step(_chaseHeat, _chaseSeen, _chaseSeenDistance, dt, _chaseSeenRange));
+                NoteChaseVoiceServer(true);
             }
             else if (Role.Value == PlayerRole.Hunter)
             {
@@ -48,7 +49,7 @@ namespace ProjectHollywood.Player
 
         private void SenseHuntersServer()
         {
-            _chaseSeen = false; _chaseSeenDistance = float.MaxValue;
+            _chaseSeen = false; _chaseSeenDistance = float.MaxValue; _chaseSeenBy = null;
             if (IsHidden.Value) return;
             bool lit = IsFlashlightOn.Value;
             _chaseSeenRange = lit ? ChaseRules.LitViewRange : ChaseRules.ViewRange;
@@ -64,7 +65,10 @@ namespace ProjectHollywood.Player
                 if (!ChaseRules.InView(eye, hunter.transform.forward, chest, lit)) continue;
                 if (!GameplayPhysics.HasLineOfSight(eye, chest, hunter.transform, transform)) continue;
                 _chaseSeen = true;
-                _chaseSeenDistance = Mathf.Min(_chaseSeenDistance, Vector3.Distance(eye, chest));
+                float distance = Vector3.Distance(eye, chest);
+                // The closest one looking is the one who calls them out (NetworkPlayerCharacter.VoiceLines).
+                if (distance < _chaseSeenDistance) _chaseSeenBy = hunter;
+                _chaseSeenDistance = Mathf.Min(_chaseSeenDistance, distance);
             }
         }
 
@@ -93,7 +97,7 @@ namespace ProjectHollywood.Player
                 best = d; closest = survivor;
             }
             if (closest == null) return;
-            closest._chaseSeen = true; closest._chaseSeenDistance = Mathf.Sqrt(best);
+            closest._chaseSeen = true; closest._chaseSeenDistance = Mathf.Sqrt(best); closest._chaseSeenBy = this;
             closest.SetChaseHeatServer(Mathf.Max(closest._chaseHeat, ChaseRules.NearMissHeat));
             MatchStateNetwork.Instance?.NoteCloseCallServer(closest);
             closest.PresentCombatFeedbackRpc(CombatFeedbackKind.NearMiss, transform.position, 0);

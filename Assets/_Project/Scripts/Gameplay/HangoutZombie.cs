@@ -170,7 +170,7 @@ namespace ProjectHollywood.Gameplay
             }
         }
 
-        public void Spawn(Archetype kind, Vector3 pos, float yaw)
+        public void Spawn(Archetype kind, Vector3 pos, float yaw, float hpScale = 1f)
         {
             Kind = kind;
             transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f));
@@ -178,13 +178,13 @@ namespace ProjectHollywood.Gameplay
             NetTargetYaw = yaw;
             Velocity = Vector3.zero;
             _flingTime = 0f;
-            MaxHp = kind switch
+            MaxHp = (kind switch
             {
                 Archetype.Brute => 280f,
                 Archetype.Runner => 60f,
                 Archetype.Crawler => 55f,
                 _ => 90f,
-            };
+            }) * Mathf.Max(1f, hpScale);
             Hp = MaxHp;
             State = AnimState.Scream;
             ScreamUntil = Time.time + (kind == Archetype.Runner ? .7f : 1.25f);

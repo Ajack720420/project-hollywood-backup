@@ -269,6 +269,7 @@ namespace ProjectHollywood.Player
             InitializeYNArsenalPresentation();
             InitializeUniqueItemPresentation();
             InitializeMechanics();
+            InitializeVoice();
             InitializeGameplayAssists();
             if (IsOwner && !IsBot.Value && !IsRecoveryProxy.Value) UI.TouchControlsHud.Attach(this);
             EquippedSurvivorWeapon.OnValueChanged += (_, _) => RefreshVisualState();
@@ -281,6 +282,7 @@ namespace ProjectHollywood.Player
             // The recovery capture below must still see the deal this guest is leaving (down, carried, at a table).
             if (IsServer) { _dealAtDeparture = Deal.Value; ClearDealServer(); }
             ShutdownMechanics();
+            ShutdownVoice();
             StealthAudioDirector.Unregister(this);
             UnregisterChaseActor();
             if (IsServer && _currentHidingSpot != null)
@@ -715,6 +717,7 @@ namespace ProjectHollywood.Player
             TickPowersServer(dt);
             TickXRayServer(dt);
             TickMechanicsServer(dt);
+            TickVoiceServer();
             if (_meleeCooldownTimer > 0f) _meleeCooldownTimer -= dt;
             if (_seeCooldownTimer > 0f) _seeCooldownTimer -= dt;
             if (_cloakCooldownTimer > 0f) _cloakCooldownTimer -= dt;
@@ -1087,8 +1090,9 @@ namespace ProjectHollywood.Player
             DismountScooterIfRidingServer("KNOCKED OFF SCOOTER");
             HitReactionAt.Value = PresentationTime;
             Health.Value = Mathf.Max(0, Health.Value - damage);
-            if (Health.Value <= 0) EliminateServer(attackerId);
-            else if (MatchStateNetwork.Instance != null)
+            if (Health.Value <= 0) { EliminateServer(attackerId); return; }
+            SayServer(VoiceLine.Hurt);
+            if (MatchStateNetwork.Instance != null)
             {
                 // A hit spoils a photo being lined up (the photos already on the phone survive until he downs them).
                 MatchStateNetwork.Instance.CancelPhotoServer(this);
@@ -1118,6 +1122,7 @@ namespace ProjectHollywood.Player
             }
 
             PlaySoundClientRpc(SoundCue.PlayerEliminated, transform.position);
+            SayEliminatedServer(attackerId);
 
             if (MatchStateNetwork.Instance != null)
             {
@@ -1136,6 +1141,7 @@ namespace ProjectHollywood.Player
             IsStunned.Value = true;
             StunRemaining.Value = Mathf.Max(StunRemaining.Value, duration);
             IsSprinting.Value = false;
+            SayServer(VoiceLine.Stunned);
         }
 
         public void ApplyOilSlowServer(float duration)

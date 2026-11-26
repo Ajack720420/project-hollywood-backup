@@ -470,6 +470,9 @@ namespace ProjectHollywood.UI
             {
                 PlayerPrefs.SetInt(CombatFeedbackRules.CameraShakePreference, 1 - PlayerPrefs.GetInt(CombatFeedbackRules.CameraShakePreference, 1)); PlayerPrefs.Save();
             });
+            // What Diddy and the guests say (CharacterVoice); 0% silences them without touching anything else.
+            Row("CharacterVoicesSetting", "Character voices", 0, 6, () => $"{CharacterVoice.Volume * 100:0}%", d =>
+                CharacterVoice.Volume = Mathf.Round((CharacterVoice.Volume + d * .1f) * 10f) / 10f);
             // Written for the side you're playing (the old list mixed Diddy's buttons with the guests'); outside a match,
             // a button flips between the two.
             bool inMatch = NetworkPlayerCharacter.LocalPlayer != null && NetworkPlayerCharacter.LocalPlayer.IsSpawned;

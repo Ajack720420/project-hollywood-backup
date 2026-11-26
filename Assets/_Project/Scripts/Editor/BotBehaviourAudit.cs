@@ -85,9 +85,15 @@ namespace ProjectHollywood.Editor.Tests
             return info != null && info.GetValue(from) is T value ? value : default;
         }
 
-        public BotBehaviourAudit(MatchStateNetwork match, NetworkPlayerCharacter hunter, IEnumerable<NetworkPlayerCharacter> guests, System.Func<string> clock, List<string> log)
+        // Guests that are not bots (BENCH_HUMAN=idle's parked player): a swing at them is a swing at someone, but the bot
+        // checks (stood, paced, ...) are not theirs to pass.
+        private readonly List<NetworkPlayerCharacter> _others = new List<NetworkPlayerCharacter>();
+
+        public BotBehaviourAudit(MatchStateNetwork match, NetworkPlayerCharacter hunter, IEnumerable<NetworkPlayerCharacter> guests, System.Func<string> clock, List<string> log,
+            IEnumerable<NetworkPlayerCharacter> others = null)
         {
             _match = match; _hunter = hunter; _clock = clock; _log = log;
+            if (others != null) _others.AddRange(others);
             _brain = hunter.IsBot.Value ? hunter.GetComponent<HunterBotController>() : null;
             _diddy = new Body { who = hunter, route = hunter.GetComponent<BotPathFollower>(), anchor = hunter.transform.position };
             foreach (var g in guests)
@@ -170,6 +176,8 @@ namespace ProjectHollywood.Editor.Tests
                 float reach = float.PositiveInfinity;
                 foreach (var g in _guests)
                     if (g.who.IsAlive.Value && !g.who.IsHidden.Value) reach = Mathf.Min(reach, Flat(g.who.transform.position, here));
+                foreach (var o in _others)
+                    if (o != null && o.IsAlive.Value && !o.IsHidden.Value) reach = Mathf.Min(reach, Flat(o.transform.position, here));
                 if (reach > 3.6f) { _whiffs++; Found("diddyWhiff", $"DIDDY SWUNG AT NOTHING (nearest guest {reach:F1} m)"); }
             }
             _wasSwinging = swinging;

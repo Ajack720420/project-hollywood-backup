@@ -19,9 +19,36 @@ namespace ProjectHollywood.Editor
         public const string TrainFolder = "Assets/_Project/Resources/Audio/Train/";
         public const string MusicFolder = "Assets/_Project/Resources/Audio/Music/";
         public const string MenuTheme = MusicFolder + "MenuTheme.ogg", ChaseTheme = MusicFolder + "ChaseTheme.ogg";
+        // Character voice lines (Audio/VoiceBank): hundreds of short takes, so mono Vorbis in memory rather than PCM
+        // (about a tenth of the memory); a phone keeps them at 22 kHz, which is plenty for a voice.
+        public const string VoiceFolder = "Assets/_Project/Resources/Audio/Voice/";
+
+        public static void ApplyVoiceImport(AudioImporter voice)
+        {
+            voice.forceToMono = true;
+            voice.loadInBackground = false;
+            var settings = voice.defaultSampleSettings;
+            settings.loadType = AudioClipLoadType.CompressedInMemory;
+            settings.compressionFormat = AudioCompressionFormat.Vorbis;
+            settings.quality = .6f;
+            settings.sampleRateSetting = AudioSampleRateSetting.PreserveSampleRate;
+            settings.preloadAudioData = true;
+            voice.defaultSampleSettings = settings;
+            var phone = settings;
+            phone.quality = .45f;
+            phone.sampleRateSetting = AudioSampleRateSetting.OverrideSampleRate;
+            phone.sampleRateOverride = 22050;
+            voice.SetOverrideSampleSettings("Android", phone);
+            voice.SetOverrideSampleSettings("iOS", phone);
+        }
 
         private void OnPreprocessAudio()
         {
+            if (assetPath.StartsWith(VoiceFolder, StringComparison.Ordinal))
+            {
+                ApplyVoiceImport((AudioImporter)assetImporter);
+                return;
+            }
             if (assetPath.StartsWith(MusicFolder, StringComparison.Ordinal))
             {
                 // Chase music stays stereo and uncompressed, so the 8 s loop point is sample-exact.

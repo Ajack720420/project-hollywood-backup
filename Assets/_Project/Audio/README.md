@@ -193,3 +193,10 @@ The old takes are in `Recordings/AudioRedesign_2026-11-04/before/` (not in git; 
 Nothing here was auditioned by ear: levels were matched to the old takes by RMS, shapes were checked on spectrograms and with
 numbers, so expect to adjust taste. To swap a take, drop in a file with the same name; to hear one cue in the game, use the
 hangout (guns, cars) or the Detroit map (everything else).
+
+## Character voice lines (2026-11-25)
+
+Diddy and the guests speak after things happen to them (spotted, lost, kill, hurt, trip, death and more). The host
+decides each line and every peer plays the same take from that character's head. Takes go in
+`Resources/Audio/Voice/<Diddy | Guests/<Character>>/<Line>/`, and a line with no files stays silent. The folder map,
+the odds and a starter script for ElevenLabs are in `VoiceLines/README.md`.

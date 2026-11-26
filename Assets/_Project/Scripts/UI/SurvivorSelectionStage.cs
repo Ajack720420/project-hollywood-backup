@@ -14,7 +14,9 @@ namespace ProjectHollywood.UI
     {
         private const int PreviewLayer = 31;
         private const float Deck = .18f;
+        private const float KeyBaseIntensity = 10.5f;
         private readonly List<Object> _owned = new List<Object>();
+        private readonly List<(Light light, bool hadPreviewBit)> _maskedSceneLights = new List<(Light, bool)>();
         private readonly Dictionary<int, RenderTexture> _portraits = new Dictionary<int, RenderTexture>();
         private Transform _set, _turntable, _ball;
         private Camera _camera;
@@ -36,7 +38,7 @@ namespace ProjectHollywood.UI
         private Light _key;
         private float _age, _gestureAt = float.NegativeInfinity, _yaw = -12, _zoom = 1, _pulse;
         private float _modelHeight = 1.85f;
-        private bool _entrance, _still;
+        private bool _entrance, _still, _hadFog, _fogHidden;
         private int _width, _height;
         public bool HunterMode { get; private set; }
         public bool Ready => (_looks != null && _binding != null && _idle != null) || (HunterMode && _hunterBinding != null && _hunterIdle != null);
@@ -74,10 +76,15 @@ namespace ProjectHollywood.UI
             data.renderPostProcessing = false; data.renderShadows = false;
             data.volumeLayerMask = 0;
             BuildSet();
-            _key = Spot("Warm key", new Vector3(1.1f, 3.4f, 3), new Vector3(0, 1.2f, 0), new Color(1, .87f, .76f), 8, 60);
-            Spot("Soft face fill", new Vector3(-1.8f, 1.9f, 2), new Vector3(0, 1.1f, 0), new Color(.68f, .79f, 1), 4, 66);
-            Spot("Pink rim", new Vector3(1.7f, 2.8f, -1.5f), new Vector3(0, 1.1f, 0), new Color(1, .17f, .53f), 6, 60);
-            Spot("Teal rim", new Vector3(-1.7f, 2.4f, -1), new Vector3(0, 1.1f, 0), new Color(.12f, .78f, 1), 6, 60);
+            MaskSceneDirectionalLights();
+            // Even directional key on PreviewLayer prevents dark upper-body falloff in both dark lobbies and spot-limited mobile tiers.
+            Directional("Stage key light", new Vector3(-.32f, -.25f, -.91f), new Color(1f, .94f, .88f), .72f);
+            _key = Spot("Warm key", new Vector3(1.1f, 2.85f, 3f), new Vector3(0, 1.42f, 0), new Color(1f, .89f, .78f), KeyBaseIntensity, 72);
+            Spot("Soft face fill", new Vector3(-1.6f, 1.75f, 2.45f), new Vector3(0, 1.45f, 0), new Color(.76f, .84f, 1f), 5.2f, 78);
+            Spot("Pink rim", new Vector3(1.8f, 2.35f, -1.6f), new Vector3(0, 1.35f, 0), new Color(1f, .22f, .56f), 6.5f, 72);
+            Spot("Teal rim", new Vector3(-1.8f, 2.25f, -1.4f), new Vector3(0, 1.35f, 0), new Color(.16f, .80f, 1f), 6.5f, 72);
+            RenderPipelineManager.beginCameraRendering += BeginStageRender;
+            RenderPipelineManager.endCameraRendering += EndStageRender;
             _turntable = new GameObject("Survivor turntable").transform;
             _turntable.SetParent(_set, false);
             var prefab = GameConfig.Instance.survivorPreviewPrefab;
@@ -212,7 +219,12 @@ namespace ProjectHollywood.UI
         public void Zoom(float amount) { if (Finite(amount)) _zoom = Mathf.Clamp(_zoom + amount, .88f, 1.14f); }
         public void ResetView() { _yaw = -12; _zoom = 1; }
         private static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
-        public void StopRendering() { enabled = false; if (_camera != null) _camera.enabled = false; }
+        public void StopRendering()
+        {
+            enabled = false;
+            if (_camera != null) _camera.enabled = false;
+            RestoreSceneRenderState();
+        }
 
         public RenderTexture Portrait(int index)
         {
@@ -264,7 +276,7 @@ namespace ProjectHollywood.UI
             if (_ball != null && !_still) _ball.Rotate(0, dt * 8, 0, Space.Self);
             Color rimColor = HunterMode ? new Color(.98f, .80f, .38f) : new Color(1f, .18f, .54f);
             if (_rim != null) _rim.SetColor("_Color", rimColor * (1.25f + _pulse));
-            if (_key != null) _key.intensity = 8 * (_still ? 1 : Mathf.Lerp(.75f, 1, Mathf.SmoothStep(0, 1, _age / .7f))) + _pulse * 2;
+            if (_key != null) _key.intensity = KeyBaseIntensity * (_still ? 1 : Mathf.Lerp(.78f, 1, Mathf.SmoothStep(0, 1, _age / .7f))) + _pulse * 3f;
         }
 
         private void Animate(float dt)
@@ -378,6 +390,54 @@ namespace ProjectHollywood.UI
             return light;
         }
 
+        private Light Directional(string name, Vector3 forward, Color color, float power)
+        {
+            var light = new GameObject(name).AddComponent<Light>(); light.transform.SetParent(_set, false);
+            light.transform.localRotation = Quaternion.LookRotation(forward.normalized, Vector3.up);
+            light.type = LightType.Directional; light.color = color; light.intensity = power;
+            light.cullingMask = 1 << PreviewLayer; light.shadows = LightShadows.None;
+            return light;
+        }
+
+        private void MaskSceneDirectionalLights()
+        {
+            int previewMask = 1 << PreviewLayer;
+            foreach (var light in FindObjectsByType<Light>(FindObjectsInactive.Include))
+            {
+                if (light == null || light.type != LightType.Directional || light.transform.IsChildOf(_set)) continue;
+                bool hadBit = (light.cullingMask & previewMask) != 0;
+                if (!hadBit) continue;
+                _maskedSceneLights.Add((light, true));
+                light.cullingMask &= ~previewMask;
+            }
+        }
+
+        private void BeginStageRender(ScriptableRenderContext context, Camera camera)
+        {
+            if (camera != _camera) return;
+            _hadFog = RenderSettings.fog;
+            _fogHidden = _hadFog;
+            if (_fogHidden) RenderSettings.fog = false;
+        }
+
+        private void EndStageRender(ScriptableRenderContext context, Camera camera)
+        {
+            if (camera != _camera || !_fogHidden) return;
+            RenderSettings.fog = _hadFog;
+            _fogHidden = false;
+        }
+
+        private void RestoreSceneRenderState()
+        {
+            RenderPipelineManager.beginCameraRendering -= BeginStageRender;
+            RenderPipelineManager.endCameraRendering -= EndStageRender;
+            if (_fogHidden) { RenderSettings.fog = _hadFog; _fogHidden = false; }
+            int previewMask = 1 << PreviewLayer;
+            foreach (var entry in _maskedSceneLights)
+                if (entry.light != null && entry.hadPreviewBit) entry.light.cullingMask |= previewMask;
+            _maskedSceneLights.Clear();
+        }
+
         private void BuildSet()
         {
             var dark = Lit(new Color(.035f, .032f, .048f), .25f);
@@ -401,7 +461,8 @@ namespace ProjectHollywood.UI
             Part(PrimitiveType.Quad, "LED backdrop", new Vector3(0, 2.5f, -4), new Vector3(13, 5, 1), Mat(3, Color.white * .065f), new Vector3(0, 180, 0));
             Part(PrimitiveType.Quad, "Pink atmosphere", new Vector3(1.5f, 1.9f, -2), new Vector3(4, 4, 1), Mat(2, new Color(.24f, .018f, .10f), true), new Vector3(0, 180, 0));
             Part(PrimitiveType.Quad, "Teal atmosphere", new Vector3(-1.6f, 2.2f, -2.4f), new Vector3(4, 4, 1), Mat(2, new Color(.02f, .12f, .16f), true), new Vector3(0, 180, 0));
-            var speaker = Lit(new Color(.028f, .032f, .045f));
+            var speaker = Lit(new Color(.016f, .018f, .026f));
+            speaker.SetFloat("_Smoothness", .25f);
             var cone = Lit(new Color(.06f, .065f, .085f)); var teal = Mat(0, new Color(.06f, .34f, .4f));
             foreach (float x in new[] { -2.6f, 2.6f })
             {
@@ -441,6 +502,7 @@ namespace ProjectHollywood.UI
 
         private void OnDestroy()
         {
+            RestoreSceneRenderState();
             if (_camera != null) { _camera.enabled = false; _camera.targetTexture = null; }
             foreach (var owned in _owned)
             {

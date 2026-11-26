@@ -50,14 +50,18 @@ namespace ProjectHollywood.Networking
 
                 lastStatus = "Voice: initializing Vivox...";
                 await InitializeVivoxAsync(vivox);
-                if (generation != joinGeneration)
+                if (generation != joinGeneration || !ShouldConnectAudio)
                 {
                     return;
                 }
 
+                // Apply speaker/mic state before opening media streams so 0% Master Volume or muted output never pops.
+                ApplyEffectiveOutputMuted();
+                ApplyEffectiveInputMuted();
+
                 lastStatus = "Voice: logging in...";
                 await LoginVivoxAsync(vivox, displayName);
-                if (generation != joinGeneration)
+                if (generation != joinGeneration || !ShouldConnectAudio)
                 {
                     return;
                 }
@@ -68,7 +72,7 @@ namespace ProjectHollywood.Networking
                 // Project Hollywood: the positional proximity channel for living players during a round.
                 // Optional: if it cannot be joined, everyone simply stays on the group channel.
                 proximityJoined = await TryJoinProximityChannelAsync(vivox, VoiceRoutingRules.ProximityChannel(channelName));
-                if (generation != joinGeneration)
+                if (generation != joinGeneration || !ShouldConnectAudio)
                 {
                     await LeaveJoinedChannelAsync(vivox, channelName);
                     return;
@@ -76,7 +80,7 @@ namespace ProjectHollywood.Networking
 
                 activeChannelName = channelName;
                 connected = true;
-                ApplyOutputMuted(PlayerPrefs.GetInt(OutputMutedPrefKey, 0) != 0);
+                ApplyEffectiveOutputMuted();
                 ApplyEffectiveInputMuted();
                 RefreshParticipantSummary();
                 ApplyParticipantMutePreferences();
@@ -142,8 +146,10 @@ namespace ProjectHollywood.Networking
             participantSummary = "No voice roster yet.";
             micMuteKnown = false;
             outputMuteKnown = false;
+            outputVolumeKnown = false;
             currentMicMuted = true;
-            currentOutputMuted = PlayerPrefs.GetInt(OutputMutedPrefKey, 0) != 0;
+            userOutputMuted = PlayerPrefs.GetInt(OutputMutedPrefKey, 0) != 0;
+            currentOutputMuted = IsEffectiveOutputMuted;
 
             if (joinTaskToFinish != null && !joinTaskToFinish.IsCompleted)
             {
@@ -249,7 +255,9 @@ namespace ProjectHollywood.Networking
                 return;
             }
 
-            object initTask = NetCloudReflection.Invoke(service, "InitializeAsync", new object[] { null })
+            object configOptions = BuildVivoxConfigurationOptions();
+            object initTask = (configOptions != null ? NetCloudReflection.Invoke(service, "InitializeAsync", configOptions) : null)
+                ?? NetCloudReflection.Invoke(service, "InitializeAsync", new object[] { null })
                 ?? NetCloudReflection.Invoke(service, "InitializeAsync");
             if (initTask == null)
             {
@@ -257,6 +265,45 @@ namespace ProjectHollywood.Networking
             }
 
             await NetCloudReflection.AwaitTaskObject(initTask, ServiceTaskTimeoutMilliseconds);
+            ConfigureVivoxAudioProcessing(service);
+
+            vivoxInitialized = true;
+        }
+
+        private static object BuildVivoxConfigurationOptions()
+        {
+            Type optionsType = NetCloudReflection.FindType(
+                "Unity.Services.Vivox.VivoxConfigurationOptions, Unity.Services.Vivox",
+                "Unity.Services.Vivox.VivoxConfigurationOptions");
+            if (optionsType == null)
+            {
+                return null;
+            }
+
+            object options = Activator.CreateInstance(optionsType);
+            // Keep Unity FMOD mix levels steady and yield Android AudioRecord cleanly when interrupted.
+            NetCloudReflection.TrySetMember(options, "DisableAudioDucking", true);
+            NetCloudReflection.TrySetMember(options, "MobileRecordingConflictAvoidance", true);
+            if (Application.isMobilePlatform)
+            {
+                // Keep Bluetooth headsets on A2DP instead of HFP/SCO telephony mode, which collides with 48 kHz FMOD into grating static,
+                // disable dynamic HAL voice-processing swaps that trigger Android audio recovery resets, and widen OpenSL buffers slightly.
+                Type btType = NetCloudReflection.FindType(
+                    "Unity.Services.Vivox.BluetoothProfile, Unity.Services.Vivox",
+                    "Unity.Services.Vivox.BluetoothProfile");
+                if (btType != null)
+                {
+                    NetCloudReflection.TrySetMember(options, "BluetoothProfile", ResolveEnum(btType, "A2DP"));
+                }
+                NetCloudReflection.TrySetMember(options, "DynamicVoiceProcessingSwitching", false);
+                NetCloudReflection.TrySetMember(options, "CaptureDeviceBufferSizeIntervals", 4);
+                NetCloudReflection.TrySetMember(options, "RenderDeviceBufferSizeIntervals", 6);
+            }
+            return options;
+        }
+
+        private static void ConfigureVivoxAudioProcessing(object service)
+        {
             try
             {
                 NetCloudReflection.Invoke(service, "EnableAcousticEchoCancellation");
@@ -266,7 +313,21 @@ namespace ProjectHollywood.Networking
                 Debug.LogWarning("[Voice] Vivox echo cancellation unavailable: " + CleanError(ex));
             }
 
-            vivoxInitialized = true;
+            object globalAudio = NetCloudReflection.GetMemberSafe(service, "VivoxGlobalAudioSettings");
+            if (globalAudio == null)
+            {
+                return;
+            }
+
+            NetCloudReflection.TrySetMember(globalAudio, "AudioClippingProtectorEnabled", true);
+            NetCloudReflection.TrySetMember(globalAudio, "PositionalChannelVolumeProtectionEnabled", true);
+            NetCloudReflection.TrySetMember(globalAudio, "NoiseSuppressionEnabled", true);
+            if (Application.isMobilePlatform)
+            {
+                // Avoid running mobile platform hardware AEC on top of Unity's media stream and Vivox software AEC.
+                NetCloudReflection.TrySetMember(globalAudio, "PlatformAcousticEchoCancellationEnabled", false);
+                NetCloudReflection.TrySetMember(globalAudio, "DynamicVoiceProcessingSwitchingEnabled", false);
+            }
         }
 
         private static async Task LoginVivoxAsync(object service, string displayName)

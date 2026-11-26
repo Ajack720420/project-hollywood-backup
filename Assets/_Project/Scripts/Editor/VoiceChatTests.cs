@@ -1,5 +1,8 @@
 #if UNITY_EDITOR
+using System;
 using System.Collections.Generic;
+using System.Reflection;
+using System.Threading.Tasks;
 using NUnit.Framework;
 using ProjectHollywood.Networking;
 using UnityEngine;
@@ -104,6 +107,108 @@ namespace ProjectHollywood.Editor.Tests
             Assert.IsFalse(VoiceRoutingRules.PositionChanged(Vector3.zero, new Vector3(.1f, 0, .1f), Vector3.forward, Vector3.forward));
             Assert.IsTrue(VoiceRoutingRules.PositionChanged(Vector3.zero, new Vector3(.5f, 0, 0), Vector3.forward, Vector3.forward));
             Assert.IsTrue(VoiceRoutingRules.PositionChanged(Vector3.zero, Vector3.zero, Vector3.forward, Quaternion.Euler(0, 20, 0) * Vector3.forward));
+        }
+
+        private sealed class FakeSessionHost : IVoiceSessionHost
+        {
+            public bool SessionActive { get; set; } = true;
+            public void Toast(string message) { }
+        }
+
+        private sealed class FakeVivoxDeviceService
+        {
+            public Dictionary<string, List<object>> ActiveChannels { get; } = new Dictionary<string, List<object>>();
+            public bool IsInputDeviceMuted { get; private set; }
+            public bool IsOutputDeviceMuted { get; private set; }
+            public int OutputVolume { get; private set; }
+            public int MuteOutputCalls { get; private set; }
+            public int UnmuteOutputCalls { get; private set; }
+            public int LeaveAllCalls { get; private set; }
+            public bool IsLoggedIn { get; set; } = true;
+
+            public void MuteInputDevice() => IsInputDeviceMuted = true;
+            public void UnmuteInputDevice() => IsInputDeviceMuted = false;
+            public void MuteOutputDevice() { IsOutputDeviceMuted = true; MuteOutputCalls++; }
+            public void UnmuteOutputDevice() { IsOutputDeviceMuted = false; UnmuteOutputCalls++; }
+            public void SetOutputDeviceVolume(int value) => OutputVolume = value;
+            public Task LeaveAllChannelsAsync() { LeaveAllCalls++; return Task.CompletedTask; }
+            public Task LogoutAsync() { IsLoggedIn = false; return Task.CompletedTask; }
+        }
+
+        [Test]
+        public void VoiceOutputSyncsWithMasterVolumeAndReleasesChannelsWhenZeroOrSolo()
+        {
+            float originalVolume = AudioListener.volume;
+            bool originalPause = AudioListener.pause;
+            int hadOutputPref = PlayerPrefs.HasKey("ph.voice.output_muted") ? 1 : 0;
+            int originalOutputPref = PlayerPrefs.GetInt("ph.voice.output_muted", 0);
+            try
+            {
+                PlayerPrefs.SetInt("ph.voice.output_muted", 0);
+                var host = new FakeSessionHost { SessionActive = true };
+                var fake = new FakeVivoxDeviceService();
+                var voice = new NetVivoxVoiceService(host);
+                const BindingFlags Flags = BindingFlags.Instance | BindingFlags.NonPublic;
+                typeof(NetVivoxVoiceService).GetField("vivox", Flags).SetValue(voice, fake);
+                typeof(NetVivoxVoiceService).GetField("connected", Flags).SetValue(voice, true);
+                typeof(NetVivoxVoiceService).GetField("activeChannelName", Flags).SetValue(voice, "hangout-room");
+                typeof(NetVivoxVoiceService).GetField("pendingChannelName", Flags).SetValue(voice, "hangout-room");
+
+                AudioListener.pause = false;
+                AudioListener.volume = 1f;
+                voice.SetRemoteHumanPresent(true);
+                voice.UpdateRuntime();
+                Assert.IsFalse(fake.IsOutputDeviceMuted);
+                Assert.AreEqual(0, fake.OutputVolume);
+
+                // Master volume 0% must mute Vivox output, drop device gain to minimum, and tear down audio channels.
+                AudioListener.volume = 0f;
+                voice.UpdateRuntime();
+                Assert.IsTrue(voice.IsOutputMuted);
+                Assert.IsTrue(fake.IsOutputDeviceMuted);
+                Assert.AreEqual(VoiceOutputRules.MinOutputGainDb, fake.OutputVolume);
+                Assert.IsFalse(voice.IsConnected, "Master volume 0% leaves live voice channels to release OS audio modes");
+                Assert.AreEqual(1, fake.LeaveAllCalls);
+
+                // Raising Master volume again must unmute unless "Hear other players" was explicitly muted by user.
+                typeof(NetVivoxVoiceService).GetField("connected", Flags).SetValue(voice, true);
+                typeof(NetVivoxVoiceService).GetField("activeChannelName", Flags).SetValue(voice, "hangout-room");
+                AudioListener.volume = 0.5f;
+                voice.UpdateRuntime();
+                Assert.IsFalse(voice.IsOutputMuted);
+                Assert.IsFalse(fake.IsOutputDeviceMuted);
+                Assert.AreEqual(-6, fake.OutputVolume);
+
+                // Solo hangout (no other human players) must leave active channels instead of holding Vivox audio open.
+                voice.SetRemoteHumanPresent(false);
+                voice.UpdateRuntime();
+                Assert.IsFalse(voice.IsConnected);
+                Assert.AreEqual(2, fake.LeaveAllCalls);
+
+                // Toggling user output mute stays independent of Master volume.
+                voice.ToggleOutputMuted();
+                Assert.AreEqual(1, PlayerPrefs.GetInt("ph.voice.output_muted", 0));
+                Assert.IsTrue(voice.IsOutputMuted);
+            }
+            finally
+            {
+                AudioListener.volume = originalVolume;
+                AudioListener.pause = originalPause;
+                if (hadOutputPref == 0) PlayerPrefs.DeleteKey("ph.voice.output_muted");
+                else PlayerPrefs.SetInt("ph.voice.output_muted", originalOutputPref);
+                PlayerPrefs.Save();
+            }
+        }
+
+        [Test]
+        public void VivoxConfigurationOptionsReflectionBuildsRealSdkOptions()
+        {
+            var buildMethod = typeof(NetVivoxVoiceService).GetMethod("BuildVivoxConfigurationOptions", BindingFlags.Static | BindingFlags.NonPublic);
+            Assert.IsNotNull(buildMethod);
+            object options = buildMethod.Invoke(null, null);
+            Assert.IsNotNull(options, "Unity.Services.Vivox.VivoxConfigurationOptions must resolve");
+            Assert.AreEqual(true, options.GetType().GetProperty("DisableAudioDucking")?.GetValue(options));
+            Assert.AreEqual(true, options.GetType().GetProperty("MobileRecordingConflictAvoidance")?.GetValue(options));
         }
     }
 }

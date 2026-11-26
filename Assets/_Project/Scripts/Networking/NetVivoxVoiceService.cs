@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Reflection;
 using System.Threading.Tasks;
+using ProjectHollywood.Audio;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -44,12 +45,16 @@ namespace ProjectHollywood.Networking
         private bool connected;
         private bool manualMicMuted;
         private bool currentMicMuted = true;
+        private bool userOutputMuted;
         private bool currentOutputMuted;
+        private int currentOutputVolume;
         private bool hasActiveSpeaker;
         private int participantCount;
         private bool micMuteKnown;
         private bool applicationActive = true;
+        private bool remoteHumanPresent = true;
         private bool outputMuteKnown;
+        private bool outputVolumeKnown;
         private float nextParticipantRefreshAt;
         private float nextJoinRetryAt;
         private float nextDeviceControlRetryAt;
@@ -59,7 +64,8 @@ namespace ProjectHollywood.Networking
         public NetVivoxVoiceService(IVoiceSessionHost manager)
         {
             this.manager = manager;
-            currentOutputMuted = PlayerPrefs.GetInt(OutputMutedPrefKey, 0) != 0;
+            userOutputMuted = PlayerPrefs.GetInt(OutputMutedPrefKey, 0) != 0;
+            currentOutputMuted = IsEffectiveOutputMuted;
         }
 
         public bool DesiredEnabled => VoiceEnabledSetting;
@@ -80,7 +86,8 @@ namespace ProjectHollywood.Networking
         public bool IsConnected => connected;
         public bool IsConnecting => joining;
         public bool IsMicMuted => currentMicMuted;
-        public bool IsOutputMuted => currentOutputMuted;
+        public bool IsOutputMuted => IsEffectiveOutputMuted || currentOutputMuted;
+        public bool HasRemoteHuman => remoteHumanPresent;
         public bool HudVisible => PlayerPrefs.GetInt(HudVisiblePrefKey, 1) != 0;
         public bool HudAutoHide => PlayerPrefs.GetInt(HudAutoHidePrefKey, 1) != 0;
         public bool HasActiveSpeaker => hasActiveSpeaker;
@@ -142,14 +149,19 @@ namespace ProjectHollywood.Networking
                 LeaveSession();
             }
 
-            if (DesiredEnabled && manager != null && manager.SessionActive)
+            if (ShouldConnectAudio)
             {
                 StartJoin();
             }
             else
             {
-                lastStatus = DesiredEnabled ? "Voice ready when online." : "Voice off.";
+                lastStatus = StandbyStatus();
             }
+        }
+
+        public void SetRemoteHumanPresent(bool present)
+        {
+            remoteHumanPresent = present;
         }
 
         public void UpdateRuntime()
@@ -167,6 +179,19 @@ namespace ProjectHollywood.Networking
 
             if (manager == null || !manager.SessionActive || string.IsNullOrWhiteSpace(pendingChannelName))
             {
+                return;
+            }
+
+            ApplyEffectiveOutputMuted();
+
+            if (!ShouldConnectAudio)
+            {
+                if (connected || joining)
+                {
+                    LeaveSession();
+                }
+
+                lastStatus = StandbyStatus();
                 return;
             }
 
@@ -208,9 +233,9 @@ namespace ProjectHollywood.Networking
             if (enabled)
             {
                 nextJoinRetryAt = 0f;
-                if (manager == null || !manager.SessionActive || string.IsNullOrWhiteSpace(pendingChannelName))
+                if (!ShouldConnectAudio || string.IsNullOrWhiteSpace(pendingChannelName))
                 {
-                    lastStatus = "Voice ready when online.";
+                    lastStatus = StandbyStatus();
                 }
                 else
                 {
@@ -268,9 +293,10 @@ namespace ProjectHollywood.Networking
 
         public void ToggleOutputMuted()
         {
-            ApplyOutputMuted(!currentOutputMuted);
-            SetVoicePref(OutputMutedPrefKey, currentOutputMuted);
-            lastStatus = currentOutputMuted ? "Voice output muted." : "Voice output live.";
+            userOutputMuted = !userOutputMuted;
+            SetVoicePref(OutputMutedPrefKey, userOutputMuted);
+            ApplyEffectiveOutputMuted();
+            lastStatus = userOutputMuted ? "Voice output muted." : "Voice output live.";
         }
 
         public void ToggleHudVisible()
@@ -336,7 +362,7 @@ namespace ProjectHollywood.Networking
             string mode = DesiredEnabled ? "ON" : "OFF";
             string connect = joining ? "connecting" : (connected ? "connected" : "idle");
             string mic = !VoiceMicrophone.CanTalk ? "not allowed" : currentMicMuted ? (PushToTalk ? TalkHint : "muted") : "live";
-            string output = currentOutputMuted ? "speaker muted" : "speaker live";
+            string output = IsOutputMuted ? "speaker muted" : "speaker live";
             return "Voice " + mode + " | " + connect + " | mic " + mic + " | " + output + " | " + lastStatus;
         }
 
@@ -366,13 +392,33 @@ namespace ProjectHollywood.Networking
             }
 
             string mic = !VoiceMicrophone.CanTalk ? "Listening only" : currentMicMuted ? (PushToTalk ? TalkHint : "Muted") : "Live";
-            string output = currentOutputMuted ? "speaker off" : "speaker on";
+            string output = IsOutputMuted ? "speaker off" : "speaker on";
             return mic + " | " + output + " | " + participantSummary;
+        }
+
+        private float CurrentMasterVolume =>
+            AudioManager.Instance != null ? AudioManager.Instance.masterVolume : AudioListener.volume;
+
+        private bool MasterAudioSilenced =>
+            VoiceOutputRules.IsMasterSilenced(CurrentMasterVolume, AudioListener.pause);
+
+        private bool IsEffectiveOutputMuted =>
+            VoiceOutputRules.EffectiveOutputMuted(userOutputMuted, CurrentMasterVolume, AudioListener.pause);
+
+        private bool ShouldConnectAudio =>
+            VoiceOutputRules.NeedsAudioSession(manager != null && manager.SessionActive, DesiredEnabled, remoteHumanPresent, CurrentMasterVolume, AudioListener.pause);
+
+        private string StandbyStatus()
+        {
+            if (!DesiredEnabled) return "Voice off.";
+            if (MasterAudioSilenced) return "Voice muted (Master volume 0%).";
+            if (!remoteHumanPresent) return "Voice waiting for other players.";
+            return manager != null && manager.SessionActive ? "Voice standby." : "Voice ready when online.";
         }
 
         private void StartJoin()
         {
-            if (joining || connected || !DesiredEnabled || manager == null || !manager.SessionActive || string.IsNullOrWhiteSpace(pendingChannelName))
+            if (joining || connected || !ShouldConnectAudio || string.IsNullOrWhiteSpace(pendingChannelName))
             {
                 return;
             }
@@ -440,9 +486,18 @@ namespace ProjectHollywood.Networking
             if (connected) ApplyEffectiveInputMuted();
         }
 
-        private void ApplyOutputMuted(bool muted)
+        private void ApplyEffectiveOutputMuted()
         {
-            if (outputMuteKnown && currentOutputMuted == muted)
+            bool muted = IsEffectiveOutputMuted;
+            int targetVolume = muted ? VoiceOutputRules.MinOutputGainDb : VoiceOutputRules.VivoxOutputVolume(CurrentMasterVolume);
+            ApplyOutputState(muted, targetVolume);
+        }
+
+        private void ApplyOutputState(bool muted, int volumeDb)
+        {
+            bool muteChanged = !outputMuteKnown || currentOutputMuted != muted;
+            bool volumeChanged = !outputVolumeKnown || currentOutputVolume != volumeDb;
+            if (!muteChanged && !volumeChanged)
             {
                 return;
             }
@@ -452,13 +507,24 @@ namespace ProjectHollywood.Networking
             {
                 try
                 {
-                    NetCloudReflection.Invoke(service, muted ? "MuteOutputDevice" : "UnmuteOutputDevice");
-                    currentOutputMuted = NetCloudReflection.GetBoolMember(service, "IsOutputDeviceMuted");
+                    if (muteChanged)
+                    {
+                        NetCloudReflection.Invoke(service, muted ? "MuteOutputDevice" : "UnmuteOutputDevice");
+                        currentOutputMuted = muted || NetCloudReflection.GetBoolMember(service, "IsOutputDeviceMuted");
+                        outputMuteKnown = true;
+                    }
+                    if (volumeChanged)
+                    {
+                        NetCloudReflection.Invoke(service, "SetOutputDeviceVolume", volumeDb);
+                        currentOutputVolume = volumeDb;
+                        outputVolumeKnown = true;
+                    }
                 }
                 catch (Exception ex)
                 {
                     currentOutputMuted = muted;
                     outputMuteKnown = false;
+                    outputVolumeKnown = false;
                     ReportRuntimeVoiceFailure("speaker control", ex);
                     return;
                 }
@@ -466,9 +532,10 @@ namespace ProjectHollywood.Networking
             else
             {
                 currentOutputMuted = muted;
+                currentOutputVolume = volumeDb;
+                outputMuteKnown = true;
+                outputVolumeKnown = true;
             }
-
-            outputMuteKnown = true;
         }
 
         private void RefreshParticipantSummary()
@@ -573,7 +640,7 @@ namespace ProjectHollywood.Networking
 
                 string displayName = NetCloudReflection.GetStringMember(participant, "DisplayName");
                 string playerId = NetCloudReflection.GetStringMember(participant, "PlayerId");
-                bool muted = forceMuted || NetMuteList.IsMuted(displayName) || NetMuteList.IsMuted(playerId);
+                bool muted = forceMuted || IsEffectiveOutputMuted || NetMuteList.IsMuted(displayName) || NetMuteList.IsMuted(playerId);
                 NetCloudReflection.Invoke(participant, muted ? "MutePlayerLocally" : "UnmutePlayerLocally");
                 if (!muted)
                 {

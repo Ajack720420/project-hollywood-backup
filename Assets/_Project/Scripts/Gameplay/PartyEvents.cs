@@ -86,6 +86,8 @@ namespace ProjectHollywood.Gameplay
         public const float LullPullSeconds = 70f, PulledDelay = 6f;
         /// <summary>Never pull an event closer than this to the end of the last one.</summary>
         public const float MinGapAfterEvent = 40f;
+        /// <summary>No event starts during a power cut (Cristal Lake's generator); the next waits at least this long after it.</summary>
+        public const float AfterPowerCutSeconds = 20f;
 
         public enum Mood : byte { Even, Quiet, Heated }
 

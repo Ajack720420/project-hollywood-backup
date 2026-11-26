@@ -7,7 +7,8 @@ using UnityEngine;
 namespace ProjectHollywood.Player
 {
     // Hunch: a hunter's gut feeling about the nearest guest (HunterBotController.Hunch) - rough, but it lasts the walk there.
-    public enum HunterLeadSource { Sight, Footstep, HidingNoise, Ring, Blood, Hunch }
+    // Prowl: the area round a guest he has left alone too long (ProwlRules) - worth the walk from anywhere on the map.
+    public enum HunterLeadSource { Sight, Footstep, HidingNoise, Ring, Blood, Hunch, Prowl }
 
     public struct HunterLead
     {
@@ -30,6 +31,10 @@ namespace ProjectHollywood.Player
         // Metres of walking that cost as much as a full-confidence lead is worth. Gone cold (nobody seen for a while), a lead
         // across the map is worth the trip: the alternative is wandering about where nobody is.
         public const float PathCostScale = 40f, ColdPathCostScale = 160f;
+        // A prowl (ProwlRules) is the walk across the map by design: on Cristal Lake that is 250 m round the lake, which at the
+        // cold scale cost more than the lead was worth. At this scale it is still worth it on arrival, while a noise close by
+        // (a footstep is .7) gets checked first.
+        public const float ProwlPathCostScale = 400f;
         // Walls muffle a footstep to roughly half its open-air range.
         public const float OccludedHearing = .55f;
         public const float MovingSpeed = .6f;
@@ -49,6 +54,7 @@ namespace ProjectHollywood.Player
             HunterLeadSource.HidingNoise => 30f,
             HunterLeadSource.Blood => 15f,
             HunterLeadSource.Hunch => 35f,
+            HunterLeadSource.Prowl => 60f,
             _ => 25f
         };
 
@@ -60,6 +66,7 @@ namespace ProjectHollywood.Player
             HunterLeadSource.HidingNoise => .9f,
             HunterLeadSource.Blood => .85f,
             HunterLeadSource.Hunch => .9f,
+            HunterLeadSource.Prowl => .85f,
             _ => .95f
         };
 
@@ -121,7 +128,8 @@ namespace ProjectHollywood.Player
                 if (strength <= 0) { _leads.RemoveAt(i); continue; }
                 float length = pathLength(_leads[i].position);
                 if (length < 0 || float.IsNaN(length)) continue;
-                float score = strength - length / Mathf.Max(1f, pathCostScale);
+                float scale = _leads[i].source == HunterLeadSource.Prowl ? Mathf.Max(pathCostScale, ProwlPathCostScale) : pathCostScale;
+                float score = strength - length / Mathf.Max(1f, scale);
                 if (score > bestScore) { bestScore = score; best = _leads[i]; }
             }
             return bestScore > 0;

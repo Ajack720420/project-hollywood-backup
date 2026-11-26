@@ -245,37 +245,71 @@ namespace ProjectHollywood.Networking
             return best;
         }
 
-        // Away from the guest spawns and the payphones (ReceiptRules.FarEnough), relaxing the gaps only if the map can't
-        // honour them.
-        private Vector3 RandomReceiptPosition(HashSet<int> usedSpots, System.Random rng)
+        // Everywhere evidence has turned up this match: new pieces are scored away from it (EvidencePacingRules.Score), so the
+        // hunt moves round the map instead of coming back to the same rooms.
+        private readonly List<Vector3> _evidenceHistory = new List<Vector3>();
+
+        /// <summary>Where every piece of evidence has turned up this match, in order (tests and the benchmark).</summary>
+        public IReadOnlyList<Vector3> EvidenceHistory => _evidenceHistory;
+
+        // Away from the guest spawns, Diddy and the Starlinks (ReceiptRules.FarEnough), spread out from the evidence already
+        // waiting and from every guest standing (EvidencePacingRules), the best of a few random draws; the gaps relax in steps
+        // only when the map can't honour them.
+        private Vector3 RandomReceiptPosition(HashSet<int> usedSpots, System.Random rng, bool atStart = false)
         {
             // Keep receipts away from where the guests actually started this match (or the fixed spawns).
             var starts = new List<Vector3>(_guestStarts);
             if (starts.Count == 0 && survivorSpawnPoints != null) foreach (var spawn in survivorSpawnPoints) if (spawn) starts.Add(spawn.position);
             // On a small map, away from Diddy too (MapLandmarks.Map.receiptDiddyGap): a receipt by his feet draws the guests to him.
             Vector3? diddy = null;
+            var guests = new List<Vector3>();
             foreach (var c in NetworkPlayerCharacter.MechanicsActors)
-                if (c != null && c.IsSpawned && c.IsAlive.Value && c.Role.Value == PlayerRole.Hunter) { diddy = c.transform.position; break; }
-            float diddyGap = MapLandmarks.Current.receiptDiddyGap;
-            foreach (float strictness in new[] { 1f, .6f })
             {
-                var eligible = new List<int>();
-                for (int i = 0; i < _receiptSpots.Count; i++)
-                    if (ReceiptRules.FarEnough(_receiptSpots[i], starts, TipLineA.Value, TipLineB.Value, strictness, diddy, diddyGap)) eligible.Add(i);
-                if (eligible.Count > 0 && TrySpotPosition(_receiptSpots, eligible, usedSpots, rng,
-                        p => ReceiptRules.FarEnough(p, starts, TipLineA.Value, TipLineB.Value, strictness, diddy, diddyGap), out var position))
-                    return position;
+                if (c == null || !c.IsSpawned || !c.IsAlive.Value) continue;
+                if (c.Role.Value == PlayerRole.Hunter) diddy ??= c.transform.position;
+                else if (c.Role.Value == PlayerRole.Survivor && !c.HasEscaped.Value) guests.Add(c.transform.position);
             }
-            return RandomSpotPosition(_receiptSpots, usedSpots, rng);
+            if (atStart) guests.AddRange(starts);
+            var map = LandmarkMap ?? MapLandmarks.Current;
+            float diddyGap = map.receiptDiddyGap;
+            var spacing = map.Spacing;
+            var waiting = new List<Vector3>();
+            for (int i = 0; i < Receipts.Count; i++) if (Receipts[i].state == ReceiptState.Available) waiting.Add(Receipts[i].position);
+            foreach (var (keep, far) in new[] { (1f, 1f), (.75f, 1f), (.5f, .6f) })
+            {
+                bool Accept(Vector3 p) => ReceiptRules.FarEnough(p, starts, TipLineA.Value, TipLineB.Value, far, diddy, diddyGap) &&
+                    EvidencePacingRules.Keeps(p, waiting, guests, TipLineA.Value, TipLineB.Value, spacing, keep);
+                var eligible = new List<int>();
+                for (int i = 0; i < _receiptSpots.Count; i++) if (Accept(_receiptSpots[i])) eligible.Add(i);
+                if (eligible.Count == 0) continue;
+                var tried = new HashSet<int>(usedSpots);
+                Vector3 best = default; int bestSpot = -1; float bestScore = float.NegativeInfinity;
+                for (int k = 0; k < EvidencePacingRules.CandidatesPerPick; k++)
+                {
+                    if (!TrySpotPosition(_receiptSpots, eligible, tried, rng, Accept, out var candidate, out int spot)) break;
+                    float score = EvidencePacingRules.Score(candidate, waiting, _evidenceHistory, spacing, (float)rng.NextDouble());
+                    if (score > bestScore) { bestScore = score; best = candidate; bestSpot = spot; }
+                }
+                if (bestSpot < 0) continue;
+                usedSpots.Add(bestSpot);
+                _evidenceHistory.Add(best);
+                return best;
+            }
+            var fallback = RandomSpotPosition(_receiptSpots, usedSpots, rng);
+            _evidenceHistory.Add(fallback);
+            return fallback;
         }
 
         private Vector3 RandomSpotPosition(List<Vector3> spots, HashSet<int> usedSpots, System.Random rng) =>
             TrySpotPosition(spots, null, usedSpots, rng, null, out var position) ? position : spots[rng.Next(spots.Count)];
 
         private bool TrySpotPosition(List<Vector3> spots, List<int> eligible, HashSet<int> usedSpots, System.Random rng,
-            Func<Vector3, bool> accept, out Vector3 position)
+            Func<Vector3, bool> accept, out Vector3 position) => TrySpotPosition(spots, eligible, usedSpots, rng, accept, out position, out _);
+
+        private bool TrySpotPosition(List<Vector3> spots, List<int> eligible, HashSet<int> usedSpots, System.Random rng,
+            Func<Vector3, bool> accept, out Vector3 position, out int chosenSpot)
         {
-            position = default;
+            position = default; chosenSpot = -1;
             var pickups = FindObjectsByType<WorldItemPickup>(FindObjectsSortMode.None);
             var link = new NavMeshPath();
             for (int attempt = 0; attempt < 40; attempt++)
@@ -306,7 +340,7 @@ namespace ProjectHollywood.Networking
                 if (!crowded && NearBarricade(hit.position, 1.2f)) crowded = true;
                 if (crowded) continue;
                 usedSpots.Add(spot);
-                position = hit.position;
+                position = hit.position; chosenSpot = spot;
                 return true;
             }
             return false;
@@ -321,15 +355,25 @@ namespace ProjectHollywood.Networking
 
         // ---------- Match lifecycle ----------
 
-        private float _receiptsBeganAt;
+        private float _lastReleaseAt, _receiptsBeganAt;
 
-        // Hidden receipts turn up one at a time on ReceiptRules' schedule, each somewhere new and away from the phones.
+        // Where a piece turned up, in this map's words ("in THE LODGE"); it is marked on everyone's map, so saying so is fair.
+        // (It used to say "somewhere on the block" on every map, Cristal Lake's woods included.)
+        private string EvidenceWhere(Vector3 p) => MapLandmarks.Plain((LandmarkMap ?? MapLandmarks.Current).Where(p));
+
+        // Hidden receipts turn up one at a time, never ahead of ReceiptRules' steady schedule and held back by what is still
+        // waiting on the map (EvidencePacingRules.ReleaseNow): two waiting slow it, three stop it, and never two back to back.
+        // Each turns up somewhere new, spread from the rest and away from the guests and the Starlinks.
         private void ReleaseReceiptsServer()
         {
             if (Raid.Value != RaidStage.None) return;
-            int released = 0;
-            for (int i = 0; i < Receipts.Count; i++) if (Receipts[i].state != ReceiptState.Hidden) released++;
-            if (released >= ReceiptRules.ReleasedBy(Time.time - _receiptsBeganAt, Receipts.Count)) return;
+            int waiting = 0, hidden = 0;
+            for (int i = 0; i < Receipts.Count; i++)
+            {
+                if (Receipts[i].state == ReceiptState.Available) waiting++;
+                else if (Receipts[i].state == ReceiptState.Hidden) hidden++;
+            }
+            if (!EvidencePacingRules.ReleaseNow(Time.time - _lastReleaseAt, waiting, hidden, Receipts.Count - hidden, Time.time - _receiptsBeganAt, Receipts.Count)) return;
             for (int i = 0; i < Receipts.Count; i++)
             {
                 if (Receipts[i].state != ReceiptState.Hidden) continue;
@@ -337,7 +381,9 @@ namespace ProjectHollywood.Networking
                 slot.state = ReceiptState.Available;
                 slot.position = RandomReceiptPosition(new HashSet<int>(), new System.Random(Environment.TickCount + i));
                 Receipts[i] = slot;
-                Announce(AnnouncementKind.Info, $"Word is the {ReceiptRules.ItemName(slot.item)} just turned up somewhere on the block.");
+                _lastReleaseAt = Time.time;
+                Announce(AnnouncementKind.Info, $"Word is the {ReceiptRules.ItemName(slot.item)} just turned up {EvidenceWhere(slot.position)}.");
+                SessionController.Instance?.WriteTelemetry($"RECEIPT_RELEASED item={ReceiptRules.ItemName(slot.item)} at={slot.position} waitingBefore={waiting}");
                 return;
             }
         }
@@ -371,10 +417,10 @@ namespace ProjectHollywood.Networking
                     state = i < released ? ReceiptState.Available : ReceiptState.Hidden,
                     item = (byte)((itemOffset + i) % ReceiptRules.ItemNames.Length),
                     carrier = ulong.MaxValue,
-                    position = i < released ? RandomReceiptPosition(used, rng) : Vector3.zero
+                    position = i < released ? RandomReceiptPosition(used, rng, atStart: true) : Vector3.zero
                 });
             }
-            _receiptsBeganAt = Time.time;
+            _lastReleaseAt = _receiptsBeganAt = Time.time;
 
             ReceiptsRequired.Value = required;
             ReceiptMode.Value = true;
@@ -417,7 +463,7 @@ namespace ProjectHollywood.Networking
         private void ClearReceiptsServer()
         {
             _uploads.Clear(); _photoTaking.Clear(); _escaping.Clear(); _gateCampTime = 0f; _shredRespawnAt.Clear(); _nextRingAt.Clear();
-            _nextPassiveRingAt = 0f;
+            _nextPassiveRingAt = 0f; _evidenceHistory.Clear(); _burning.Clear();
             ClearGadgetsServer();
             ClearBarricadesServer();
             ResetOilTrapsServer();
@@ -458,6 +504,7 @@ namespace ProjectHollywood.Networking
             }
             foreach (var who in cancelled) { _uploads.Remove(who); if (who != null) who.UploadProgress.Value = 0f; }
             foreach (var who in finished) CompleteLeakServer(who);
+            TickBurningTipLinesServer();
 
             ReleaseReceiptsServer();
 
@@ -475,7 +522,7 @@ namespace ProjectHollywood.Networking
                     slot.state = ReceiptState.Available; slot.carrier = ulong.MaxValue;
                     slot.position = RandomReceiptPosition(new HashSet<int>(), rng);
                     Receipts[index] = slot;
-                    Announce(AnnouncementKind.Info, $"Somebody kept a copy... the {ReceiptRules.ItemName(slot.item)} turned up again.");
+                    Announce(AnnouncementKind.Info, $"Somebody kept a copy... the {ReceiptRules.ItemName(slot.item)} turned up again, {EvidenceWhere(slot.position)}.");
                 }
             }
 
@@ -671,7 +718,7 @@ namespace ProjectHollywood.Networking
         {
             return ReceiptMode.Value && player != null && player.Role.Value == PlayerRole.Survivor && player.IsAlive.Value &&
                    !player.IsHidden.Value && !player.IsDealt && player.Photos.Value > 0 && Raid.Value == RaidStage.None && !_photoTaking.ContainsKey(player) &&
-                   Phase.Value == MatchPhase.Playing &&
+                   Phase.Value == MatchPhase.Playing && !_burning.ContainsKey(tip) &&
                    HorizontalDistance(player.transform.position, TipLine(tip)) <= ReceiptRules.UploadRange;
         }
 
@@ -729,7 +776,41 @@ namespace ProjectHollywood.Networking
             }
             SessionController.Instance?.WriteTelemetry($"RECEIPT_LEAKED by={player.PlayerNameNet.Value} photos={sent} total={ReceiptsLeaked.Value}/{required}");
             if (ReceiptsLeaked.Value >= required && Raid.Value == RaidStage.None) StartRaidServer();
-            else if (usedTip >= 0) MoveTipLineServer(usedTip, player.transform.position);
+            else if (usedTip >= 0) BurnTipLineServer(usedTip, player.transform.position);
+        }
+
+        // A Starlink that has taken an upload moves somewhere else, but not out from under a teammate still uploading at it:
+        // it waits until they are done (and takes no new uploads meanwhile). Two guests at one Starlink used to lose the
+        // second upload the moment the first went through (a bench match: the Starlink jumped 150 m across Cristal Lake).
+        private readonly Dictionary<int, Vector3> _burning = new Dictionary<int, Vector3>();
+
+        /// <summary>Has this Starlink taken an upload and is only waiting for the ones still running there before it moves?</summary>
+        public bool TipLineBurning(int tip) => _burning.ContainsKey(tip);
+
+        private bool UploadRunningAt(int tip)
+        {
+            foreach (var pair in _uploads) if (pair.Key != null && pair.Value.tip == tip) return true;
+            return false;
+        }
+
+        private void BurnTipLineServer(int tip, Vector3 caller)
+        {
+            if (UploadRunningAt(tip)) { _burning[tip] = caller; return; }
+            _burning.Remove(tip);
+            MoveTipLineServer(tip, caller);
+        }
+
+        private readonly List<int> _burnt = new List<int>();
+        private void TickBurningTipLinesServer()
+        {
+            if (_burning.Count == 0) return;
+            _burnt.Clear();
+            foreach (var pair in _burning) if (!UploadRunningAt(pair.Key)) _burnt.Add(pair.Key);
+            foreach (int tip in _burnt)
+            {
+                Vector3 caller = _burning[tip]; _burning.Remove(tip);
+                if (Raid.Value == RaidStage.None) MoveTipLineServer(tip, caller);
+            }
         }
 
         /// <summary>
@@ -937,7 +1018,8 @@ namespace ProjectHollywood.Networking
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         public void ShoutRpc(Vector3 position, int lineIndex)
         {
-            AudioManager.Instance?.Play3D(SoundCue.Shout, position, 32f, 1f);
+            // Diddy's recorded shouts (his Shout voice line, sent with this) take over from the built-in sound.
+            if (VoiceBank.Count(VoiceSpeaker.Diddy, null, VoiceLine.Shout) == 0) AudioManager.Instance?.Play3D(SoundCue.Shout, position, 32f, 1f);
             ShoutHeard?.Invoke(position, ReceiptRules.Pick(ReceiptRules.ShoutLines, lineIndex));
         }
     }

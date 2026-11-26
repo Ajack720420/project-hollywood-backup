@@ -68,7 +68,7 @@ namespace ProjectHollywood.Networking
             var used = new HashSet<int>();
             int offset = rng.Next(3);
             for (int i = 0; i < GadgetRules.FieldCount; i++)
-                Gadgets.Add(new GadgetSlot { gadget = GadgetRules.ForSlot(offset + i), available = true, position = RandomSpotPosition(spots, used, rng) });
+                Gadgets.Add(new GadgetSlot { gadget = GadgetRules.ForSlot(offset + i), available = true, position = SpreadGadgetSpot(spots, used, rng) });
             // One freeze ray and one time gun on the map at a time, at their own spots.
             Vector3 freeze = ArsenalSpotServer(rng, Vector3.one * 9999f);
             Gadgets.Add(new GadgetSlot { gadget = Gadget.FreezeRay, available = true, position = freeze });
@@ -89,8 +89,28 @@ namespace ProjectHollywood.Networking
                 if (index >= Gadgets.Count || spots.Count == 0) continue;
                 var kind = Gadgets[index].gadget;
                 if (GadgetRules.IsArsenal(kind)) { Gadgets[index] = new GadgetSlot { gadget = kind, available = true, position = ArsenalSpotServer(rng, Gadgets[index].position) }; continue; }
-                Gadgets[index] = new GadgetSlot { gadget = GadgetRules.ForSlot(rng.Next(3)), available = true, position = RandomSpotPosition(spots, new HashSet<int>(), rng) };
+                Gadgets[index] = new GadgetSlot { gadget = GadgetRules.ForSlot(rng.Next(3)), available = true, position = SpreadGadgetSpot(spots, new HashSet<int>(), rng, index) };
             }
+        }
+
+        // Gadgets are spread like the evidence (EvidencePacingRules): the best of a few random spots, scored by how far it is
+        // from the other gadgets lying about, so a whole kit doesn't turn up in one room.
+        private Vector3 SpreadGadgetSpot(List<Vector3> spots, HashSet<int> used, System.Random rng, int skip = -1)
+        {
+            var others = new List<Vector3>();
+            for (int i = 0; i < Gadgets.Count; i++) if (i != skip && Gadgets[i].available) others.Add(Gadgets[i].position);
+            var tried = new HashSet<int>(used);
+            float cap = (LandmarkMap ?? MapLandmarks.Current).Spacing.pieceGap * 2f;
+            Vector3 best = default; int bestSpot = -1; float bestScore = float.NegativeInfinity;
+            for (int k = 0; k < 6; k++)
+            {
+                if (!TrySpotPosition(spots, null, tried, rng, null, out var candidate, out int spot)) break;
+                float score = EvidencePacingRules.Nearest(candidate, others, cap) + (float)rng.NextDouble() * cap * .25f;
+                if (score > bestScore) { bestScore = score; best = candidate; bestSpot = spot; }
+            }
+            if (bestSpot < 0) return RandomSpotPosition(spots, used, rng);
+            used.Add(bestSpot);
+            return best;
         }
 
         private void ClearGadgetsServer()
@@ -147,6 +167,7 @@ namespace ProjectHollywood.Networking
         public void ReportDiddyStunServer(NetworkPlayerCharacter guest, string weapon)
         {
             if (!IsServer || guest == null) return;
+            guest.SayServer(VoiceLine.HitDiddy);
             Stats(guest).stuns++;
             NoteDareStunServer(guest, weapon);
             Announce(AnnouncementKind.Stun, string.Format(ReceiptRules.Pick(GadgetRules.StunAnnouncements, _announceSeed++),

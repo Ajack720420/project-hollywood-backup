@@ -124,6 +124,8 @@ namespace ProjectHollywood.Editor.Tests
             Assert.AreEqual(-1, hit, "ignores behind and out-of-reach NPCs");
         }
 
+#if !PROJECT_HOLLYWOOD_HEADLESS
+        // Opens the real scenes: Unity's Test Runner only (the headless harness has no editor or physics).
         [Test]
         public void PlayableScenesKeepCrowdWithinMaskCapacityAndCashiersReachable()
         {
@@ -184,6 +186,7 @@ namespace ProjectHollywood.Editor.Tests
                 }
             }
         }
+#endif
 
         [Test]
         public void ThePersonFallsAwayFromTheShooter()

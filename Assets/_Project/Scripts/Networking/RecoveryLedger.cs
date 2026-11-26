@@ -20,7 +20,8 @@ namespace ProjectHollywood.Networking
         // 14: NetworkPlayerCharacter.PresentationFlags (the owner's aiming and lock-on, for how the drawn body faces).
         // 15: NetworkPlayerCharacter.VaultShown (each vault's kind and line, so every peer plays it by distance).
         // 16: MovementSnapshot.planar (the movement weight's ground velocity, for the owner's prediction).
-        public const string Protocol = "PH-NGO-GAMEPLAY-16";
+        // 17: NetworkPlayerCharacter.SayVoiceLineRpc (character voice lines: the host picks each line and take).
+        public const string Protocol = "PH-NGO-GAMEPLAY-17";
         public string protocol, build;
         public string name, peer, capability;
         public int role, platform;

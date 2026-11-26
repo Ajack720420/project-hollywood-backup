@@ -82,7 +82,7 @@ namespace ProjectHollywood.Networking
             else if (round == RoundStage.Round3 && Raid.Value == RaidStage.None)
             {
                 SweepIn.Value = MatchVarietyRules.FirstSweepSeconds;
-                Announce(AnnouncementKind.Event, $"FINAL ROUND: SECURITY SWEEPS THE BLOCK EVERY {MatchVarietyRules.SweepEverySeconds:0} SECONDS. HIDE WHEN THEY COME.");
+                Announce(AnnouncementKind.Event, $"FINAL ROUND: SECURITY SWEEPS THE PARTY EVERY {MatchVarietyRules.SweepEverySeconds:0} SECONDS. HIDE WHEN THEY COME.");
             }
         }
 
@@ -186,7 +186,7 @@ namespace ProjectHollywood.Networking
                 SpillsSpawned++;
                 SpawnOilSpillServer(hit.position, ulong.MaxValue, i % 2 == 1, MatchVarietyRules.SpillSeconds);
             }
-            Announce(AnnouncementKind.Info, "THE PARTY GOT SLOPPY: OIL ALL OVER THE BLOCK. AMBER TRIPS DIDDY, CLEAR TRIPS YOU.");
+            Announce(AnnouncementKind.Info, "THE PARTY GOT SLOPPY: OIL SPILLED ALL OVER. AMBER TRIPS DIDDY, CLEAR TRIPS YOU.");
         }
 
     }

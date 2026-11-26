@@ -42,6 +42,25 @@ namespace ProjectHollywood.Headless.Tests
         }
 
         [Test]
+        public void AutoDoorReachMirrorMatchesElectricScooterRules()
+        {
+            var match = Regex.Match(Source("Gameplay/ElectricScooterRules.cs"), @"AutoDoorReach\s*=\s*(?<value>[\d.]+)f");
+            Assert.IsTrue(match.Success, "could not find ElectricScooterRules.AutoDoorReach");
+            Assert.AreEqual(float.Parse(match.Groups["value"].Value, System.Globalization.CultureInfo.InvariantCulture), ElectricScooterRules.AutoDoorReach, 1e-6f);
+        }
+
+        [Test]
+        public void SoloDifficultyMirrorMatchesSoloMatch()
+        {
+            var match = Regex.Match(Source("Gameplay/SoloMatch.cs"), @"enum SoloDifficulty\s*\{(?<body>[^}]*)\}");
+            Assert.IsTrue(match.Success, "could not find enum SoloDifficulty");
+            var members = Regex.Matches(match.Groups["body"].Value, @"(?<name>\w+)\s*=\s*(?<value>\d+)").Cast<Match>()
+                .ToDictionary(m => m.Groups["name"].Value, m => int.Parse(m.Groups["value"].Value));
+            var mirrored = Enum.GetValues(typeof(SoloDifficulty)).Cast<SoloDifficulty>().ToDictionary(v => v.ToString(), v => (int)v);
+            CollectionAssert.AreEquivalent(members, mirrored);
+        }
+
+        [Test]
         public void DiddyDareMirrorMatchesDiddyDares()
         {
             // The members count up from None = 0, so their order is their value.

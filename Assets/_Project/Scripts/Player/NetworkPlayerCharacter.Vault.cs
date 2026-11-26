@@ -45,6 +45,7 @@ namespace ProjectHollywood.Player
             _vaultKind = kind;
             if (!IsSpawned) return;
             VaultShown.Value = new VaultMove { kind = kind, sequence = (ushort)(VaultShown.Value.sequence + 1), from = from, to = to };
+            SayServer(ProjectHollywood.Audio.VoiceLine.Vault);
         }
 
         // The share of the vault's line the capsule is at, from the share of its time: eased, except a pool climb-out, whose

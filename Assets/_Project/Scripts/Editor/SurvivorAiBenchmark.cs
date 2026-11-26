@@ -55,6 +55,7 @@ namespace ProjectHollywood.Editor.Tests
             float scale = float.TryParse(System.Environment.GetEnvironmentVariable("BENCH_SCALE"), out var s) ? s : 8f;
             float realStarted = Time.realtimeSinceStartup, oldMaxDelta = Time.maximumDeltaTime;
             HunterBotController.BloodTrailsAllowed = System.Environment.GetEnvironmentVariable("BENCH_NOBLOOD") != "1";
+            HunterBotController.ProwlAllowed = System.Environment.GetEnvironmentVariable("BENCH_NOPROWL") != "1";
             SceneManager.sceneLoaded += PrepareSceneIdsForEditor;
             // BENCH_MAP picks the level (DetroitNeighborhood by default, AfterParty for the second map).
             string map = System.Environment.GetEnvironmentVariable("BENCH_MAP") ?? "DetroitNeighborhood";
@@ -87,11 +88,17 @@ namespace ProjectHollywood.Editor.Tests
                 hunter.SelectHunterEquipmentServer(HunterEquipment.Axe);
                 pilot = new BenchHunterPilot { Me = hunter };
             }
-            else
+            // BENCH_HUMAN=idle keeps the player's own guest in the match, parked where it started: a person keeping to one
+            // corner of the map (the 2026-11-22 Cristal Lake playtest), to measure how soon AI Diddy comes round (ProwlRules).
+            bool parkedHuman = !piloted && System.Environment.GetEnvironmentVariable("BENCH_HUMAN") == "idle";
+            if (!piloted)
             {
                 Assert.IsTrue(hunter.IsBot.Value, "the AI plays Diddy");
-                me.ApplyDamageServer(1000, hunter.OwnerClientId);
-                yield return Until(() => !me.IsAlive.Value, "the player's own guest did not leave the match");
+                if (!parkedHuman)
+                {
+                    me.ApplyDamageServer(1000, hunter.OwnerClientId);
+                    yield return Until(() => !me.IsAlive.Value, "the player's own guest did not leave the match");
+                }
             }
             var guests = Object.FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None)
                 .Where(c => c.IsSpawned && c.IsBot.Value && c.Role.Value == PlayerRole.Survivor).ToList();
@@ -126,7 +133,7 @@ namespace ProjectHollywood.Editor.Tests
             foreach (var g in guests) log.Add($"  guest {g.PlayerNameNet.Value} at {g.transform.position:F0}");
             float began = Time.time;
             // What a spectator would laugh at (BotBehaviourAudit): DUMB lines in the log, counted in the summary.
-            var audit = new BotBehaviourAudit(match, hunter, guests, () => $"{Time.time - began,6:F1}s", log);
+            var audit = new BotBehaviourAudit(match, hunter, guests, () => $"{Time.time - began,6:F1}s", log, parkedHuman ? new[] { me } : null);
             int leaked = match.ReceiptsLeaked.Value;
             float traceAt = 0;
             string T() => $"{Time.time - began,6:F1}s";
@@ -147,6 +154,18 @@ namespace ProjectHollywood.Editor.Tests
             bool wasFrozen = false, wasSlowed = false, wasSwinging = false; int swings = 0;
             int bottlesLogged = 0, rushesLogged = 0, spraysLogged = 0, switchesLogged = 0;
             Vector3 phoneA = match.TipLine(0), phoneB = match.TipLine(1);
+            // Pacing (EvidencePacingRules, ProwlRules): how far each new piece turns up from the evidence waiting, the guests
+            // and the Starlinks; how far apart the Starlinks are; when Diddy first comes within 20 m of each guest, their
+            // longest stretch with him over 30 m away, and how much of their time he is within 30 m.
+            var pieceGaps = new List<float>(); var pieceGuestGaps = new List<float>(); var pieceStarGaps = new List<float>();
+            var starGaps = new List<float> { FlatTo(phoneA, phoneB) };
+            var firstContact = guests.ToDictionary(g => g, g => -1f);
+            var calmNow = guests.ToDictionary(g => g, g => 0f); var calmMax = guests.ToDictionary(g => g, g => 0f);
+            float aroundSeconds = 0f;
+            // The parked player (BENCH_HUMAN=idle): first time Diddy is within 20 m, how often he comes within 30 m, their
+            // longest stretch without him, until they are down or the match ends.
+            int prowlsLogged = 0;
+            float humanFirst = -1f, humanCalm = 0f, humanCalmMax = 0f, humanSeconds = 0f, humanAround = 0f, humanDownAt = -1f; int humanVisits = 0; bool humanWasNear = false;
             string Place(Vector3 p) => p.y < -3f ? "CLUB" : ShowcasePlaces.Name(p);
             NetworkPlayerCharacter chaseTarget = null;
             // The 360 Deal: every change of a guest's stage.
@@ -207,10 +226,19 @@ namespace ProjectHollywood.Editor.Tests
                     {
                         string where = Place(match.Receipts[r].position);
                         receiptPlaces[where] = receiptPlaces.TryGetValue(where, out int n) ? n + 1 : 1;
-                        log.Add($"{T()} RECEIPT OUT at {match.Receipts[r].position:F0} ({where})");
+                        Vector3 piece = match.Receipts[r].position;
+                        float toWaiting = float.MaxValue, toGuest = float.MaxValue;
+                        for (int o = 0; o < match.Receipts.Count; o++)
+                            if (o != r && match.Receipts[o].state == ReceiptState.Available) toWaiting = Mathf.Min(toWaiting, FlatTo(piece, match.Receipts[o].position));
+                        foreach (var g in guests) if (g.IsAlive.Value && !g.HasEscaped.Value) toGuest = Mathf.Min(toGuest, FlatTo(piece, g.transform.position));
+                        float toStar = Mathf.Min(FlatTo(piece, match.TipLine(0)), FlatTo(piece, match.TipLine(1)));
+                        if (toWaiting < float.MaxValue) pieceGaps.Add(toWaiting);
+                        if (Time.time - began > 1f && toGuest < float.MaxValue) pieceGuestGaps.Add(toGuest);
+                        pieceStarGaps.Add(toStar);
+                        log.Add($"{T()} RECEIPT OUT at {piece:F0} ({where}) nearestWaiting {(toWaiting < float.MaxValue ? toWaiting.ToString("F0") : "-")} m nearestGuest {toGuest:F0} m nearestStarlink {toStar:F0} m");
                     }
                 if (Vector3.Distance(match.TipLine(0), phoneA) > 2f || Vector3.Distance(match.TipLine(1), phoneB) > 2f)
-                { phoneMoves++; phoneA = match.TipLine(0); phoneB = match.TipLine(1); log.Add($"{T()} PHONES now {match.TipLineLabel(0)} / {match.TipLineLabel(1)}"); }
+                { phoneMoves++; phoneA = match.TipLine(0); phoneB = match.TipLine(1); starGaps.Add(FlatTo(phoneA, phoneB)); log.Add($"{T()} PHONES now {match.TipLineLabel(0)} / {match.TipLineLabel(1)} ({FlatTo(phoneA, phoneB):F0} m apart)"); }
                 // Every swing: how close the nearest guest was and what they were doing.
                 bool swinging = hunter.ActionBusy && hunter.ActionState.Value.kind == CharacterAction.Axe;
                 if (swinging && !wasSwinging)
@@ -238,6 +266,25 @@ namespace ProjectHollywood.Editor.Tests
                 wasFrozen = frozen; wasSlowed = slowed;
                 if (!lastCall && match.Raid.Value == RaidStage.GateOpen && match.GuestsGotOut) { lastCall = true; log.Add($"{T()} LAST CALL"); }
                 hunterTravel += Vector3.Distance(hunter.transform.position, hunterLast); hunterLast = hunter.transform.position;
+                if (brain != null && brain.Prowls != prowlsLogged)
+                {
+                    prowlsLogged = brain.Prowls;
+                    log.Add($"{T()} PROWL #{prowlsLogged} (Diddy at {hunter.transform.position:F0}{(parkedHuman ? $", {FlatTo(hunter.transform.position, me.transform.position):F0} m from the parked player" : "")})");
+                }
+                if (parkedHuman && humanDownAt < 0f)
+                {
+                    if (!me.IsAlive.Value || me.IsDealt) { humanDownAt = Time.time - began; log.Add($"{T()} PARKED PLAYER DOWN/OUT"); }
+                    else
+                    {
+                        float toMe = FlatTo(me.transform.position, hunter.transform.position);
+                        humanSeconds += dt;
+                        if (toMe < 20f && humanFirst < 0f) { humanFirst = Time.time - began; log.Add($"{T()} PARKED PLAYER FIRST CONTACT"); }
+                        bool nearMe = toMe < 30f;
+                        if (nearMe) { humanAround += dt; humanCalm = 0f; if (!humanWasNear) { humanVisits++; log.Add($"{T()} DIDDY NEAR PARKED PLAYER ({toMe:F0} m)"); } }
+                        else { humanCalm += dt; humanCalmMax = Mathf.Max(humanCalmMax, humanCalm); }
+                        humanWasNear = nearMe;
+                    }
+                }
                 foreach (var g in guests)
                 {
                     if (!alive[g]) continue;
@@ -279,6 +326,9 @@ namespace ProjectHollywood.Editor.Tests
                     if (now > charges[g]) { rayFinds++; log.Add($"{T()} RAY FOUND {g.PlayerNameNet.Value} at {Place(g.transform.position)}"); }
                     charges[g] = now;
                     if (distance < 9f && !g.IsHidden.Value) near[g] += dt;
+                    if (distance < 20f && !g.IsHidden.Value && firstContact[g] < 0f) { firstContact[g] = Time.time - began; log.Add($"{T()} FIRST CONTACT {g.PlayerNameNet.Value} (Diddy within 20 m)"); }
+                    if (distance < 30f) { aroundSeconds += dt; calmNow[g] = 0f; }
+                    else { calmNow[g] += dt; calmMax[g] = Mathf.Max(calmMax[g], calmNow[g]); }
                     if (g.IsHidden.Value && !wasHidden[g]) { hides++; lastHidden[g] = Time.time; log.Add($"{T()} HIDE {g.PlayerNameNet.Value} hunter {distance:F1} m"); }
                     if (!g.IsHidden.Value && wasHidden[g] && distance < 3f) { pulledOut++; log.Add($"{T()} PULLED OUT/LEFT NEAR HUNTER {g.PlayerNameNet.Value}"); }
                     wasHidden[g] = g.IsHidden.Value;
@@ -331,6 +381,14 @@ namespace ProjectHollywood.Editor.Tests
                 "guestSecondsByPlace " + string.Join(" ", placeSeconds.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key.Replace(' ', '_')}={kv.Value:F0}")),
                 "receiptsByPlace " + string.Join(" ", receiptPlaces.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key.Replace(' ', '_')}={kv.Value}")),
             };
+            string Stats(List<float> values) => values.Count == 0 ? "-" : $"min {values.Min():F0} median {values.OrderBy(v => v).ElementAt(values.Count / 2):F0}";
+            summary.Add($"pacing: pieces={receiptSeen.Count} toWaiting=[{Stats(pieceGaps)}] toGuest=[{Stats(pieceGuestGaps)}] toStarlink=[{Stats(pieceStarGaps)}] starlinksApart=[{Stats(starGaps)}] " +
+                $"prowls={(brain != null ? brain.Prowls : 0)} prowlOn={HunterBotController.ProwlAllowed} carryStalls={(brain != null ? brain.CarryStalls : 0)}");
+            if (parkedHuman)
+                summary.Add($"parkedPlayer: firstContact={(humanFirst < 0f ? "never" : humanFirst.ToString("F0"))} visits={humanVisits} longestCalm={humanCalmMax:F0} " +
+                    $"within30mShare={humanAround / Mathf.Max(1f, humanSeconds):P0} downAt={(humanDownAt < 0f ? "never" : humanDownAt.ToString("F0"))} watched={humanSeconds:F0}");
+            summary.Add($"presence: firstContact=[{string.Join(",", guests.Select(g => firstContact[g] < 0f ? "never" : firstContact[g].ToString("F0")))}] " +
+                $"longestCalm=[{string.Join(",", guests.Select(g => calmMax[g].ToString("F0")))}] within30mShare={aroundSeconds / Mathf.Max(1f, aliveSeconds):P0}");
             var tacticsAll = Object.FindObjectsByType<SurvivorTactics>(FindObjectsSortMode.None);
             summary.Add($"footing: diddyStepDowns={(brain != null ? brain.StepDowns : 0)} diddyPutBacks={(brain != null ? brain.PutBacks : 0)} diddyIslandRescues={(brain != null ? brain.IslandRescues : 0)} " +
                 $"perchedChases={(brain != null ? brain.PerchedChases : 0)} perchedGiveUps={(brain != null ? brain.PerchedGiveUps : 0)} guestStepDowns={tacticsAll.Sum(t => t.StepDowns)} guestPutBacks={tacticsAll.Sum(t => t.PutBacks)} " +

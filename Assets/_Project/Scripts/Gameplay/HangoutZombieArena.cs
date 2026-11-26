@@ -41,6 +41,8 @@ namespace ProjectHollywood.Gameplay
         private int _waveRemainingToSpawn;
         private float _nextSpawnAt, _intermissionUntil, _emptySince = -1f, _nextSyncAt;
         private uint _syncSerial;
+        private int _wavePlayerCount = 1;
+        private readonly List<Vector3> _fighterPositions = new List<Vector3>(8);
 
         private readonly byte[] _syncKinds = new byte[PoolCapacity];
         private readonly byte[] _syncAnims = new byte[PoolCapacity];
@@ -90,11 +92,14 @@ namespace ProjectHollywood.Gameplay
             Wave.Value = wave;
             SwarmActive.Value = true;
             PhaseState.Value = 1;
-            _waveRemainingToSpawn = Mathf.Min(40, 6 + wave * 4);
+            _wavePlayerCount = CountFightersInsideServer();
+            _waveRemainingToSpawn = ZombieWaveRules.TotalToSpawn(wave, _wavePlayerCount);
             AliveCount.Value = _waveRemainingToSpawn;
             _nextSpawnAt = Time.time + .1f;
             _emptySince = -1f;
-            AnnounceArenaNoticeServer($"ZOMBIE WAVE {wave} INBOUND! ({_waveRemainingToSpawn} HOSTILES)", true);
+            AnnounceArenaNoticeServer(_wavePlayerCount > 1
+                ? $"ZOMBIE WAVE {wave} INBOUND! ({_waveRemainingToSpawn} HOSTILES FOR {_wavePlayerCount} FIGHTERS)"
+                : $"ZOMBIE WAVE {wave} INBOUND! ({_waveRemainingToSpawn} HOSTILES)", true);
         }
 
         private void ClearPoolServer()
@@ -126,6 +131,28 @@ namespace ProjectHollywood.Gameplay
                 if (d2 < bestD2) { bestD2 = d2; best = p; }
             }
             return best;
+        }
+
+        /// <summary>Server: fighters who may be targeted right now (alive, spawned, visible, not a recovery proxy).</summary>
+        private void CollectFighterPositionsServer()
+        {
+            _fighterPositions.Clear();
+            foreach (var p in NetworkPlayerCharacter.MechanicsActors)
+            {
+                if (p == null || !p.IsSpawned || !p.IsAlive.Value || p.IsHidden.Value || p.IsRecoveryProxy.Value) continue;
+                _fighterPositions.Add(p.transform.position);
+            }
+        }
+
+        /// <summary>Server: how many fighters stand inside the trigger as a wave begins (at least one: the one who tripped it).</summary>
+        private int CountFightersInsideServer()
+        {
+            CollectFighterPositionsServer();
+            float r2 = triggerRadius * triggerRadius;
+            int n = 0;
+            for (int i = 0; i < _fighterPositions.Count; i++)
+                if ((_fighterPositions[i] - arenaCenter).sqrMagnitude <= r2) n++;
+            return Mathf.Max(1, n);
         }
 
         private void TickServer(float dt)
@@ -175,7 +202,7 @@ namespace ProjectHollywood.Gameplay
                 StepZombieAi(z, i, dt, now);
             }
 
-            int maxConcurrent = Mathf.Min(18, 7 + Wave.Value * 2);
+            int maxConcurrent = ZombieWaveRules.MaxConcurrent(Wave.Value, _wavePlayerCount, PoolCapacity);
             if (_waveRemainingToSpawn > 0 && liveNow < maxConcurrent && now >= _nextSpawnAt)
             {
                 int slot = FindFreeSlot();
@@ -184,7 +211,7 @@ namespace ProjectHollywood.Gameplay
                     SpawnIntoSlotServer(slot);
                     _waveRemainingToSpawn--;
                     liveNow++;
-                    _nextSpawnAt = now + Mathf.Max(.32f, .95f - Wave.Value * .06f);
+                    _nextSpawnAt = now + ZombieWaveRules.SpawnInterval(Wave.Value);
                 }
             }
 
@@ -194,8 +221,8 @@ namespace ProjectHollywood.Gameplay
             if (left == 0 && PhaseState.Value == 1)
             {
                 PhaseState.Value = 2;
-                _intermissionUntil = now + 4.5f;
-                AnnounceArenaNoticeServer($"WAVE {Wave.Value} CLEARED! NEXT WAVE IN 4.5s", true);
+                _intermissionUntil = now + ZombieWaveRules.IntermissionSeconds;
+                AnnounceArenaNoticeServer($"WAVE {Wave.Value} CLEARED! NEXT WAVE IN {ZombieWaveRules.IntermissionSeconds:0.#}s", true);
             }
 
             if (now >= _nextSyncAt)
@@ -243,9 +270,12 @@ namespace ProjectHollywood.Gameplay
                 if (!z.AttackDealt && now >= z.AttackAnimUntil - .75f)
                 {
                     z.AttackDealt = true;
-                    if (dist < 2.25f && !target.IsRidingVehicle && HangoutRules.PranksAllowed(false, target.HangoutChill.Value))
+                    float hitRange = z.Kind == HangoutZombie.Archetype.Crawler ? 1.55f : 2.25f;
+                    if (dist < hitRange && !target.IsRidingVehicle && HangoutRules.PranksAllowed(false, target.HangoutChill.Value))
                     {
-                        target.LaunchServer(desiredDir, 5.2f, 2.4f, "ZOMBIE SWIPE");
+                        bool crawler = z.Kind == HangoutZombie.Archetype.Crawler;
+                        target.LaunchServer(desiredDir, crawler ? 3.4f : 5.2f, crawler ? 1.3f : 2.4f,
+                            crawler ? "CRAWLER BITE" : "ZOMBIE SWIPE");
                         GunSfx.ZombieGroan(z.transform.position);
                     }
                 }
@@ -253,10 +283,11 @@ namespace ProjectHollywood.Gameplay
                 return;
             }
 
-            if (dist <= 1.75f && now >= z.AttackReadyAt && z.Kind != HangoutZombie.Archetype.Crawler)
+            float attackRange = z.Kind == HangoutZombie.Archetype.Crawler ? 1.2f : 1.75f;
+            if (dist <= attackRange && now >= z.AttackReadyAt)
             {
                 z.SetState(HangoutZombie.AnimState.Attack);
-                z.AttackReadyAt = now + 1.55f;
+                z.AttackReadyAt = now + (z.Kind == HangoutZombie.Archetype.Crawler ? 2.1f : 1.55f);
                 z.AttackAnimUntil = now + 1.15f;
                 z.AttackDealt = false;
                 z.Velocity = Vector3.zero;
@@ -331,23 +362,32 @@ namespace ProjectHollywood.Gameplay
 
         private void SpawnIntoSlotServer(int slot)
         {
-            Vector3 pt = arenaCenter + Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward * (arenaRadius * .68f);
+            CollectFighterPositionsServer();
+            Vector3 pt;
             if (spawnPoints != null && spawnPoints.Length > 0)
             {
-                pt = spawnPoints[(Wave.Value * 7 + slot + Random.Range(0, spawnPoints.Length)) % spawnPoints.Length];
+                int pick = ZombieWaveRules.PickSpawnIndex(spawnPoints, _fighterPositions, ZombieWaveRules.MinSpawnDistance);
+                pt = spawnPoints[Mathf.Clamp(pick, 0, spawnPoints.Length - 1)];
                 pt += new Vector3(Random.Range(-1.5f, 1.5f), 0f, Random.Range(-1.5f, 1.5f));
+            }
+            else
+            {
+                pt = arenaCenter + Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward * (arenaRadius * .68f);
+                // No pads: if the ring point lands on a fighter, arrive from the opposite gate instead.
+                for (int i = 0; i < _fighterPositions.Count; i++)
+                {
+                    if (ZombieWaveRules.FlatDistance(pt, _fighterPositions[i]) < ZombieWaveRules.MinSpawnDistance)
+                    {
+                        pt = arenaCenter + (arenaCenter - pt);
+                        break;
+                    }
+                }
             }
             pt.y = FloorHeightAt(pt.x, pt.z);
             float yaw = Random.Range(0f, 360f);
 
-            int w = Wave.Value;
-            float roll = Random.value;
-            var kind = HangoutZombie.Archetype.Shambler;
-            if (w >= 3 && roll < .12f) kind = HangoutZombie.Archetype.Brute;
-            else if (w >= 2 && roll < .26f) kind = HangoutZombie.Archetype.Crawler;
-            else if (w >= 1 && roll < (w == 1 ? .25f : .52f)) kind = HangoutZombie.Archetype.Runner;
-
-            _pool[slot].Spawn(kind, pt, yaw);
+            var kind = (HangoutZombie.Archetype)ZombieWaveRules.PickArchetypeKind(Wave.Value, Random.value);
+            _pool[slot].Spawn(kind, pt, yaw, ZombieWaveRules.HealthScale(Wave.Value));
             ZombieEventRpc((byte)slot, 0, (byte)kind, pt, Quaternion.Euler(0f, yaw, 0f) * Vector3.forward);
         }
 

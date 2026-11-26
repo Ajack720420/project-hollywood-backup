@@ -370,7 +370,9 @@ namespace ProjectHollywood.Player
             // The camp generator (Cristal Lake) within reach and nobody in sight: go and cut the power (the guests are slow in
             // the dark, he isn't).
             var generator = GeneratorInteractable.Instance;
+            // (Not in the middle of the party's own blackout: cutting the power then wastes it.)
             if (generator != null && generator.CanCutNow && !Sees(_target) && !Avoided(generator.UsePoint) &&
+                !(MatchStateNetwork.Instance != null && MatchStateNetwork.Instance.PartyEventOn(PartyEvent.Blackout)) &&
                 Vector3.Distance(generator.UsePoint, transform.position) < GeneratorDetour)
             {
                 if (generator.CanInteract(_actor)) { generator.InteractServer(_actor); _route.Clear(); return; }
@@ -575,6 +577,31 @@ namespace ProjectHollywood.Player
         private float _guardUntil = -1f, _guardMoveAt;
         private Vector3 _guardPoint;
 
+        // A carry that gets nowhere writes its table off for a while: the navmesh can call a table reachable that the ground
+        // doesn't let him reach (a bench match on Cristal Lake held him 9 m short of the VIP clearing's table for 200 s with a
+        // guest on his shoulder, the stuck watchdog warping him back to the same spot 28 times). He takes the next table in
+        // carrying reach, or, with none, puts them down and finishes them where they lie, as when no table was near at all.
+        private const float CarryStallSeconds = 8f, TableWriteOffSeconds = 60f, CarryProgress = 1.5f;
+        private readonly Dictionary<int, float> _tableWrittenOffUntil = new Dictionary<int, float>();
+        private int _carryTable = -1;
+        private float _carryBest, _carryProgressAt, _carryCheckAt;
+        /// <summary>Carries written off as getting nowhere (tests and the benchmark).</summary>
+        public int CarryStalls { get; private set; }
+        private bool TableWrittenOff(int table) => _tableWrittenOffUntil.TryGetValue(table, out float until) && Time.time < until;
+
+        // Is this carry still getting closer to its table (path length, checked once a second)? False once it has not for
+        // CarryStallSeconds: the table is then written off.
+        private bool CarryMoving(int table, Vector3 tablePosition)
+        {
+            if (_carryTable != table) { _carryTable = table; _carryBest = float.PositiveInfinity; _carryProgressAt = Time.time; _carryCheckAt = 0f; }
+            if (Time.time < _carryCheckAt) return true;
+            _carryCheckAt = Time.time + 1f;
+            float remaining = PathLength(tablePosition);
+            if (remaining < 0f) remaining = Vector3.Distance(transform.position, tablePosition);
+            if (remaining < _carryBest - CarryProgress) { _carryBest = remaining; _carryProgressAt = Time.time; return true; }
+            return Time.time - _carryProgressAt < CarryStallSeconds;
+        }
+
         private bool DealTick(MatchStateNetwork match)
         {
             if (match == null || !match.DealActive) { _dealTable = -1; return false; }
@@ -587,13 +614,21 @@ namespace ProjectHollywood.Player
                     _guardUntil = Time.time + GuardSeconds * SoloMatch.Tuning.hunterDealGuard; _guardPoint = match.DealTables[table].position; _dealTable = -1;
                     _route.Clear(); return true;
                 }
-                if (_dealTable < 0 || !match.TableFree(_dealTable)) _dealTable = ClosestTable(match);
-                if (_dealTable < 0) { _actor.DropCarriedGuestServer(false); return false; }
+                if (_dealTable < 0 || !match.TableFree(_dealTable) || TableWrittenOff(_dealTable)) _dealTable = ClosestTable(match, DealRules.BotCarryReach * 2f);
+                if (_dealTable < 0) { _actor.DropCarriedGuestServer(false); _weighedGuest = ulong.MaxValue; return false; }
+                if (!CarryMoving(_dealTable, match.DealTables[_dealTable].position))
+                {
+                    _tableWrittenOffUntil[_dealTable] = Time.time + TableWriteOffSeconds;
+                    CarryStalls++;
+                    SessionController.Instance?.WriteTelemetry($"HUNTER_CARRY_STALLED table={match.TableLabel(_dealTable)} at={transform.position}");
+                    _dealTable = -1; _carryTable = -1;
+                    return true;
+                }
                 if (!_route.SetDestination(match.DealTables[_dealTable].position)) { _dealTable = -1; return true; }
                 Drive(true);
                 return true;
             }
-            _dealTable = -1;
+            _dealTable = -1; _carryTable = -1;
             bool fight = Sees(_target) && Vector3.Distance(_target.transform.position, transform.position) < 7f;
             if (!fight)
             {
@@ -651,21 +686,22 @@ namespace ProjectHollywood.Player
             if (_weighedGuest != guest.NetworkObjectId || _weighedSince != guest.Deal.Value.since)
             {
                 _weighedGuest = guest.NetworkObjectId; _weighedSince = guest.Deal.Value.since;
-                int table = ClosestTable(match);
+                int table = ClosestTable(match, DealRules.BotCarryReach);
                 float length = table >= 0 ? PathLength(match.DealTables[table].position) : -1f;
                 _weighedOffer = length >= 0f && length <= DealRules.BotCarryReach;
             }
             return _weighedOffer;
         }
 
-        private int ClosestTable(MatchStateNetwork match)
+        // The free table nearest by path (none he has just written off as unreachable), within maxLength when given.
+        private int ClosestTable(MatchStateNetwork match, float maxLength = float.PositiveInfinity)
         {
-            int best = -1; float bestLength = float.PositiveInfinity;
+            int best = -1; float bestLength = maxLength;
             for (int i = 0; i < match.DealTables.Count; i++)
             {
-                if (!match.TableFree(i)) continue;
+                if (!match.TableFree(i) || TableWrittenOff(i)) continue;
                 float length = PathLength(match.DealTables[i].position);
-                if (length >= 0f && length < bestLength) { bestLength = length; best = i; }
+                if (length >= 0f && length <= bestLength) { bestLength = length; best = i; }
             }
             return best;
         }
@@ -682,6 +718,7 @@ namespace ProjectHollywood.Player
             // match never goes cold for minutes. Easy stays without one.
             else if (tuning.hunterIntuitionSeconds <= 0 && LullHunches && Time.time >= _hunchAt && (_hunchAt <= 0 || Time.time - _seenAt >= LullHunchSeconds))
                 Hunch(everyone, LullHunchSeconds);
+            ProwlTick(everyone);
             XRayTick(everyone);
             if (_target && (!_target.IsAlive.Value || _target.Role.Value != PlayerRole.Survivor)) _target = null;
             if (!_target || (!Sees(_target) && Time.time - _seenAt > 4))
@@ -789,8 +826,10 @@ namespace ProjectHollywood.Player
             float now = Time.time;
             foreach (var survivor in everyone)
             {
+                // Never his own traitor's footsteps (or a guest already in the deal): a bench match (2026-11-22) had him creep
+                // after the traitor for 80 s at a walk, each step a fresh "lead", while the guest he was after sat unbothered.
                 if (!survivor || !survivor.IsSpawned || !survivor.IsAlive.Value ||
-                    survivor.Role.Value != PlayerRole.Survivor || survivor.IsHidden.Value ||
+                    !survivor.IsLoyalGuest || survivor.IsDealt || survivor.IsHidden.Value ||
                     survivor.IsRecoveryProxy.Value || survivor.IsSwimming) continue;
                 long subject = (long)survivor.NetworkObjectId;
                 // Someone in view other than the chase target is remembered for after the chase.
@@ -895,6 +934,58 @@ namespace ProjectHollywood.Player
             MatchStateNetwork.Instance?.WarnOfHunchServer(nearest);
         }
 
+        // ---------------------------------------------------------------- the prowl (ProwlRules)
+        // A guest he has left alone too long (no Diddy within 30 m, never seen) draws him to their part of the map: a lead
+        // somewhere near them, worth the walk from anywhere, and a search round it. People first: with a person among the
+        // guests he only prowls for people, so the player feels him even while he is busy with bot guests across the map.
+        private readonly Dictionary<NetworkPlayerCharacter, float> _calm = new Dictionary<NetworkPlayerCharacter, float>();
+        private readonly List<NetworkPlayerCharacter> _prowlGuests = new List<NetworkPlayerCharacter>();
+        private readonly List<float> _prowlCalm = new List<float>();
+        private readonly List<int> _prowlPhotos = new List<int>();
+        private readonly List<bool> _prowlHuman = new List<bool>(), _prowlEligible = new List<bool>();
+        private float _prowlStepAt = -1f, _prowledAt = -100f;
+        /// <summary>Prowl leads he has had this match (tests and the benchmark).</summary>
+        public int Prowls { get; private set; }
+        /// <summary>The benchmark's A/B switch for the prowl (BENCH_NOPROWL); always on in the game.</summary>
+        public static bool ProwlAllowed = true;
+        /// <summary>A guest's calm right now (seconds with Diddy nowhere near them): tests and the benchmark.</summary>
+        public float CalmOf(NetworkPlayerCharacter guest) => guest != null && _calm.TryGetValue(guest, out float calm) ? calm : 0f;
+
+        private void ProwlTick(NetworkPlayerCharacter[] everyone)
+        {
+            float now = Time.time, dt = _prowlStepAt < 0f ? 0f : Mathf.Min(now - _prowlStepAt, 1f);
+            _prowlStepAt = now;
+            _prowlGuests.Clear(); _prowlCalm.Clear(); _prowlPhotos.Clear(); _prowlHuman.Clear(); _prowlEligible.Clear();
+            foreach (var survivor in everyone)
+            {
+                if (!survivor || !survivor.IsSpawned || survivor.Role.Value != PlayerRole.Survivor) continue;
+                bool eligible = survivor.IsAlive.Value && survivor.IsLoyalGuest && !survivor.IsDealt && !survivor.HasEscaped.Value && !survivor.IsRecoveryProxy.Value;
+                if (!eligible) { _calm.Remove(survivor); continue; }
+                float calm = ProwlRules.Step(_calm.TryGetValue(survivor, out float was) ? was : 0f, dt,
+                    ProwlRules.Near(transform.position, survivor.transform.position), Sees(survivor) || survivor.ChaseHeatServer > 0f);
+                _calm[survivor] = calm;
+                _prowlGuests.Add(survivor); _prowlCalm.Add(calm); _prowlPhotos.Add(survivor.Photos.Value);
+                _prowlHuman.Add(!survivor.IsBot.Value); _prowlEligible.Add(true);
+            }
+            // Busy: someone in sight or only just lost, a guest on his shoulder or a table to watch, or the raid is on.
+            var match = MatchStateNetwork.Instance;
+            if (!ProwlAllowed || now - _prowledAt < ProwlRules.MinGapSeconds || Sees(_target) || now - _seenAt < ProwlRules.QuietAfterSighting || _actor.IsCarryingGuest || now < _guardUntil ||
+                (match != null && match.Raid.Value != RaidStage.None)) return;
+            var difficulty = SoloMatch.Active ? SoloMatch.Difficulty : SoloDifficulty.Normal;
+            float limit = ProwlRules.CalmLimit(difficulty);
+            int pick = ProwlRules.Pick(_prowlCalm, _prowlPhotos, _prowlHuman, _prowlEligible, limit);
+            if (pick < 0) return;
+            var guest = _prowlGuests[pick];
+            Vector3 guess = ProwlRules.Guess(guest.transform.position, difficulty, Random.value, Random.value);
+            guess = UnityEngine.AI.NavMesh.SamplePosition(guess, out var hit, 4f, UnityEngine.AI.NavMesh.AllAreas) && Mathf.Abs(hit.position.y - guest.transform.position.y) < 2.5f
+                ? hit.position : guest.transform.position;
+            _memory.Report(guess, HunterLeadSource.Prowl, 1f, now);
+            _calm[guest] = limit * ProwlRules.AfterNudgeShare;
+            _prowledAt = now;
+            Prowls++;
+            SessionController.Instance?.WriteTelemetry($"HUNTER_PROWL for={guest.PlayerNameNet.Value} calm={_prowlCalm[pick]:F0} at={guess} from={Vector3.Distance(transform.position, guess):F0}m");
+        }
+
         // Walk to the strongest lead worth the trip, then search the hiding spots around it.
         private bool FollowLead(out bool far)
         {
@@ -919,7 +1010,8 @@ namespace ProjectHollywood.Player
                 BeginSearch(_leadPoint, Vector3.zero);
                 return true;
             }
-            far = Vector3.Distance(transform.position, _leadPoint) > 8f;
+            // A prowl runs most of the way and stalks the last stretch in (the guest gets their heartbeat before they see him).
+            far = Vector3.Distance(transform.position, _leadPoint) > (_leadSource == HunterLeadSource.Prowl ? ProwlRules.StalkFrom : 8f);
             return true;
         }
 

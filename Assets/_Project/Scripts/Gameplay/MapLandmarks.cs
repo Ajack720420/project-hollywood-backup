@@ -101,6 +101,9 @@ namespace ProjectHollywood.Gameplay
         }
 
         public static bool OnTheStreet(Vector3 p) => PhoneLabel(p) == "THE BLOCK";
+
+        /// <summary>A rich-text phrase without its tags (announcements are plain text).</summary>
+        public static string Plain(string richText) => string.IsNullOrEmpty(richText) ? richText : System.Text.RegularExpressions.Regex.Replace(richText, "<[^>]*>", "");
         public const string Houses = "HOUSES", WalDebt = "WAL-DEBT", Combover = "COMBOVER", Mansion = "MANSION", Club = "CLUB", Outside = "OUTSIDE";
         public const string Dispensary = "DISPENSARY", Salvage = "SALVAGE", PartyLot = "PARTY LOT";
         public const string Subway = "SUBWAY", Shops = "SHOPS", ParkArea = "PARK";
@@ -148,6 +151,9 @@ namespace ProjectHollywood.Gameplay
             /// <summary>Balance for a small map: Diddy starts at least this far from every guest (the furthest spot there is
             /// when none is that far), and receipts turn up at least this far from him. 0 keeps the defaults (Detroit).</summary>
             public float diddyStartGap, receiptDiddyGap;
+            /// <summary>How far apart evidence, guests and Starlinks are kept (EvidencePacingRules); null is the compact maps' default.</summary>
+            public EvidencePacingRules.Spacing? spacing;
+            public EvidencePacingRules.Spacing Spacing => spacing ?? EvidencePacingRules.Default;
             /// <summary>A winter map: snow falls, breath steams, and no insects sing in the cold.</summary>
             public bool winter;
             /// <summary>How the map page says where a point is ("in <b>THE BODEGA</b>"); null uses the shared phrases.</summary>
@@ -174,6 +180,27 @@ namespace ProjectHollywood.Gameplay
             public float GuestSpeedAt(Vector3 p) => guestSpeedAt == null ? 1f : guestSpeedAt(p);
 
             public string PhoneLabel(Vector3 p) => NearestLabel(phones, p, streetLabel);
+
+            /// <summary>
+            /// Where a point is, the way the map page and the announcements say it ("in <b>THE LODGE</b>"): the map's own
+            /// phrase when it has one, else the shared phrases by area. Rich text; <see cref="Plain"/> strips the tags.
+            /// </summary>
+            public string Where(Vector3 p)
+            {
+                if (areaPhrase != null) return areaPhrase(p);
+                switch (Area(p))
+                {
+                    case Club: return "down in <b>THE CLUB</b>, under the mansion";
+                    case Houses: return $"on <b>{houseStreet}</b>";
+                    case Dispensary: return "in <b>HEXLEAF</b>, the dispensary";
+                    case Salvage: return "in <b>BAD BOY SALVAGE</b>";
+                    case PartyLot: return "at <b>THE PARTY LOT</b>";
+                    case WalDebt: return "in <b>WAL-DEBT</b>";
+                    case Combover: return "at <b>COMBOVER BURGER</b>";
+                    case Mansion: return p.y > 3f ? "upstairs in <b>THE MANSION</b>" : "at <b>THE MANSION</b>";
+                    default: return "outside, on the grounds";
+                }
+            }
             public bool OnTheStreet(Vector3 p) => streetPayphones && PhoneLabel(p) == streetLabel;
             public bool InHouseBlock(Vector3 p) => houseBlock(p);
             public string Area(Vector3 p) => area(p);

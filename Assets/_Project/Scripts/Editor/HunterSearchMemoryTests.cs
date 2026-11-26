@@ -46,6 +46,25 @@ namespace ProjectHollywood.Editor.Tests
             Assert.Greater(HunterSearchMemory.Lifetime(HunterLeadSource.Hunch), HunterSearchMemory.Lifetime(HunterLeadSource.Footstep));
         }
 
+        // A prowl (ProwlRules) is the walk across the map by design: worth it even with the trail warm, from 250 m away (round
+        // Cristal Lake), all the way there at a run; a noise close by still comes first.
+        [Test]
+        public void AProwlIsWorthTheWalkAcrossTheMapEvenWhileTheTrailIsWarm()
+        {
+            var memory = new HunterSearchMemory();
+            memory.Report(new Vector3(250, 0, 0), HunterLeadSource.Prowl, 1f, 0f);
+            Assert.IsTrue(memory.TryBest(0f, Flat, out var lead), "warm, 250 m: still goes");
+            Assert.AreEqual(HunterLeadSource.Prowl, lead.source);
+            for (float t = 2f; t < 46f; t += 2f)
+            {
+                float left = 250f - 5.25f * t;
+                Assert.IsTrue(memory.TryBest(t, _ => left, out _), $"still worth it {left:F0} m out at {t} s");
+            }
+            memory.Report(new Vector3(0, 0, 8), HunterLeadSource.Footstep, .9f, 0f);
+            Assert.IsTrue(memory.TryBest(0f, Flat, out lead));
+            Assert.AreEqual(HunterLeadSource.Footstep, lead.source, "a footstep 8 m away is checked first");
+        }
+
         [Test]
         public void ABonusSendsThePatrolWhereTheGuestsHaveToGo()
         {

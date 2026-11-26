@@ -118,6 +118,7 @@ namespace ProjectHollywood.Player
             BeginCharacterActionServer(axe ? CharacterAction.Axe : CharacterAction.Bat, duration,
                 axe ? CombatTimeline.AxeContact : CombatTimeline.BatContact, () => MeleeContactPassServer(0), aimed != null ? aimed.NetworkObjectId : 0);
             PlaySoundClientRpc(SoundCue.MeleeSwing, transform.position);
+            SayServer(VoiceLine.Swing);
         }
 
         // ---------------------------------------------------------------- melee assist (MeleeAssistRules)
@@ -254,6 +255,8 @@ namespace ProjectHollywood.Player
                     target.PresentCombatFeedbackRpc(CombatFeedbackKind.Damage, transform.position, applied);
                     PlaySoundClientRpc(SoundCue.MeleeHit, target.transform.position);
                     PlayImpactEffectClientRpc(finished ? ImpactEffectKind.Elimination : ImpactEffectKind.AxeHit, ImpactPoint(target, swingDirection), swingDirection, target.NetworkObjectId);
+                    // A finishing blow has its own line (Kill / DownGuest, said where the guest goes out or down).
+                    if (!finished) SayServer(VoiceLine.HitGuest);
                 }
                 else if (spatula)
                 {

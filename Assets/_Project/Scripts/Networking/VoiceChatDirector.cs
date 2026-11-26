@@ -19,7 +19,7 @@ namespace ProjectHollywood.Networking
         public NetVivoxVoiceService Voice { get; private set; }
 
         private string _channelSeed, _displayName;
-        private bool _wasActive;
+        private bool _wasActive, _tripHadRemoteHuman;
         private Text _status;
         private readonly List<Text> _tags = new List<Text>();
         private string _toast; private float _toastUntil;
@@ -98,9 +98,15 @@ namespace ProjectHollywood.Networking
         private void Update()
         {
             bool active = SessionActive;
+            // An open-world trip (WorldTripRules): for a few seconds there is no match object while the next scene loads, and
+            // the party arrives on the same channel. Stay on the line instead of leaving and rejoining it.
+            bool tripHold = !active && _wasActive && ProjectHollywood.UI.LoadingScreen.TripLoading &&
+                NetworkManager.Singleton != null && (NetworkManager.Singleton.IsServer || NetworkManager.Singleton.IsConnectedClient);
             if (active)
             {
                 var match = MatchStateNetwork.Instance; var local = NetworkPlayerCharacter.LocalPlayer;
+                _tripHadRemoteHuman = HasRemoteHumanPlayer();
+                Voice.SetRemoteHumanPresent(_tripHadRemoteHuman);
                 string seed = "ph-" + match.VoiceChannelId.Value;
                 string name = JoinTicket.CleanName(local != null ? local.PlayerNameNet.Value.ToString() : SessionController.Instance?.localPlayerName);
                 if (seed != _channelSeed || name != _displayName) { _channelSeed = seed; _displayName = name; Voice.SetSessionChannel(seed, name); }
@@ -113,10 +119,11 @@ namespace ProjectHollywood.Networking
                 bool spectator = local == null || local.Role.Value == PlayerRole.Spectator;
                 Voice.SetRouting(VoiceRoutingRules.UseProximity(playing, alive, spectator), VoiceRoutingRules.MuteGroupOutput(playing, alive, spectator), local != null ? local.gameObject : null);
             }
-            // An open-world trip (WorldTripRules): for a few seconds there is no match object while the next scene loads, and
-            // the party arrives on the same channel. Stay on the line instead of leaving and rejoining it.
-            bool tripHold = !active && _wasActive && ProjectHollywood.UI.LoadingScreen.TripLoading &&
-                NetworkManager.Singleton != null && (NetworkManager.Singleton.IsServer || NetworkManager.Singleton.IsConnectedClient);
+            else
+            {
+                if (!tripHold) _tripHadRemoteHuman = false;
+                Voice.SetRemoteHumanPresent(_tripHadRemoteHuman);
+            }
             if (!active && _wasActive && !tripHold)
             {
                 Voice.LeaveSession(); _channelSeed = _displayName = null;
@@ -124,6 +131,29 @@ namespace ProjectHollywood.Networking
             _wasActive = active || tripHold;
             Voice.UpdateRuntime();
             Present(active);
+        }
+
+        private static bool HasRemoteHumanPlayer()
+        {
+            var network = NetworkManager.Singleton;
+            if (network != null && network.IsServer && network.ConnectedClientsIds.Count > 1) return true;
+            var match = MatchStateNetwork.Instance;
+            if (match != null && match.IsSpawned)
+            {
+                int rosterHumans = 0;
+                foreach (var player in match.Players)
+                {
+                    if (!player.isBot && player.isConnected && ++rosterHumans > 1) return true;
+                }
+            }
+            var local = NetworkPlayerCharacter.LocalPlayer;
+            int actorHumans = 0;
+            foreach (var actor in NetworkPlayerCharacter.MechanicsActors)
+            {
+                if (actor == null || !actor.IsSpawned || actor.IsBot.Value || actor.IsRecoveryProxy.Value) continue;
+                if ((local != null && actor != local) || ++actorHumans > 1) return true;
+            }
+            return false;
         }
 
         private void Present(bool active)

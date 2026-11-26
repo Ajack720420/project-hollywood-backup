@@ -26,6 +26,32 @@ namespace ProjectHollywood.Networking
             usingController ? "Pause > MIC" : touch ? "Tap TALK" : "Hold N";
     }
 
+    /// <summary>
+    /// Maps Unity's Master volume (0..1) and pause state onto Vivox native speaker output, and gates live Vivox audio
+    /// sessions when solo or silenced so Android MODE_IN_COMMUNICATION / STREAM_VOICE_CALL and Bluetooth HFP/SCO stay off.
+    /// </summary>
+    public static class VoiceOutputRules
+    {
+        public const int MinOutputGainDb = -50;
+        public const int MaxOutputGainDb = 0;
+
+        public static bool IsMasterSilenced(float masterVolume, bool audioPaused) =>
+            audioPaused || float.IsNaN(masterVolume) || masterVolume <= 0f;
+
+        public static bool EffectiveOutputMuted(bool userOutputMuted, float masterVolume, bool audioPaused) =>
+            userOutputMuted || IsMasterSilenced(masterVolume, audioPaused);
+
+        public static int VivoxOutputVolume(float masterVolume)
+        {
+            if (float.IsNaN(masterVolume) || masterVolume <= 0f) return MinOutputGainDb;
+            if (masterVolume >= 0.999f) return MaxOutputGainDb;
+            return Mathf.Clamp(Mathf.RoundToInt(20f * Mathf.Log10(Mathf.Max(0.0001f, masterVolume))), MinOutputGainDb, MaxOutputGainDb);
+        }
+
+        public static bool NeedsAudioSession(bool sessionActive, bool desiredEnabled, bool hasRemoteHuman, float masterVolume, bool audioPaused) =>
+            sessionActive && desiredEnabled && hasRemoteHuman && !IsMasterSilenced(masterVolume, audioPaused);
+    }
+
     /// <summary>What the voice service needs from the game session (replaces Tales of a YN's YNNetworkManager).</summary>
     public interface IVoiceSessionHost
     {

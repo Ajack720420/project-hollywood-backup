@@ -142,6 +142,8 @@ namespace ProjectHollywood.Player
             ApplyCapsuleShape();
             ResetMovementEpochServer(); SendMovementSnapshot(true);
             PlaySoundClientRpc(SoundCue.PlayerEliminated, transform.position);
+            SayServer(VoiceLine.Downed);
+            VoiceCulpritServer(attackerId)?.SayServer(VoiceLine.DownGuest);
             match?.OnGuestDownedServer(this, attackerId);
         }
 
@@ -172,6 +174,8 @@ namespace ProjectHollywood.Player
             guest.BeginCarriedServer(this);
             PresentInteractionServer(InteractionKind.Pickup);
             PlaySoundClientRpc(SoundCue.ItemPickup, transform.position);
+            SayServer(VoiceLine.PickUp);
+            guest.StartCarriedVoiceServer();
             MatchStateNetwork.Instance?.OnGuestPickedUpServer(guest, this);
             return true;
         }
@@ -282,6 +286,7 @@ namespace ProjectHollywood.Player
             match.OccupyTableServer(table, guest);
             PresentInteractionServer(InteractionKind.Pickup);
             PlaySoundClientRpc(SoundCue.Dial, match.DealTables[table].position);
+            SayServer(VoiceLine.Table);
             match.OnGuestTabledServer(guest, table);
             return true;
         }

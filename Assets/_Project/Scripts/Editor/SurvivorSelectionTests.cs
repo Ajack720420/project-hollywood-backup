@@ -499,6 +499,98 @@ namespace ProjectHollywood.Editor.Tests
             yield return new ExitPlayMode();
         }
 
+        [UnityTest, Timeout(180000)]
+        public IEnumerator StageLightingIlluminatesUpperBodyEvenInDarkLobbyAndRestoresSceneLights()
+        {
+            EditorSceneManager.OpenScene("Assets/_Project/Scenes/Bootstrap.unity");
+            yield return new EnterPlayMode();
+            float deadline = Time.realtimeSinceStartup + 60f;
+            while (GameObject.Find("Nav_PLAY SOLO") == null && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.IsNotNull(GameObject.Find("Nav_PLAY SOLO"));
+
+            var externalGo = new GameObject("External Scene Sun");
+            var externalSun = externalGo.AddComponent<Light>();
+            externalSun.type = LightType.Directional;
+            externalSun.cullingMask = -1;
+            var oldAmbient = RenderSettings.ambientLight;
+            var oldSky = RenderSettings.ambientSkyColor;
+            PlayerMenuUI.AllowUnfocusedReviewInput = true;
+            try
+            {
+                SurvivorSelectionUI.Open();
+                var picker = SurvivorSelectionUI.Instance;
+                Assert.IsNotNull(picker);
+                var stage = picker.Stage;
+                stage.Still = true;
+                yield return Frames(2);
+
+                const int previewBit = 1 << 31;
+                Assert.AreEqual(0, externalSun.cullingMask & previewBit, "scene directional lights must be masked off PreviewLayer while stage is open");
+
+                var setTr = (Transform)typeof(SurvivorSelectionStage).GetField("_set", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(stage);
+                var stageLights = setTr.GetComponentsInChildren<Light>(true);
+                var dirLight = stageLights.FirstOrDefault(l => l.type == LightType.Directional);
+                Assert.IsNotNull(dirLight, "stage must provide its own directional key light on PreviewLayer");
+                Assert.AreEqual(previewBit, dirLight.cullingMask);
+
+                foreach (string name in new[] { "Warm key", "Soft face fill" })
+                {
+                    var spot = stageLights.FirstOrDefault(l => l.name == name);
+                    Assert.IsNotNull(spot, name);
+                    Vector3 localPos = setTr.InverseTransformPoint(spot.transform.position);
+                    Vector3 localDir = setTr.InverseTransformDirection(spot.transform.forward);
+                    float tAtCenter = -localPos.z / localDir.z;
+                    float targetY = localPos.y + localDir.y * tAtCenter;
+                    Assert.GreaterOrEqual(targetY, 1.38f, $"{name} must aim at upper torso/head rather than waist/feet");
+                }
+
+                if (SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null)
+                {
+                    RenderSettings.ambientLight = new Color(.02f, .02f, .03f);
+                    RenderSettings.ambientSkyColor = new Color(.02f, .02f, .03f);
+                    DynamicGI.UpdateEnvironment();
+                    stage.Resize(1280, 720);
+                    RenderPipeline.SubmitRenderRequest(stage.PreviewCamera, new RenderPipeline.StandardRequest { destination = stage.Target });
+                    var tex = new Texture2D(stage.Target.width, stage.Target.height, TextureFormat.RGB24, false);
+                    var prev = RenderTexture.active;
+                    RenderTexture.active = stage.Target;
+                    tex.ReadPixels(new Rect(0, 0, tex.width, tex.height), 0, 0);
+                    tex.Apply();
+                    RenderTexture.active = prev;
+                    try
+                    {
+                        Vector3 headVp = stage.PreviewCamera.WorldToViewportPoint(stage.Looks.HeadBone.position);
+                        int cx = Mathf.Clamp(Mathf.RoundToInt(headVp.x * tex.width), 8, tex.width - 9);
+                        int cy = Mathf.Clamp(Mathf.RoundToInt(headVp.y * tex.height), 8, tex.height - 9);
+                        float luma = 0f; int count = 0;
+                        for (int y = cy - 5; y <= cy + 5; y++)
+                            for (int x = cx - 5; x <= cx + 5; x++)
+                            {
+                                Color c = tex.GetPixel(x, y);
+                                luma += c.r * .299f + c.g * .587f + c.b * .114f;
+                                count++;
+                            }
+                        Assert.Greater(luma / count, .20f, "character head must stay clearly lit even when opened over a dark night ambient");
+                    }
+                    finally { Object.Destroy(tex); }
+                }
+
+                picker.Cancel();
+                yield return Frames(2);
+                Assert.AreNotEqual(0, externalSun.cullingMask & previewBit, "closing stage must restore scene directional light culling masks");
+            }
+            finally
+            {
+                SurvivorSelectionUI.Instance?.Cancel();
+                if (externalGo != null) Object.Destroy(externalGo);
+                RenderSettings.ambientLight = oldAmbient;
+                RenderSettings.ambientSkyColor = oldSky;
+                DynamicGI.UpdateEnvironment();
+                PlayerMenuUI.AllowUnfocusedReviewInput = false;
+            }
+            yield return new ExitPlayMode();
+        }
+
         private static IEnumerator Frames(int count)
         {
             int end = Time.frameCount + count;

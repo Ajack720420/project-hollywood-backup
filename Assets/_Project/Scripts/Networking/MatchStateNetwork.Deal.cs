@@ -169,12 +169,14 @@ namespace ProjectHollywood.Networking
         public void OnGuestHelpedUpServer(NetworkPlayerCharacter guest, NetworkPlayerCharacter helper)
         {
             SessionController.Instance?.WriteTelemetry($"DEAL_HELPED victim={guest.PlayerNameNet.Value} helper={helper.PlayerNameNet.Value}");
+            guest.SayServer(ProjectHollywood.Audio.VoiceLine.Thanks);
             Announce(AnnouncementKind.Deal, $"{Name(helper)} GOT {Name(guest)} BACK ON THEIR FEET.");
         }
 
         public void OnGuestFreedServer(NetworkPlayerCharacter guest, NetworkPlayerCharacter rescuer)
         {
             SessionController.Instance?.WriteTelemetry($"DEAL_FREED victim={guest.PlayerNameNet.Value} rescuer={(rescuer != null ? rescuer.PlayerNameNet.Value.ToString() : "-")}");
+            guest.SayServer(ProjectHollywood.Audio.VoiceLine.Thanks);
             Announce(AnnouncementKind.Deal, string.Format(ReceiptRules.Pick(DealRules.FreedLines, _announceSeed++), Name(guest), Name(rescuer)));
         }
 

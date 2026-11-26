@@ -74,6 +74,7 @@ namespace ProjectHollywood.Player
             ShookRemaining.Value = 0f;
             TeleportServer(outside, transform.eulerAngles.y);
             PlaySoundClientRpc(SoundCue.Leak, outside);
+            SayServer(VoiceLine.Escaped);
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
@@ -108,6 +109,8 @@ namespace ProjectHollywood.Player
                 match.CancelPhotoServer(other);
             }
             match.ShoutRpc(transform.position, Random.Range(0, 1000));
+            // His own voice once the Shout folder has takes (ShoutRpc then leaves out the built-in shout sound).
+            SayServer(VoiceLine.Shout);
         }
     }
 }

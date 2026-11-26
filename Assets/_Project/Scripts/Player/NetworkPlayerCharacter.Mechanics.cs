@@ -305,6 +305,7 @@ namespace ProjectHollywood.Player
             if (kind == ReactionKind.Fear) { if (now < _nextFearAt) return false; _nextFearAt = now + tuning.fearCooldown; }
             else { if (now < _nextDisappointedAt) return false; _nextDisappointedAt = now + tuning.disappointedCooldown; }
             BeginBodyActionServer(BodyActionKind.Reaction, (byte)kind, MechanicsRules.ReactionSeconds(kind));
+            if (kind == ReactionKind.Fear) SayServer(VoiceLine.Scared);
             return true;
         }
 
@@ -340,6 +341,7 @@ namespace ProjectHollywood.Player
         {
             if (Role.Value != PlayerRole.Survivor || IsKnockedDown || IsDodging || Hold.Value.kind == HoldKind.Seat || (BodyActionBusy && !IsSoftBodyAction)) return;
             BeginBodyActionServer(BodyActionKind.OilStumble, 0, MechanicsTuning.Instance.stumbleSeconds);
+            SayServer(VoiceLine.Stumble);
         }
 
         // Called by the host for every guest standing in a slick. Moving through it for a moment slips them over.
@@ -381,6 +383,7 @@ namespace ProjectHollywood.Player
             ResetMovementEpochServer(); SendMovementSnapshot(true);
             PlaySoundClientRpc(SoundCue.BabyOilSplash, transform.position);
             MechanicsNoticeServer(notice ?? (MechanicsRules.IsSlip(variant) ? "SLIPPED ON THE BABY OIL!" : "KNOCKED FLAT BY THE BABY OIL!"));
+            SayServer(VoiceLine.Trip);
             return true;
         }
 
@@ -406,6 +409,8 @@ namespace ProjectHollywood.Player
         {
             if (!TryKnockdownServer(MechanicsRules.TrapSlipKnockdown, "SLIPPED ON DIDDY'S BABY OIL TRAP!")) return false;
             ApplyOilSlowServer(OilTrapRules.CoatSeconds);
+            // His trap, wherever he is: he gloats (heard only near him).
+            VoiceCulpritServer(ulong.MaxValue, anywhere: true)?.SayServer(VoiceLine.TrapSprung);
             return true;
         }
 
@@ -474,6 +479,8 @@ namespace ProjectHollywood.Player
             ResetMovementEpochServer(); SendMovementSnapshot(true);
             if (!string.IsNullOrEmpty(notice)) MechanicsNoticeServer(notice);
             LaunchFeelRpc(transform.position);
+            // After an axe hit this loses to the Hurt line already playing; a rush or a slap gets the scream.
+            SayServer(VoiceLine.Thrown);
             return true;
         }
 

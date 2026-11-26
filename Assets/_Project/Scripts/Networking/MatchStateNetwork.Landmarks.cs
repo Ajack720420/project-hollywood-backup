@@ -19,8 +19,7 @@ namespace ProjectHollywood.Networking
         public NetworkVariable<float> TipYawB = new NetworkVariable<float>(0f,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
-        // Live phones start this far apart; a moved line opens at least this far from the other one.
-        private const float PhonesApart = 50f, MovedPhoneApart = 40f, MovedPhoneFromCaller = 15f;
+        // How far apart the live Starlinks start and move is the map's (MapLandmarks.Map.Spacing, EvidencePacingRules).
         private const int StreetWeight = 1, MarkerWeight = 2, StashWeight = 3;
 
         private struct PhoneSpot { public string label; public Vector3 position; public float yaw; public bool street; }
@@ -112,15 +111,15 @@ namespace ProjectHollywood.Networking
             int a = 0, b = 1;
             if (spots.Count > 2)
             {
-                // Two different parts of the map, at most one of them on the street.
-                for (int attempt = 0; attempt < 60; attempt++)
-                {
-                    int i = rng.Next(spots.Count), j = rng.Next(spots.Count);
-                    if (i == j || (spots[i].street && spots[j].street) || HorizontalDistance(spots[i].position, spots[j].position) < PhonesApart) continue;
-                    a = i; b = j; break;
-                }
+                // Two different parts of the map (the map's Starlink gap: 80 m on Cristal Lake), at most one of them on the
+                // street; with no pair that far, the furthest apart (it used to fall back to the first two on the list, which
+                // on Cristal Lake are the lodge and its kitchen, 7 m apart).
+                var positions = new List<Vector3>(spots.Count); var street = new List<bool>(spots.Count);
+                foreach (var s in spots) { positions.Add(s.position); street.Add(s.street); }
+                (a, b) = EvidencePacingRules.PickPair(positions, street, (LandmarkMap ?? MapLandmarks.Current).Spacing.starlinksApart, rng);
             }
             SetTipLineServer(0, spots[a]); SetTipLineServer(1, spots[b]);
+            SessionController.Instance?.WriteTelemetry($"STARLINKS {spots[a].label} / {spots[b].label} apart={HorizontalDistance(spots[a].position, spots[b].position):F0}");
         }
 
         private void SetTipLineServer(int tip, PhoneSpot spot)
@@ -137,17 +136,14 @@ namespace ProjectHollywood.Networking
             if (spots.Count <= 2) return;
             Vector3 burned = TipLine(tip), other = TipLine(1 - tip);
             var rng = new System.Random(System.Environment.TickCount);
-            int best = -1; float bestScore = float.NegativeInfinity;
-            for (int i = 0; i < spots.Count; i++)
-            {
-                var s = spots[i];
-                if (HorizontalDistance(s.position, burned) < 5f || HorizontalDistance(s.position, other) < MovedPhoneApart) continue;
-                if (s.street && (LandmarkMap ?? MapLandmarks.Detroit).OnTheStreet(other)) continue;
-                // Anywhere else on the map, just not right where the caller is standing.
-                float score = (float)rng.NextDouble() * 20f;
-                if (HorizontalDistance(s.position, caller) < MovedPhoneFromCaller) score -= 30f;
-                if (score > bestScore) { bestScore = score; best = i; }
-            }
+            // Anywhere else on the map the map's gaps allow (EvidencePacingRules.PickMoved): well clear of the other Starlink,
+            // not where the caller is standing, and not beside evidence that's waiting to be photographed.
+            var positions = new List<Vector3>(spots.Count); var street = new List<bool>(spots.Count);
+            foreach (var s in spots) { positions.Add(s.position); street.Add(s.street); }
+            var waiting = new List<Vector3>();
+            for (int i = 0; i < Receipts.Count; i++) if (Receipts[i].state == ReceiptState.Available) waiting.Add(Receipts[i].position);
+            var map = LandmarkMap ?? MapLandmarks.Detroit;
+            int best = EvidencePacingRules.PickMoved(positions, street, burned, other, map.OnTheStreet(other), caller, waiting, map.Spacing, rng);
             if (best < 0) return;
             foreach (var c in FindObjectsByType<NetworkPlayerCharacter>(FindObjectsSortMode.None))
                 if (_uploads.TryGetValue(c, out var upload) && upload.tip == tip) CancelUploadServer(c);

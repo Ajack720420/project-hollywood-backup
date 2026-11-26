@@ -83,6 +83,62 @@ namespace ProjectHollywood.Editor.Tests
             log.Add($"leaked at {MapLandmarks.CristalLake.PhoneLabel(burned)}; the line moved to {match.TipLineLabel(0)} {match.TipLine(0)}");
             Assert.Greater(Vector3.Distance(burned, match.TipLine(0)), 5f, "the burned phone moved to another landmark");
 
+            // Two guests at one Starlink (2026-11-22): the first upload going through must not move it out from under the
+            // second, which used to be cancelled as the Starlink jumped across the lake. It waits, takes no new uploads, then moves.
+            // The other bots sit this out (their own uploads would muddle which went through when).
+            var second = all.First(c => c != guest && c.Role.Value == PlayerRole.Survivor && c.IsBot.Value && c.IsAlive.Value && !c.HasEscaped.Value);
+            var benched = all.Select(c => c.GetComponent<SurvivorTactics>()).Where(t => t != null && t.enabled).ToList();
+            foreach (var t in benched) t.enabled = false;
+            foreach (var c in all) if (c.IsBot.Value && c.Role.Value == PlayerRole.Survivor) c.SetBotInputServer(Vector2.zero, c.transform.eulerAngles.y, false);
+            var pieces = new System.Collections.Generic.List<int>();
+            for (int i = 0; i < match.Receipts.Count && pieces.Count < 2; i++)
+            {
+                if (match.Receipts[i].state == ReceiptState.Available) { pieces.Add(i); continue; }
+                if (match.Receipts[i].state != ReceiptState.Hidden) continue;
+                var slot = match.Receipts[i]; slot.state = ReceiptState.Available; slot.position = spots[pieces.Count * 7 % spots.Count]; match.Receipts[i] = slot;
+                pieces.Add(i);
+            }
+            Assert.AreEqual(2, pieces.Count, "two pieces to photograph");
+            foreach (var (who, piece) in new[] { (guest, pieces[0]), (second, pieces[1]) })
+            {
+                who.TeleportServer(match.Receipts[piece].position, 0); yield return null; yield return null;
+                match.PhotographNowServer(who, piece);
+                Assert.Greater(who.Photos.Value, 0, $"{who.PlayerNameNet.Value} photographed the evidence");
+            }
+            Vector3 shared = match.TipLine(0);
+            Vector3 open = Quaternion.Euler(0f, match.TipYaw(0), 0f) * Vector3.forward;
+            guest.TeleportServer(match.TipLine(0) + open * 1.2f, match.TipYaw(0) + 180f);
+            second.TeleportServer(match.TipLine(0) + open * 2.2f, match.TipYaw(0) + 180f); yield return null; yield return null;
+            match.BeginUploadServer(guest, 0);
+            // (Game time: WaitForSeconds does not wait in these editor-run tests.)
+            float begunAt = Time.time; yield return new WaitUntil(() => Time.time > begunAt + 1.2f);
+            match.BeginUploadServer(second, 0);
+            Assert.IsTrue(match.IsUploading(guest) && match.IsUploading(second), "both are uploading at the same Starlink");
+            // The first one's photos go through (its phone empties); the second is still sending.
+            string dropped = null;
+            for (float waitUntil = Time.time + 15f; guest.Photos.Value > 0 && Time.time < waitUntil; )
+            {
+                if (dropped == null && !match.IsUploading(second))
+                    dropped = $"second's upload stopped at {Time.time:F1}: {Vector3.Distance(second.transform.position, match.TipLine(0)):F2} m from the Starlink, " +
+                        $"canAct {second.CanActServer} hidden {second.IsHidden.Value} carried {second.CarriedReceipt.Value} photos {second.Photos.Value} health {second.Health.Value} shook {second.ShookRemaining.Value:F1}";
+                yield return null;
+            }
+            Assert.AreEqual(0, guest.Photos.Value, "the first of the pair never went through");
+            Assert.IsNull(dropped, "the second upload stopped before the first went through");
+            yield return null;
+            if (match.Raid.Value == RaidStage.None)
+            {
+                Assert.AreEqual(shared, match.TipLine(0), "the Starlink waits for the teammate still uploading");
+                Assert.IsTrue(match.IsUploading(second), "the second upload carries on");
+                Assert.IsTrue(match.TipLineBurning(0), "and it takes no new uploads meanwhile");
+                yield return Until(() => second.Photos.Value == 0, "the second of the pair never went through", 15);
+                yield return null; yield return null;
+                Assert.Greater(Vector3.Distance(shared, match.TipLine(0)), 5f, "then it moves");
+                Assert.IsFalse(match.TipLineBurning(0));
+                log.Add($"two at one Starlink: both uploads went through, then it moved to {match.TipLineLabel(0)}");
+            }
+            foreach (var t in benched) if (t && t != tactics) t.enabled = true;
+
             // The generator: Diddy pulls the breaker, the camp goes dark (the moon doesn't) and guests are slow outdoors; a guest
             // cranks it back to life. The other bots sit this out so the test's guest is the one at the crank.
             var paused = all.Select(c => c.GetComponent<SurvivorTactics>()).Where(t => t != null && t.enabled).ToList();
@@ -118,7 +174,27 @@ namespace ProjectHollywood.Editor.Tests
             Assert.Less(presenter.Darkness, .1f, "the lights came back");
             Assert.AreEqual(1f, MapLandmarks.Current.GuestSpeedAt(CristalLakeLayout.Trail(200f)));
             foreach (var t in paused) if (t) t.enabled = true;
-            hunterBrain.enabled = true; if (tactics) tactics.enabled = true;
+            hunterBrain.enabled = true;
+
+            // A carry that gets nowhere (2026-11-22 bench: he stood 9 m north of the VIP clearing's table for 200 s with a guest
+            // on his shoulder): from that spot, within half a minute he has either sat them down, written the table off and
+            // carried them elsewhere, or put them down; never still stood there carrying.
+            if (UnityEngine.AI.NavMesh.SamplePosition(new Vector3(-61.1f, .1f, 69.3f), out var stuckSpot, 2f, UnityEngine.AI.NavMesh.AllAreas) && match.DealActive)
+            {
+                diddy.TeleportServer(stuckSpot.position + Vector3.up * .05f, 180f);
+                guest.TeleportServer(stuckSpot.position + Vector3.up * .05f + Vector3.forward * 1.1f, 180f);
+                yield return null; yield return null; yield return null;
+                if (!guest.IsDowned) { guest.DownServer(diddy.OwnerClientId); float downAt = Time.time; yield return new WaitUntil(() => Time.time > downAt + DealRules.FallSeconds + .3f); }
+                if (guest.IsDowned) { diddy.TeleportServer(guest.transform.position + Vector3.back * 1.2f, 0f); yield return null; yield return null; yield return null; }
+                if (guest.IsDowned && diddy.TryPickUpGuestServer(guest))
+                {
+                    Vector3 from = diddy.transform.position; float carryStarted = Time.time;
+                    yield return Until(() => !diddy.IsCarryingGuest || Vector3.Distance(diddy.transform.position, from) > 6f, "AI Diddy stood carrying a guest where the VIP clearing held him", 40);
+                    log.Add($"carry from the VIP clearing's north side: {(diddy.IsCarryingGuest ? "still carrying, moved on" : guest.IsTabled ? "sat them down" : "put them down")} after {Time.time - carryStarted:F1} s, {hunterBrain.CarryStalls} table(s) written off");
+                }
+                else log.Add($"carry check skipped: downed {guest.IsDowned}, picked up {diddy.IsCarryingGuest}");
+            }
+            if (tactics) tactics.enabled = true;
 
             // Let the bots play for a while: everyone should cover ground on this map.
             var startAt = all.ToDictionary(c => c, c => c.transform.position);
