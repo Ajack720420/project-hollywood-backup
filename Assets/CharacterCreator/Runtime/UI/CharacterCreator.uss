@@ -1,0 +1,1208 @@
+/* Slop Creator: dark 2K-style creator theme (UI Toolkit, built by CharacterCreatorUI.cs).
+   Near-black glass panels, amber accent. Reference resolution 1920x1080 (PanelSettings scale with screen size).
+   Control overrides are prefixed with .cc-root (and the Unity class) so they win over the default runtime theme. */
+
+.cc-root {
+    flex-grow: 1;
+    color: rgb(236, 236, 240);
+    font-size: 15px;
+}
+
+.cc-root Label {
+    color: rgb(236, 236, 240);
+}
+
+.cc-frame {
+    flex-grow: 1;
+    flex-direction: row;
+}
+
+/* ------------------------------------------------------------------ sidebar */
+
+.cc-sidebar {
+    width: 560px;
+    flex-shrink: 0;
+    flex-direction: column;
+    background-color: rgba(9, 10, 13, 0.9);
+    border-right-width: 1px;
+    border-right-color: rgb(36, 38, 44);
+}
+
+.cc-header {
+    flex-shrink: 0;
+    padding: 20px 24px 14px 24px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgb(34, 36, 42);
+}
+
+.cc-header__top {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.cc-header__titles {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.cc-history {
+    flex-direction: row;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.cc-root .cc-history-btn.unity-button {
+    margin: 0 0 0 6px;
+    padding: 5px 10px;
+    min-height: 28px;
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: rgb(214, 215, 222);
+    background-color: rgb(24, 26, 31);
+    border-color: rgb(44, 47, 54);
+}
+
+.cc-root .cc-history-btn.unity-button:disabled {
+    opacity: 0.35;
+}
+
+.cc-root .cc-title {
+    font-size: 26px;
+    -unity-font-style: bold;
+    letter-spacing: 2px;
+    color: rgb(246, 246, 248);
+}
+
+.cc-root .cc-subtitle {
+    font-size: 12px;
+    letter-spacing: 3px;
+    color: rgb(242, 176, 30);
+    margin-top: 2px;
+    margin-bottom: 12px;
+}
+
+.cc-root .cc-problem {
+    color: rgb(255, 128, 106);
+    font-size: 13px;
+    white-space: normal;
+    margin-top: 8px;
+}
+
+.cc-root .cc-name {
+    margin: 0;
+    flex-direction: column;
+}
+
+.cc-root .cc-name > .unity-base-field__label {
+    min-width: 0;
+    padding: 0;
+    margin: 0 0 4px 0;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: rgb(150, 152, 162);
+}
+
+.cc-root .cc-name .unity-base-text-field__input {
+    min-height: 36px;
+    padding: 4px 10px;
+    margin: 0;
+    font-size: 16px;
+    color: rgb(240, 240, 242);
+    background-color: rgb(24, 26, 31);
+    border-width: 1px;
+    border-color: rgb(44, 47, 54);
+    border-radius: 4px;
+}
+
+/* takes exactly the height between header and footer (basis 0): long tabs scroll instead of squeezing them */
+.cc-main {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-height: 0;
+    flex-direction: row;
+}
+
+.cc-tabs {
+    width: 170px;
+    flex-shrink: 0;
+    padding-top: 10px;
+    background-color: rgb(15, 16, 20);
+    border-right-width: 1px;
+    border-right-color: rgb(34, 36, 42);
+}
+
+.cc-content {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    min-height: 0;
+}
+
+.cc-content .unity-scroll-view__content-container {
+    padding: 6px 22px 30px 20px;
+}
+
+/* slim dark scroller */
+.cc-content .unity-scroller--vertical {
+    width: 12px;
+    min-width: 12px;
+    border-width: 0;
+    background-color: rgb(12, 13, 16);
+}
+
+.cc-content .unity-scroller--vertical > .unity-scroller__slider {
+    width: 12px;
+    min-width: 12px;
+    margin: 0;
+}
+
+.cc-content .unity-scroller__low-button,
+.cc-content .unity-scroller__high-button {
+    display: none;
+}
+
+.cc-content .unity-scroller .unity-base-slider__tracker {
+    width: 12px;
+    left: 0;
+    margin: 0;
+    background-color: rgb(12, 13, 16);
+    border-width: 0;
+}
+
+.cc-content .unity-scroller .unity-base-slider__dragger {
+    width: 6px;
+    left: 3px;
+    background-color: rgb(62, 65, 74);
+    border-width: 0;
+    border-radius: 3px;
+}
+
+.cc-content .unity-scroller .unity-base-slider__dragger:hover {
+    background-color: rgb(242, 176, 30);
+}
+
+.cc-footer {
+    flex-shrink: 0;
+    flex-direction: row;
+    padding: 12px 16px 16px 16px;
+    border-top-width: 1px;
+    border-top-color: rgb(34, 36, 42);
+}
+
+/* ------------------------------------------------------------------ text */
+
+.cc-root .cc-section {
+    font-size: 12px;
+    letter-spacing: 2px;
+    -unity-font-style: bold;
+    color: rgb(242, 176, 30);
+    margin-top: 18px;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgb(34, 36, 42);
+}
+
+.cc-root .cc-subsection {
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: rgb(150, 152, 162);
+    margin-top: 6px;
+    margin-bottom: 4px;
+}
+
+.cc-root .cc-note {
+    font-size: 13px;
+    color: rgb(150, 152, 162);
+    white-space: normal;
+    margin: 4px 0 10px 0;
+}
+
+/* ------------------------------------------------------------------ sliders */
+
+.cc-row {
+    margin-bottom: 10px;
+}
+
+.cc-row__top {
+    flex-direction: row;
+    justify-content: space-between;
+    margin-bottom: 1px;
+}
+
+.cc-root .cc-row__label {
+    font-size: 14px;
+    color: rgb(214, 215, 222);
+}
+
+.cc-root .cc-row__value {
+    font-size: 13px;
+    color: rgb(242, 176, 30);
+    -unity-text-align: middle-right;
+    min-width: 72px;
+}
+
+.cc-gradient {
+    height: 8px;
+    margin: 3px 0 1px 0;
+    border-radius: 4px;
+}
+
+.cc-root .cc-slider {
+    margin: 0;
+    height: 24px;
+}
+
+.cc-root .cc-slider .unity-base-slider__tracker {
+    top: 50%;
+    height: 6px;
+    margin-top: -3px;
+    border-width: 0;
+    border-radius: 3px;
+    background-color: rgb(46, 49, 57);
+}
+
+.cc-root .cc-slider .unity-base-slider__dragger {
+    top: 50%;
+    width: 18px;
+    height: 18px;
+    margin-top: -9px;
+    border-width: 3px;
+    border-radius: 9px;
+    border-color: rgb(14, 15, 18);
+    background-color: rgb(242, 176, 30);
+}
+
+.cc-root .cc-slider:hover .unity-base-slider__dragger {
+    background-color: rgb(255, 200, 74);
+}
+
+.cc-root .cc-slider .unity-base-slider__dragger-border {
+    display: none;
+}
+
+.cc-slider__zero {
+    position: absolute;
+    top: 50%;
+    width: 2px;
+    height: 12px;
+    margin-top: -6px;
+    margin-left: -1px;
+    background-color: rgba(242, 176, 30, 0.45);
+    border-radius: 1px;
+}
+
+/* ------------------------------------------------------------------ buttons (generic first, specific after) */
+
+.cc-root .cc-btn.unity-button {
+    margin: 0 4px;
+    padding: 8px 14px;
+    font-size: 13px;
+    -unity-font-style: bold;
+    letter-spacing: 1px;
+    color: rgb(230, 231, 236);
+    background-color: rgb(30, 32, 38);
+    border-width: 1px;
+    border-color: rgb(52, 55, 63);
+    border-radius: 4px;
+}
+
+.cc-root .cc-btn.unity-button:hover {
+    background-color: rgb(42, 45, 53);
+    border-color: rgb(84, 88, 98);
+}
+
+.cc-root .cc-btn.unity-button:active {
+    background-color: rgb(52, 56, 66);
+}
+
+.cc-root .cc-tab.unity-button {
+    margin: 0;
+    padding: 14px 12px 14px 16px;
+    font-size: 12px;
+    letter-spacing: 1px;
+    white-space: normal;
+    -unity-text-align: middle-left;
+    color: rgb(160, 162, 172);
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    border-left-width: 3px;
+    border-left-color: rgba(0, 0, 0, 0);
+    border-radius: 0;
+}
+
+.cc-root .cc-tab.unity-button:hover {
+    color: rgb(236, 236, 240);
+    background-color: rgb(24, 26, 31);
+}
+
+.cc-root .cc-tab.unity-button.is-selected {
+    color: rgb(255, 255, 255);
+    background-color: rgb(48, 39, 20);
+    border-left-color: rgb(242, 176, 30);
+}
+
+.cc-root .cc-footer-btn.unity-button {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-height: 44px;
+    padding: 8px 6px;
+    font-size: 12px;
+    white-space: normal; /* "SAVE RECIPE  *" in a narrow sidebar: a second line, not text over the border */
+    -unity-text-align: middle-center;
+}
+
+.cc-root .cc-primary.unity-button {
+    color: rgb(18, 16, 10);
+    background-color: rgb(242, 176, 30);
+    border-color: rgb(242, 176, 30);
+}
+
+.cc-root .cc-primary.unity-button:hover {
+    background-color: rgb(255, 198, 64);
+    border-color: rgb(255, 198, 64);
+}
+
+.cc-grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin: 0 -4px 8px -4px;
+}
+
+.cc-root .cc-choice.unity-button {
+    width: 46%;
+    min-height: 38px;
+    margin: 4px;
+    padding: 6px 10px;
+    font-size: 13px;
+    -unity-font-style: normal;
+    letter-spacing: 0;
+    white-space: normal;
+    -unity-text-align: middle-center;
+    color: rgb(214, 215, 222);
+    background-color: rgb(24, 26, 31);
+    border-color: rgb(44, 47, 54);
+}
+
+.cc-root .cc-choice.unity-button:hover {
+    background-color: rgb(34, 37, 44);
+    border-color: rgb(84, 88, 98);
+}
+
+.cc-root .cc-choice.unity-button.is-selected {
+    color: rgb(255, 255, 255);
+    background-color: rgb(54, 43, 20);
+    border-color: rgb(242, 176, 30);
+}
+
+/* clothing without a 3D model for this body yet: pickable (saved with the outfit), shown dimmed in italics */
+.cc-root .cc-choice.unity-button.is-pending {
+    color: rgb(138, 140, 150);
+    border-color: rgb(60, 63, 72);
+    -unity-font-style: italic;
+}
+
+.cc-root .cc-choice.unity-button.is-pending.is-selected {
+    color: rgb(222, 206, 170);
+    border-color: rgb(160, 120, 40);
+}
+
+.cc-cloth-colors {
+    margin: 0 0 6px 0;
+}
+
+/* style and decal pictures: the name is the button's own text, the picture is absolute on top of it */
+.cc-root .cc-thumb.unity-button {
+    width: 96px;
+    height: 124px;
+    margin: 4px;
+    padding: 94px 3px 3px 3px;
+    font-size: 11px;
+    -unity-font-style: normal;
+    letter-spacing: 0;
+    white-space: normal;
+    overflow: hidden;
+    -unity-text-align: middle-center;
+    color: rgb(204, 206, 214);
+    background-color: rgb(24, 26, 31);
+    border-color: rgb(44, 47, 54);
+}
+
+.cc-root .cc-thumb.unity-button:hover {
+    background-color: rgb(34, 37, 44);
+    border-color: rgb(84, 88, 98);
+}
+
+.cc-root .cc-thumb.unity-button.is-selected {
+    color: rgb(255, 255, 255);
+    background-color: rgb(54, 43, 20);
+    border-width: 2px;
+    border-color: rgb(242, 176, 30);
+}
+
+.cc-thumb__image {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 92px;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    border-top-left-radius: 3px;
+    border-top-right-radius: 3px;
+}
+
+.cc-thumb--decal .cc-thumb__image {
+    background-size: contain;
+}
+
+.cc-root .cc-chip.unity-button {
+    margin: 3px;
+    padding: 6px 10px;
+    font-size: 12px;
+    -unity-font-style: normal;
+    letter-spacing: 0;
+    color: rgb(190, 192, 200);
+    background-color: rgb(24, 26, 31);
+    border-color: rgb(44, 47, 54);
+    border-radius: 14px;
+}
+
+.cc-root .cc-chip.unity-button.is-selected {
+    -unity-font-style: bold;
+    color: rgb(10, 9, 6);
+    background-color: rgb(242, 176, 30);
+    border-color: rgb(242, 176, 30);
+}
+
+.cc-worn {
+    margin-top: 4px;
+}
+
+.cc-root .cc-worn .cc-preset {
+    margin: 2px 0 12px 0;
+}
+
+.cc-root .cc-worn .cc-preset > .unity-base-field__label {
+    min-width: 44px;
+    margin-right: 8px;
+}
+
+.cc-root .cc-worn .cc-preset .unity-base-popup-field__input {
+    min-width: 0;
+    flex-grow: 1;
+}
+
+/* eye chips: the label is the button's own text; the iris dot floats on the left (absolute, out of the layout) */
+.cc-root .cc-eye.unity-button {
+    width: 30%;
+    min-height: 40px;
+    margin: 4px;
+    padding: 4px 6px 4px 34px;
+    font-size: 12px;
+    -unity-font-style: normal;
+    letter-spacing: 0;
+    white-space: normal;
+    -unity-text-align: middle-left;
+    color: rgb(214, 215, 222);
+    background-color: rgb(24, 26, 31);
+    border-color: rgb(44, 47, 54);
+}
+
+.cc-root .cc-eye.unity-button.is-selected {
+    color: rgb(255, 255, 255);
+    background-color: rgb(54, 43, 20);
+    border-color: rgb(242, 176, 30);
+}
+
+.cc-eye__dot {
+    position: absolute;
+    left: 9px;
+    top: 50%;
+    width: 18px;
+    height: 18px;
+    margin-top: -9px;
+    border-width: 2px;
+    border-radius: 9px;
+    border-color: rgb(96, 99, 108);
+}
+
+.cc-swatches {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin: 2px -3px 10px -3px;
+}
+
+.cc-root .cc-swatch.unity-button {
+    width: 34px;
+    height: 34px;
+    margin: 3px;
+    padding: 0;
+    border-width: 2px;
+    border-radius: 17px;
+    border-color: rgb(70, 73, 81);
+}
+
+.cc-root .cc-swatch.unity-button:hover {
+    border-color: rgba(255, 255, 255, 0.55);
+}
+
+.cc-root .cc-swatch.unity-button.is-selected {
+    border-width: 3px;
+    border-color: rgb(242, 176, 30);
+}
+
+.cc-root .cc-wide.unity-button {
+    margin: 4px 0 14px 0;
+    min-height: 36px;
+}
+
+/* ------------------------------------------------------------------ viewport bars */
+
+.cc-viewport {
+    flex-grow: 1;
+    flex-direction: column;
+    padding: 20px 26px 18px 26px;
+}
+
+.cc-flex {
+    flex-grow: 1;
+}
+
+.cc-topbar {
+    flex-direction: row;
+    flex-wrap: wrap; /* a narrow viewport puts the preset row under the segments instead of into the sidebar */
+    justify-content: flex-end;
+    align-items: center;
+}
+
+.cc-segment {
+    flex-direction: row;
+    margin-right: 12px;
+    padding: 3px;
+    background-color: rgba(9, 10, 13, 0.86);
+    border-width: 1px;
+    border-color: rgb(44, 47, 54);
+    border-radius: 6px;
+}
+
+.cc-root .cc-segment-btn.unity-button {
+    min-width: 100px;
+    min-height: 34px;
+    margin: 0;
+    color: rgb(160, 162, 172);
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+}
+
+.cc-root .cc-segment-btn.unity-button.is-selected {
+    color: rgb(18, 16, 10);
+    background-color: rgb(242, 176, 30);
+}
+
+.cc-root .cc-preset {
+    flex-direction: row;
+    align-items: center;
+    margin: 0 12px 0 0;
+    padding: 3px 3px 3px 12px;
+    background-color: rgba(9, 10, 13, 0.86);
+    border-width: 1px;
+    border-color: rgb(44, 47, 54);
+    border-radius: 6px;
+}
+
+.cc-root .cc-preset > .unity-base-field__label {
+    width: auto;
+    min-width: 62px;
+    flex-shrink: 0;
+    padding: 0;
+    margin: 0 10px 0 0;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: rgb(150, 152, 162);
+}
+
+.cc-root .cc-preset .unity-base-popup-field__input {
+    min-width: 230px;
+    max-width: 340px; /* long preset names are cut with an ellipsis, not widening the bar */
+    min-height: 34px;
+    margin: 0;
+    padding-left: 10px;
+    color: rgb(236, 236, 240);
+    background-color: rgb(24, 26, 31);
+    border-color: rgb(44, 47, 54);
+    border-radius: 4px;
+}
+
+.cc-root .cc-preset .unity-base-popup-field__text {
+    flex-shrink: 1;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 14px;
+    color: rgb(236, 236, 240);
+}
+
+/* the arrow of the dropdowns is dark in the default theme: invisible on our dark field */
+.cc-root .cc-preset .unity-base-popup-field__arrow {
+    -unity-background-image-tint-color: rgb(242, 176, 30);
+}
+
+.cc-root .cc-step.unity-button {
+    min-width: 40px;
+    min-height: 34px;
+    margin: 0;
+    padding: 4px 8px;
+    font-size: 16px;
+    color: rgb(214, 215, 222);
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+}
+
+.cc-root .cc-step.unity-button:hover {
+    color: rgb(242, 176, 30);
+}
+
+.cc-root .cc-lipsync.unity-button,
+.cc-root .cc-hide.unity-button {
+    min-height: 42px;
+    background-color: rgba(9, 10, 13, 0.86);
+}
+
+.cc-root .cc-lipsync.unity-button.is-selected {
+    color: rgb(18, 16, 10);
+    background-color: rgb(242, 176, 30);
+    border-color: rgb(242, 176, 30);
+}
+
+.cc-bottombar {
+    align-items: center;
+}
+
+.cc-studio-row {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.cc-shots {
+    flex-direction: row;
+    padding: 4px;
+    background-color: rgba(9, 10, 13, 0.86);
+    border-width: 1px;
+    border-color: rgb(44, 47, 54);
+    border-radius: 6px;
+}
+
+.cc-shots--compact {
+    margin: 0 4px;
+    padding: 3px;
+}
+
+.cc-root .cc-shot.unity-button {
+    min-width: 92px;
+    min-height: 36px;
+    margin: 0 2px;
+    font-size: 12px;
+    color: rgb(204, 206, 214);
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+}
+
+.cc-root .cc-shot--compact.unity-button {
+    min-width: 72px;
+    min-height: 30px;
+    padding: 4px 10px;
+    font-size: 11px;
+}
+
+.cc-root .cc-shot.unity-button:hover {
+    color: rgb(255, 255, 255);
+    background-color: rgb(38, 41, 48);
+}
+
+.cc-root .cc-shot.unity-button.is-selected {
+    color: rgb(18, 16, 10);
+    background-color: rgb(242, 176, 30);
+}
+
+.cc-root .cc-hint {
+    margin-top: 8px;
+    padding: 4px 10px;
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: rgb(172, 174, 182);
+    background-color: rgba(9, 10, 13, 0.72);
+    border-radius: 4px;
+}
+
+.cc-root .cc-toast {
+    position: absolute;
+    right: 40px;
+    bottom: 120px;
+    max-width: 640px;
+    padding: 10px 16px;
+    font-size: 14px;
+    white-space: normal;
+    background-color: rgba(9, 10, 13, 0.92);
+    border-left-width: 3px;
+    border-left-color: rgb(242, 176, 30);
+    border-radius: 4px;
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.25s;
+}
+
+.cc-root .cc-toast.is-visible {
+    opacity: 1;
+}
+
+.cc-root .cc-show-ui.unity-button {
+    position: absolute;
+    top: 20px;
+    right: 26px;
+    min-height: 40px;
+}
+
+/* ------------------------------------------------------------------ dropdown menu (lives at the panel root) */
+
+.unity-base-dropdown .unity-base-dropdown__container-inner {
+    background-color: rgb(20, 22, 27);
+    border-color: rgb(56, 59, 67);
+}
+
+.unity-base-dropdown .unity-base-dropdown__label {
+    font-size: 14px;
+    color: rgb(230, 231, 236);
+}
+
+.unity-base-dropdown .unity-base-dropdown__item:hover {
+    background-color: rgb(78, 61, 24);
+}
+
+/* ------------------------------------------------------------------ Photo Match modal */
+
+.cc-modal-backdrop {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(4, 5, 8, 0.72);
+}
+
+.cc-modal {
+    width: 600px;
+    max-width: 92%;
+    padding: 20px 24px 18px 24px;
+    background-color: rgb(14, 15, 19);
+    border-width: 1px;
+    border-color: rgb(56, 59, 67);
+    border-radius: 8px;
+}
+
+.cc-modal__head {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgb(34, 36, 42);
+}
+
+.cc-root .cc-modal__title {
+    font-size: 18px;
+    -unity-font-style: bold;
+    letter-spacing: 2px;
+    color: rgb(242, 176, 30);
+}
+
+.cc-modal__photo-row {
+    flex-direction: row;
+    margin-bottom: 12px;
+}
+
+.cc-modal__thumb {
+    width: 132px;
+    height: 160px;
+    flex-shrink: 0;
+    margin-right: 16px;
+    align-items: center;
+    justify-content: center;
+    background-color: rgb(22, 24, 29);
+    border-width: 1px;
+    border-color: rgb(52, 55, 63);
+    border-radius: 4px;
+    background-size: contain;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
+.cc-root .cc-modal__thumb-empty {
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: rgb(120, 122, 132);
+}
+
+.cc-modal__pick-col {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.cc-modal__inline {
+    flex-direction: row;
+    margin: 0 -4px;
+}
+
+.cc-root .cc-modal__dropdown {
+    margin: 6px 0 8px 0;
+}
+
+.cc-root .cc-modal__dropdown > .unity-base-field__label {
+    min-width: 90px;
+}
+
+.cc-root .cc-modal__dropdown .unity-base-popup-field__input {
+    min-width: 0;
+    flex-grow: 1;
+}
+
+.cc-root .cc-primary.unity-button:disabled {
+    opacity: 0.4;
+}
+
+.cc-root .cc-choice.unity-button:disabled {
+    opacity: 0.5;
+}
+
+.cc-root .cc-modal__status {
+    margin: 6px 0;
+    padding: 8px 12px;
+    font-size: 13px;
+    color: rgb(242, 176, 30);
+    background-color: rgb(24, 26, 31);
+    border-left-width: 3px;
+    border-left-color: rgb(242, 176, 30);
+    border-radius: 4px;
+}
+
+.cc-modal__footer {
+    flex-direction: row;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top-width: 1px;
+    border-top-color: rgb(34, 36, 42);
+}
+
+/* ------------------------------------------------------------------ quality of life (2026-12-01): find, tab tools, change marks,
+   share row, shortcuts panel, unsaved changes */
+
+.cc-root .cc-search {
+    margin-top: 10px;
+}
+
+.cc-root .cc-search .unity-base-text-field__input {
+    min-height: 32px;
+    font-size: 14px;
+}
+
+/* the hint shown while the field is empty: dimmer than typed text */
+.cc-root .cc-search .unity-base-text-field__input--placeholder,
+.cc-root .cc-search .unity-base-text-field__input--placeholder > TextElement,
+.cc-root .cc-search .unity-text-element--placeholder {
+    color: rgb(112, 114, 124);
+    -unity-font-style: italic;
+}
+
+/* SHUFFLE / RESET at the top of every tab */
+.cc-tab-tools {
+    flex-direction: row;
+    justify-content: flex-end;
+    margin: 8px 0 2px 0;
+}
+
+.cc-root .cc-tool.unity-button {
+    margin: 0 0 0 6px;
+    padding: 5px 11px;
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: rgb(200, 202, 210);
+    background-color: rgba(0, 0, 0, 0);
+    border-color: rgb(52, 55, 63);
+    border-radius: 12px;
+}
+
+.cc-root .cc-tool.unity-button:hover {
+    color: rgb(255, 255, 255);
+    background-color: rgb(48, 39, 20);
+    border-color: rgb(242, 176, 30);
+}
+
+/* slider rows off their default: an amber bar left of the name */
+.cc-row {
+    position: relative;
+}
+
+.cc-row__mark {
+    position: absolute;
+    left: -11px;
+    top: 3px;
+    width: 3px;
+    height: 14px;
+    border-radius: 2px;
+    background-color: rgb(242, 176, 30);
+    display: none;
+}
+
+.cc-row.is-changed .cc-row__mark {
+    display: flex;
+}
+
+.cc-root .cc-row.is-changed .cc-row__label {
+    color: rgb(255, 255, 255);
+}
+
+/* search results */
+.cc-search-head {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 8px;
+}
+
+.cc-root .cc-search-head .cc-note {
+    margin: 0;
+    flex-shrink: 1;
+}
+
+.cc-root .cc-search-group.unity-button {
+    margin: 16px 0 10px 0;
+    padding: 0 0 6px 0;
+    font-size: 12px;
+    letter-spacing: 2px;
+    -unity-text-align: middle-left;
+    color: rgb(242, 176, 30);
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0 0 1px 0;
+    border-color: rgb(34, 36, 42);
+    border-radius: 0;
+}
+
+.cc-root .cc-search-group.unity-button:hover {
+    color: rgb(255, 205, 90);
+    border-color: rgb(242, 176, 30);
+}
+
+/* the player's two characters in the game */
+.cc-footer--slots {
+    padding: 0 16px 10px 16px;
+    border-top-width: 0;
+}
+
+.cc-root .cc-footer--slots .cc-footer-btn.unity-button.is-playing {
+    border-color: rgb(242, 176, 30);
+}
+
+/* the slimmer share / shortcuts row under the main footer */
+.cc-footer--secondary {
+    padding: 0 16px 14px 16px;
+    border-top-width: 0;
+}
+
+.cc-root .cc-footer--secondary .cc-footer-btn.unity-button {
+    min-height: 30px;
+    padding: 4px 6px;
+    font-size: 11px;
+    color: rgb(180, 182, 190);
+    background-color: rgb(20, 22, 26);
+    border-color: rgb(40, 43, 50);
+}
+
+.cc-root .cc-footer--secondary .cc-footer-btn.unity-button:hover {
+    color: rgb(240, 240, 242);
+    background-color: rgb(36, 38, 45);
+}
+
+/* unsaved changes */
+.cc-root .cc-primary.unity-button.is-dirty {
+    border-color: rgb(255, 236, 190);
+}
+
+/* keyboard shortcuts panel: the rows scroll on short screens */
+.cc-root .cc-help {
+    width: 560px;
+    max-height: 92%;
+}
+
+.cc-help__rows {
+    flex-shrink: 1;
+    min-height: 0;
+}
+
+.cc-help__row {
+    flex-direction: row;
+    padding: 6px 0;
+    border-bottom-width: 1px;
+    border-bottom-color: rgb(28, 30, 35);
+}
+
+.cc-root .cc-help__keys {
+    width: 230px;
+    flex-shrink: 0;
+    font-size: 13px;
+    -unity-font-style: bold;
+    color: rgb(242, 176, 30);
+}
+
+.cc-root .cc-help__action {
+    flex-grow: 1;
+    flex-shrink: 1;
+    font-size: 13px;
+    white-space: normal;
+    color: rgb(214, 215, 222);
+}
+
+/* outfit rules (2026-12-01): LOCK chips, the Clothing tab's weather / look pickers and its outfit check */
+.cc-root .cc-tool--lock.unity-button {
+    margin: 0 auto 0 0;
+}
+
+.cc-root .cc-tool--lock.unity-button.is-selected {
+    color: rgb(18, 16, 10);
+    background-color: rgb(242, 176, 30);
+    border-color: rgb(242, 176, 30);
+}
+
+.cc-outfit-tools {
+    margin: 4px 0 2px 0;
+    padding: 8px 10px 4px 10px;
+    background-color: rgb(16, 17, 21);
+    border-width: 1px;
+    border-color: rgb(34, 36, 42);
+    border-radius: 6px;
+}
+
+.cc-root .cc-warn {
+    margin: 6px 0 4px 0;
+    padding: 6px 10px;
+    font-size: 12px;
+    white-space: normal;
+    color: rgb(255, 214, 150);
+    background-color: rgb(52, 34, 14);
+    border-left-width: 3px;
+    border-left-color: rgb(242, 140, 30);
+    border-radius: 3px;
+}
+
+/* QoL round 3 (2026-12-02): toast button, COPY / PASTE chips, typed slider values, preset browser */
+.cc-root .cc-toast {
+    flex-direction: row;
+    align-items: center;
+}
+
+.cc-root .cc-toast__text {
+    flex-shrink: 1;
+    white-space: normal;
+}
+
+.cc-root .cc-toast__action.unity-button {
+    margin: 0 0 0 14px;
+    padding: 5px 12px;
+    font-size: 12px;
+    color: rgb(18, 16, 10);
+    background-color: rgb(242, 176, 30);
+    border-color: rgb(242, 176, 30);
+}
+
+.cc-root .cc-toast__action.unity-button:hover {
+    background-color: rgb(255, 198, 64);
+}
+
+.cc-tab-tools {
+    flex-wrap: nowrap;
+}
+
+.cc-root .cc-tab-tools .cc-tool.unity-button {
+    padding: 5px 9px;
+    margin-left: 4px;
+}
+
+.cc-root .cc-tool.unity-button:disabled {
+    opacity: 0.35;
+}
+
+.cc-root .cc-row__value--edit:hover {
+    color: rgb(255, 214, 120);
+    border-bottom-width: 1px;
+    border-bottom-color: rgb(242, 176, 30);
+}
+
+.cc-root .cc-row__type {
+    margin: 0;
+    width: 72px;
+}
+
+.cc-root .cc-row__type .unity-base-text-field__input {
+    min-height: 20px;
+    padding: 0 6px;
+    font-size: 13px;
+    -unity-text-align: middle-right;
+    color: rgb(242, 176, 30);
+    background-color: rgb(24, 26, 31);
+    border-color: rgb(242, 176, 30);
+    border-radius: 3px;
+}
+
+.cc-root .cc-presets {
+    width: 640px;
+    max-height: 86%;
+}
+
+.cc-root .cc-presets .cc-search {
+    margin: 0 0 6px 0;
+}
+
+.cc-presets__scroll {
+    height: 560px;
+    margin-top: 4px;
+}
+
+.cc-preset-row {
+    padding: 8px 12px;
+    margin: 0 0 4px 0;
+    background-color: rgb(22, 24, 29);
+    border-width: 1px;
+    border-color: rgb(36, 38, 44);
+    border-radius: 4px;
+}
+
+.cc-preset-row:hover,
+.cc-preset-row:focus {
+    background-color: rgb(42, 45, 53);
+    border-color: rgb(84, 88, 98);
+}
+
+.cc-preset-row.is-selected {
+    background-color: rgb(48, 39, 20);
+    border-color: rgb(242, 176, 30);
+}
+
+.cc-root .cc-preset-row__name {
+    font-size: 15px;
+    -unity-font-style: bold;
+    color: rgb(240, 240, 242);
+}
+
+.cc-root .cc-preset-row__info {
+    margin-top: 2px;
+    font-size: 12px;
+    white-space: normal;
+    color: rgb(150, 152, 162);
+}

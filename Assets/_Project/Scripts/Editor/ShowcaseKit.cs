@@ -27,12 +27,12 @@ namespace ProjectHollywood.Editor.Tests
         private readonly Process _process;
         private readonly Stream _input;
 
-        public ShowcaseEncoder(string outFile, int width, int height, int fps)
+        public ShowcaseEncoder(string outFile, int width, int height, int fps, int crf = 16)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outFile)));
             var info = new ProcessStartInfo(Ffmpeg,
                 $"-y -loglevel error -f rawvideo -pix_fmt rgb24 -s {width}x{height} -r {fps} -i - -vf vflip " +
-                $"-c:v libx264 -preset veryfast -crf 16 -pix_fmt yuv420p -movflags +faststart \"{Path.GetFullPath(outFile)}\"")
+                $"-c:v libx264 -preset veryfast -crf {crf} -pix_fmt yuv420p -movflags +faststart \"{Path.GetFullPath(outFile)}\"")
             { UseShellExecute = false, RedirectStandardInput = true, CreateNoWindow = true };
             _process = Process.Start(info);
             _input = _process.StandardInput.BaseStream;

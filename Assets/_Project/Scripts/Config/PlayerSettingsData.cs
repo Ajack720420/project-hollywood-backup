@@ -24,8 +24,8 @@ namespace ProjectHollywood.Config
         // Multiplies the level's night ambient light (1 = the art pass as authored; the default lifts it so the street reads).
         public float brightness = 2.5f;
         // The Color grade look laid over every map's own grade (ColorGradeLooks; 0 = Original, the maps as authored).
-        // Tabloid Gloss is the default look (18 Nov 2026, the user's pick of the four); Original stays a menu choice.
-        public const int DefaultColorGrade = 1;
+        // Original is the default again (9 Dec 2026, the user's call: Tabloid Gloss turned every face orange); the looks stay menu choices.
+        public const int DefaultColorGrade = 0;
         public int colorGrade = DefaultColorGrade;
         public static readonly string[] ColorGradeNames = { "Original", "Tabloid Gloss", "Velvet Rope", "Evidence Print" };
         public float lookSensitivity = 180f;
@@ -56,15 +56,15 @@ namespace ProjectHollywood.Config
         /// value is the same gain, only shown as a share of the default.
         /// </summary>
         /// <summary>
-        /// Revision 2 (18 Nov 2026): Tabloid Gloss became the default Color grade. The row was a day old, so a save still on
-        /// Original (its old default) moves over once; picking Original again afterwards sticks.
+        /// Revision 2 (18 Nov 2026) made Tabloid Gloss the default Color grade; revision 3 (9 Dec 2026) takes it off again: a save
+        /// on Tabloid Gloss moves to Original once; picking Tabloid Gloss again afterwards sticks.
         /// </summary>
-        public const int CurrentRevision = 2;
+        public const int CurrentRevision = 3;
         public bool Migrate(bool phone)
         {
             if (settingsRevision >= CurrentRevision) return false;
             if (settingsRevision < 1 && !phone && (antiAliasing == 1 || antiAliasing == 2)) antiAliasing = TemporalAntiAliasing;
-            if (settingsRevision < 2 && colorGrade == 0) colorGrade = DefaultColorGrade;
+            if (settingsRevision < 3 && colorGrade == 1) colorGrade = DefaultColorGrade;
             settingsRevision = CurrentRevision;
             return true;
         }

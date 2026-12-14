@@ -49,6 +49,8 @@ namespace ProjectHollywood.Config
         public static void Apply()
         {
             if (!Application.isPlaying) return;
+            // The character creator is a photo studio with its own calibrated light (StudioLightingController).
+            if (RuntimePlayerSettings.InCharacterCreator) return;
             var scene = SceneManager.GetActiveScene();
             if (scene != _scene)
             {

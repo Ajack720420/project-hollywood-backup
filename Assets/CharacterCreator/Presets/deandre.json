@@ -1,0 +1,281 @@
+{
+    "id": "deandre",
+    "displayName": "DeAndre",
+    "bodyType": "Male",
+    "style": "realistic",
+    "age": 21,
+    "neighborhood": "7 Mile",
+    "archetype": "underground Detroit beatmaker",
+    "bio": "Cooks up piano-heavy 200 BPM beats in a basement studio; straight-back cornrows, slim build, and under-eye star ink.",
+    "heightScale": 1.0499999523162842,
+    "build": "average",
+    "skinTone": 0.8799999952316284,
+    "undertone": 0.18000000715255738,
+    "redness": 0.07999999821186066,
+    "lipTint": 0.2800000011920929,
+    "oiliness": 0.46000000834465029,
+    "roughness": 0.0,
+    "eyeColor": "DarkBrown",
+    "hair": {
+        "style": "waves_360",
+        "density": 1.0,
+        "fadeHeight": 0.3400000035762787,
+        "fadeMin": 0.20000000298023225,
+        "fadeShape": "even",
+        "hardPart": "",
+        "design": "",
+        "waves": 0.44999998807907107,
+        "lineUp": 1.0,
+        "hairline": 0.5099999904632568,
+        "color": "#0c0a09",
+        "tipColor": "",
+        "tipLength": 0.0,
+        "drape": "",
+        "strandMode": "",
+        "edges": "",
+        "flyaways": -1.0
+    },
+    "beard": {
+        "style": "goatee",
+        "mustache": 1.0,
+        "chin": 1.0,
+        "jaw": 0.0,
+        "density": 1.0,
+        "color": "#1C1714",
+        "shadow": -1.0
+    },
+    "shapes": [
+        {
+            "name": "FaceBlackFace",
+            "value": 0.800000011920929
+        },
+        {
+            "name": "FaceLongFace",
+            "value": 0.3400000035762787
+        },
+        {
+            "name": "FaceLipsToMegalips",
+            "value": 0.18000000715255738
+        },
+        {
+            "name": "BodyEmaciated",
+            "value": 0.2199999988079071
+        },
+        {
+            "name": "FaceMasculineSculpt",
+            "value": 0.20000000298023225
+        },
+        {
+            "name": "FaceHeadNarrow",
+            "value": 0.75
+        },
+        {
+            "name": "FaceChinTall",
+            "value": 1.0
+        },
+        {
+            "name": "FaceNoseLong",
+            "value": 0.8999999761581421
+        },
+        {
+            "name": "FacePhiltrumLong",
+            "value": 0.25
+        },
+        {
+            "name": "FaceCheekHollow",
+            "value": 1.0
+        },
+        {
+            "name": "FaceJawAngleNarrow",
+            "value": 0.6000000238418579
+        },
+        {
+            "name": "FaceMidfaceNarrow",
+            "value": 0.699999988079071
+        },
+        {
+            "name": "FaceTemplesNarrow",
+            "value": 0.20000000298023225
+        },
+        {
+            "name": "FaceNoseBridgeNarrow",
+            "value": 0.30000001192092898
+        },
+        {
+            "name": "FaceEyesHooded",
+            "value": 0.6000000238418579
+        },
+        {
+            "name": "FaceBrowDown",
+            "value": 0.20000000298023225
+        },
+        {
+            "name": "eyeBlinkLeft",
+            "value": 0.10000000149011612
+        },
+        {
+            "name": "eyeBlinkRight",
+            "value": 0.10000000149011612
+        },
+        {
+            "name": "eyeSquintLeft",
+            "value": 0.11999999731779099
+        },
+        {
+            "name": "eyeSquintRight",
+            "value": 0.11999999731779099
+        }
+    ],
+    "personalFace": {
+        "version": 1,
+        "head": "",
+        "strength": 1.0,
+        "coefs": "",
+        "body": ""
+    },
+    "photoSkin": {
+        "version": 1,
+        "strength": 1.0,
+        "rect": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0,
+            "w": 0.0
+        },
+        "lips": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+        },
+        "brows": 0.0,
+        "jpg": "",
+        "body": ""
+    },
+    "photoBeard": {
+        "version": 1,
+        "strength": 1.0,
+        "length": 1.0,
+        "rect": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0,
+            "w": 0.0
+        },
+        "maxLength": 0.03200000151991844,
+        "jpg": ""
+    },
+    "decals": [
+        {
+            "id": "icon_undereye_stars",
+            "placement": "under_eye_left",
+            "x": 0.0,
+            "y": 0.0,
+            "rotation": 0.0,
+            "scale": 1.0,
+            "opacity": 1.0
+        },
+        {
+            "id": "script_eastside",
+            "placement": "forearm_right",
+            "x": 0.0,
+            "y": 0.0,
+            "rotation": 0.0,
+            "scale": 1.0,
+            "opacity": 1.0
+        },
+        {
+            "id": "script_hustle",
+            "placement": "forearm_left",
+            "x": 0.0,
+            "y": 0.0,
+            "rotation": 0.0,
+            "scale": 1.0,
+            "opacity": 1.0
+        }
+    ],
+    "outfit": [
+        {
+            "id": "hoodie_heavyweight_oversized",
+            "colorway": "",
+            "fit": "",
+            "sock": "",
+            "sockStyle": "",
+            "sockStripe": ""
+        },
+        {
+            "id": "puffer_long_fur_hood",
+            "colorway": "Obsidian Black",
+            "fit": "",
+            "sock": "",
+            "sockStyle": "",
+            "sockStripe": ""
+        },
+        {
+            "id": "ring_iced_cluster",
+            "colorway": "18K Yellow Gold",
+            "fit": "",
+            "sock": "",
+            "sockStyle": "",
+            "sockStripe": ""
+        },
+        {
+            "id": "bracelet_cuban_iced",
+            "colorway": "White Gold / Ice",
+            "fit": "",
+            "sock": "",
+            "sockStyle": "",
+            "sockStripe": ""
+        },
+        {
+            "id": "eyewear_round_gold",
+            "colorway": "Gold / Smoke",
+            "fit": "",
+            "sock": "",
+            "sockStyle": "",
+            "sockStripe": ""
+        },
+        {
+            "id": "beanie_knit_cuffed",
+            "colorway": "Black",
+            "fit": "",
+            "sock": "",
+            "sockStyle": "",
+            "sockStripe": ""
+        },
+        {
+            "id": "pants_adios_track",
+            "colorway": "Jet Black",
+            "fit": "",
+            "sock": "",
+            "sockStyle": "",
+            "sockStripe": ""
+        },
+        {
+            "id": "boots_wheat_work",
+            "colorway": "Matte Black",
+            "fit": "",
+            "sock": "#17181B",
+            "sockStyle": "",
+            "sockStripe": ""
+        },
+        {
+            "id": "chain_cuban_diamond_pendant",
+            "colorway": "18K Yellow Gold",
+            "fit": "",
+            "sock": "",
+            "sockStyle": "",
+            "sockStripe": ""
+        }
+    ],
+    "outfitIdeas": [
+        "black puffer jacket",
+        "black heavyweight hoodie",
+        "baggy black cargo pants",
+        "white sneakers"
+    ],
+    "accessories": [
+        "under-eye 5-star tattoo",
+        "gold Cuban chain",
+        "gold bottom grillz"
+    ]
+}

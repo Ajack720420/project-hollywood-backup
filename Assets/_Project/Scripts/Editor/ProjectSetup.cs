@@ -730,7 +730,8 @@ namespace ProjectHollywood.Editor
                 new EditorBuildSettingsScene($"{ScenesFolder}/Mansion.unity", true),
                 new EditorBuildSettingsScene(DetroitNeighborhoodBuilder.ScenePath, true),
                 new EditorBuildSettingsScene(ProjectHollywood.Editor.AfterParty.AfterPartyBuilder.ScenePath, true),
-                new EditorBuildSettingsScene(ProjectHollywood.Editor.WhiteParty.WhitePartyBuilder.ScenePath, true)
+                new EditorBuildSettingsScene(ProjectHollywood.Editor.WhiteParty.WhitePartyBuilder.ScenePath, true),
+                new EditorBuildSettingsScene(ProjectHollywood.UI.CharacterCreatorLauncher.ScenePath, true)
             };
         }
     }

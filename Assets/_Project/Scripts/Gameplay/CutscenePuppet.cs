@@ -163,6 +163,7 @@ namespace ProjectHollywood.Gameplay
                 }
             }
             holder.SetActive(true);
+            if (hunter) HunterCharacter.Dress(_visual);
         }
 
         /// <summary>Reads this character's clips out of the scene (see CutsceneStoryboard's clip cues).</summary>

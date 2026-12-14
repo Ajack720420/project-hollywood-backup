@@ -1,0 +1,192 @@
+{
+ "id": "diddy",
+ "displayName": "P. Diddy",
+ "bodyType": "Male",
+ "age": 45,
+ "heightScale": 1.04,
+ "build": "average",
+ "skinTone": 0.87,
+ "undertone": 0.0,
+ "redness": 0.0,
+ "lipTint": 0.05,
+ "oiliness": 0.5,
+ "eyeColor": "DarkBrown",
+ "hair": {
+  "style": "buzz_fade",
+  "density": 0.94,
+  "fadeHeight": 0.12,
+  "fadeMin": 0.6,
+  "fadeShape": "even",
+  "waves": 0.0,
+  "lineUp": 0.6,
+  "hairline": 0.2,
+  "color": "#0e0c0b",
+  "flyaways": 0.0,
+  "hairlineShape": ""
+ },
+ "beard": {
+  "style": "heavy_stubble",
+  "mustache": 1.0,
+  "chin": 1.0,
+  "jaw": 0.45,
+  "density": 0.58,
+  "color": "#0e0c0b",
+  "shadow": 0.6
+ },
+ "shapes": [
+  {
+   "name": "FaceBlackFace",
+   "value": 0.42
+  },
+  {
+   "name": "FaceMasculineSculpt",
+   "value": 0.4
+  },
+  {
+   "name": "FaceLongFace",
+   "value": 0.5
+  },
+  {
+   "name": "FaceOldFace",
+   "value": 0.22
+  },
+  {
+   "name": "FaceHeadNarrow",
+   "value": 0.35
+  },
+  {
+   "name": "FaceForeheadTall",
+   "value": 0.35
+  },
+  {
+   "name": "FaceForeheadWide",
+   "value": 0.15
+  },
+  {
+   "name": "FaceBrowDown",
+   "value": 0.38
+  },
+  {
+   "name": "FaceBrowRidgeDeep",
+   "value": 0.35
+  },
+  {
+   "name": "FaceEyesDeep",
+   "value": 0.35
+  },
+  {
+   "name": "FaceEyesHooded",
+   "value": 0.6
+  },
+  {
+   "name": "FaceEyesSmall",
+   "value": 0.4
+  },
+  {
+   "name": "FaceEyesNarrow",
+   "value": 0.15
+  },
+  {
+   "name": "FaceNoseBridgeWide",
+   "value": 0.25
+  },
+  {
+   "name": "FaceNostrilWide",
+   "value": 0.45
+  },
+  {
+   "name": "FaceNoseTipBig",
+   "value": 0.45
+  },
+  {
+   "name": "FaceNoseLong",
+   "value": 0.35
+  },
+  {
+   "name": "FaceLipLowerFull",
+   "value": 0.5
+  },
+  {
+   "name": "FaceLipsForward",
+   "value": 0.2
+  },
+  {
+   "name": "FacePhiltrumLong",
+   "value": 0.35
+  },
+  {
+   "name": "FaceLipCornersDown",
+   "value": 0.15
+  },
+  {
+   "name": "FaceCheekboneHigh",
+   "value": 0.25
+  },
+  {
+   "name": "FaceCheekHollow",
+   "value": 0.25
+  },
+  {
+   "name": "FaceMidfaceNarrow",
+   "value": 0.2
+  },
+  {
+   "name": "FaceChinWide",
+   "value": 0.35
+  },
+  {
+   "name": "FaceChinTall",
+   "value": 0.35
+  },
+  {
+   "name": "FaceJawAngleNarrow",
+   "value": 0.15
+  },
+  {
+   "name": "FaceJawlineSharp",
+   "value": 0.3
+  },
+  {
+   "name": "eyeBlinkLeft",
+   "value": 0.12
+  },
+  {
+   "name": "eyeBlinkRight",
+   "value": 0.12
+  },
+  {
+   "name": "eyeSquintLeft",
+   "value": 0.12
+  },
+  {
+   "name": "eyeSquintRight",
+   "value": 0.12
+  },
+  {
+   "name": "BodyBodybuilderSize",
+   "value": 0.12
+  },
+  {
+   "name": "BodyNarrowWaist",
+   "value": 0.15
+  },
+  {
+   "name": "FaceEyebrowSize",
+   "value": 0.5
+  },
+  {
+   "name": "FaceLipUpperFull",
+   "value": 0.2
+  }
+ ],
+ "outfit": [
+  {
+   "id": "shirt_pinstripe_dress",
+   "colorway": "Taupe Pinstripe"
+  },
+  {
+   "id": "pants_chino_slim",
+   "colorway": "Cream"
+  }
+ ]
+}

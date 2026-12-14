@@ -175,6 +175,7 @@ namespace ProjectHollywood.UI
 
         private static string LobbyCharacterText(NetworkPlayerCharacter local)
         {
+            if(ProjectHollywood.Gameplay.CreatedCharacters.Active>=0)return ProjectHollywood.Gameplay.CreatedCharacters.PickName;
             int wanted=ProjectHollywood.Progression.PlayerProgress.PlayableSurvivor;
             if(local==null||local.Role.Value!=PlayerRole.Survivor)return ProjectHollywood.Gameplay.SurvivorCharacters.Name(wanted);
             int got=local.SurvivorLook.Value;

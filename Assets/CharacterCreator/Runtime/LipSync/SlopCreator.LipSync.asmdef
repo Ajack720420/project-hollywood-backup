@@ -1,0 +1,23 @@
+{
+    "name": "SlopCreator.LipSync",
+    "rootNamespace": "SlopCreator.LipSync",
+    "references": [
+        "SlopCreator.Characters",
+        "Unity.Timeline"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.timeline",
+            "expression": "1.0.0",
+            "define": "SLOP_TIMELINE"
+        }
+    ],
+    "noEngineReferences": false
+}

@@ -1,0 +1,1037 @@
+{
+  "presets": [
+    {
+      "id": "dre",
+      "displayName": "Dre",
+      "bodyType": "Male",
+      "age": 23,
+      "neighborhood": "East Side",
+      "archetype": "lead / young hustler",
+      "bio": "Tall, slim, always fresh: taper fade with 360 waves and a sharp line-up.",
+      "heightScale": 1.04,
+      "skinTone": 0.74,
+      "undertone": 0.35,
+      "redness": 0.15,
+      "lipTint": 0.2,
+      "oiliness": 0.55,
+      "eyeColor": "DarkBrown",
+      "hair": {
+        "style": "waves_360",
+        "density": 1.0,
+        "fadeHeight": 0.36,
+        "fadeMin": 0.06,
+        "waves": 0.6,
+        "lineUp": 1.0,
+        "color": "#141110"
+      },
+      "beard": {
+        "mustache": 0.0,
+        "chin": 0.0,
+        "jaw": 0.0,
+        "density": 0.0,
+        "color": "#141110"
+      },
+      "shapes": [
+        {
+          "name": "FaceBlackFace",
+          "value": 0.55
+        },
+        {
+          "name": "FaceMasculineSculpt",
+          "value": 0.5
+        },
+        {
+          "name": "FaceChiseledModel",
+          "value": 0.2
+        },
+        {
+          "name": "FaceNoseTipBig",
+          "value": 0.45
+        },
+        {
+          "name": "FaceNoseBridgeWide",
+          "value": 0.35
+        },
+        {
+          "name": "FaceNostrilWide",
+          "value": 0.2
+        },
+        {
+          "name": "FaceLipUpperFull",
+          "value": 0.35
+        },
+        {
+          "name": "FaceLipLowerFull",
+          "value": 0.45
+        },
+        {
+          "name": "FaceJawAngleWide",
+          "value": 0.3
+        },
+        {
+          "name": "FaceJawlineSharp",
+          "value": 0.7
+        },
+        {
+          "name": "FaceChinWide",
+          "value": 0.3
+        },
+        {
+          "name": "FaceCheekboneHigh",
+          "value": 0.5
+        },
+        {
+          "name": "FaceCheekHollow",
+          "value": 0.4
+        },
+        {
+          "name": "FaceEyeTiltUp",
+          "value": 0.4
+        },
+        {
+          "name": "FaceEyesHooded",
+          "value": 0.35
+        },
+        {
+          "name": "FaceEyesNarrow",
+          "value": 0.2
+        },
+        {
+          "name": "FaceBrowRidgeDeep",
+          "value": 0.2
+        },
+        {
+          "name": "FaceBrowDown",
+          "value": 0.2
+        },
+        {
+          "name": "eyeBlinkLeft",
+          "value": 0.1
+        },
+        {
+          "name": "eyeBlinkRight",
+          "value": 0.1
+        },
+        {
+          "name": "eyeSquintLeft",
+          "value": 0.12
+        },
+        {
+          "name": "eyeSquintRight",
+          "value": 0.12
+        },
+        {
+          "name": "BodyBodybuilderDetails",
+          "value": 0.35
+        },
+        {
+          "name": "BodyEmaciated",
+          "value": 0.1
+        }
+      ],
+      "outfitIdeas": [
+        "black puffer jacket",
+        "white tee",
+        "black cargo jeans",
+        "white low-top leather sneakers"
+      ],
+      "accessories": [
+        "diamond stud earrings",
+        "thin gold chain"
+      ],
+      "outfit": [
+        {
+          "id": "tee_heavyweight_crew",
+          "colorway": "Crisp White",
+          "fit": "",
+          "sock": "",
+          "sockStyle": "",
+          "sockStripe": ""
+        },
+        {
+          "id": "cargo_pants_baggy_utility",
+          "colorway": "Tactical Black",
+          "fit": "",
+          "sock": "",
+          "sockStyle": "",
+          "sockStripe": ""
+        },
+        {
+          "id": "sneakers_lowtop_leather",
+          "colorway": "Triple White",
+          "fit": "",
+          "sock": "",
+          "sockStyle": "",
+          "sockStripe": ""
+        },
+        {
+          "id": "chain_cuban_diamond_pendant",
+          "colorway": "",
+          "fit": "",
+          "sock": "",
+          "sockStyle": "",
+          "sockStripe": ""
+        },
+        {
+          "id": "earrings_diamond_studs",
+          "colorway": "",
+          "fit": "",
+          "sock": "",
+          "sockStyle": "",
+          "sockStripe": ""
+        }
+      ]
+    },
+    {
+      "id": "kiara",
+      "displayName": "Kiara",
+      "bodyType": "Female",
+      "age": 21,
+      "neighborhood": "West Side",
+      "archetype": "nail tech / influencer",
+      "bio": "Long knotless braids, gold hoops, never seen without her lashes done.",
+      "heightScale": 0.99,
+      "skinTone": 0.56,
+      "undertone": 0.45,
+      "redness": 0.2,
+      "lipTint": -0.1,
+      "oiliness": 0.55,
+      "eyeColor": "Brown",
+      "hair": {
+        "style": "knotless_braids",
+        "density": 1.0,
+        "fadeHeight": 0.0,
+        "fadeMin": 1.0,
+        "waves": 0.0,
+        "lineUp": 0.95,
+        "color": "#161210"
+      },
+      "beard": {
+        "mustache": 0,
+        "chin": 0,
+        "jaw": 0,
+        "density": 0,
+        "color": "#161210"
+      },
+      "shapes": [
+        {
+          "name": "FaceBlackFace",
+          "value": 0.52
+        },
+        {
+          "name": "FaceChiseledModel",
+          "value": 0.3
+        },
+        {
+          "name": "FaceSculptedNose",
+          "value": 0.3
+        },
+        {
+          "name": "FaceCheekbones",
+          "value": 0.5
+        },
+        {
+          "name": "FaceChinSize",
+          "value": 0.18
+        },
+        {
+          "name": "FaceLipsToMegalips",
+          "value": 0.28
+        },
+        {
+          "name": "FaceNoseSmall",
+          "value": 0.28
+        },
+        {
+          "name": "FaceNoseSnub",
+          "value": 0.18
+        },
+        {
+          "name": "FaceEyesSpacingWide",
+          "value": 0.18
+        },
+        {
+          "name": "FaceBrowDown",
+          "value": 0.2
+        },
+        {
+          "name": "FaceEyesShape",
+          "value": 0.32
+        },
+        {
+          "name": "eyeBlinkLeft",
+          "value": 0.1
+        },
+        {
+          "name": "eyeBlinkRight",
+          "value": 0.1
+        },
+        {
+          "name": "eyeSquintLeft",
+          "value": 0.12
+        },
+        {
+          "name": "eyeSquintRight",
+          "value": 0.12
+        },
+        {
+          "name": "BodyNarrowWaist",
+          "value": 0.3
+        },
+        {
+          "name": "BodyEmaciated",
+          "value": 0.12
+        }
+      ],
+      "outfitIdeas": [
+        "cropped lavender puffer",
+        "white crop tank",
+        "baggy gray cargo pants",
+        "white low-top sneakers"
+      ],
+      "accessories": [
+        "gold hoops",
+        "layered gold chains",
+        "long acrylic nails"
+      ],
+      "outfit": [
+        {
+          "id": "tank_crop_ribbed",
+          "colorway": "White",
+          "fit": "",
+          "sock": "",
+          "sockStyle": "",
+          "sockStripe": ""
+        },
+        {
+          "id": "puffer_cropped_lavender",
+          "colorway": "Lavender",
+          "fit": "",
+          "sock": "",
+          "sockStyle": "",
+          "sockStripe": ""
+        },
+        {
+          "id": "cargo_pants_baggy_utility",
+          "colorway": "Concrete Gray",
+          "fit": "",
+          "sock": "",
+          "sockStyle": "",
+          "sockStripe": ""
+        },
+        {
+          "id": "sneakers_sike_af_one",
+          "colorway": "Triple White",
+          "fit": "",
+          "sock": "",
+          "sockStyle": "",
+          "sockStripe": ""
+        },
+        {
+          "id": "chain_cuban_diamond_pendant",
+          "colorway": "",
+          "fit": "",
+          "sock": "",
+          "sockStyle": "",
+          "sockStripe": ""
+        },
+        {
+          "id": "earrings_gold_hoops",
+          "colorway": "",
+          "fit": "",
+          "sock": "",
+          "sockStyle": "",
+          "sockStripe": ""
+        }
+      ]
+    },
+    {
+      "id": "tay",
+      "displayName": "Tay",
+      "bodyType": "Male",
+      "age": 25,
+      "neighborhood": "Brightmoor",
+      "archetype": "mechanic / quiet one",
+      "bio": "Lanky, freeform locs, full beard, works on cars all day in a beat-up canvas jacket.",
+      "heightScale": 1.06,
+      "skinTone": 0.86,
+      "undertone": 0.2,
+      "redness": 0.1,
+      "lipTint": 0.3,
+      "oiliness": 0.5,
+      "eyeColor": "DarkBrown",
+      "hair": {
+        "style": "freeform_locs",
+        "density": 1.0,
+        "fadeHeight": 0.0,
+        "fadeMin": 1.0,
+        "waves": 0.0,
+        "lineUp": 0.35,
+        "color": "#161210"
+      },
+      "beard": {
+        "mustache": 0.0,
+        "chin": 0.0,
+        "jaw": 0.0,
+        "density": 0.0,
+        "color": "#161210"
+      },
+      "shapes": [
+        {
+          "name": "FaceBlackFace",
+          "value": 0.65
+        },
+        {
+          "name": "FaceMasculineSculpt",
+          "value": 0.5
+        },
+        {
+          "name": "FaceLongFace",
+          "value": 0.25
+        },
+        {
+          "name": "FaceNoseLong",
+          "value": 0.5
+        },
+        {
+          "name": "FaceNoseTipBig",
+          "value": 0.3
+        },
+        {
+          "name": "FaceNoseBridgeWide",
+          "value": 0.2
+        },
+        {
+          "name": "FaceNostrilWide",
+          "value": 0.3
+        },
+        {
+          "name": "FaceLipUpperFull",
+          "value": 0.2
+        },
+        {
+          "name": "FaceLipLowerFull",
+          "value": 0.35
+        },
+        {
+          "name": "FaceCheekboneHigh",
+          "value": 0.6
+        },
+        {
+          "name": "FaceCheekHollow",
+          "value": 0.6
+        },
+        {
+          "name": "FaceBrowRidgeDeep",
+          "value": 0.4
+        },
+        {
+          "name": "FaceEyesDeep",
+          "value": 0.4
+        },
+        {
+          "name": "FaceEyesHooded",
+          "value": 0.5
+        },
+        {
+          "name": "FaceChinTall",
+          "value": 0.4
+        },
+        {
+          "name": "FaceHeadNarrow",
+          "value": 0.3
+        },
+        {
+          "name": "FaceEyesSpacing",
+          "value": 0.15
+        },
+        {
+          "name": "FaceBrowDown",
+          "value": 0.2
+        },
+        {
+          "name": "eyeBlinkLeft",
+          "value": 0.1
+        },
+        {
+          "name": "eyeBlinkRight",
+          "value": 0.1
+        },
+        {
+          "name": "eyeSquintLeft",
+          "value": 0.12
+        },
+        {
+          "name": "eyeSquintRight",
+          "value": 0.12
+        },
+        {
+          "name": "AnimGlare",
+          "value": 0.08
+        },
+        {
+          "name": "BodyEmaciated",
+          "value": 0.25
+        }
+      ],
+      "outfitIdeas": [
+        "worn brown duck-canvas work jacket",
+        "black hoodie",
+        "distressed cargo jeans",
+        "wheat work boots"
+      ],
+      "accessories": [
+        "gold rope chain",
+        "neck tattoo (script)"
+      ],
+      "outfit": [
+        {
+          "id": "hoodie_heavyweight_oversized",
+          "colorway": "Jet Black",
+          "fit": "",
+          "sock": "",
+          "sockStyle": "",
+          "sockStripe": ""
+        },
+        {
+          "id": "work_jacket_duck_canvas",
+          "colorway": "",
+          "fit": "",
+          "sock": "",
+          "sockStyle": "",
+          "sockStripe": ""
+        },
+        {
+          "id": "cargo_pants_baggy_utility",
+          "colorway": "",
+          "fit": "",
+          "sock": "",
+          "sockStyle": "",
+          "sockStripe": ""
+        },
+        {
+          "id": "boots_wheat_work",
+          "colorway": "Wheat Nubuck",
+          "fit": "",
+          "sock": "",
+          "sockStyle": "",
+          "sockStripe": ""
+        },
+        {
+          "id": "chain_cuban_diamond_pendant",
+          "colorway": "",
+          "fit": "",
+          "sock": "",
+          "sockStyle": "",
+          "sockStripe": ""
+        }
+      ]
+    },
+    {
+      "id": "nia",
+      "displayName": "Nia",
+      "bodyType": "Female",
+      "age": 24,
+      "neighborhood": "7 Mile",
+      "archetype": "hair stylist",
+      "bio": "Sleek high ponytail, laid edges, curvy and confident.",
+      "heightScale": 0.98,
+      "skinTone": 0.63,
+      "undertone": 0.4,
+      "redness": 0.2,
+      "lipTint": 0.0,
+      "oiliness": 0.55,
+      "eyeColor": "Brown",
+      "hair": {
+        "style": "ponytail_sleek",
+        "density": 1.0,
+        "fadeHeight": 0.0,
+        "fadeMin": 1.0,
+        "waves": 0.0,
+        "lineUp": 0.95,
+        "color": "#161210"
+      },
+      "beard": {
+        "mustache": 0,
+        "chin": 0,
+        "jaw": 0,
+        "density": 0,
+        "color": "#161210"
+      },
+      "shapes": [
+        {
+          "name": "FaceBlackFace",
+          "value": 0.62
+        },
+        {
+          "name": "FaceChiseledModel",
+          "value": 0.22
+        },
+        {
+          "name": "FaceSculptedNose",
+          "value": 0.28
+        },
+        {
+          "name": "FaceRoundFace",
+          "value": 0.38
+        },
+        {
+          "name": "FaceCheeksSize",
+          "value": 0.28
+        },
+        {
+          "name": "FaceJawWidth",
+          "value": 0.22
+        },
+        {
+          "name": "FaceNoseWide",
+          "value": 0.22
+        },
+        {
+          "name": "FaceMouthWidth",
+          "value": 0.2
+        },
+        {
+          "name": "FaceLipsToMegalips",
+          "value": 0.34
+        },
+        {
+          "name": "FaceBrowDown",
+          "value": 0.2
+        },
+        {
+          "name": "FaceEyesShape",
+          "value": 0.14
+        },
+        {
+          "name": "eyeBlinkLeft",
+          "value": 0.1
+        },
+        {
+          "name": "eyeBlinkRight",
+          "value": 0.1
+        },
+        {
+          "name": "eyeSquintLeft",
+          "value": 0.12
+        },
+        {
+          "name": "eyeSquintRight",
+          "value": 0.12
+        },
+        {
+          "name": "BodyBigHips",
+          "value": 0.45
+        },
+        {
+          "name": "BodyAssLarge",
+          "value": 0.5
+        },
+        {
+          "name": "BodyNarrowWaist",
+          "value": 0.35
+        },
+        {
+          "name": "BodySuperBreast",
+          "value": 0.2
+        }
+      ],
+      "outfitIdeas": [
+        "black puffer with fur-trim hood",
+        "gray crop hoodie",
+        "gray fleece sweatpants",
+        "white sneakers"
+      ],
+      "accessories": [
+        "gold hoops",
+        "gold chain"
+      ],
+      "outfit": [
+        {
+          "id": "hoodie_heavyweight_oversized",
+          "colorway": "Heather Gray",
+          "fit": "",
+          "sock": "",
+          "sockStyle": "",
+          "sockStripe": ""
+        },
+        {
+          "id": "puffer_cropped_lavender",
+          "colorway": "Matte Black",
+          "fit": "",
+          "sock": "",
+          "sockStyle": "",
+          "sockStripe": ""
+        },
+        {
+          "id": "sweatpants_heavy_fleece",
+          "colorway": "Heather Gray",
+          "fit": "",
+          "sock": "",
+          "sockStyle": "",
+          "sockStripe": ""
+        },
+        {
+          "id": "sneakers_lowtop_leather",
+          "colorway": "Triple White",
+          "fit": "",
+          "sock": "",
+          "sockStyle": "",
+          "sockStripe": ""
+        },
+        {
+          "id": "chain_cuban_diamond_pendant",
+          "colorway": "",
+          "fit": "",
+          "sock": "",
+          "sockStyle": "",
+          "sockStripe": ""
+        },
+        {
+          "id": "earrings_gold_hoops",
+          "colorway": "",
+          "fit": "",
+          "sock": "",
+          "sockStyle": "",
+          "sockStripe": ""
+        }
+      ]
+    },
+    {
+      "id": "big_mook",
+      "displayName": "Big Mook",
+      "bodyType": "Male",
+      "age": 26,
+      "neighborhood": "East Side",
+      "archetype": "barbershop owner",
+      "bio": "Big, calm, glasses and a full beard; everybody's big brother.",
+      "heightScale": 1.03,
+      "skinTone": 0.8,
+      "undertone": 0.25,
+      "redness": 0.12,
+      "lipTint": 0.25,
+      "oiliness": 0.65,
+      "eyeColor": "DarkBrown",
+      "hair": {
+        "style": "twists",
+        "density": 1.0,
+        "fadeHeight": 0.18,
+        "fadeMin": 0.35,
+        "waves": 0.0,
+        "lineUp": 0.9,
+        "color": "#161210"
+      },
+      "beard": {
+        "mustache": 0.8,
+        "chin": 0.9,
+        "jaw": 0.9,
+        "density": 0.34,
+        "color": "#161210"
+      },
+      "shapes": [
+        {
+          "name": "FaceBlackFace",
+          "value": 0.7
+        },
+        {
+          "name": "FaceMasculineSculpt",
+          "value": 0.4
+        },
+        {
+          "name": "FaceRoundFace",
+          "value": 0.5
+        },
+        {
+          "name": "FaceCheekFull",
+          "value": 0.8
+        },
+        {
+          "name": "FaceHeadWide",
+          "value": 0.6
+        },
+        {
+          "name": "FaceMidfaceWide",
+          "value": 0.5
+        },
+        {
+          "name": "FaceJawAngleWide",
+          "value": 0.5
+        },
+        {
+          "name": "FaceNostrilWide",
+          "value": 0.6
+        },
+        {
+          "name": "FaceNoseTipBig",
+          "value": 0.6
+        },
+        {
+          "name": "FaceNoseBridgeWide",
+          "value": 0.5
+        },
+        {
+          "name": "FaceNoseBridgeLow",
+          "value": 0.3
+        },
+        {
+          "name": "FaceLipUpperFull",
+          "value": 0.4
+        },
+        {
+          "name": "FaceLipLowerFull",
+          "value": 0.6
+        },
+        {
+          "name": "FaceChinWide",
+          "value": 0.5
+        },
+        {
+          "name": "FaceEyesSmall",
+          "value": 0.3
+        },
+        {
+          "name": "FaceLowerLidUp",
+          "value": 0.2
+        },
+        {
+          "name": "FaceBrowDown",
+          "value": 0.2
+        },
+        {
+          "name": "eyeBlinkLeft",
+          "value": 0.1
+        },
+        {
+          "name": "eyeBlinkRight",
+          "value": 0.1
+        },
+        {
+          "name": "eyeSquintLeft",
+          "value": 0.12
+        },
+        {
+          "name": "eyeSquintRight",
+          "value": 0.12
+        },
+        {
+          "name": "BodyHeavy",
+          "value": 0.85
+        },
+        {
+          "name": "BodyBodybuilderSize",
+          "value": 0.2
+        }
+      ],
+      "outfitIdeas": [
+        "black denim work jacket",
+        "cream hoodie",
+        "baggy black jeans",
+        "white sneakers"
+      ],
+      "accessories": [
+        "gold frame glasses",
+        "gold chain",
+        "gold watch"
+      ],
+      "outfit": [
+        {
+          "id": "hoodie_heavyweight_oversized",
+          "colorway": "Cream",
+          "fit": "",
+          "sock": "",
+          "sockStyle": "",
+          "sockStripe": ""
+        },
+        {
+          "id": "work_jacket_duck_canvas",
+          "colorway": "Faded Black",
+          "fit": "",
+          "sock": "",
+          "sockStyle": "",
+          "sockStripe": ""
+        },
+        {
+          "id": "cargo_jeans_stacked",
+          "colorway": "Washed Black",
+          "fit": "",
+          "sock": "",
+          "sockStyle": "",
+          "sockStripe": ""
+        },
+        {
+          "id": "sneakers_lowtop_leather",
+          "colorway": "Triple White",
+          "fit": "",
+          "sock": "",
+          "sockStyle": "",
+          "sockStripe": ""
+        },
+        {
+          "id": "eyewear_round_gold",
+          "colorway": "",
+          "fit": "",
+          "sock": "",
+          "sockStyle": "",
+          "sockStripe": ""
+        },
+        {
+          "id": "chain_cuban_diamond_pendant",
+          "colorway": "",
+          "fit": "",
+          "sock": "",
+          "sockStyle": "",
+          "sockStripe": ""
+        },
+        {
+          "id": "watch_iced_presidential",
+          "colorway": "",
+          "fit": "",
+          "sock": "",
+          "sockStyle": "",
+          "sockStripe": ""
+        }
+      ]
+    },
+    {
+      "id": "jada",
+      "displayName": "Jada",
+      "bodyType": "Female",
+      "age": 20,
+      "neighborhood": "Midtown",
+      "archetype": "college student",
+      "bio": "Natural afro puff, cozy sherpa hoodie, studying nursing at Wayne State.",
+      "heightScale": 0.97,
+      "skinTone": 0.68,
+      "undertone": 0.2,
+      "redness": 0.2,
+      "lipTint": 0.1,
+      "oiliness": 0.5,
+      "eyeColor": "DarkBrown",
+      "hair": {
+        "style": "afro_puff",
+        "density": 1.0,
+        "fadeHeight": 0.0,
+        "fadeMin": 1.0,
+        "waves": 0.0,
+        "lineUp": 0.85,
+        "color": "#161210"
+      },
+      "beard": {
+        "mustache": 0,
+        "chin": 0,
+        "jaw": 0,
+        "density": 0,
+        "color": "#161210"
+      },
+      "shapes": [
+        {
+          "name": "FaceBlackFace",
+          "value": 0.55
+        },
+        {
+          "name": "FaceChiseledModel",
+          "value": 0.18
+        },
+        {
+          "name": "FaceSculptedNose",
+          "value": 0.25
+        },
+        {
+          "name": "FaceRoundFace",
+          "value": 0.24
+        },
+        {
+          "name": "FaceCheeksSize",
+          "value": 0.18
+        },
+        {
+          "name": "FaceNoseSmall",
+          "value": 0.2
+        },
+        {
+          "name": "FaceEyesShape",
+          "value": 0.22
+        },
+        {
+          "name": "FaceEyesSpacingWide",
+          "value": 0.12
+        },
+        {
+          "name": "FaceBrowDown",
+          "value": 0.2
+        },
+        {
+          "name": "eyeBlinkLeft",
+          "value": 0.1
+        },
+        {
+          "name": "eyeBlinkRight",
+          "value": 0.1
+        },
+        {
+          "name": "eyeSquintLeft",
+          "value": 0.12
+        },
+        {
+          "name": "eyeSquintRight",
+          "value": 0.12
+        },
+        {
+          "name": "FaceLipsToMegalips",
+          "value": 0.22
+        }
+      ],
+      "outfitIdeas": [
+        "maroon puffer jacket",
+        "cream sherpa hoodie",
+        "black cargo pants",
+        "wheat work boots"
+      ],
+      "accessories": [
+        "small gold hoops"
+      ],
+      "outfit": [
+        {
+          "id": "hoodie_heavyweight_oversized",
+          "colorway": "Cream",
+          "fit": "",
+          "sock": "",
+          "sockStyle": "",
+          "sockStripe": ""
+        },
+        {
+          "id": "puffer_cropped_lavender",
+          "colorway": "Maroon",
+          "fit": "",
+          "sock": "",
+          "sockStyle": "",
+          "sockStripe": ""
+        },
+        {
+          "id": "cargo_pants_baggy_utility",
+          "colorway": "Tactical Black",
+          "fit": "",
+          "sock": "",
+          "sockStyle": "",
+          "sockStripe": ""
+        },
+        {
+          "id": "boots_wheat_work",
+          "colorway": "Wheat Nubuck",
+          "fit": "",
+          "sock": "",
+          "sockStyle": "",
+          "sockStripe": ""
+        },
+        {
+          "id": "earrings_gold_hoops",
+          "colorway": "",
+          "fit": "",
+          "sock": "",
+          "sockStyle": "",
+          "sockStripe": ""
+        }
+      ]
+    }
+  ]
+}

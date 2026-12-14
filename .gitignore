@@ -74,3 +74,9 @@ sysinfo.txt
 # Footage made for review (videos too big for git) and build/capture logs left at the project root
 /Recordings_Compressed/
 /*.log
+
+# Slop Creator characters (2026-11-29): meshes and textures derived from purchased assets, and voice recordings. Never commit or upload.
+Assets/CharacterCreator/Characters/
+Assets/CharacterCreator/Characters.meta
+Assets/CharacterCreator/LipSync/
+Assets/CharacterCreator/LipSync.meta

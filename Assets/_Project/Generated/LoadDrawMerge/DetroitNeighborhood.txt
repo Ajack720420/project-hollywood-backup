@@ -1,5 +1,5 @@
-# DetroitNeighborhood draw merge at load (2026-11-17 21:57): max 6000 vertices, 24 m cells, group by root, any held ancestor left out, outdoor pieces only
-# 1472 renderers (1893 draw slots) into 514 meshes, 803k vertices; 825 candidates alone in every bucket stay as they are
+# DetroitNeighborhood draw merge at load (2026-12-12 13:16): max 6000 vertices, 24 m cells, group by root, any held ancestor left out, outdoor pieces only
+# 1490 renderers (1910 draw slots) into 523 meshes, 799k vertices; 835 candidates alone in every bucket stay as they are
 # M <tab> asset <tab> mesh <tab> origin <tab> cast <tab> receive <tab> layer <tab> light probes <tab> reflection probes <tab> rendering layers
 # S <tab> root index <tab> child indices <tab> mesh <tab> vertices <tab> world position <tab> submesh <tab> material
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-4_0_-3.asset	Cell_-4_0_-3	-84,0,-60	1	1	0	1	1	1
@@ -115,10 +115,10 @@ S	6	4/11	Grass_-5_-6_WeedsCard	156	0,0,0	0	WeedsCard
 S	6	4/29	Grass_-6_-5_WeedsCard	180	0,0,0	0	WeedsCard
 S	6	4/30	Grass_-5_-5_WeedsCard	156	0,0,0	0	WeedsCard
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-3_0_-3.asset	LDM -3_0_-3 #7	-60,0,-60	1	1	0	1	1	1
-S	26	0/5	Woodland boulder 5	2134	-54.153,1.236,-48.509	1	Woodland boulder moss
+S	26	0/5	Woodland boulder 5	2134	-54.153,0.756,-48.509	1	Woodland boulder moss
 S	26	0/9	Woodland boulder 9	1954	-51.238,1.227,-54.882	1	Woodland boulder moss
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-3_0_-3.asset	LDM -3_0_-3 #8	-60,0,-60	1	1	0	1	1	1
-S	26	0/5	Woodland boulder 5	2134	-54.153,1.236,-48.509	0	Woodland boulder stone
+S	26	0/5	Woodland boulder 5	2134	-54.153,0.756,-48.509	0	Woodland boulder stone
 S	26	0/9	Woodland boulder 9	1954	-51.238,1.227,-54.882	0	Woodland boulder stone
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-3_0_-2.asset	Cell_-3_0_-2	-60,0,-36	1	1	0	1	1	1
 S	6	1/1/171/0/0	Model_Tubular_fence_support_Brushed_galvanized_steel	150	-72,6.05,-27	0	Brushed galvanized steel
@@ -135,8 +135,8 @@ S	6	4/46	Grass_-5_-4_GrassCard	1644	0,0,0	0	GrassCard
 S	6	4/48	Grass_-6_-3_GrassCard	1912	0,0,0	0	GrassCard
 S	6	4/49	Grass_-5_-3_GrassCard	1564	0,0,0	0	GrassCard
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-3_0_-2.asset	LDM -3_0_-2 #2	-60,0,-36	1	1	0	1	1	1
-S	6	2/96	DHB_Shrub_Yew_M	536	-55.448,0.491,-34.591	0	Leaves_Yew
-S	6	2/148	DHB_Shrub_Yew_M	536	-63.283,0.474,-25.977	0	Leaves_Yew
+S	6	2/96	DHB_Shrub_Yew_M	536	-53.487,-0.033,-34.2	0	Leaves_Yew
+S	6	2/148	DHB_Shrub_Yew_M	536	-63.283,-0.034,-25.977	0	Leaves_Yew
 S	6	2/198	DHB_Shrub_Yew_M	536	-67.776,-0.023,-32.692	0	Leaves_Yew
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-3_0_-2.asset	LDM -3_0_-2 #3	-60,0,-36	1	1	0	1	1	1
 S	6	1/1/170/0/1	Model_Galvanized_fence_post_Satin_graphite_steel	224	-72.003,-0.045,-27	0	Satin graphite steel
@@ -153,15 +153,15 @@ S	6	4/47	Grass_-5_-4_WeedsCard	108	0,0,0	0	WeedsCard
 S	6	4/50	Grass_-5_-3_WeedsCard	120	0,0,0	0	WeedsCard
 S	6	4/51	Grass_-6_-3_WeedsCard	156	0,0,0	0	WeedsCard
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-3_0_-2.asset	LDM -3_0_-2 #5	-60,0,-36	1	1	0	1	1	1
-S	26	0/12	Woodland boulder 12	2175	-54.096,1.05,-40.351	1	Woodland boulder moss
-S	26	0/16	Woodland boulder 16	1771	-53.448,1.122,-38.399	1	Woodland boulder moss
-S	26	0/18	Woodland boulder 18	1979	-53.893,1.378,-42.924	1	Woodland boulder moss
-S	26	0/23	Woodland boulder 23	2048	-53.382,1.156,-25.511	1	Woodland boulder moss
+S	26	0/12	Woodland boulder 12	2175	-51.8,0.356,-45.894	1	Woodland boulder moss
+S	26	0/16	Woodland boulder 16	1771	-52.122,0.434,-31.729	1	Woodland boulder moss
+S	26	0/18	Woodland boulder 18	1979	-58.881,0.688,-46.257	1	Woodland boulder moss
+S	26	0/23	Woodland boulder 23	2048	-52.384,0.264,-24.844	1	Woodland boulder moss
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-3_0_-2.asset	LDM -3_0_-2 #6	-60,0,-36	1	1	0	1	1	1
-S	26	0/12	Woodland boulder 12	2175	-54.096,1.05,-40.351	0	Woodland boulder stone
-S	26	0/16	Woodland boulder 16	1771	-53.448,1.122,-38.399	0	Woodland boulder stone
-S	26	0/18	Woodland boulder 18	1979	-53.893,1.378,-42.924	0	Woodland boulder stone
-S	26	0/23	Woodland boulder 23	2048	-53.382,1.156,-25.511	0	Woodland boulder stone
+S	26	0/12	Woodland boulder 12	2175	-51.8,0.356,-45.894	0	Woodland boulder stone
+S	26	0/16	Woodland boulder 16	1771	-52.122,0.434,-31.729	0	Woodland boulder stone
+S	26	0/18	Woodland boulder 18	1979	-58.881,0.688,-46.257	0	Woodland boulder stone
+S	26	0/23	Woodland boulder 23	2048	-52.384,0.264,-24.844	0	Woodland boulder stone
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-3_0_-1.asset	Cell_-3_0_-1	-60,0,-12	1	1	0	1	1	1
 S	6	1/1/141/0/0	Model_Tubular_fence_support_Brushed_galvanized_steel	150	-72,6.05,-9	0	Brushed galvanized steel
 S	6	1/1/146/0/0	Model_Tubular_fence_support_Brushed_galvanized_steel	150	-72,6.05,-12	0	Brushed galvanized steel
@@ -175,19 +175,19 @@ S	6	4/53	Grass_-5_-2_GrassCard	1028	0,0,0	0	GrassCard
 S	6	4/56	Grass_-6_-1_GrassCard	1664	0,0,0	0	GrassCard
 S	6	4/57	Grass_-5_-1_GrassCard	1084	0,0,0	0	GrassCard
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-3_0_-1.asset	LDM -3_0_-1 #2	-60,0,-12	1	1	0	1	1	1
-S	6	2/147	DHB_Shrub_Overgrown	742	-63.87,0.786,-14.426	0	Leaves_Overgrown
-S	6	2/165	DHB_Shrub_Overgrown	742	-52.408,0.728,-17.271	0	Leaves_Overgrown
+S	6	2/147	DHB_Shrub_Overgrown	742	-63.87,0.064,-14.426	0	Leaves_Overgrown
+S	6	2/165	DHB_Shrub_Overgrown	742	-52.408,0.111,-17.271	0	Leaves_Overgrown
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-3_0_-1.asset	LDM -3_0_-1 #3	-60,0,-12	1	1	0	1	1	1
-S	6	2/91	DHB_Shrub_Juniper	526	-60.502,0.094,-23.785	0	Leaves_Spruce
-S	6	2/101	DHB_Shrub_Juniper	526	-63.695,0.563,-15.361	0	Leaves_Spruce
-S	6	2/153	DHB_Shrub_Juniper	526	-53.622,0.586,-16.647	0	Leaves_Spruce
+S	6	2/91	DHB_Shrub_Juniper	526	-62.502,-0.144,-23.785	0	Leaves_Spruce
+S	6	2/101	DHB_Shrub_Juniper	526	-63.695,-0.121,-15.361	0	Leaves_Spruce
+S	6	2/153	DHB_Shrub_Juniper	526	-50.665,-0.117,-15.423	0	Leaves_Spruce
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-3_0_-1.asset	LDM -3_0_-1 #4	-60,0,-12	1	1	0	1	1	1
-S	6	2/122	DHB_Shrub_Yew_M	536	-64.01,0.557,-17.055	0	Leaves_Yew
-S	6	2/149	DHB_Shrub_Yew_M	536	-62.82,0.526,-20.733	0	Leaves_Yew
-S	6	2/155	DHB_Shrub_Yew_M	536	-52.543,0.616,-4.522	0	Leaves_Yew
-S	6	2/162	DHB_Shrub_Yew_M	536	-65.448,0.544,-9.029	0	Leaves_Yew
-S	6	2/172	DHB_Shrub_Yew_M	536	-51.623,0.39,-13.292	0	Leaves_Yew
-S	6	2/194	DHB_Shrub_Yew_M	536	-60.359,0.317,-18.953	0	Leaves_Yew
+S	6	2/122	DHB_Shrub_Yew_M	536	-64.01,-0.034,-17.055	0	Leaves_Yew
+S	6	2/149	DHB_Shrub_Yew_M	536	-62.82,-0.038,-20.733	0	Leaves_Yew
+S	6	2/155	DHB_Shrub_Yew_M	536	-50.988,-0.046,-6.85	0	Leaves_Yew
+S	6	2/162	DHB_Shrub_Yew_M	536	-65.448,-0.032,-9.029	0	Leaves_Yew
+S	6	2/172	DHB_Shrub_Yew_M	536	-51.623,-0.034,-13.292	0	Leaves_Yew
+S	6	2/194	DHB_Shrub_Yew_M	536	-62.713,-0.037,-18.484	0	Leaves_Yew
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-3_0_-1.asset	LDM -3_0_-1 #5	-60,0,-12	1	1	0	1	1	1
 S	6	1/1/140/0/1	Model_Galvanized_fence_post_Satin_graphite_steel	224	-72.003,-0.045,-9	0	Satin graphite steel
 S	6	1/1/145/0/1	Model_Galvanized_fence_post_Satin_graphite_steel	224	-72.003,-0.045,-12	0	Satin graphite steel
@@ -201,17 +201,24 @@ S	6	4/55	Grass_-6_-2_WeedsCard	144	0,0,0	0	WeedsCard
 S	6	4/58	Grass_-6_-1_WeedsCard	192	0,0,0	0	WeedsCard
 S	6	4/59	Grass_-5_-1_WeedsCard	156	0,0,0	0	WeedsCard
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-3_0_-1.asset	LDM -3_0_-1 #7	-60,0,-12	1	1	0	1	1	1
-S	26	0/1	Woodland boulder 1	2235	-54.535,1.012,-15.896	1	Woodland boulder moss
-S	26	0/4	Woodland boulder 4	2178	-54.439,1.184,-8.954	1	Woodland boulder moss
-S	26	0/6	Woodland boulder 6	2062	-52.108,1.172,-17.967	1	Woodland boulder moss
-S	26	0/7	Woodland boulder 7	2343	-62.397,1.985,-5.059	1	Woodland boulder moss
-S	26	0/22	Woodland boulder 22	1947	-53.273,1.168,-13.196	1	Woodland boulder moss
+S	26	0/1	Woodland boulder 1	2235	-52.392,0.443,-21.07	1	Woodland boulder moss
+S	26	0/4	Woodland boulder 4	2178	-66.601,0.552,-11.373	1	Woodland boulder moss
+S	26	0/6	Woodland boulder 6	2062	-52.108,0.561,-17.967	1	Woodland boulder moss
+S	26	0/7	Woodland boulder 7	2343	-67.201,0.691,-7.049	1	Woodland boulder moss
+S	26	0/22	Woodland boulder 22	1947	-51.495,0.499,-10.536	1	Woodland boulder moss
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-3_0_-1.asset	LDM -3_0_-1 #8	-60,0,-12	1	1	0	1	1	1
-S	26	0/1	Woodland boulder 1	2235	-54.535,1.012,-15.896	0	Woodland boulder stone
-S	26	0/4	Woodland boulder 4	2178	-54.439,1.184,-8.954	0	Woodland boulder stone
-S	26	0/6	Woodland boulder 6	2062	-52.108,1.172,-17.967	0	Woodland boulder stone
-S	26	0/7	Woodland boulder 7	2343	-62.397,1.985,-5.059	0	Woodland boulder stone
-S	26	0/22	Woodland boulder 22	1947	-53.273,1.168,-13.196	0	Woodland boulder stone
+S	26	0/1	Woodland boulder 1	2235	-52.392,0.443,-21.07	0	Woodland boulder stone
+S	26	0/4	Woodland boulder 4	2178	-66.601,0.552,-11.373	0	Woodland boulder stone
+S	26	0/6	Woodland boulder 6	2062	-52.108,0.561,-17.967	0	Woodland boulder stone
+S	26	0/7	Woodland boulder 7	2343	-67.201,0.691,-7.049	0	Woodland boulder stone
+S	26	0/22	Woodland boulder 22	1947	-51.495,0.499,-10.536	0	Woodland boulder stone
+M	Assets/_Project/Generated/LoadDrawMerge/Cell_-3_0_-1.asset	LDM -3_0_-1 #9	-60,0,-12	1	1	0	1	1	1
+S	37	2/1/0	Prop_LampPoleBase	231	-50.6,0,-5.95	0	Prop cast iron base
+S	37	2/1/1	Prop_LampAccessDoor	600	-50.6,0.24,-5.832	0	Prop cast iron base
+M	Assets/_Project/Generated/LoadDrawMerge/Cell_-3_0_-1.asset	LDM -3_0_-1 #10	-60,0,-12	1	1	0	1	1	1
+S	37	2/1/2	Prop_LampPoleShaft	115	-50.6,0,-5.95	0	Prop lamp pole paint (graphite)
+S	37	2/1/3	Prop_LampNeck	68	-50.6,4.62,-5.95	0	Prop lamp pole paint (graphite)
+S	37	2/1/4	Prop_LampCanopy	297	-50.6,4.865,-5.95	0	Prop lamp pole paint (graphite)
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-3_0_0.asset	Cell_-3_0_0	-60,0,12	1	1	0	1	1	1
 S	6	1/1/91/0/0	Model_Tubular_fence_support_Brushed_galvanized_steel	150	-72,6.05,21	0	Brushed galvanized steel
 S	6	1/1/96/0/0	Model_Tubular_fence_support_Brushed_galvanized_steel	150	-72,6.05,18	0	Brushed galvanized steel
@@ -224,16 +231,16 @@ S	6	4/61	Grass_-6_0_GrassCard	1272	0,0,0	0	GrassCard
 S	6	4/64	Grass_-6_1_GrassCard	1812	0,0,0	0	GrassCard
 S	6	4/66	Grass_-5_1_GrassCard	1388	0,0,0	0	GrassCard
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-3_0_0.asset	LDM -3_0_0 #2	-60,0,12	1	1	0	1	1	1
-S	6	2/86	DHB_Shrub_Juniper	526	-52.611,0.658,22.02	0	Leaves_Spruce
-S	6	2/104	DHB_Shrub_Juniper	526	-66.727,0.246,12.988	0	Leaves_Spruce
-S	6	2/125	DHB_Shrub_Juniper	526	-52.808,0.92,8.952	0	Leaves_Spruce
-S	6	2/178	DHB_Shrub_Juniper	526	-64.609,1.006,22.098	0	Leaves_Spruce
+S	6	2/86	DHB_Shrub_Juniper	526	-52.611,-0.157,22.02	0	Leaves_Spruce
+S	6	2/104	DHB_Shrub_Juniper	526	-66.727,-0.101,12.988	0	Leaves_Spruce
+S	6	2/125	DHB_Shrub_Juniper	526	-52.808,-0.139,8.952	0	Leaves_Spruce
+S	6	2/178	DHB_Shrub_Juniper	526	-64.609,-0.053,22.098	0	Leaves_Spruce
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-3_0_0.asset	LDM -3_0_0 #3	-60,0,12	1	1	0	1	1	1
-S	6	2/88	DHB_Shrub_Yew_M	536	-50.956,0.42,14.104	0	Leaves_Yew
-S	6	2/111	DHB_Shrub_Yew_M	536	-62.067,1.513,3.892	0	Leaves_Yew
-S	6	2/114	DHB_Shrub_Yew_M	536	-53.362,1.045,17.865	0	Leaves_Yew
-S	6	2/118	DHB_Shrub_Yew_M	536	-61.905,1.55,11.139	0	Leaves_Yew
-S	6	2/191	DHB_Shrub_Yew_M	536	-66.161,0.514,13.297	0	Leaves_Yew
+S	6	2/88	DHB_Shrub_Yew_M	536	-50.956,0.007,14.104	0	Leaves_Yew
+S	6	2/111	DHB_Shrub_Yew_M	536	-64.067,-0.061,6.886	0	Leaves_Yew
+S	6	2/114	DHB_Shrub_Yew_M	536	-53.362,-0.038,17.865	0	Leaves_Yew
+S	6	2/118	DHB_Shrub_Yew_M	536	-62.644,-0.019,11.445	0	Leaves_Yew
+S	6	2/191	DHB_Shrub_Yew_M	536	-66.161,0.114,13.297	0	Leaves_Yew
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-3_0_0.asset	LDM -3_0_0 #4	-60,0,12	1	1	0	1	1	1
 S	6	1/1/90/0/1	Model_Galvanized_fence_post_Satin_graphite_steel	224	-72.003,-0.045,21	0	Satin graphite steel
 S	6	1/1/95/0/1	Model_Galvanized_fence_post_Satin_graphite_steel	224	-72.003,-0.045,18	0	Satin graphite steel
@@ -246,11 +253,18 @@ S	6	4/63	Grass_-5_0_WeedsCard	96	0,0,0	0	WeedsCard
 S	6	4/65	Grass_-6_1_WeedsCard	228	0,0,0	0	WeedsCard
 S	6	4/67	Grass_-5_1_WeedsCard	120	0,0,0	0	WeedsCard
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-3_0_0.asset	LDM -3_0_0 #6	-60,0,12	1	1	0	1	1	1
-S	26	0/8	Woodland boulder 8	2180	-63.08,2.017,14.65	1	Woodland boulder moss
-S	26	0/11	Woodland boulder 11	2070	-63.928,1.814,14.511	1	Woodland boulder moss
+S	26	0/8	Woodland boulder 8	2180	-63.08,0.459,14.65	1	Woodland boulder moss
+S	26	0/11	Woodland boulder 11	2070	-63.928,0.274,14.511	1	Woodland boulder moss
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-3_0_0.asset	LDM -3_0_0 #7	-60,0,12	1	1	0	1	1	1
-S	26	0/8	Woodland boulder 8	2180	-63.08,2.017,14.65	0	Woodland boulder stone
-S	26	0/11	Woodland boulder 11	2070	-63.928,1.814,14.511	0	Woodland boulder stone
+S	26	0/8	Woodland boulder 8	2180	-63.08,0.459,14.65	0	Woodland boulder stone
+S	26	0/11	Woodland boulder 11	2070	-63.928,0.274,14.511	0	Woodland boulder stone
+M	Assets/_Project/Generated/LoadDrawMerge/Cell_-3_0_0.asset	LDM -3_0_0 #8	-60,0,12	1	1	0	1	1	1
+S	37	2/3/0	Prop_LampPoleBase	231	-66.6,0,5.95	0	Prop cast iron base
+S	37	2/3/1	Prop_LampAccessDoor	600	-66.6,0.24,6.068	0	Prop cast iron base
+M	Assets/_Project/Generated/LoadDrawMerge/Cell_-3_0_0.asset	LDM -3_0_0 #9	-60,0,12	1	1	0	1	1	1
+S	37	2/3/2	Prop_LampPoleShaft	115	-66.6,0,5.95	0	Prop lamp pole paint (graphite)
+S	37	2/3/3	Prop_LampNeck	68	-66.6,4.62,5.95	0	Prop lamp pole paint (graphite)
+S	37	2/3/4	Prop_LampCanopy	297	-66.6,4.865,5.95	0	Prop lamp pole paint (graphite)
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-3_0_1.asset	Cell_-3_0_1	-60,0,36	1	1	0	1	1	1
 S	6	1/1/51/0/0	Model_Tubular_fence_support_Brushed_galvanized_steel	150	-72,6.05,45	0	Brushed galvanized steel
 S	6	1/1/56/0/0	Model_Tubular_fence_support_Brushed_galvanized_steel	150	-72,6.05,42	0	Brushed galvanized steel
@@ -266,13 +280,13 @@ S	6	4/70	Grass_-5_2_GrassCard	1148	0,0,0	0	GrassCard
 S	6	4/72	Grass_-6_3_GrassCard	2132	0,0,0	0	GrassCard
 S	6	4/73	Grass_-5_3_GrassCard	1428	0,0,0	0	GrassCard
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-3_0_1.asset	LDM -3_0_1 #2	-60,0,36	1	1	0	1	1	1
-S	6	2/128	DHB_Shrub_Overgrown	742	-53.69,1.061,25.779	0	Leaves_Overgrown
-S	6	2/157	DHB_Shrub_Overgrown	742	-50.605,0.341,33.175	0	Leaves_Overgrown
-S	6	2/182	DHB_Shrub_Overgrown	742	-54.608,0.785,45.878	0	Leaves_Overgrown
+S	6	2/128	DHB_Shrub_Overgrown	742	-52.582,0.052,25.32	0	Leaves_Overgrown
+S	6	2/157	DHB_Shrub_Overgrown	742	-50.605,0.135,33.175	0	Leaves_Overgrown
+S	6	2/182	DHB_Shrub_Overgrown	742	-57.354,0.113,46.424	0	Leaves_Overgrown
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-3_0_1.asset	LDM -3_0_1 #3	-60,0,36	1	1	0	1	1	1
-S	6	2/127	DHB_Shrub_Juniper	526	-61.381,0.967,35.504	0	Leaves_Spruce
-S	6	2/159	DHB_Shrub_Juniper	526	-55.044,0.362,29.472	0	Leaves_Spruce
-S	6	2/192	DHB_Shrub_Juniper	526	-66.875,0.129,33.336	0	Leaves_Spruce
+S	6	2/127	DHB_Shrub_Juniper	526	-62.581,-0.165,35.504	0	Leaves_Spruce
+S	6	2/159	DHB_Shrub_Juniper	526	-53.474,-0.123,29.784	0	Leaves_Spruce
+S	6	2/192	DHB_Shrub_Juniper	526	-66.875,-0.002,33.336	0	Leaves_Spruce
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-3_0_1.asset	LDM -3_0_1 #4	-60,0,36	1	1	0	1	1	1
 S	6	1/1/50/0/1	Model_Galvanized_fence_post_Satin_graphite_steel	224	-72.003,-0.045,45	0	Satin graphite steel
 S	6	1/1/55/0/1	Model_Galvanized_fence_post_Satin_graphite_steel	224	-72.003,-0.045,42	0	Satin graphite steel
@@ -288,15 +302,13 @@ S	6	4/71	Grass_-5_2_WeedsCard	72	0,0,0	0	WeedsCard
 S	6	4/74	Grass_-6_3_WeedsCard	156	0,0,0	0	WeedsCard
 S	6	4/75	Grass_-5_3_WeedsCard	132	0,0,0	0	WeedsCard
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-3_0_1.asset	LDM -3_0_1 #6	-60,0,36	1	1	0	1	1	1
-S	26	0/0	Woodland boulder 0	2397	-54.367,1.457,47.104	1	Woodland boulder moss
-S	26	0/13	Woodland boulder 13	2164	-53.735,1.393,40.437	1	Woodland boulder moss
-S	26	0/20	Woodland boulder 20	2373	-63.068,2.036,30.164	1	Woodland boulder moss
-S	26	0/21	Woodland boulder 21	2227	-52.551,1.188,38.033	1	Woodland boulder moss
+S	26	0/0	Woodland boulder 0	2397	-54.367,0.74,47.104	1	Woodland boulder moss
+S	26	0/13	Woodland boulder 13	2164	-61.051,0.633,45.326	1	Woodland boulder moss
+S	26	0/20	Woodland boulder 20	2373	-63.068,0.611,30.164	1	Woodland boulder moss
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-3_0_1.asset	LDM -3_0_1 #7	-60,0,36	1	1	0	1	1	1
-S	26	0/0	Woodland boulder 0	2397	-54.367,1.457,47.104	0	Woodland boulder stone
-S	26	0/13	Woodland boulder 13	2164	-53.735,1.393,40.437	0	Woodland boulder stone
-S	26	0/20	Woodland boulder 20	2373	-63.068,2.036,30.164	0	Woodland boulder stone
-S	26	0/21	Woodland boulder 21	2227	-52.551,1.188,38.033	0	Woodland boulder stone
+S	26	0/0	Woodland boulder 0	2397	-54.367,0.74,47.104	0	Woodland boulder stone
+S	26	0/13	Woodland boulder 13	2164	-61.051,0.633,45.326	0	Woodland boulder stone
+S	26	0/20	Woodland boulder 20	2373	-63.068,0.611,30.164	0	Woodland boulder stone
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-3_0_2.asset	Cell_-3_0_2	-60,0,60	1	1	0	1	1	1
 S	6	1/1/11/0/0	Model_Tubular_fence_support_Brushed_galvanized_steel	150	-72,6.05,69	0	Brushed galvanized steel
 S	6	1/1/16/0/0	Model_Tubular_fence_support_Brushed_galvanized_steel	150	-72,6.05,66	0	Brushed galvanized steel
@@ -321,7 +333,7 @@ S	6	2/190	DHB_Shrub_Overgrown	742	-49.567,1.126,64.249	0	Leaves_Overgrown
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-3_0_2.asset	LDM -3_0_2 #3	-60,0,60	1	1	0	1	1	1
 S	6	2/109	DHB_Shrub_Juniper	526	-65.272,0.573,63.794	0	Leaves_Spruce
 S	6	2/160	DHB_Shrub_Juniper	526	-67.594,-0.025,61.58	0	Leaves_Spruce
-S	6	2/176	DHB_Shrub_Juniper	526	-51.71,0.409,50.29	0	Leaves_Spruce
+S	6	2/176	DHB_Shrub_Juniper	526	-51.71,0.393,50.29	0	Leaves_Spruce
 S	6	2/189	DHB_Shrub_Juniper	526	-57.052,0.857,59.958	0	Leaves_Spruce
 S	6	2/196	DHB_Shrub_Juniper	526	-48.353,1.043,62.077	0	Leaves_Spruce
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-3_0_2.asset	LDM -3_0_2 #4	-60,0,60	1	1	0	1	1	1
@@ -467,16 +479,16 @@ M	Assets/_Project/Generated/LoadDrawMerge/Cell_-2_0_-2.asset	LDM -2_0_-2 #3	-36,
 S	22	20/4/0	0035 Wood privacy fence	1239	-29.75,-0.05,-29.518	0	Weathered cedar Wood_Cedar 1f10bfbb
 S	22	20/4/1	0428 Wood privacy fence	1255	-32.25,-0.05,-29.518	0	Weathered cedar Wood_Cedar 1f10bfbb
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-2_0_-2.asset	LDM -2_0_-2 #4	-36,0,-36	1	1	0	1	1	1
-S	37	649	Merged -2_0_-2 02 Modular Detroit lots Metal_BlackPaint	1792	-36,0,-36	0	Metal_BlackPaint
-S	37	1182	Merged -2_0_-2 Atmosphere details — no collision Metal_BlackPaint	220	-36,0,-36	0	Metal_BlackPaint
-S	37	1255	Merged -2_0_-2 Rear fence (Lot_05_Colonial) Metal_BlackPaint	72	-36,0,-36	0	Metal_BlackPaint
+S	36	649	Merged -2_0_-2 02 Modular Detroit lots Metal_BlackPaint	1792	-36,0,-36	0	Metal_BlackPaint
+S	36	1182	Merged -2_0_-2 Atmosphere details — no collision Metal_BlackPaint	220	-36,0,-36	0	Metal_BlackPaint
+S	36	1255	Merged -2_0_-2 Rear fence (Lot_05_Colonial) Metal_BlackPaint	72	-36,0,-36	0	Metal_BlackPaint
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-2_0_-2.asset	LDM -2_0_-2 #5	-36,0,-36	1	1	0	1	1	1
-S	37	416	Merged -2_0_-2 Rear fence (Lot_05_Colonial) Weathered cedar Wood_Cedar	2216	-36,0,-36	0	Weathered cedar Wood_Cedar
-S	37	552	Merged -2_0_-2 Side fence 8 (Lot_05_Colonial) Weathered cedar Wood_Cedar	980	-36,0,-36	0	Weathered cedar Wood_Cedar
-S	37	593	Merged -2_0_-2 Modelled privacy and garden fences Weathered cedar Wood_Cedar	420	-36,0,-36	0	Weathered cedar Wood_Cedar
+S	36	416	Merged -2_0_-2 Rear fence (Lot_05_Colonial) Weathered cedar Wood_Cedar	2216	-36,0,-36	0	Weathered cedar Wood_Cedar
+S	36	552	Merged -2_0_-2 Side fence 8 (Lot_05_Colonial) Weathered cedar Wood_Cedar	980	-36,0,-36	0	Weathered cedar Wood_Cedar
+S	36	593	Merged -2_0_-2 Modelled privacy and garden fences Weathered cedar Wood_Cedar	420	-36,0,-36	0	Weathered cedar Wood_Cedar
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-2_0_-1.asset	Cell_-2_0_-1	-36,0,-12	1	1	0	1	1	1
-S	37	683	Merged -2_0_-1 02 Modular Detroit lots Metal_BlackPaint	624	-36,0,-12	0	Metal_BlackPaint
-S	37	750	Merged -2_0_-1 Side fence 8 (Lot_05_Colonial) Metal_BlackPaint	72	-36,0,-12	0	Metal_BlackPaint
+S	36	683	Merged -2_0_-1 02 Modular Detroit lots Metal_BlackPaint	624	-36,0,-12	0	Metal_BlackPaint
+S	36	750	Merged -2_0_-1 Side fence 8 (Lot_05_Colonial) Metal_BlackPaint	72	-36,0,-12	0	Metal_BlackPaint
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-2_0_-1.asset	LDM -2_0_-1 #1	-36,0,-12	1	1	0	1	1	1
 S	0	1/4/8/2/0	0456 Roof	1136	-25,0,-16	3	Aluminum_White 5f5df1a6
 S	0	1/4/8/5/1	0447 PorchRoof	590	-25,0,-16	3	Aluminum_White 5f5df1a6
@@ -501,9 +513,9 @@ M	Assets/_Project/Generated/LoadDrawMerge/Cell_-2_0_-1.asset	LDM -2_0_-1 #9	-36,
 S	0	1/4/8/2/0	0456 Roof	1136	-25,0,-16	1	Siding_Blue a51fe2ff
 S	0	1/4/8/5/1	0447 PorchRoof	590	-25,0,-16	1	Siding_Blue a51fe2ff
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-2_0_0.asset	Cell_-2_0_0	-36,0,12	1	1	0	1	1	1
-S	37	322	Merged -2_0_0 Street drainage curbs and repair patches Warm faded paint	168	-36,0,12	0	Warm faded paint
-S	37	454	Merged -2_0_0 01 Street and perimeter Warm faded paint	72	-36,0,12	0	Warm faded paint
-S	37	714	Merged -2_0_0 Trail entries and small rest areas Warm faded paint	72	-36,0,12	0	Warm faded paint
+S	36	322	Merged -2_0_0 Street drainage curbs and repair patches Warm faded paint	168	-36,0,12	0	Warm faded paint
+S	36	454	Merged -2_0_0 01 Street and perimeter Warm faded paint	72	-36,0,12	0	Warm faded paint
+S	36	714	Merged -2_0_0 Trail entries and small rest areas Warm faded paint	72	-36,0,12	0	Warm faded paint
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-2_0_0.asset	LDM -2_0_0 #1	-36,0,12	1	1	0	1	1	1
 S	31	179	Cell_-3_0_0_Brushed_galvanized_steel	328	-60,0,0	0	Brushed galvanized steel
 S	31	212	Cell_-2_0_0_Brushed_galvanized_steel	328	-40,0,0	0	Brushed galvanized steel
@@ -514,15 +526,18 @@ M	Assets/_Project/Generated/LoadDrawMerge/Cell_-2_0_0.asset	LDM -2_0_0 #3	-36,0,
 S	31	180	Cell_-3_0_0_Satin_graphite_steel	62	-60,0,0	0	Satin graphite steel
 S	31	211	Cell_-2_0_0_Satin_graphite_steel	204	-40,0,0	0	Satin graphite steel
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-2_0_0.asset	LDM -2_0_0 #4	-36,0,12	1	1	0	1	1	1
+S	37	0/0	Cube	24	-42.1,1.465,5.935	0	Metal_BlackPaint
+S	37	0/1	Cube	24	-39.1,1.465,5.935	0	Metal_BlackPaint
+M	Assets/_Project/Generated/LoadDrawMerge/Cell_-2_0_0.asset	LDM -2_0_0 #5	-36,0,12	1	1	0	1	1	1
 S	0	1/0/8/2/0	0451 Roof	1928	-37,0,16	2	Aluminum_White 5f5df1a6
 S	0	1/0/8/5/1/0	0546 SF24 twin — PorchRoof (behind the coplanar face)	410	-37,0.015,16	2	Aluminum_White 5f5df1a6
-M	Assets/_Project/Generated/LoadDrawMerge/Cell_-2_0_0.asset	LDM -2_0_0 #5	-36,0,12	1	1	0	1	1	1
+M	Assets/_Project/Generated/LoadDrawMerge/Cell_-2_0_0.asset	LDM -2_0_0 #6	-36,0,12	1	1	0	1	1	1
 S	0	1/0/8/2/0	0451 Roof	1928	-37,0,16	1	Paint_White 9b154445
 S	0	1/0/8/5/1/0	0546 SF24 twin — PorchRoof (behind the coplanar face)	410	-37,0.015,16	1	Paint_White 9b154445
-M	Assets/_Project/Generated/LoadDrawMerge/Cell_-2_0_0.asset	LDM -2_0_0 #6	-36,0,12	1	1	0	1	1	1
+M	Assets/_Project/Generated/LoadDrawMerge/Cell_-2_0_0.asset	LDM -2_0_0 #7	-36,0,12	1	1	0	1	1	1
 S	0	1/0/8/2/0	0451 Roof	1928	-37,0,16	0	Shingle_Weathered 63aab4d4
 S	0	1/0/8/5/1/0	0546 SF24 twin — PorchRoof (behind the coplanar face)	410	-37,0.015,16	0	Shingle_Weathered 63aab4d4
-M	Assets/_Project/Generated/LoadDrawMerge/Cell_-2_0_0.asset	LDM -2_0_0 #7	-36,0,12	1	1	0	1	1	1
+M	Assets/_Project/Generated/LoadDrawMerge/Cell_-2_0_0.asset	LDM -2_0_0 #8	-36,0,12	1	1	0	1	1	1
 S	0	1/0/8/2/0	0451 Roof	1928	-37,0,16	3	Siding_LightGray a85023f9
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-2_0_1.asset	Cell_-2_0_1	-36,0,36	1	1	0	1	1	1
 S	22	20/8/1	DHB_Flowers_A	12	-33,0.005,39.15	0	FlowersCard
@@ -547,12 +562,12 @@ M	Assets/_Project/Generated/LoadDrawMerge/Cell_-2_0_1.asset	LDM -2_0_1 #3	-36,0,
 S	22	0/12	0250 Wood privacy bay	648	-39.868,0,32.155	0	Weathered cedar Wood_Cedar 1f10bfbb
 S	22	20/0/1	0487 Wood privacy fence	1242	-29.75,-0.05,29.518	0	Weathered cedar Wood_Cedar 1f10bfbb
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-2_0_1.asset	LDM -2_0_1 #4	-36,0,36	1	1	0	1	1	1
-S	37	472	Merged -2_0_1 02 Modular Detroit lots Metal_BlackPaint	1792	-36,0,36	0	Metal_BlackPaint
-S	37	1270	Merged -2_0_1 Rear fence (Lot_01_Foursquare) Metal_BlackPaint	72	-36,0,36	0	Metal_BlackPaint
+S	36	472	Merged -2_0_1 02 Modular Detroit lots Metal_BlackPaint	1792	-36,0,36	0	Metal_BlackPaint
+S	36	1270	Merged -2_0_1 Rear fence (Lot_01_Foursquare) Metal_BlackPaint	72	-36,0,36	0	Metal_BlackPaint
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-2_0_1.asset	LDM -2_0_1 #5	-36,0,36	1	1	0	1	1	1
-S	37	196	Merged -2_0_1 Rear fence (Lot_01_Foursquare) Weathered cedar Wood_Cedar	2076	-36,0,36	0	Weathered cedar Wood_Cedar
-S	37	442	Merged -2_0_1 Side fence 1 (Lot_01_Foursquare) Weathered cedar Wood_Cedar	1604	-36,0,36	0	Weathered cedar Wood_Cedar
-S	37	722	Merged -2_0_1 Modelled privacy and garden fences Weathered cedar Wood_Cedar	420	-36,0,36	0	Weathered cedar Wood_Cedar
+S	36	196	Merged -2_0_1 Rear fence (Lot_01_Foursquare) Weathered cedar Wood_Cedar	2076	-36,0,36	0	Weathered cedar Wood_Cedar
+S	36	442	Merged -2_0_1 Side fence 1 (Lot_01_Foursquare) Weathered cedar Wood_Cedar	1604	-36,0,36	0	Weathered cedar Wood_Cedar
+S	36	722	Merged -2_0_1 Modelled privacy and garden fences Weathered cedar Wood_Cedar	420	-36,0,36	0	Weathered cedar Wood_Cedar
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-2_0_1.asset	LDM -2_0_1 #6	-36,0,36	1	1	0	1	1	1
 S	31	76	Cell_-2_0_1_Brushed_galvanized_steel	2116	-40,0,20	0	Brushed galvanized steel
 S	31	387	Cell_-2_0_2_Brushed_galvanized_steel	224	-40,0,40	0	Brushed galvanized steel
@@ -563,11 +578,11 @@ M	Assets/_Project/Generated/LoadDrawMerge/Cell_-2_0_2.asset	Cell_-2_0_2	-36,0,60
 S	6	2/95	DHB_Shrub_Juniper	526	-44.161,-0.09,60.039	0	Leaves_Spruce
 S	6	2/146	DHB_Shrub_Juniper	526	-42.024,0.169,51.693	0	Leaves_Spruce
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-2_0_3.asset	Cell_-2_0_3	-36,0,84	0	1	0	1	1	1
-S	37	701	Merged -2_0_3 Facade — foundation planting and architectural uplighting Lantern warm glow	288	-36,0,84	0	Lantern warm glow
-S	37	972	Merged -2_0_3 Gardens — limestone walks, cypress screens and lighting Lantern warm glow	96	-36,0,84	0	Lantern warm glow
+S	36	701	Merged -2_0_3 Facade — foundation planting and architectural uplighting Lantern warm glow	288	-36,0,84	0	Lantern warm glow
+S	36	972	Merged -2_0_3 Gardens — limestone walks, cypress screens and lighting Lantern warm glow	96	-36,0,84	0	Lantern warm glow
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-2_0_3.asset	LDM -2_0_3 #1	-36,0,84	0	1	0	1	1	1
-S	37	700	Merged -2_0_3 Facade — foundation planting and architectural uplighting Satin black iron	648	-36,0,84	0	Satin black iron
-S	37	971	Merged -2_0_3 Gardens — limestone walks, cypress screens and lighting Satin black iron	432	-36,0,84	0	Satin black iron
+S	36	700	Merged -2_0_3 Facade — foundation planting and architectural uplighting Satin black iron	648	-36,0,84	0	Satin black iron
+S	36	971	Merged -2_0_3 Gardens — limestone walks, cypress screens and lighting Satin black iron	432	-36,0,84	0	Satin black iron
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-2_0_4.asset	Cell_-2_0_4	-36,0,108	1	1	0	1	1	1
 S	13	0/556	0191 StaticMeshComponent0_5013__SM_Mansion_02_Floor_A	120	-30.588,5.178,119.033	1	Charcoal standing seam - Flint SheetMetal002 f7300a76
 S	13	0/560	0284 StaticMeshComponent0_5017__SM_Mansion_02_Floor_A	120	-30.588,5.178,111.033	1	Charcoal standing seam - Flint SheetMetal002 f7300a76
@@ -590,11 +605,11 @@ M	Assets/_Project/Generated/LoadDrawMerge/Cell_-2_0_4.asset	LDM -2_0_4 #6	-36,0,
 S	16	5/103	Ext_Pier_2.75_1	2352	-44,0,113.667	2	Satin black iron
 S	16	5/107	Ext_Pier_2.75_1	2352	-44,0,102	2	Satin black iron
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-2_0_4.asset	LDM -2_0_4 #7	-36,0,108	0	1	0	1	1	1
-S	37	388	Merged -2_0_4 Facade — foundation planting and architectural uplighting Lantern warm glow	288	-36,0,108	0	Lantern warm glow
-S	37	390	Merged -2_0_4 Gardens — limestone walks, cypress screens and lighting Lantern warm glow	480	-36,0,108	0	Lantern warm glow
+S	36	388	Merged -2_0_4 Facade — foundation planting and architectural uplighting Lantern warm glow	288	-36,0,108	0	Lantern warm glow
+S	36	390	Merged -2_0_4 Gardens — limestone walks, cypress screens and lighting Lantern warm glow	480	-36,0,108	0	Lantern warm glow
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-2_0_4.asset	LDM -2_0_4 #8	-36,0,108	0	1	0	1	1	1
-S	37	387	Merged -2_0_4 Facade — foundation planting and architectural uplighting Satin black iron	648	-36,0,108	0	Satin black iron
-S	37	389	Merged -2_0_4 Gardens — limestone walks, cypress screens and lighting Satin black iron	1728	-36,0,108	0	Satin black iron
+S	36	387	Merged -2_0_4 Facade — foundation planting and architectural uplighting Satin black iron	648	-36,0,108	0	Satin black iron
+S	36	389	Merged -2_0_4 Gardens — limestone walks, cypress screens and lighting Satin black iron	1728	-36,0,108	0	Satin black iron
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-2_0_5.asset	Cell_-2_0_5	-36,0,132	1	1	0	1	1	1
 S	16	5/94	Ext_Pier_2.75_1	2352	-44,0,137	0	Detroit estate brick - Flint Bricks002
 S	16	5/99	Ext_Pier_2.75_1	2352	-44,0,125.333	0	Detroit estate brick - Flint Bricks002
@@ -610,11 +625,11 @@ S	16	5/94	Ext_Pier_2.75_1	2352	-44,0,137	2	Satin black iron
 S	16	5/99	Ext_Pier_2.75_1	2352	-44,0,125.333	2	Satin black iron
 S	16	7/2	Ext_LanternPost_2.90	1569	-34.9,0,128	0	Satin black iron
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-2_0_5.asset	LDM -2_0_5 #4	-36,0,132	0	1	0	1	1	1
-S	37	112	Merged -2_0_5 Gardens — limestone walks, cypress screens and lighting Lantern warm glow	480	-36,0,132	0	Lantern warm glow
-S	37	883	Merged -2_0_5 Facade — foundation planting and architectural uplighting Lantern warm glow	288	-36,0,132	0	Lantern warm glow
+S	36	112	Merged -2_0_5 Gardens — limestone walks, cypress screens and lighting Lantern warm glow	480	-36,0,132	0	Lantern warm glow
+S	36	883	Merged -2_0_5 Facade — foundation planting and architectural uplighting Lantern warm glow	288	-36,0,132	0	Lantern warm glow
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-2_0_5.asset	LDM -2_0_5 #5	-36,0,132	0	1	0	1	1	1
-S	37	111	Cell_-2_0_5	1728	-36,0,132	0	Satin black iron
-S	37	882	Merged -2_0_5 Facade — foundation planting and architectural uplighting Satin black iron	648	-36,0,132	0	Satin black iron
+S	36	111	Cell_-2_0_5	1728	-36,0,132	0	Satin black iron
+S	36	882	Merged -2_0_5 Facade — foundation planting and architectural uplighting Satin black iron	648	-36,0,132	0	Satin black iron
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-2_0_6.asset	Cell_-2_0_6	-36,0,156	1	1	0	1	1	1
 S	16	5/86	Ext_Pier_2.75_1	2352	-44,0,160.333	0	Detroit estate brick - Flint Bricks002
 S	16	5/90	Ext_Pier_2.75_1	2352	-44,0,148.667	0	Detroit estate brick - Flint Bricks002
@@ -644,17 +659,17 @@ S	16	5/73	Ext_Pier_2.75_1	2352	-26.632,0,172	2	Satin black iron
 S	16	5/77	Ext_Pier_2.75_1	2352	-38.211,0,172	2	Satin black iron
 S	16	5/81	Ext_Pier_2.75_1	2352	-44,0,172	2	Satin black iron
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_-1_1.asset	Cell_-1_-1_1	-12,-24,36	1	1	0	1	1	1
-S	37	506	Merged -1_0_1 Gate pier Concrete_Aged	60	-12,0,36	0	Concrete_Aged
-S	37	1252	Cell_-1_-1_1	168	-12,-24,36	0	Concrete_Aged
+S	36	506	Merged -1_0_1 Gate pier Concrete_Aged	60	-12,0,36	0	Concrete_Aged
+S	36	1252	Cell_-1_-1_1	168	-12,-24,36	0	Concrete_Aged
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_-1_2.asset	Cell_-1_-1_2	-12,-24,60	1	1	0	1	1	1
-S	37	1	Cell_-1_-1_2	168	-12,-24,60	0	Concrete_Aged
-S	37	441	Merged -1_-1_2 Drive curb Concrete_Aged	168	-12,-24,60	0	Concrete_Aged
-S	37	629	Merged -1_-1_2 Drive curb Concrete_Aged	168	-12,-24,60	0	Concrete_Aged
-S	37	697	Merged -1_-1_2 Drive curb Concrete_Aged	168	-12,-24,60	0	Concrete_Aged
-S	37	1069	Merged -1_-1_2 Drive curb Concrete_Aged	168	-12,-24,60	0	Concrete_Aged
-S	37	1156	Merged -1_-1_2 Drive curb Concrete_Aged	168	-12,-24,60	0	Concrete_Aged
-S	37	1178	Merged -1_-1_2 Drive curb Concrete_Aged	168	-12,-24,60	0	Concrete_Aged
-S	37	1198	Merged -1_-1_2 Drive curb Concrete_Aged	168	-12,-24,60	0	Concrete_Aged
+S	36	1	Cell_-1_-1_2	168	-12,-24,60	0	Concrete_Aged
+S	36	441	Merged -1_-1_2 Drive curb Concrete_Aged	168	-12,-24,60	0	Concrete_Aged
+S	36	629	Merged -1_-1_2 Drive curb Concrete_Aged	168	-12,-24,60	0	Concrete_Aged
+S	36	697	Merged -1_-1_2 Drive curb Concrete_Aged	168	-12,-24,60	0	Concrete_Aged
+S	36	1069	Merged -1_-1_2 Drive curb Concrete_Aged	168	-12,-24,60	0	Concrete_Aged
+S	36	1156	Merged -1_-1_2 Drive curb Concrete_Aged	168	-12,-24,60	0	Concrete_Aged
+S	36	1178	Merged -1_-1_2 Drive curb Concrete_Aged	168	-12,-24,60	0	Concrete_Aged
+S	36	1198	Merged -1_-1_2 Drive curb Concrete_Aged	168	-12,-24,60	0	Concrete_Aged
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_-1_3.asset	Cell_-1_-1_3	-12,-24,84	0	1	0	1	1	1
 S	16	0/6	Ext_Pave_-23.53_44.60_-19.60_48.73_0.022_0.06_2.002.00	20	-21.567,-0.008,76.667	0	Detroit brick pavers - Flint PavingStones122
 S	16	0/9	Ext_Pave_-19.60_44.60_-15.67_48.73_0.022_0.06_2.002.00	20	-17.633,-0.008,76.667	0	Detroit brick pavers - Flint PavingStones122
@@ -671,7 +686,6 @@ S	16	0/13	0167 Motor court brick pavers	51	-13.7,-0.008,80.8	0	Detroit brick pav
 S	16	0/14	0550 Motor court brick pavers	54	-13.7,-0.008,84.933	0	Detroit brick pavers - Flint PavingStones122 02994c67
 S	16	0/16	0109 Motor court brick pavers	54	-9.767,-0.008,80.8	0	Detroit brick pavers - Flint PavingStones122 02994c67
 S	16	0/17	0171 Motor court brick pavers	54	-9.767,-0.008,84.933	0	Detroit brick pavers - Flint PavingStones122 02994c67
-S	16	0/19	0255 Motor court brick pavers	63	-5.833,-0.008,80.8	0	Detroit brick pavers - Flint PavingStones122 02994c67
 S	16	0/20	0103 Motor court brick pavers	65	-5.833,-0.008,84.933	0	Detroit brick pavers - Flint PavingStones122 02994c67
 S	16	0/22	0033 Motor court brick pavers	55	-1.9,-0.008,80.8	0	Detroit brick pavers - Flint PavingStones122 02994c67
 S	16	0/23	0203 Motor court brick pavers	54	-1.9,-0.008,84.933	0	Detroit brick pavers - Flint PavingStones122 02994c67
@@ -809,25 +823,25 @@ S	22	8/12	0016 Wood privacy bay	652	-2.133,0,-32.115	0	Weathered cedar Wood_Ceda
 S	22	20/5/0	0120 Wood privacy fence	1230	-9.75,-0.05,-29.518	0	Weathered cedar Wood_Cedar 1f10bfbb
 S	22	20/5/1	0126 Wood privacy fence	1229	-12.25,-0.05,-29.518	0	Weathered cedar Wood_Cedar 1f10bfbb
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_0_-2.asset	LDM -1_0_-2 #3	-12,0,-36	1	1	0	1	1	1
-S	37	690	Merged -1_0_-2 Rear fence (Lot_06_FrontGableBungalow) Metal_BlackPaint	72	-12,0,-36	0	Metal_BlackPaint
-S	37	1011	Merged -1_0_-2 Atmosphere details — no collision Metal_BlackPaint	220	-12,0,-36	0	Metal_BlackPaint
-S	37	1205	Merged -1_0_-2 02 Modular Detroit lots Metal_BlackPaint	280	-12,0,-36	0	Metal_BlackPaint
+S	36	690	Merged -1_0_-2 Rear fence (Lot_06_FrontGableBungalow) Metal_BlackPaint	72	-12,0,-36	0	Metal_BlackPaint
+S	36	1011	Merged -1_0_-2 Atmosphere details — no collision Metal_BlackPaint	220	-12,0,-36	0	Metal_BlackPaint
+S	36	1205	Merged -1_0_-2 02 Modular Detroit lots Metal_BlackPaint	280	-12,0,-36	0	Metal_BlackPaint
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_0_-2.asset	LDM -1_0_-2 #4	-12,0,-36	1	1	0	1	1	1
-S	37	326	Merged -1_0_-2 Modelled privacy and garden fences Weathered cedar Wood_Cedar	420	-12,0,-36	0	Weathered cedar Wood_Cedar
-S	37	463	Merged -1_0_-2 Side fence 9 (Lot_06_FrontGableBungalow) Weathered cedar Wood_Cedar	1604	-12,0,-36	0	Weathered cedar Wood_Cedar
-S	37	521	Merged -1_0_-2 Rear fence (Lot_06_FrontGableBungalow) Weathered cedar Wood_Cedar	2356	-12,0,-36	0	Weathered cedar Wood_Cedar
-S	37	634	Merged -1_0_-2 Side fence 7 (Lot_05_Colonial / Lot_06_FrontGableBungalow) Weathered cedar Wood_Cedar	980	-12,0,-36	0	Weathered cedar Wood_Cedar
-S	37	826	Merged -1_0_-2 Rear fence (Lot_05_Colonial) Weathered cedar Wood_Cedar	140	-12,0,-36	0	Weathered cedar Wood_Cedar
+S	36	326	Merged -1_0_-2 Modelled privacy and garden fences Weathered cedar Wood_Cedar	420	-12,0,-36	0	Weathered cedar Wood_Cedar
+S	36	463	Merged -1_0_-2 Side fence 9 (Lot_06_FrontGableBungalow) Weathered cedar Wood_Cedar	1604	-12,0,-36	0	Weathered cedar Wood_Cedar
+S	36	521	Merged -1_0_-2 Rear fence (Lot_06_FrontGableBungalow) Weathered cedar Wood_Cedar	2356	-12,0,-36	0	Weathered cedar Wood_Cedar
+S	36	634	Merged -1_0_-2 Side fence 7 (Lot_05_Colonial / Lot_06_FrontGableBungalow) Weathered cedar Wood_Cedar	980	-12,0,-36	0	Weathered cedar Wood_Cedar
+S	36	826	Merged -1_0_-2 Rear fence (Lot_05_Colonial) Weathered cedar Wood_Cedar	140	-12,0,-36	0	Weathered cedar Wood_Cedar
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_0_-1.asset	Cell_-1_0_-1	-12,0,-12	1	1	0	1	1	1
 S	22	6/1	0125 Wood privacy bay	973	-21.083,-0.02,-21.87	0	Weathered cedar Wood_Cedar 1f10bfbb
 S	22	8/1	0189 Wood privacy bay	1094	-2.133,0,-21.54	0	Weathered cedar Wood_Cedar 1f10bfbb
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_0_-1.asset	LDM -1_0_-1 #1	-12,0,-12	1	1	0	1	1	1
-S	37	730	Merged -1_0_-1 Side fence 9 (Lot_06_FrontGableBungalow) Metal_BlackPaint	72	-12,0,-12	0	Metal_BlackPaint
-S	37	870	Merged -1_0_-1 02 Modular Detroit lots Metal_BlackPaint	624	-12,0,-12	0	Metal_BlackPaint
-S	37	1247	Merged -1_0_-1 Side fence 7 (Lot_05_Colonial / Lot_06_FrontGableBungalow) Metal_BlackPaint	72	-12,0,-12	0	Metal_BlackPaint
+S	36	730	Merged -1_0_-1 Side fence 9 (Lot_06_FrontGableBungalow) Metal_BlackPaint	72	-12,0,-12	0	Metal_BlackPaint
+S	36	870	Merged -1_0_-1 02 Modular Detroit lots Metal_BlackPaint	624	-12,0,-12	0	Metal_BlackPaint
+S	36	1247	Merged -1_0_-1 Side fence 7 (Lot_05_Colonial / Lot_06_FrontGableBungalow) Metal_BlackPaint	72	-12,0,-12	0	Metal_BlackPaint
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_0_-1.asset	LDM -1_0_-1 #2	-12,0,-12	1	1	0	1	1	1
-S	37	160	Merged -1_0_-1 Side fence 9 (Lot_06_FrontGableBungalow) Weathered cedar Wood_Cedar	752	-12,0,-12	0	Weathered cedar Wood_Cedar
-S	37	643	Merged -1_0_-1 Side fence 7 (Lot_05_Colonial / Lot_06_FrontGableBungalow) Weathered cedar Wood_Cedar	612	-12,0,-12	0	Weathered cedar Wood_Cedar
+S	36	160	Merged -1_0_-1 Side fence 9 (Lot_06_FrontGableBungalow) Weathered cedar Wood_Cedar	752	-12,0,-12	0	Weathered cedar Wood_Cedar
+S	36	643	Merged -1_0_-1 Side fence 7 (Lot_05_Colonial / Lot_06_FrontGableBungalow) Weathered cedar Wood_Cedar	612	-12,0,-12	0	Weathered cedar Wood_Cedar
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_0_-1.asset	LDM -1_0_-1 #3	-12,0,-12	1	1	0	1	1	1
 S	31	141	Cell_-2_0_-1_Aged_terracotta_planter	522	-40,0,-20	0	Aged terracotta planter
 S	31	151	Cell_-1_0_-1_Aged_terracotta_planter	1044	-20,0,-20	0	Aged terracotta planter
@@ -852,14 +866,14 @@ M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_0_-1.asset	LDM -1_0_-1 #10	-12
 S	0	1/5/8/2/0	0162 Roof	1110	-5,0,-16	0	Shingle_3Tab_V1 83c5adfd
 S	0	1/5/8/5/1/0	0391 SF24 twin — PorchRoof (behind the coplanar face)	409	-5,0.016,-16	0	Shingle_3Tab_V1 83c5adfd
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_0_0.asset	Cell_-1_0_0	-12,0,12	1	1	0	1	1	1
-S	37	386	Merged -1_0_0 02 Modular Detroit lots Metal_BlackPaint	768	-12,0,12	0	Metal_BlackPaint
-S	37	1074	Merged -1_0_0 Side fence 3 (Lot_02_SideGableBungalow) Metal_BlackPaint	72	-12,0,12	0	Metal_BlackPaint
+S	36	386	Merged -1_0_0 02 Modular Detroit lots Metal_BlackPaint	768	-12,0,12	0	Metal_BlackPaint
+S	36	1074	Merged -1_0_0 Side fence 3 (Lot_02_SideGableBungalow) Metal_BlackPaint	72	-12,0,12	0	Metal_BlackPaint
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_0_0.asset	LDM -1_0_0 #1	-12,0,12	1	1	0	1	1	1
-S	37	228	Merged -1_0_0 01 Street and perimeter Warm faded paint	72	-12,0,12	0	Warm faded paint
-S	37	357	Merged -1_0_0 Street drainage curbs and repair patches Warm faded paint	168	-12,0,12	0	Warm faded paint
+S	36	228	Merged -1_0_0 01 Street and perimeter Warm faded paint	72	-12,0,12	0	Warm faded paint
+S	36	357	Merged -1_0_0 Street drainage curbs and repair patches Warm faded paint	168	-12,0,12	0	Warm faded paint
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_0_0.asset	LDM -1_0_0 #2	-12,0,12	1	1	0	1	1	1
-S	37	18	Cell_-1_0_0	752	-12,0,12	0	Weathered cedar Wood_Cedar
-S	37	23	Merged -1_0_0 Side fence 3 (Lot_02_SideGableBungalow) Weathered cedar Wood_Cedar	752	-12,0,12	0	Weathered cedar Wood_Cedar
+S	36	18	Cell_-1_0_0	752	-12,0,12	0	Weathered cedar Wood_Cedar
+S	36	23	Merged -1_0_0 Side fence 3 (Lot_02_SideGableBungalow) Weathered cedar Wood_Cedar	752	-12,0,12	0	Weathered cedar Wood_Cedar
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_0_0.asset	LDM -1_0_0 #3	-12,0,12	1	1	0	1	1	1
 S	0	1/1/8/1/1	0410 Trim	4231	-17,0,16	1	Aluminum_Mill
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_0_0.asset	LDM -1_0_0 #4	-12,0,12	1	1	0	1	1	1
@@ -907,23 +921,26 @@ S	22	1/12	0236 Wood privacy bay	670	-20.918,-0.02,32.118	0	Weathered cedar Wood_
 S	22	20/1/0	0112 Wood privacy fence	1230	-12.25,-0.05,29.518	0	Weathered cedar Wood_Cedar 1f10bfbb
 S	22	20/1/1	0539 Wood privacy fence	1214	-9.75,-0.05,29.518	0	Weathered cedar Wood_Cedar 1f10bfbb
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_0_1.asset	LDM -1_0_1 #3	-12,0,36	0	1	0	1	1	1
-S	37	667	Merged -1_0_1 Atmosphere details — no collision Metal_BlackPaint	220	-12,0,36	0	Metal_BlackPaint
-S	37	1048	Merged -1_0_1 02 Modular Detroit lots Metal_BlackPaint	280	-12,0,36	0	Metal_BlackPaint
+S	36	667	Merged -1_0_1 Atmosphere details — no collision Metal_BlackPaint	220	-12,0,36	0	Metal_BlackPaint
+S	36	1048	Merged -1_0_1 02 Modular Detroit lots Metal_BlackPaint	280	-12,0,36	0	Metal_BlackPaint
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_0_1.asset	LDM -1_0_1 #4	-12,0,36	1	1	0	1	1	1
-S	37	505	Merged -1_0_1 Gate pier Metal_BlackPaint	154	-12,0,36	0	Metal_BlackPaint
-S	37	910	Merged -1_0_1 Rear fence (Lot_02_SideGableBungalow) Metal_BlackPaint	72	-12,0,36	0	Metal_BlackPaint
+S	36	505	Merged -1_0_1 Gate pier Metal_BlackPaint	154	-12,0,36	0	Metal_BlackPaint
+S	36	910	Merged -1_0_1 Rear fence (Lot_02_SideGableBungalow) Metal_BlackPaint	72	-12,0,36	0	Metal_BlackPaint
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_0_1.asset	LDM -1_0_1 #5	-12,0,36	1	1	0	1	1	1
-S	37	24	Cell_-1_0_1	1604	-12,0,36	0	Weathered cedar Wood_Cedar
-S	37	41	Merged -1_0_1 Side fence 3 (Lot_02_SideGableBungalow) Weathered cedar Wood_Cedar	1604	-12,0,36	0	Weathered cedar Wood_Cedar
-S	37	315	Merged -1_0_1 Rear fence (Lot_02_SideGableBungalow) Weathered cedar Wood_Cedar	2356	-12,0,36	0	Weathered cedar Wood_Cedar
-S	37	621	Merged -1_0_1 Rear fence (Lot_01_Foursquare) Weathered cedar Wood_Cedar	280	-12,0,36	0	Weathered cedar Wood_Cedar
-S	37	838	Merged -1_0_1 Modelled privacy and garden fences Weathered cedar Wood_Cedar	420	-12,0,36	0	Weathered cedar Wood_Cedar
+S	36	24	Cell_-1_0_1	1604	-12,0,36	0	Weathered cedar Wood_Cedar
+S	36	41	Merged -1_0_1 Side fence 3 (Lot_02_SideGableBungalow) Weathered cedar Wood_Cedar	1604	-12,0,36	0	Weathered cedar Wood_Cedar
+S	36	315	Merged -1_0_1 Rear fence (Lot_02_SideGableBungalow) Weathered cedar Wood_Cedar	2356	-12,0,36	0	Weathered cedar Wood_Cedar
+S	36	621	Merged -1_0_1 Rear fence (Lot_01_Foursquare) Weathered cedar Wood_Cedar	280	-12,0,36	0	Weathered cedar Wood_Cedar
+S	36	838	Merged -1_0_1 Modelled privacy and garden fences Weathered cedar Wood_Cedar	420	-12,0,36	0	Weathered cedar Wood_Cedar
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_0_1.asset	LDM -1_0_1 #6	-12,0,36	1	1	0	1	1	1
 S	31	201	Cell_-2_0_1_Refuse_forest_green_HDPE	404	-40,0,20	0	Refuse forest green HDPE
 S	31	214	Cell_-1_0_1_Refuse_forest_green_HDPE	404	-20,0,20	0	Refuse forest green HDPE
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_0_1.asset	LDM -1_0_1 #7	-12,0,36	1	1	0	1	1	1
 S	31	202	Cell_-2_0_1_Refuse_green_edges	216	-40,0,20	0	Refuse green edges
 S	31	216	Cell_-1_0_1_Refuse_green_edges	216	-20,0,20	0	Refuse green edges
+M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_0_1.asset	LDM -1_0_1 #8	-12,0,36	1	1	0	1	1	1
+S	37	1/0	Cube	24	-8.1,1.415,44.685	0	Metal_BlackPaint
+S	37	1/1	Cube	24	-5.1,1.415,44.685	0	Metal_BlackPaint
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_0_2.asset	Cell_-1_0_2	-12,0,60	1	1	0	1	1	1
 S	21	25	Ext_LanternPost_2.90	1569	-3.57,-0.04,50	1	Lantern warm glow
 S	21	27	Ext_LanternPost_2.90	1569	-3.57,-0.04,59	1	Lantern warm glow
@@ -966,11 +983,11 @@ M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_0_3.asset	LDM -1_0_3 #9	-12,0,
 S	16	0/90	Ext_Pier_2.60_1	2352	-3,0,74.35	2	Satin black iron
 S	16	7/1	Ext_LanternPost_2.90	1569	-24,0,75.2	0	Satin black iron
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_0_3.asset	LDM -1_0_3 #10	-12,0,84	0	1	0	1	1	1
-S	37	75	Merged -1_0_3 Resort extras — fire bowls, outdoor bar and grill, address monument Lantern warm glow	192	-12,0,84	0	Lantern warm glow
-S	37	572	Merged -1_0_3 Facade — foundation planting and architectural uplighting Lantern warm glow	384	-12,0,84	0	Lantern warm glow
+S	36	75	Merged -1_0_3 Resort extras — fire bowls, outdoor bar and grill, address monument Lantern warm glow	192	-12,0,84	0	Lantern warm glow
+S	36	572	Merged -1_0_3 Facade — foundation planting and architectural uplighting Lantern warm glow	384	-12,0,84	0	Lantern warm glow
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_0_3.asset	LDM -1_0_3 #11	-12,0,84	0	1	0	1	1	1
-S	37	74	Cell_-1_0_3	432	-12,0,84	0	Satin black iron
-S	37	571	Merged -1_0_3 Facade — foundation planting and architectural uplighting Satin black iron	864	-12,0,84	0	Satin black iron
+S	36	74	Cell_-1_0_3	432	-12,0,84	0	Satin black iron
+S	36	571	Merged -1_0_3 Facade — foundation planting and architectural uplighting Satin black iron	864	-12,0,84	0	Satin black iron
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_0_4.asset	Cell_-1_0_4	-12,0,108	1	1	0	1	1	1
 S	13	0/564	0115 StaticMeshComponent0_5021__SM_Mansion_02_Floor_A	120	-22.588,5.178,119.033	1	Charcoal standing seam - Flint SheetMetal002 f7300a76
 S	13	0/566	0408 StaticMeshComponent0_5023__SM_Mansion_02_Floor_A	110	-14.709,5.178,119.033	1	Charcoal standing seam - Flint SheetMetal002 f7300a76
@@ -1020,22 +1037,22 @@ M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_0_4.asset	LDM -1_0_4 #8	-12,0,
 S	13	0/481	0156 StaticMeshComponent0_4938__SM_Mansion_02_D	634	-7.4,5.015,119.3	2	Warm gallery plaster - Flint Plaster001
 S	13	0/500	0184 StaticMeshComponent0_4957__SM_Mansion_02_Floor_A	127	-6.592,9.878,111.308	1	Warm gallery plaster - Flint Plaster001
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_0_4.asset	LDM -1_0_4 #9	-12,0,108	0	1	0	1	1	1
-S	37	203	Merged -1_0_4 Wall vignette 3 at (-20, 119) Dark bronze anodised aluminium	312	-12,0,108	0	Dark bronze anodised aluminium
-S	37	875	Merged -1_0_4 Wall vignette 7 at (-12, 119) Dark bronze anodised aluminium	312	-12,0,108	0	Dark bronze anodised aluminium
+S	36	203	Merged -1_0_4 Wall vignette 3 at (-20, 119) Dark bronze anodised aluminium	312	-12,0,108	0	Dark bronze anodised aluminium
+S	36	875	Merged -1_0_4 Wall vignette 7 at (-12, 119) Dark bronze anodised aluminium	312	-12,0,108	0	Dark bronze anodised aluminium
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_0_4.asset	LDM -1_0_4 #10	-12,0,108	0	1	0	1	1	1
-S	37	557	Merged -1_0_4 Wall vignette 3 at (-20, 119) Smoked oak joinery - generated oak and Flint Wood095	2400	-12,0,108	0	Smoked oak joinery - generated oak and Flint Wood095
-S	37	734	Merged -1_0_4 Wall vignette 7 at (-12, 119) Smoked oak joinery - generated oak and Flint Wood095	2400	-12,0,108	0	Smoked oak joinery - generated oak and Flint Wood095
-S	37	801	Merged -1_0_4 Wall vignette 7 at (-12, 119) Smoked oak joinery - generated oak and Flint Wood095	600	-12,0,108	0	Smoked oak joinery - generated oak and Flint Wood095
-S	37	887	Merged -1_0_4 Wall vignette 3 at (-20, 119) Smoked oak joinery - generated oak and Flint Wood095	600	-12,0,108	0	Smoked oak joinery - generated oak and Flint Wood095
+S	36	557	Merged -1_0_4 Wall vignette 3 at (-20, 119) Smoked oak joinery - generated oak and Flint Wood095	2400	-12,0,108	0	Smoked oak joinery - generated oak and Flint Wood095
+S	36	734	Merged -1_0_4 Wall vignette 7 at (-12, 119) Smoked oak joinery - generated oak and Flint Wood095	2400	-12,0,108	0	Smoked oak joinery - generated oak and Flint Wood095
+S	36	801	Merged -1_0_4 Wall vignette 7 at (-12, 119) Smoked oak joinery - generated oak and Flint Wood095	600	-12,0,108	0	Smoked oak joinery - generated oak and Flint Wood095
+S	36	887	Merged -1_0_4 Wall vignette 3 at (-20, 119) Smoked oak joinery - generated oak and Flint Wood095	600	-12,0,108	0	Smoked oak joinery - generated oak and Flint Wood095
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_0_4.asset	LDM -1_0_4 #11	-12,0,108	0	1	0	1	1	1
-S	37	930	Merged -1_0_4 Wall vignette 3 at (-20, 119) Vignette charcoal stoneware	264	-12,0,108	0	Vignette charcoal stoneware
-S	37	1070	Merged -1_0_4 Wall vignette 7 at (-12, 119) Vignette charcoal stoneware	264	-12,0,108	0	Vignette charcoal stoneware
+S	36	930	Merged -1_0_4 Wall vignette 3 at (-20, 119) Vignette charcoal stoneware	264	-12,0,108	0	Vignette charcoal stoneware
+S	36	1070	Merged -1_0_4 Wall vignette 7 at (-12, 119) Vignette charcoal stoneware	264	-12,0,108	0	Vignette charcoal stoneware
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_0_4.asset	LDM -1_0_4 #12	-12,0,108	0	1	0	1	1	1
-S	37	261	Merged -1_0_4 Wall vignette 7 at (-12, 119) Vignette glazed ceramic	264	-12,0,108	0	Vignette glazed ceramic
-S	37	672	Merged -1_0_4 Wall vignette 3 at (-20, 119) Vignette glazed ceramic	264	-12,0,108	0	Vignette glazed ceramic
+S	36	261	Merged -1_0_4 Wall vignette 7 at (-12, 119) Vignette glazed ceramic	264	-12,0,108	0	Vignette glazed ceramic
+S	36	672	Merged -1_0_4 Wall vignette 3 at (-20, 119) Vignette glazed ceramic	264	-12,0,108	0	Vignette glazed ceramic
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_0_4.asset	LDM -1_0_4 #13	-12,0,108	0	1	0	1	1	1
-S	37	280	Merged -1_0_4 Wall vignette 7 at (-12, 119) Vignette linen shade	233	-12,0,108	0	Vignette linen shade
-S	37	1174	Merged -1_0_4 Wall vignette 3 at (-20, 119) Vignette linen shade	233	-12,0,108	0	Vignette linen shade
+S	36	280	Merged -1_0_4 Wall vignette 7 at (-12, 119) Vignette linen shade	233	-12,0,108	0	Vignette linen shade
+S	36	1174	Merged -1_0_4 Wall vignette 3 at (-20, 119) Vignette linen shade	233	-12,0,108	0	Vignette linen shade
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_0_4.asset	LDM -1_0_4 #14	-12,0,108	1	1	0	1	1	1
 S	31	372	Cell_-1_0_5_Mansion_coping_dark_bronze	192	-20,0,100	0	Mansion coping dark bronze
 S	31	380	Cell_-1_1_5_Mansion_coping_dark_bronze	48	-20,6,100	0	Mansion coping dark bronze
@@ -1103,11 +1120,11 @@ M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_0_6.asset	LDM -1_0_6 #4	-12,0,
 S	13	0/587	0472 StaticMeshComponent0_5044__SM_Mansion_02_Floor_A	120	-10.005,5.178,143.808	0	Quiet ivory ceiling - Flint Plaster001
 S	13	0/595	0065 StaticMeshComponent0_5052__SM_Mansion_02_Floor_A	120	-10.005,5.178,151.808	0	Quiet ivory ceiling - Flint Plaster001
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_0_6.asset	LDM -1_0_6 #5	-12,0,156	0	1	0	1	1	1
-S	37	477	Merged -1_0_6 Gardens — limestone walks, cypress screens and lighting Lantern warm glow	288	-12,0,156	0	Lantern warm glow
-S	37	529	Merged -1_0_6 Facade — foundation planting and architectural uplighting Lantern warm glow	384	-12,0,156	0	Lantern warm glow
+S	36	477	Merged -1_0_6 Gardens — limestone walks, cypress screens and lighting Lantern warm glow	288	-12,0,156	0	Lantern warm glow
+S	36	529	Merged -1_0_6 Facade — foundation planting and architectural uplighting Lantern warm glow	384	-12,0,156	0	Lantern warm glow
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_0_6.asset	LDM -1_0_6 #6	-12,0,156	0	1	0	1	1	1
-S	37	476	Merged -1_0_6 Gardens — limestone walks, cypress screens and lighting Satin black iron	1296	-12,0,156	0	Satin black iron
-S	37	528	Merged -1_0_6 Facade — foundation planting and architectural uplighting Satin black iron	864	-12,0,156	0	Satin black iron
+S	36	476	Merged -1_0_6 Gardens — limestone walks, cypress screens and lighting Satin black iron	1296	-12,0,156	0	Satin black iron
+S	36	528	Merged -1_0_6 Facade — foundation planting and architectural uplighting Satin black iron	864	-12,0,156	0	Satin black iron
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_0_7.asset	Cell_-1_0_7	-12,0,180	1	1	0	1	1	1
 S	16	5/64	Ext_Pier_2.75_1	2352	-3.474,0,172	0	Detroit estate brick - Flint Bricks002
 S	16	5/69	Ext_Pier_2.75_1	2352	-15.053,0,172	0	Detroit estate brick - Flint Bricks002
@@ -1121,17 +1138,17 @@ M	Assets/_Project/Generated/LoadDrawMerge/Cell_-1_0_7.asset	LDM -1_0_7 #3	-12,0,
 S	16	5/64	Ext_Pier_2.75_1	2352	-3.474,0,172	2	Satin black iron
 S	16	5/69	Ext_Pier_2.75_1	2352	-15.053,0,172	2	Satin black iron
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_0_-1_1.asset	Cell_0_-1_1	12,-24,36	1	1	0	1	1	1
-S	37	1197	Cell_0_-1_1	168	12,-24,36	0	Concrete_Aged
-S	37	1265	Merged 0_0_1 Gate pier Concrete_Aged	60	12,0,36	0	Concrete_Aged
+S	36	1197	Cell_0_-1_1	168	12,-24,36	0	Concrete_Aged
+S	36	1265	Merged 0_0_1 Gate pier Concrete_Aged	60	12,0,36	0	Concrete_Aged
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_0_-1_2.asset	Cell_0_-1_2	12,-24,60	1	1	0	1	1	1
-S	37	135	Cell_0_-1_2	168	12,-24,60	0	Concrete_Aged
-S	37	180	Merged 0_-1_2 Drive curb Concrete_Aged	168	12,-24,60	0	Concrete_Aged
-S	37	526	Merged 0_-1_2 Drive curb Concrete_Aged	168	12,-24,60	0	Concrete_Aged
-S	37	659	Merged 0_-1_2 Drive curb Concrete_Aged	168	12,-24,60	0	Concrete_Aged
-S	37	773	Merged 0_-1_2 Drive curb Concrete_Aged	168	12,-24,60	0	Concrete_Aged
-S	37	943	Merged 0_-1_2 Drive curb Concrete_Aged	168	12,-24,60	0	Concrete_Aged
-S	37	953	Merged 0_-1_2 Drive curb Concrete_Aged	168	12,-24,60	0	Concrete_Aged
-S	37	1256	Merged 0_-1_2 Drive curb Concrete_Aged	168	12,-24,60	0	Concrete_Aged
+S	36	135	Cell_0_-1_2	168	12,-24,60	0	Concrete_Aged
+S	36	180	Merged 0_-1_2 Drive curb Concrete_Aged	168	12,-24,60	0	Concrete_Aged
+S	36	526	Merged 0_-1_2 Drive curb Concrete_Aged	168	12,-24,60	0	Concrete_Aged
+S	36	659	Merged 0_-1_2 Drive curb Concrete_Aged	168	12,-24,60	0	Concrete_Aged
+S	36	773	Merged 0_-1_2 Drive curb Concrete_Aged	168	12,-24,60	0	Concrete_Aged
+S	36	943	Merged 0_-1_2 Drive curb Concrete_Aged	168	12,-24,60	0	Concrete_Aged
+S	36	953	Merged 0_-1_2 Drive curb Concrete_Aged	168	12,-24,60	0	Concrete_Aged
+S	36	1256	Merged 0_-1_2 Drive curb Concrete_Aged	168	12,-24,60	0	Concrete_Aged
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_0_-1_3.asset	Cell_0_-1_3	12,-24,84	0	1	0	1	1	1
 S	16	0/24	Ext_Pave_0.07_44.60_4.00_48.73_0.022_0.06_2.002.00	20	2.033,-0.008,76.667	0	Detroit brick pavers - Flint PavingStones122
 S	16	0/27	Ext_Pave_4.00_44.60_7.93_48.73_0.022_0.06_2.002.00	20	5.967,-0.008,76.667	0	Detroit brick pavers - Flint PavingStones122
@@ -1329,15 +1346,15 @@ S	22	9/12	0445 Wood privacy bay	624	20.918,-0.02,-32.145	0	Weathered cedar Wood_
 S	22	20/6/0	0056 Wood privacy fence	1229	12.25,-0.05,-29.518	0	Weathered cedar Wood_Cedar 1f10bfbb
 S	22	20/6/1	0405 Wood privacy fence	1232	9.75,-0.05,-29.518	0	Weathered cedar Wood_Cedar 1f10bfbb
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_0_0_-2.asset	LDM 0_0_-2 #3	12,0,-36	1	1	0	1	1	1
-S	37	1028	Merged 0_0_-2 Rear fence (Lot_07_TwoFlat) Metal_BlackPaint	72	12,0,-36	0	Metal_BlackPaint
-S	37	1082	Merged 0_0_-2 Atmosphere details — no collision Metal_BlackPaint	220	12,0,-36	0	Metal_BlackPaint
-S	37	1259	Merged 0_0_-2 02 Modular Detroit lots Metal_BlackPaint	280	12,0,-36	0	Metal_BlackPaint
+S	36	1028	Merged 0_0_-2 Rear fence (Lot_07_TwoFlat) Metal_BlackPaint	72	12,0,-36	0	Metal_BlackPaint
+S	36	1082	Merged 0_0_-2 Atmosphere details — no collision Metal_BlackPaint	220	12,0,-36	0	Metal_BlackPaint
+S	36	1259	Merged 0_0_-2 02 Modular Detroit lots Metal_BlackPaint	280	12,0,-36	0	Metal_BlackPaint
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_0_0_-2.asset	LDM 0_0_-2 #4	12,0,-36	1	1	0	1	1	1
-S	37	145	Merged 0_0_-2 Side fence 11 (Lot_07_TwoFlat) Weathered cedar Wood_Cedar	1604	12,0,-36	0	Weathered cedar Wood_Cedar
-S	37	317	Merged 0_0_-2 Side fence 10 (Lot_07_TwoFlat / Lot_08_BrickAndSiding) Weathered cedar Wood_Cedar	1604	12,0,-36	0	Weathered cedar Wood_Cedar
-S	37	378	Merged 0_0_-2 Rear fence (Lot_07_TwoFlat) Weathered cedar Wood_Cedar	2356	12,0,-36	0	Weathered cedar Wood_Cedar
-S	37	461	Merged 0_0_-2 Rear fence (Lot_08_BrickAndSiding) Weathered cedar Wood_Cedar	280	12,0,-36	0	Weathered cedar Wood_Cedar
-S	37	500	Merged 0_0_-2 Modelled privacy and garden fences Weathered cedar Wood_Cedar	420	12,0,-36	0	Weathered cedar Wood_Cedar
+S	36	145	Merged 0_0_-2 Side fence 11 (Lot_07_TwoFlat) Weathered cedar Wood_Cedar	1604	12,0,-36	0	Weathered cedar Wood_Cedar
+S	36	317	Merged 0_0_-2 Side fence 10 (Lot_07_TwoFlat / Lot_08_BrickAndSiding) Weathered cedar Wood_Cedar	1604	12,0,-36	0	Weathered cedar Wood_Cedar
+S	36	378	Merged 0_0_-2 Rear fence (Lot_07_TwoFlat) Weathered cedar Wood_Cedar	2356	12,0,-36	0	Weathered cedar Wood_Cedar
+S	36	461	Merged 0_0_-2 Rear fence (Lot_08_BrickAndSiding) Weathered cedar Wood_Cedar	280	12,0,-36	0	Weathered cedar Wood_Cedar
+S	36	500	Merged 0_0_-2 Modelled privacy and garden fences Weathered cedar Wood_Cedar	420	12,0,-36	0	Weathered cedar Wood_Cedar
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_0_0_-2.asset	LDM 0_0_-2 #5	12,0,-36	1	1	0	1	1	1
 S	31	302	Cell_0_0_-2_Refuse_forest_green_HDPE	404	0,0,-40	0	Refuse forest green HDPE
 S	31	322	Cell_1_0_-2_Refuse_forest_green_HDPE	404	20,0,-40	0	Refuse forest green HDPE
@@ -1345,18 +1362,18 @@ M	Assets/_Project/Generated/LoadDrawMerge/Cell_0_0_-2.asset	LDM 0_0_-2 #6	12,0,-
 S	31	304	Cell_0_0_-2_Refuse_green_edges	216	0,0,-40	0	Refuse green edges
 S	31	323	Cell_1_0_-2_Refuse_green_edges	216	20,0,-40	0	Refuse green edges
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_0_0_-1.asset	Cell_0_0_-1	12,0,-12	1	1	0	1	1	1
-S	37	513	Merged 0_0_-1 02 Modular Detroit lots Metal_BlackPaint	624	12,0,-12	0	Metal_BlackPaint
-S	37	1076	Merged 0_0_-1 Side fence 10 (Lot_07_TwoFlat / Lot_08_BrickAndSiding) Metal_BlackPaint	72	12,0,-12	0	Metal_BlackPaint
-S	37	1159	Merged 0_0_-1 Side fence 11 (Lot_07_TwoFlat) Metal_BlackPaint	72	12,0,-12	0	Metal_BlackPaint
+S	36	513	Merged 0_0_-1 02 Modular Detroit lots Metal_BlackPaint	624	12,0,-12	0	Metal_BlackPaint
+S	36	1076	Merged 0_0_-1 Side fence 10 (Lot_07_TwoFlat / Lot_08_BrickAndSiding) Metal_BlackPaint	72	12,0,-12	0	Metal_BlackPaint
+S	36	1159	Merged 0_0_-1 Side fence 11 (Lot_07_TwoFlat) Metal_BlackPaint	72	12,0,-12	0	Metal_BlackPaint
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_0_0_-1.asset	LDM 0_0_-1 #1	12,0,-12	1	1	0	1	1	1
-S	37	303	Merged 0_0_-1 Side fence 10 (Lot_07_TwoFlat / Lot_08_BrickAndSiding) Weathered cedar Wood_Cedar	752	12,0,-12	0	Weathered cedar Wood_Cedar
-S	37	689	Merged 0_0_-1 Side fence 11 (Lot_07_TwoFlat) Weathered cedar Wood_Cedar	752	12,0,-12	0	Weathered cedar Wood_Cedar
+S	36	303	Merged 0_0_-1 Side fence 10 (Lot_07_TwoFlat / Lot_08_BrickAndSiding) Weathered cedar Wood_Cedar	752	12,0,-12	0	Weathered cedar Wood_Cedar
+S	36	689	Merged 0_0_-1 Side fence 11 (Lot_07_TwoFlat) Weathered cedar Wood_Cedar	752	12,0,-12	0	Weathered cedar Wood_Cedar
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_0_0_0.asset	Cell_0_0_0	12,0,12	1	1	0	1	1	1
-S	37	307	Merged 0_0_0 02 Modular Detroit lots Metal_BlackPaint	624	12,0,12	0	Metal_BlackPaint
-S	37	1189	Merged 0_0_0 Side fence 5 (Lot_03_CraftsmanFrame / Lot_04_WorkerCottage) Metal_BlackPaint	72	12,0,12	0	Metal_BlackPaint
+S	36	307	Merged 0_0_0 02 Modular Detroit lots Metal_BlackPaint	624	12,0,12	0	Metal_BlackPaint
+S	36	1189	Merged 0_0_0 Side fence 5 (Lot_03_CraftsmanFrame / Lot_04_WorkerCottage) Metal_BlackPaint	72	12,0,12	0	Metal_BlackPaint
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_0_0_0.asset	LDM 0_0_0 #1	12,0,12	1	1	0	1	1	1
-S	37	319	Merged 0_0_0 Street drainage curbs and repair patches Warm faded paint	168	12,0,12	0	Warm faded paint
-S	37	415	Merged 0_0_0 01 Street and perimeter Warm faded paint	96	12,0,12	0	Warm faded paint
+S	36	319	Merged 0_0_0 Street drainage curbs and repair patches Warm faded paint	168	12,0,12	0	Warm faded paint
+S	36	415	Merged 0_0_0 01 Street and perimeter Warm faded paint	96	12,0,12	0	Warm faded paint
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_0_0_0.asset	LDM 0_0_0 #2	12,0,12	1	1	0	1	1	1
 S	31	110	Cell_0_0_0_Aged_terracotta_planter	522	0,0,0	0	Aged terracotta planter
 S	31	121	Cell_1_0_0_Aged_terracotta_planter	522	20,0,0	0	Aged terracotta planter
@@ -1409,17 +1426,17 @@ S	22	4/12	0067 Wood privacy bay	631	21.083,-0.02,32.285	0	Weathered cedar Wood_C
 S	22	20/2/0	0037 Wood privacy fence	1230	9.75,-0.05,29.518	0	Weathered cedar Wood_Cedar 1f10bfbb
 S	22	20/2/1	0528 Wood privacy fence	1214	12.25,-0.05,29.518	0	Weathered cedar Wood_Cedar 1f10bfbb
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_0_0_1.asset	LDM 0_0_1 #4	12,0,36	0	1	0	1	1	1
-S	37	715	Merged 0_0_1 02 Modular Detroit lots Metal_BlackPaint	280	12,0,36	0	Metal_BlackPaint
-S	37	965	Merged 0_0_1 Atmosphere details — no collision Metal_BlackPaint	220	12,0,36	0	Metal_BlackPaint
+S	36	715	Merged 0_0_1 02 Modular Detroit lots Metal_BlackPaint	280	12,0,36	0	Metal_BlackPaint
+S	36	965	Merged 0_0_1 Atmosphere details — no collision Metal_BlackPaint	220	12,0,36	0	Metal_BlackPaint
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_0_0_1.asset	LDM 0_0_1 #5	12,0,36	1	1	0	1	1	1
-S	37	215	Merged 0_0_1 Rear fence (Lot_03_CraftsmanFrame) Metal_BlackPaint	72	12,0,36	0	Metal_BlackPaint
-S	37	1264	Merged 0_0_1 Gate pier Metal_BlackPaint	154	12,0,36	0	Metal_BlackPaint
+S	36	215	Merged 0_0_1 Rear fence (Lot_03_CraftsmanFrame) Metal_BlackPaint	72	12,0,36	0	Metal_BlackPaint
+S	36	1264	Merged 0_0_1 Gate pier Metal_BlackPaint	154	12,0,36	0	Metal_BlackPaint
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_0_0_1.asset	LDM 0_0_1 #6	12,0,36	1	1	0	1	1	1
-S	37	178	Merged 0_0_1 Side fence 5 (Lot_03_CraftsmanFrame / Lot_04_WorkerCottage) Weathered cedar Wood_Cedar	1604	12,0,36	0	Weathered cedar Wood_Cedar
-S	37	214	Merged 0_0_1 Rear fence (Lot_03_CraftsmanFrame) Weathered cedar Wood_Cedar	2356	12,0,36	0	Weathered cedar Wood_Cedar
-S	37	545	Merged 0_0_1 Rear fence (Lot_04_WorkerCottage) Weathered cedar Wood_Cedar	140	12,0,36	0	Weathered cedar Wood_Cedar
-S	37	651	Merged 0_0_1 Side fence 4 (Lot_03_CraftsmanFrame) Weathered cedar Wood_Cedar	1604	12,0,36	0	Weathered cedar Wood_Cedar
-S	37	814	Merged 0_0_1 Modelled privacy and garden fences Weathered cedar Wood_Cedar	420	12,0,36	0	Weathered cedar Wood_Cedar
+S	36	178	Merged 0_0_1 Side fence 5 (Lot_03_CraftsmanFrame / Lot_04_WorkerCottage) Weathered cedar Wood_Cedar	1604	12,0,36	0	Weathered cedar Wood_Cedar
+S	36	214	Merged 0_0_1 Rear fence (Lot_03_CraftsmanFrame) Weathered cedar Wood_Cedar	2356	12,0,36	0	Weathered cedar Wood_Cedar
+S	36	545	Merged 0_0_1 Rear fence (Lot_04_WorkerCottage) Weathered cedar Wood_Cedar	140	12,0,36	0	Weathered cedar Wood_Cedar
+S	36	651	Merged 0_0_1 Side fence 4 (Lot_03_CraftsmanFrame) Weathered cedar Wood_Cedar	1604	12,0,36	0	Weathered cedar Wood_Cedar
+S	36	814	Merged 0_0_1 Modelled privacy and garden fences Weathered cedar Wood_Cedar	420	12,0,36	0	Weathered cedar Wood_Cedar
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_0_0_2.asset	Cell_0_0_2	12,0,60	1	1	0	1	1	1
 S	21	26	Ext_LanternPost_2.90	1569	3.57,-0.04,50	1	Lantern warm glow
 S	21	28	Ext_LanternPost_2.90	1569	3.57,-0.04,59	1	Lantern warm glow
@@ -1554,11 +1571,11 @@ S	13	0/567	0512 StaticMeshComponent0_5024__SM_Mansion_02_Floor_A	120	13.512,5.17
 S	13	0/591	0069 StaticMeshComponent0_5048__SM_Mansion_02_Floor_A	120	-2.005,5.178,143.808	0	Quiet ivory ceiling - Flint Plaster001
 S	13	0/599	0534 StaticMeshComponent0_5056__SM_Mansion_02_Floor_A	120	-2.005,5.178,151.808	0	Quiet ivory ceiling - Flint Plaster001
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_0_0_6.asset	LDM 0_0_6 #3	12,0,156	0	1	0	1	1	1
-S	37	711	Merged 0_0_6 Gardens — limestone walks, cypress screens and lighting Lantern warm glow	192	12,0,156	0	Lantern warm glow
-S	37	1161	Merged 0_0_6 Facade — foundation planting and architectural uplighting Lantern warm glow	288	12,0,156	0	Lantern warm glow
+S	36	711	Merged 0_0_6 Gardens — limestone walks, cypress screens and lighting Lantern warm glow	192	12,0,156	0	Lantern warm glow
+S	36	1161	Merged 0_0_6 Facade — foundation planting and architectural uplighting Lantern warm glow	288	12,0,156	0	Lantern warm glow
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_0_0_6.asset	LDM 0_0_6 #4	12,0,156	0	1	0	1	1	1
-S	37	710	Merged 0_0_6 Gardens — limestone walks, cypress screens and lighting Satin black iron	864	12,0,156	0	Satin black iron
-S	37	1160	Merged 0_0_6 Facade — foundation planting and architectural uplighting Satin black iron	648	12,0,156	0	Satin black iron
+S	36	710	Merged 0_0_6 Gardens — limestone walks, cypress screens and lighting Satin black iron	864	12,0,156	0	Satin black iron
+S	36	1160	Merged 0_0_6 Facade — foundation planting and architectural uplighting Satin black iron	648	12,0,156	0	Satin black iron
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_0_0_6.asset	LDM 0_0_6 #5	12,0,156	1	1	0	1	1	1
 S	31	373	Cell_1_0_7_Mansion_coping_dark_bronze	48	20,0,140	0	Mansion coping dark bronze
 S	31	374	Cell_0_0_7_Mansion_coping_dark_bronze	288	0,0,140	0	Mansion coping dark bronze
@@ -1633,7 +1650,7 @@ S	6	2/161	DHB_Shrub_Overgrown	742	36.313,1.417,-62.301	0	Leaves_Overgrown
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_-3.asset	LDM 1_0_-3 #3	36,0,-60	1	1	0	1	1	1
 S	6	2/138	DHB_Shrub_Juniper	526	31.776,0.68,-55.375	0	Leaves_Spruce
 S	6	2/143	DHB_Shrub_Juniper	526	42.472,0.317,-56.241	0	Leaves_Spruce
-S	6	2/170	DHB_Shrub_Juniper	526	47.046,0.663,-52.988	0	Leaves_Spruce
+S	6	2/170	DHB_Shrub_Juniper	526	47.046,-0.108,-52.988	0	Leaves_Spruce
 S	6	2/171	DHB_Shrub_Juniper	526	24.136,-0.041,-67.638	0	Leaves_Spruce
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_-3.asset	LDM 1_0_-3 #4	36,0,-60	1	1	0	1	1	1
 S	6	2/84	DHB_Shrub_Yew_M	536	37.461,0.38,-51.157	0	Leaves_Yew
@@ -1683,13 +1700,13 @@ S	22	11/12	0475 Wood privacy bay	624	39.868,0,-32.17	0	Weathered cedar Wood_Ceda
 S	22	20/7/0	0503 Wood privacy fence	1228	32.25,-0.05,-29.518	0	Weathered cedar Wood_Cedar 1f10bfbb
 S	22	20/7/1	0501 Wood privacy fence	1209	29.75,-0.05,-29.518	0	Weathered cedar Wood_Cedar 1f10bfbb
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_-2.asset	LDM 1_0_-2 #3	36,0,-36	1	1	0	1	1	1
-S	37	759	Merged 1_0_-2 02 Modular Detroit lots Metal_BlackPaint	280	36,0,-36	0	Metal_BlackPaint
-S	37	899	Merged 1_0_-2 Atmosphere details — no collision Metal_BlackPaint	220	36,0,-36	0	Metal_BlackPaint
-S	37	1085	Merged 1_0_-2 Rear fence (Lot_08_BrickAndSiding) Metal_BlackPaint	72	36,0,-36	0	Metal_BlackPaint
+S	36	759	Merged 1_0_-2 02 Modular Detroit lots Metal_BlackPaint	280	36,0,-36	0	Metal_BlackPaint
+S	36	899	Merged 1_0_-2 Atmosphere details — no collision Metal_BlackPaint	220	36,0,-36	0	Metal_BlackPaint
+S	36	1085	Merged 1_0_-2 Rear fence (Lot_08_BrickAndSiding) Metal_BlackPaint	72	36,0,-36	0	Metal_BlackPaint
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_-2.asset	LDM 1_0_-2 #4	36,0,-36	1	1	0	1	1	1
-S	37	77	Merged 1_0_-2 Side fence 12 (Lot_08_BrickAndSiding) Weathered cedar Wood_Cedar	1604	36,0,-36	0	Weathered cedar Wood_Cedar
-S	37	413	Merged 1_0_-2 Rear fence (Lot_08_BrickAndSiding) Weathered cedar Wood_Cedar	2076	36,0,-36	0	Weathered cedar Wood_Cedar
-S	37	671	Merged 1_0_-2 Modelled privacy and garden fences Weathered cedar Wood_Cedar	420	36,0,-36	0	Weathered cedar Wood_Cedar
+S	36	77	Merged 1_0_-2 Side fence 12 (Lot_08_BrickAndSiding) Weathered cedar Wood_Cedar	1604	36,0,-36	0	Weathered cedar Wood_Cedar
+S	36	413	Merged 1_0_-2 Rear fence (Lot_08_BrickAndSiding) Weathered cedar Wood_Cedar	2076	36,0,-36	0	Weathered cedar Wood_Cedar
+S	36	671	Merged 1_0_-2 Modelled privacy and garden fences Weathered cedar Wood_Cedar	420	36,0,-36	0	Weathered cedar Wood_Cedar
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_-2.asset	LDM 1_0_-2 #5	36,0,-36	1	1	0	1	1	1
 S	31	167	Cell_1_0_-2_Brushed_galvanized_steel	2184	20,0,-40	0	Brushed galvanized steel
 S	31	391	Cell_1_0_-3_Brushed_galvanized_steel	224	20,0,-60	0	Brushed galvanized steel
@@ -1697,33 +1714,35 @@ M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_-2.asset	LDM 1_0_-2 #6	36,0,-
 S	31	324	Cell_1_0_-2_Printed_ivory	1600	20,0,-40	0	Printed ivory
 S	31	390	Cell_1_0_-3_Printed_ivory	2836	20,0,-60	0	Printed ivory
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_-1.asset	Cell_1_0_-1	36,0,-12	1	1	0	1	1	1
-S	37	556	Merged 1_0_-1 02 Modular Detroit lots Metal_BlackPaint	624	36,0,-12	0	Metal_BlackPaint
-S	37	1269	Merged 1_0_-1 Side fence 12 (Lot_08_BrickAndSiding) Metal_BlackPaint	72	36,0,-12	0	Metal_BlackPaint
+S	36	556	Merged 1_0_-1 02 Modular Detroit lots Metal_BlackPaint	624	36,0,-12	0	Metal_BlackPaint
+S	36	1269	Merged 1_0_-1 Side fence 12 (Lot_08_BrickAndSiding) Metal_BlackPaint	72	36,0,-12	0	Metal_BlackPaint
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_-1.asset	LDM 1_0_-1 #1	36,0,-12	1	1	0	1	1	1
+S	36	484	Merged 1_0_0 Trail entries and small rest areas Warm faded paint	72	36,0,12	0	Warm faded paint
+S	36	595	Merged 1_0_-1 Street drainage curbs and repair patches Warm faded paint	168	36,0,-12	0	Warm faded paint
+M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_-1.asset	LDM 1_0_-1 #2	36,0,-12	1	1	0	1	1	1
 S	0	1/7/8/2/0	0365 Roof	1921	37,0,-16	2	Aluminum_White 5f5df1a6
 S	0	1/7/8/5/1/0	0187 SF24 twin — PorchRoof (behind the coplanar face)	542	37,0.015,-16	2	Aluminum_White 5f5df1a6
-M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_-1.asset	LDM 1_0_-1 #2	36,0,-12	1	1	0	1	1	1
-S	0	1/7/8/2/0	0365 Roof	1921	37,0,-16	3	Brick_OrangeRed_V3 f29f795a
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_-1.asset	LDM 1_0_-1 #3	36,0,-12	1	1	0	1	1	1
+S	0	1/7/8/2/0	0365 Roof	1921	37,0,-16	3	Brick_OrangeRed_V3 f29f795a
+M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_-1.asset	LDM 1_0_-1 #4	36,0,-12	1	1	0	1	1	1
 S	0	1/7/6/0/2	DHB_Flowers_B	16	36.6,0,-12.841	0	FlowersCard
 S	0	1/7/6/0/3	DHB_Flowers_B	16	35.341,0,-12.841	0	FlowersCard
 S	0	1/7/6/0/4	DHB_Flowers_B	16	34.438,0,-12.841	0	FlowersCard
 S	0	1/7/6/0/5	DHB_Flowers_B	16	33.271,0,-12.841	0	FlowersCard
 S	0	1/7/6/0/6	DHB_Flowers_A	12	32.185,0,-12.841	0	FlowersCard
 S	0	1/7/6/0/7	DHB_Flowers_B	16	28.35,0,-12.841	0	FlowersCard
-M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_-1.asset	LDM 1_0_-1 #4	36,0,-12	1	1	0	1	1	1
+M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_-1.asset	LDM 1_0_-1 #5	36,0,-12	1	1	0	1	1	1
 S	0	1/7/8/2/0	0365 Roof	1921	37,0,-16	1	Paint_White 9b154445
 S	0	1/7/8/5/1/0	0187 SF24 twin — PorchRoof (behind the coplanar face)	542	37,0.015,-16	1	Paint_White 9b154445
-M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_-1.asset	LDM 1_0_-1 #5	36,0,-12	1	1	0	1	1	1
+M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_-1.asset	LDM 1_0_-1 #6	36,0,-12	1	1	0	1	1	1
 S	0	1/7/8/2/0	0365 Roof	1921	37,0,-16	0	Shingle_Dark_V3 3fa241b4
 S	0	1/7/8/5/1/0	0187 SF24 twin — PorchRoof (behind the coplanar face)	542	37,0.015,-16	0	Shingle_Dark_V3 3fa241b4
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_0.asset	Cell_1_0_0	36,0,12	1	1	0	1	1	1
-S	37	615	Merged 1_0_0 02 Modular Detroit lots Metal_BlackPaint	768	36,0,12	0	Metal_BlackPaint
-S	37	1163	Merged 1_0_0 Side fence 6 (Lot_04_WorkerCottage) Metal_BlackPaint	72	36,0,12	0	Metal_BlackPaint
+S	36	615	Merged 1_0_0 02 Modular Detroit lots Metal_BlackPaint	768	36,0,12	0	Metal_BlackPaint
+S	36	1163	Merged 1_0_0 Side fence 6 (Lot_04_WorkerCottage) Metal_BlackPaint	72	36,0,12	0	Metal_BlackPaint
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_0.asset	LDM 1_0_0 #1	36,0,12	1	1	0	1	1	1
-S	37	255	Merged 1_0_0 Street drainage curbs and repair patches Warm faded paint	168	36,0,12	0	Warm faded paint
-S	37	276	Merged 1_0_0 01 Street and perimeter Warm faded paint	48	36,0,12	0	Warm faded paint
-S	37	484	Merged 1_0_0 Trail entries and small rest areas Warm faded paint	72	36,0,12	0	Warm faded paint
+S	36	255	Merged 1_0_0 Street drainage curbs and repair patches Warm faded paint	168	36,0,12	0	Warm faded paint
+S	36	276	Merged 1_0_0 01 Street and perimeter Warm faded paint	48	36,0,12	0	Warm faded paint
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_0.asset	LDM 1_0_0 #2	36,0,12	1	1	0	1	1	1
 S	31	184	Cell_2_0_0_Brushed_galvanized_steel	328	40,0,0	0	Brushed galvanized steel
 S	31	267	Cell_1_0_0_Brushed_galvanized_steel	328	20,0,0	0	Brushed galvanized steel
@@ -1769,12 +1788,12 @@ S	22	15/11	DHB_Fence_WoodPriv_Bay_H183	624	32.8,0,38.718	0	Weathered cedar Wood_
 S	22	15/13	DHB_Fence_WoodPriv_Bay_H183	624	35.2,0,38.718	0	Weathered cedar Wood_Cedar
 S	22	15/17	DHB_Fence_WoodPriv_Bay_H183	624	39.425,0,38.718	0	Weathered cedar Wood_Cedar
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_1.asset	LDM 1_0_1 #2	36,0,36	1	1	0	1	1	1
-S	37	432	Merged 1_0_1 02 Modular Detroit lots Metal_BlackPaint	1792	36,0,36	0	Metal_BlackPaint
-S	37	1229	Merged 1_0_1 Rear fence (Lot_04_WorkerCottage) Metal_BlackPaint	72	36,0,36	0	Metal_BlackPaint
+S	36	432	Merged 1_0_1 02 Modular Detroit lots Metal_BlackPaint	1792	36,0,36	0	Metal_BlackPaint
+S	36	1229	Merged 1_0_1 Rear fence (Lot_04_WorkerCottage) Metal_BlackPaint	72	36,0,36	0	Metal_BlackPaint
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_1.asset	LDM 1_0_1 #3	36,0,36	1	1	0	1	1	1
-S	37	301	Merged 1_0_1 Side fence 6 (Lot_04_WorkerCottage) Weathered cedar Wood_Cedar	980	36,0,36	0	Weathered cedar Wood_Cedar
-S	37	495	Merged 1_0_1 Rear fence (Lot_04_WorkerCottage) Weathered cedar Wood_Cedar	2216	36,0,36	0	Weathered cedar Wood_Cedar
-S	37	1043	Merged 1_0_1 Modelled privacy and garden fences Weathered cedar Wood_Cedar	420	36,0,36	0	Weathered cedar Wood_Cedar
+S	36	301	Merged 1_0_1 Side fence 6 (Lot_04_WorkerCottage) Weathered cedar Wood_Cedar	980	36,0,36	0	Weathered cedar Wood_Cedar
+S	36	495	Merged 1_0_1 Rear fence (Lot_04_WorkerCottage) Weathered cedar Wood_Cedar	2216	36,0,36	0	Weathered cedar Wood_Cedar
+S	36	1043	Merged 1_0_1 Modelled privacy and garden fences Weathered cedar Wood_Cedar	420	36,0,36	0	Weathered cedar Wood_Cedar
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_3.asset	Cell_1_0_3	36,0,84	1	1	0	1	1	1
 S	16	0/96	Ext_Pier_2.60_1	2352	39.7,0,74.35	0	Detroit estate brick - Flint Bricks002
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_3.asset	LDM 1_0_3 #1	36,0,84	1	1	0	1	1	1
@@ -1819,14 +1838,14 @@ S	16	8/5/10	0210 Outdoor back-bar teak credenza & shelves	240	42.45,0.028,108	0	
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_4.asset	LDM 1_0_4 #10	36,0,108	1	1	0	1	1	1
 S	16	8/5/10	0210 Outdoor back-bar teak credenza & shelves	240	42.45,0.028,108	2	Satin black iron
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_4.asset	LDM 1_0_4 #11	36,0,108	0	1	0	1	1	1
-S	37	132	Merged 1_0_4 Gardens — limestone walks, cypress screens and lighting Lantern warm glow	288	36,0,108	0	Lantern warm glow
-S	37	991	Merged 1_0_4 Facade — foundation planting and architectural uplighting Lantern warm glow	288	36,0,108	0	Lantern warm glow
+S	36	132	Merged 1_0_4 Gardens — limestone walks, cypress screens and lighting Lantern warm glow	288	36,0,108	0	Lantern warm glow
+S	36	991	Merged 1_0_4 Facade — foundation planting and architectural uplighting Lantern warm glow	288	36,0,108	0	Lantern warm glow
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_4.asset	LDM 1_0_4 #12	36,0,108	0	1	0	1	1	1
-S	37	131	Merged 1_0_4 Gardens — limestone walks, cypress screens and lighting Satin black iron	1296	36,0,108	0	Satin black iron
-S	37	990	Merged 1_0_4 Facade — foundation planting and architectural uplighting Satin black iron	648	36,0,108	0	Satin black iron
+S	36	131	Merged 1_0_4 Gardens — limestone walks, cypress screens and lighting Satin black iron	1296	36,0,108	0	Satin black iron
+S	36	990	Merged 1_0_4 Facade — foundation planting and architectural uplighting Satin black iron	648	36,0,108	0	Satin black iron
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_4.asset	LDM 1_0_4 #13	36,0,108	1	1	0	1	1	1
-S	37	30	Cell_1_0_4	56	36,0,108	0	Satin black iron
-S	37	597	Merged 1_0_4 Resort extras — fire bowls, outdoor bar and grill, address monument Satin black iron	700	36,0,108	0	Satin black iron
+S	36	30	Cell_1_0_4	56	36,0,108	0	Satin black iron
+S	36	597	Merged 1_0_4 Resort extras — fire bowls, outdoor bar and grill, address monument Satin black iron	700	36,0,108	0	Satin black iron
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_5.asset	Cell_1_0_5	36,0,132	0	1	0	1	1	1
 S	13	0/225	SM_Prop_Chair_01	1320	24.849,0.082,122.179	2	Charcoal satin cabinetry - Flint Plaster001
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_5.asset	LDM 1_0_5 #1	36,0,132	1	1	0	1	1	1
@@ -1865,11 +1884,11 @@ S	13	0/590	0106 StaticMeshComponent0_5047__SM_Mansion_02_Floor_A	120	21.512,5.17
 S	13	0/594	0218 StaticMeshComponent0_5051__SM_Mansion_02_Floor_A	120	29.512,5.178,143.133	0	Quiet ivory ceiling - Flint Plaster001
 S	13	0/598	0407 StaticMeshComponent0_5055__SM_Mansion_02_Floor_A	120	29.512,5.178,135.133	0	Quiet ivory ceiling - Flint Plaster001
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_5.asset	LDM 1_0_5 #11	36,0,132	0	1	0	1	1	1
-S	37	435	Merged 1_0_5 Facade — foundation planting and architectural uplighting Lantern warm glow	288	36,0,132	0	Lantern warm glow
-S	37	822	Merged 1_0_5 Gardens — limestone walks, cypress screens and lighting Lantern warm glow	288	36,0,132	0	Lantern warm glow
+S	36	435	Merged 1_0_5 Facade — foundation planting and architectural uplighting Lantern warm glow	288	36,0,132	0	Lantern warm glow
+S	36	822	Merged 1_0_5 Gardens — limestone walks, cypress screens and lighting Lantern warm glow	288	36,0,132	0	Lantern warm glow
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_5.asset	LDM 1_0_5 #12	36,0,132	0	1	0	1	1	1
-S	37	434	Merged 1_0_5 Facade — foundation planting and architectural uplighting Satin black iron	648	36,0,132	0	Satin black iron
-S	37	821	Merged 1_0_5 Gardens — limestone walks, cypress screens and lighting Satin black iron	1296	36,0,132	0	Satin black iron
+S	36	434	Merged 1_0_5 Facade — foundation planting and architectural uplighting Satin black iron	648	36,0,132	0	Satin black iron
+S	36	821	Merged 1_0_5 Gardens — limestone walks, cypress screens and lighting Satin black iron	1296	36,0,132	0	Satin black iron
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_6.asset	Cell_1_0_6	36,0,156	0	1	0	1	1	1
 S	13	0/230	SM_Prop_Chair_01	1320	29.168,0.062,146.5	2	Charcoal satin cabinetry - Flint Plaster001
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_6.asset	LDM 1_0_6 #1	36,0,156	1	1	0	1	1	1
@@ -1895,11 +1914,11 @@ S	13	0/301	SM_Veg_Plant_01	204	28.554,-0.039,153.077	1	MI_Veg_Grass_Plant
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_6.asset	LDM 1_0_6 #7	36,0,156	1	1	0	1	1	1
 S	13	0/305	SM_Veg_Plant_Grass_03	234	28.827,-0.039,157.274	1	MI_Veg_GrassTall
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_6.asset	LDM 1_0_6 #8	36,0,156	0	1	0	1	1	1
-S	37	504	Merged 1_0_6 Gardens — limestone walks, cypress screens and lighting Lantern warm glow	576	36,0,156	0	Lantern warm glow
-S	37	732	Merged 1_0_6 Facade — foundation planting and architectural uplighting Lantern warm glow	192	36,0,156	0	Lantern warm glow
+S	36	504	Merged 1_0_6 Gardens — limestone walks, cypress screens and lighting Lantern warm glow	576	36,0,156	0	Lantern warm glow
+S	36	732	Merged 1_0_6 Facade — foundation planting and architectural uplighting Lantern warm glow	192	36,0,156	0	Lantern warm glow
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_6.asset	LDM 1_0_6 #9	36,0,156	0	1	0	1	1	1
-S	37	503	Cell_1_0_6	2592	36,0,156	0	Satin black iron
-S	37	731	Merged 1_0_6 Facade — foundation planting and architectural uplighting Satin black iron	432	36,0,156	0	Satin black iron
+S	36	503	Cell_1_0_6	2592	36,0,156	0	Satin black iron
+S	36	731	Merged 1_0_6 Facade — foundation planting and architectural uplighting Satin black iron	432	36,0,156	0	Satin black iron
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_1_0_7.asset	Cell_1_0_7	36,0,180	1	1	0	1	1	1
 S	16	5/47	Ext_Pier_2.75_1	2352	42.842,0,172	0	Detroit estate brick - Flint Bricks002
 S	16	5/51	Ext_Pier_2.75_1	2352	31.263,0,172	0	Detroit estate brick - Flint Bricks002
@@ -1943,8 +1962,8 @@ S	16	2/29	Ext_Pave_50.00_87.67_53.10_91.83_0.022_0.06_3.601.00	20	51.55,-0.008,1
 S	16	2/34	Ext_Pave_62.10_83.50_65.60_87.67_0.022_0.06_3.601.00	20	63.85,-0.008,115.583	0	Travertine pool deck - Flint Tiles139
 S	16	2/35	Ext_Pave_62.10_87.67_65.60_91.83_0.022_0.06_3.601.00	20	63.85,-0.008,119.75	0	Travertine pool deck - Flint Tiles139
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_2_-1_4.asset	LDM 2_-1_4 #2	60,-24,108	0	1	0	1	1	1
-S	37	144	Merged 2_-1_4 Pool and grotto resort overhaul (2026-11-15) Pool light glow	104	60,-24,108	0	Pool light glow
-S	37	903	Merged 2_-1_4 Pool resort — travertine deck, pool, spillover spa, loungers and fire lounge Pool light glow	96	60,-24,108	0	Pool light glow
+S	36	144	Merged 2_-1_4 Pool and grotto resort overhaul (2026-11-15) Pool light glow	104	60,-24,108	0	Pool light glow
+S	36	903	Merged 2_-1_4 Pool resort — travertine deck, pool, spillover spa, loungers and fire lounge Pool light glow	96	60,-24,108	0	Pool light glow
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_2_-1_5.asset	Cell_2_-1_5	60,-24,132	0	1	0	1	1	1
 S	16	2/51	Ext_Pave_46.00_88.50_50.00_92.55_0.014_0.06_2.401.00	20	48,-0.016,120.523	0	Limestone garden walk - Flint Tiles141
 S	16	2/52	Ext_Pave_46.00_92.55_50.00_96.59_0.014_0.06_2.401.00	20	48,-0.016,124.568	0	Limestone garden walk - Flint Tiles141
@@ -1961,8 +1980,8 @@ S	16	2/37	Ext_Pave_62.10_96.00_65.60_100.17_0.022_0.06_3.601.00	20	63.85,-0.008,
 S	16	2/38	Ext_Pave_62.10_100.17_65.60_104.33_0.022_0.06_3.601.00	20	63.85,-0.008,132.25	0	Travertine pool deck - Flint Tiles139
 S	16	2/39	Ext_Pave_62.10_104.33_65.60_108.50_0.022_0.06_3.601.00	20	63.85,-0.008,136.417	0	Travertine pool deck - Flint Tiles139
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_2_-1_5.asset	LDM 2_-1_5 #2	60,-24,132	0	1	0	1	1	1
-S	37	798	Merged 2_-1_5 Pool and grotto resort overhaul (2026-11-15) Pool light glow	104	60,-24,132	0	Pool light glow
-S	37	928	Merged 2_-1_5 Pool resort — travertine deck, pool, spillover spa, loungers and fire lounge Pool light glow	192	60,-24,132	0	Pool light glow
+S	36	798	Merged 2_-1_5 Pool and grotto resort overhaul (2026-11-15) Pool light glow	104	60,-24,132	0	Pool light glow
+S	36	928	Merged 2_-1_5 Pool resort — travertine deck, pool, spillover spa, loungers and fire lounge Pool light glow	192	60,-24,132	0	Pool light glow
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_2_-1_6.asset	Cell_2_-1_6	60,-24,156	0	1	0	1	1	1
 S	16	2/57	Ext_Pave_46.00_112.77_50.00_116.82_0.014_0.06_2.401.00	20	48,-0.016,144.796	0	Limestone garden walk - Flint Tiles141
 S	16	2/58	Ext_Pave_46.00_116.82_50.00_120.86_0.014_0.06_2.401.00	20	48,-0.016,148.841	0	Limestone garden walk - Flint Tiles141
@@ -2008,13 +2027,13 @@ M	Assets/_Project/Generated/LoadDrawMerge/Cell_2_0_-3.asset	LDM 2_0_-3 #2	60,0,-
 S	6	2/117	DHB_Shrub_Overgrown	742	67.069,0.257,-64.945	0	Leaves_Overgrown
 S	6	2/139	DHB_Shrub_Overgrown	742	49.079,0.134,-67.747	0	Leaves_Overgrown
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_2_0_-3.asset	LDM 2_0_-3 #3	60,0,-60	1	1	0	1	1	1
-S	6	2/78	DHB_Shrub_Juniper	526	50.838,1.301,-63.176	0	Leaves_Spruce
-S	6	2/120	DHB_Shrub_Juniper	526	58.382,1.305,-61.599	0	Leaves_Spruce
+S	6	2/78	DHB_Shrub_Juniper	526	50.838,1.206,-63.176	0	Leaves_Spruce
+S	6	2/120	DHB_Shrub_Juniper	526	58.382,0.711,-61.599	0	Leaves_Spruce
 S	6	2/130	DHB_Shrub_Juniper	526	59.13,0.806,-64.868	0	Leaves_Spruce
-S	6	2/181	DHB_Shrub_Juniper	526	55.994,0.13,-58.259	0	Leaves_Spruce
-S	6	2/199	DHB_Shrub_Juniper	526	61.024,0.29,-57.881	0	Leaves_Spruce
+S	6	2/181	DHB_Shrub_Juniper	526	55.994,-0.162,-58.259	0	Leaves_Spruce
+S	6	2/199	DHB_Shrub_Juniper	526	61.024,-0.16,-57.881	0	Leaves_Spruce
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_2_0_-3.asset	LDM 2_0_-3 #4	60,0,-60	1	1	0	1	1	1
-S	6	2/108	DHB_Shrub_Yew_M	536	66.482,0.277,-59.899	0	Leaves_Yew
+S	6	2/108	DHB_Shrub_Yew_M	536	66.482,0.042,-59.899	0	Leaves_Yew
 S	6	2/185	DHB_Shrub_Yew_M	536	66.027,0.428,-63.797	0	Leaves_Yew
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_2_0_-3.asset	LDM 2_0_-3 #5	60,0,-60	1	1	0	1	1	1
 S	6	1/0/205/0/1	Model_Galvanized_fence_post_Satin_graphite_steel	224	48,-0.045,-72.003	0	Satin graphite steel
@@ -2126,8 +2145,8 @@ S	16	5/13	Ext_Pier_2.75_1	2352	66,0,106	2	Satin black iron
 S	16	5/18	Ext_Pier_2.75_1	2352	66,0,118	2	Satin black iron
 S	16	7/0	Ext_LanternPost_2.90	1569	50.8,0,100	0	Satin black iron
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_2_0_4.asset	LDM 2_0_4 #15	60,0,108	1	1	0	1	1	1
-S	37	728	Merged 2_0_4 Resort extras — fire bowls, outdoor bar and grill, address monument Honed limestone - Flint Marble012	1470	60,0,108	0	Honed limestone - Flint Marble012
-S	37	1024	Merged 2_0_4 Estate wall — brick piers, limestone coping and iron railings Honed limestone - Flint Marble012	1296	60,0,108	0	Honed limestone - Flint Marble012
+S	36	728	Merged 2_0_4 Resort extras — fire bowls, outdoor bar and grill, address monument Honed limestone - Flint Marble012	1470	60,0,108	0	Honed limestone - Flint Marble012
+S	36	1024	Merged 2_0_4 Estate wall — brick piers, limestone coping and iron railings Honed limestone - Flint Marble012	1296	60,0,108	0	Honed limestone - Flint Marble012
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_2_0_5.asset	Cell_2_0_5	60,0,132	1	1	0	1	1	1
 S	16	5/22	Ext_Pier_2.75_1	2352	66,0,130	0	Detroit estate brick - Flint Bricks002
 S	16	5/26	Ext_Pier_2.75_1	2352	66,0,142	0	Detroit estate brick - Flint Bricks002
@@ -2200,11 +2219,11 @@ S	16	2/114	Ext_Planter_v2_1.50_0.55_1	1392	51.6,0,131.6	0	WetDarkSlate
 S	16	2/118	Ext_Planter_v2_1.50_0.55_1	1392	63.6,0,131.6	0	WetDarkSlate
 S	16	8/1/0	GrottoCavernBench	48	57.6,0,138.04	0	WetDarkSlate
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_2_0_5.asset	LDM 2_0_5 #13	60,0,132	0	1	0	1	1	1
-S	37	191	Merged 2_0_5 Gardens — limestone walks, cypress screens and lighting Lantern warm glow	192	60,0,132	0	Lantern warm glow
-S	37	222	Merged 2_0_5 Pool and grotto resort overhaul (2026-11-15) Lantern warm glow	140	60,0,132	0	Lantern warm glow
+S	36	191	Merged 2_0_5 Gardens — limestone walks, cypress screens and lighting Lantern warm glow	192	60,0,132	0	Lantern warm glow
+S	36	222	Merged 2_0_5 Pool and grotto resort overhaul (2026-11-15) Lantern warm glow	140	60,0,132	0	Lantern warm glow
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_2_0_5.asset	LDM 2_0_5 #14	60,0,132	0	1	0	1	1	1
-S	37	190	Merged 2_0_5 Gardens — limestone walks, cypress screens and lighting Satin black iron	432	60,0,132	0	Satin black iron
-S	37	901	Merged 2_0_5 Pool and grotto resort overhaul (2026-11-15) Satin black iron	92	60,0,132	0	Satin black iron
+S	36	190	Merged 2_0_5 Gardens — limestone walks, cypress screens and lighting Satin black iron	432	60,0,132	0	Satin black iron
+S	36	901	Merged 2_0_5 Pool and grotto resort overhaul (2026-11-15) Satin black iron	92	60,0,132	0	Satin black iron
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_2_0_6.asset	Cell_2_0_6	60,0,156	1	1	0	1	1	1
 S	16	5/31	Ext_Pier_2.75_1	2352	66,0,154	0	Detroit estate brick - Flint Bricks002
 S	16	5/35	Ext_Pier_2.75_1	2352	66,0,166	0	Detroit estate brick - Flint Bricks002
@@ -2270,6 +2289,13 @@ M	Assets/_Project/Generated/LoadDrawMerge/Cell_3_0_0.asset	Cell_3_0_0	84,0,12	1	
 S	14	4/2	Block_4.39x3.30x0.14u2.0	24	77.09,1.63,16.035	0	Brick_DetroitRed_V1
 S	14	4/4	Block_1.54x1.04x0.14u2.0	24	77.09,2.81,19	0	Brick_DetroitRed_V1
 S	14	4/6	Block_18.60x1.10x0.26u2.0	24	77.18,3.68,23	0	Brick_DetroitRed_V1
+M	Assets/_Project/Generated/LoadDrawMerge/Cell_3_0_0.asset	LDM 3_0_0 #1	84,0,12	1	1	0	1	1	1
+S	37	2/5/0	Prop_LampPoleBase	231	86.4,0,6.1	0	Prop cast iron base
+S	37	2/5/1	Prop_LampAccessDoor	600	86.4,0.24,6.218	0	Prop cast iron base
+M	Assets/_Project/Generated/LoadDrawMerge/Cell_3_0_0.asset	LDM 3_0_0 #2	84,0,12	1	1	0	1	1	1
+S	37	2/5/2	Prop_LampPoleShaft	115	86.4,0,6.1	0	Prop lamp pole paint (graphite)
+S	37	2/5/3	Prop_LampNeck	68	86.4,4.62,6.1	0	Prop lamp pole paint (graphite)
+S	37	2/5/4	Prop_LampCanopy	297	86.4,4.865,6.1	0	Prop lamp pole paint (graphite)
 M	Assets/_Project/Generated/LoadDrawMerge/Cell_3_0_1.asset	Cell_3_0_1	84,0,36	1	1	0	1	1	1
 S	6	1/6/30	Block_0.12x6.15x0.12u1.0	24	95,3.03,40	0	Steel
 S	6	1/6/31	Block_0.06x0.78x0.06u1.0	24	95,6.325,39.725	0	Steel

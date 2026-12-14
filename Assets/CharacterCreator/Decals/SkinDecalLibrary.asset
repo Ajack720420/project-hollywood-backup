@@ -1,0 +1,544 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d59428ec886d695449c713e0703931c8, type: 3}
+  m_Name: SkinDecalLibrary
+  m_EditorClassIdentifier: SlopCreator.Characters::SlopCreator.Characters.SkinDecalLibrary
+  entries:
+  - id: script_313_oldeng
+    label: 313 (Old English)
+    kind: 0
+    placement: neck_right
+    widthCm: 7
+    opacity: 0.86
+    albedo: {fileID: 2800000, guid: 35d77fca34eba9947b7bcf85c0d56281, type: 3}
+    normal: {fileID: 0}
+    tintDark: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    tintLight: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    normalStrength: 1
+  - id: script_detroit_arch
+    label: Detroit (Arch)
+    kind: 0
+    placement: chest_center
+    widthCm: 24
+    opacity: 0.86
+    albedo: {fileID: 2800000, guid: ca6acda83e064344fbc613b54ef4a62a, type: 3}
+    normal: {fileID: 0}
+    tintDark: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    tintLight: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    normalStrength: 1
+  - id: script_eastside
+    label: Eastside
+    kind: 0
+    placement: forearm_right
+    widthCm: 18
+    opacity: 0.86
+    albedo: {fileID: 2800000, guid: e55ebcee10cbc0847ba081f8dab512b6, type: 3}
+    normal: {fileID: 0}
+    tintDark: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    tintLight: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    normalStrength: 1
+  - id: script_westside
+    label: Westside
+    kind: 0
+    placement: forearm_right
+    widthCm: 18
+    opacity: 0.86
+    albedo: {fileID: 2800000, guid: 77b7a802705ce3d4ea33fb2116cbd54b, type: 3}
+    normal: {fileID: 0}
+    tintDark: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    tintLight: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    normalStrength: 1
+  - id: script_blessed
+    label: Blessed (Neck)
+    kind: 0
+    placement: neck_right
+    widthCm: 10.5
+    opacity: 0.86
+    albedo: {fileID: 2800000, guid: 39c9ed52e6cbb1b4c89c1c91a4d829fc, type: 3}
+    normal: {fileID: 0}
+    tintDark: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    tintLight: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    normalStrength: 1
+  - id: script_loyalty
+    label: Loyalty (Script)
+    kind: 0
+    placement: forearm_right
+    widthCm: 14
+    opacity: 0.86
+    albedo: {fileID: 2800000, guid: ee2e7b4f95d4dda4db0ea1d0bd2372e3, type: 3}
+    normal: {fileID: 0}
+    tintDark: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    tintLight: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    normalStrength: 1
+  - id: script_family
+    label: Family (Chicano)
+    kind: 0
+    placement: chest_center
+    widthCm: 16
+    opacity: 0.86
+    albedo: {fileID: 2800000, guid: bb8874f723ca3d548920d1f33410fa68, type: 3}
+    normal: {fileID: 0}
+    tintDark: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    tintLight: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    normalStrength: 1
+  - id: script_mama
+    label: Mama (Heart)
+    kind: 0
+    placement: forearm_right
+    widthCm: 11
+    opacity: 0.86
+    albedo: {fileID: 2800000, guid: 9670ddf626d00024ab26ac7ee4ea65ff, type: 3}
+    normal: {fileID: 0}
+    tintDark: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    tintLight: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    normalStrength: 1
+  - id: script_faith
+    label: Faith (Neck)
+    kind: 0
+    placement: neck_right
+    widthCm: 8.5
+    opacity: 0.86
+    albedo: {fileID: 2800000, guid: 999fe741a0d9e354f906b7e6b6ccfb7b, type: 3}
+    normal: {fileID: 0}
+    tintDark: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    tintLight: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    normalStrength: 1
+  - id: script_hustle
+    label: Hustle
+    kind: 0
+    placement: forearm_right
+    widthCm: 13
+    opacity: 0.86
+    albedo: {fileID: 2800000, guid: e92f0616a2b5a954db16269c8788f989, type: 3}
+    normal: {fileID: 0}
+    tintDark: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    tintLight: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    normalStrength: 1
+  - id: script_grind
+    label: Grind (Gothic)
+    kind: 0
+    placement: hand_right
+    widthCm: 8.5
+    opacity: 0.86
+    albedo: {fileID: 2800000, guid: 9b6c726d853632a42a9639c279dd8029, type: 3}
+    normal: {fileID: 0}
+    tintDark: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    tintLight: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    normalStrength: 1
+  - id: script_real
+    label: Real (Gothic)
+    kind: 0
+    placement: neck_right
+    widthCm: 7.5
+    opacity: 0.86
+    albedo: {fileID: 2800000, guid: ed813fe478808c34c931f9210191b826, type: 3}
+    normal: {fileID: 0}
+    tintDark: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    tintLight: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    normalStrength: 1
+  - id: script_no_fear
+    label: No Fear
+    kind: 0
+    placement: chest_center
+    widthCm: 20
+    opacity: 0.86
+    albedo: {fileID: 2800000, guid: dad9b1aeb07e0b2468ad2f7649390744, type: 3}
+    normal: {fileID: 0}
+    tintDark: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    tintLight: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    normalStrength: 1
+  - id: script_respect
+    label: Respect
+    kind: 0
+    placement: upper_back
+    widthCm: 24
+    opacity: 0.86
+    albedo: {fileID: 2800000, guid: 9086a45e0bbaca847823a2ca499f7ea8, type: 3}
+    normal: {fileID: 0}
+    tintDark: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    tintLight: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    normalStrength: 1
+  - id: script_only_god
+    label: Only God Can Judge
+    kind: 0
+    placement: chest_center
+    widthCm: 22
+    opacity: 0.86
+    albedo: {fileID: 2800000, guid: fff3b3ad7b74ef0409078ab04a4866a0, type: 3}
+    normal: {fileID: 0}
+    tintDark: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    tintLight: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    normalStrength: 1
+  - id: script_mmxxvi
+    label: MMXXVI (Collarbone)
+    kind: 0
+    placement: chest_center
+    widthCm: 13
+    opacity: 0.86
+    albedo: {fileID: 2800000, guid: 2c35fcb232eb3ad40b5aa09a0596d41f, type: 3}
+    normal: {fileID: 0}
+    tintDark: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    tintLight: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    normalStrength: 1
+  - id: icon_detroit_skyline
+    label: Detroit Skyline
+    kind: 0
+    placement: forearm_right
+    widthCm: 17
+    opacity: 0.86
+    albedo: {fileID: 2800000, guid: d00b171a1bfdfc34b9d35bbf5ee4aede, type: 3}
+    normal: {fileID: 0}
+    tintDark: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    tintLight: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    normalStrength: 1
+  - id: icon_clock_313
+    label: 3:13 Pocket Watch
+    kind: 0
+    placement: forearm_right
+    widthCm: 10.327272
+    opacity: 0.86
+    albedo: {fileID: 2800000, guid: e69f56507a5cb074daa6250502f7cf2c, type: 3}
+    normal: {fileID: 0}
+    tintDark: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    tintLight: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    normalStrength: 1
+  - id: icon_cross_rays
+    label: Cross & Rays
+    kind: 0
+    placement: neck_right
+    widthCm: 6.9350004
+    opacity: 0.86
+    albedo: {fileID: 2800000, guid: fd179d7c42617c943b6f02af26341516, type: 3}
+    normal: {fileID: 0}
+    tintDark: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    tintLight: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    normalStrength: 1
+  - id: icon_undereye_stars
+    label: Under-Eye 5 Stars
+    kind: 0
+    placement: under_eye_left
+    widthCm: 3.8
+    opacity: 0.86
+    albedo: {fileID: 2800000, guid: 435473527f4867b48b2055ef36331cfa, type: 3}
+    normal: {fileID: 0}
+    tintDark: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    tintLight: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    normalStrength: 1
+  - id: icon_crown
+    label: Royal Crown
+    kind: 0
+    placement: hand_right
+    widthCm: 5.5
+    opacity: 0.86
+    albedo: {fileID: 2800000, guid: b0216897a26f4ee4e908efd6771b2e88, type: 3}
+    normal: {fileID: 0}
+    tintDark: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    tintLight: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    normalStrength: 1
+  - id: icon_crescent_stars
+    label: Crescent & Sparkles
+    kind: 0
+    placement: temple_right
+    widthCm: 3.2
+    opacity: 0.86
+    albedo: {fileID: 2800000, guid: 824ab12a5f847904cba084173a3df5e8, type: 3}
+    normal: {fileID: 0}
+    tintDark: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    tintLight: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    normalStrength: 1
+  - id: icon_dagger
+    label: Fine-Line Dagger
+    kind: 0
+    placement: forearm_right
+    widthCm: 4.277056
+    opacity: 0.86
+    albedo: {fileID: 2800000, guid: efe9d543018f1c24dbce0af8563d375d, type: 3}
+    normal: {fileID: 0}
+    tintDark: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    tintLight: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    normalStrength: 1
+  - id: icon_bolt
+    label: Lightning Bolt
+    kind: 0
+    placement: under_eye_right
+    widthCm: 1.5046729
+    opacity: 0.86
+    albedo: {fileID: 2800000, guid: ad5cfd69583dfb549b051d1d247bb4d5, type: 3}
+    normal: {fileID: 0}
+    tintDark: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    tintLight: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    normalStrength: 1
+  - id: icon_laurel_ear
+    label: Behind-Ear Laurel
+    kind: 0
+    placement: behind_ear_right
+    widthCm: 3.1780443
+    opacity: 0.86
+    albedo: {fileID: 2800000, guid: a4fd9fd72d4bbc4488f5c0117a163015, type: 3}
+    normal: {fileID: 0}
+    tintDark: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    tintLight: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    normalStrength: 1
+  - id: icon_dice_313
+    label: 3-1-3 Vintage Dice
+    kind: 0
+    placement: hand_right
+    widthCm: 7.5
+    opacity: 0.86
+    albedo: {fileID: 2800000, guid: bcdbee15ebca52d40ad2b9e381f43ff9, type: 3}
+    normal: {fileID: 0}
+    tintDark: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    tintLight: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    normalStrength: 1
+  - id: icon_angel_wings
+    label: Chest/Back Wings
+    kind: 0
+    placement: upper_back
+    widthCm: 30
+    opacity: 0.86
+    albedo: {fileID: 2800000, guid: bc4170537623bd948a898decb0110a6c, type: 3}
+    normal: {fileID: 0}
+    tintDark: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    tintLight: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    normalStrength: 1
+  - id: icon_barbed_wire
+    label: Barbed Wire Cuff
+    kind: 0
+    placement: forearm_right
+    widthCm: 22
+    opacity: 0.86
+    albedo: {fileID: 2800000, guid: 8662953a97bb8464b9e73bda99d563b0, type: 3}
+    normal: {fileID: 0}
+    tintDark: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    tintLight: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    normalStrength: 1
+  - id: icon_all_seeing_eye
+    label: All-Seeing Eye
+    kind: 0
+    placement: hand_right
+    widthCm: 7
+    opacity: 0.86
+    albedo: {fileID: 2800000, guid: 50542c8c331875f47b4d30538a330d62, type: 3}
+    normal: {fileID: 0}
+    tintDark: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    tintLight: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    normalStrength: 1
+  - id: icon_fine_rose
+    label: Fine-Line Rose
+    kind: 0
+    placement: neck_right
+    widthCm: 4.072581
+    opacity: 0.86
+    albedo: {fileID: 2800000, guid: cd3ab4e26b9405e4fad6edd7bc36a2c4, type: 3}
+    normal: {fileID: 0}
+    tintDark: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    tintLight: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    normalStrength: 1
+  - id: icon_roman_313
+    label: CCCXIII + Crown
+    kind: 0
+    placement: neck_right
+    widthCm: 11
+    opacity: 0.86
+    albedo: {fileID: 2800000, guid: 5b2cb28ef22d0a94289d0c180fda1c31, type: 3}
+    normal: {fileID: 0}
+    tintDark: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    tintLight: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    normalStrength: 1
+  - id: icon_diamond_rays
+    label: Faceted Diamond
+    kind: 0
+    placement: hand_right
+    widthCm: 6.2650604
+    opacity: 0.86
+    albedo: {fileID: 2800000, guid: 83cf5ab36849e0249ac3c3ec62dc8543, type: 3}
+    normal: {fileID: 0}
+    tintDark: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    tintLight: {x: 0.1, y: 0.115, z: 0.135, w: 1}
+    normalStrength: 1
+  - id: freckles_nose_bridge
+    label: Nose Bridge & Upper Cheek Freckles
+    kind: 1
+    placement: nose_cheeks
+    widthCm: 11.5
+    opacity: 0.72
+    albedo: {fileID: 2800000, guid: 57248c6d56f8e7b419d02a57c687878e, type: 3}
+    normal: {fileID: 0}
+    tintDark: {x: 0.44, y: 0.33, z: 0.27, w: 1}
+    tintLight: {x: 0.44, y: 0.33, z: 0.27, w: 1}
+    normalStrength: 1
+  - id: freckles_cheeks_soft
+    label: Soft Natural Cheek Freckles
+    kind: 1
+    placement: cheeks_both
+    widthCm: 6.5
+    opacity: 0.72
+    albedo: {fileID: 2800000, guid: 81f7f69461b140640abcdcf4297e1bc1, type: 3}
+    normal: {fileID: 0}
+    tintDark: {x: 0.44, y: 0.33, z: 0.27, w: 1}
+    tintLight: {x: 0.44, y: 0.33, z: 0.27, w: 1}
+    normalStrength: 1
+  - id: freckles_full_face
+    label: Dense Sun-Kissed Face Freckles
+    kind: 1
+    placement: face_full
+    widthCm: 14.5
+    opacity: 0.72
+    albedo: {fileID: 2800000, guid: 04f21abe63e082748b5c92ff0bebb82c, type: 3}
+    normal: {fileID: 0}
+    tintDark: {x: 0.44, y: 0.33, z: 0.27, w: 1}
+    tintLight: {x: 0.44, y: 0.33, z: 0.27, w: 1}
+    normalStrength: 1
+  - id: freckles_shoulder_chest
+    label: Collarbone & Shoulder Freckles
+    kind: 1
+    placement: shoulders_chest
+    widthCm: 34
+    opacity: 0.72
+    albedo: {fileID: 2800000, guid: 218143cdc9dd5f546a65abd3347502d0, type: 3}
+    normal: {fileID: 0}
+    tintDark: {x: 0.44, y: 0.33, z: 0.27, w: 1}
+    tintLight: {x: 0.44, y: 0.33, z: 0.27, w: 1}
+    normalStrength: 1
+  - id: mole_upper_lip
+    label: Upper-Lip Beauty Mark
+    kind: 2
+    placement: lip_right
+    widthCm: 8
+    opacity: 0.85
+    albedo: {fileID: 2800000, guid: a24ac08e3269f6d43b937ae652e2eeb1, type: 3}
+    normal: {fileID: 2800000, guid: 3528b5e76d9630d4a8ee161a99e0133f, type: 3}
+    tintDark: {x: 0.26, y: 0.19, z: 0.16, w: 1}
+    tintLight: {x: 0.26, y: 0.19, z: 0.16, w: 1}
+    normalStrength: 0.6
+  - id: mole_cheekbone
+    label: Cheekbone Beauty Mark
+    kind: 2
+    placement: cheekbone_left
+    widthCm: 9
+    opacity: 0.85
+    albedo: {fileID: 2800000, guid: faf596293ae518d44b41907a05d21a1c, type: 3}
+    normal: {fileID: 2800000, guid: 1e844dbd9df990548afaa56433c954ec, type: 3}
+    tintDark: {x: 0.26, y: 0.19, z: 0.16, w: 1}
+    tintLight: {x: 0.26, y: 0.19, z: 0.16, w: 1}
+    normalStrength: 0.6
+  - id: mole_cluster_jaw
+    label: Organic 3-Mark Cheek/Jaw Cluster
+    kind: 2
+    placement: jaw_right
+    widthCm: 6
+    opacity: 0.85
+    albedo: {fileID: 2800000, guid: 3f28d6a67ab0aa6449d4c31c121b0ac4, type: 3}
+    normal: {fileID: 2800000, guid: 0288a62bd45ce064c959034b4a21ae73, type: 3}
+    tintDark: {x: 0.26, y: 0.19, z: 0.16, w: 1}
+    tintLight: {x: 0.26, y: 0.19, z: 0.16, w: 1}
+    normalStrength: 0.6
+  - id: mole_temple
+    label: Subtle Under-Eye / Temple Mark
+    kind: 2
+    placement: under_eye_left
+    widthCm: 9
+    opacity: 0.85
+    albedo: {fileID: 2800000, guid: 25dbbb71d07f4cb428dd06877ba3b0e6, type: 3}
+    normal: {fileID: 2800000, guid: e1f85e91de16f63429921ec32f495ec2, type: 3}
+    tintDark: {x: 0.26, y: 0.19, z: 0.16, w: 1}
+    tintLight: {x: 0.26, y: 0.19, z: 0.16, w: 1}
+    normalStrength: 0.6
+  - id: scar_brow_slash
+    label: Eyebrow Slash Scar
+    kind: 3
+    placement: brow_left
+    widthCm: 4.2
+    opacity: 0.78
+    albedo: {fileID: 2800000, guid: b5d748bf58724504789c071ed8eee267, type: 3}
+    normal: {fileID: 2800000, guid: 65104d7d49b1d1249af73968f7bdf323, type: 3}
+    tintDark: {x: 0.72, y: 0.6, z: 0.58, w: 1}
+    tintLight: {x: 1.42, y: 1.24, z: 1.22, w: 1}
+    normalStrength: 0.55
+  - id: scar_cheek_vertical
+    label: Vertical Cheek Knife Scar
+    kind: 3
+    placement: cheek_right
+    widthCm: 5.6
+    opacity: 0.78
+    albedo: {fileID: 2800000, guid: bea648711e800bc47bccdc607574fee0, type: 3}
+    normal: {fileID: 2800000, guid: 8ba32778ada527d488166323983335cb, type: 3}
+    tintDark: {x: 0.72, y: 0.6, z: 0.58, w: 1}
+    tintLight: {x: 1.42, y: 1.24, z: 1.22, w: 1}
+    normalStrength: 0.55
+  - id: scar_nose_bridge
+    label: Boxer Nose-Bridge Scar
+    kind: 3
+    placement: nose_bridge
+    widthCm: 4.4
+    opacity: 0.78
+    albedo: {fileID: 2800000, guid: 65f8437abc3777e4d8ac89701767f4cf, type: 3}
+    normal: {fileID: 2800000, guid: b4cea5c18791a5e41aeb715d79119cac, type: 3}
+    tintDark: {x: 0.72, y: 0.6, z: 0.58, w: 1}
+    tintLight: {x: 1.42, y: 1.24, z: 1.22, w: 1}
+    normalStrength: 0.55
+  - id: scar_lip_nick
+    label: Lip-Corner / Chin Nick Scar
+    kind: 3
+    placement: chin_left
+    widthCm: 3.4
+    opacity: 0.78
+    albedo: {fileID: 2800000, guid: f20486c8e111e1944a1d52d670dc3719, type: 3}
+    normal: {fileID: 2800000, guid: a5df4ab20607d5a4ebc37e3dd4ac50ad, type: 3}
+    tintDark: {x: 0.72, y: 0.6, z: 0.58, w: 1}
+    tintLight: {x: 1.42, y: 1.24, z: 1.22, w: 1}
+    normalStrength: 0.55
+  - id: scar_stitched_temple
+    label: Healed Stitched Temple Scar
+    kind: 3
+    placement: temple_right
+    widthCm: 5.2
+    opacity: 0.78
+    albedo: {fileID: 2800000, guid: 99419364ee3c3414b80819a32015ceaf, type: 3}
+    normal: {fileID: 2800000, guid: 1e29852707aef6f4f93d982d950810f4, type: 3}
+    tintDark: {x: 0.72, y: 0.6, z: 0.58, w: 1}
+    tintLight: {x: 1.42, y: 1.24, z: 1.22, w: 1}
+    normalStrength: 0.55
+  - id: aging_forehead_furrows
+    label: Forehead & Glabella Furrows
+    kind: 4
+    placement: forehead
+    widthCm: 10.5
+    opacity: 0.75
+    albedo: {fileID: 2800000, guid: 452b340c13857e648aabced695f2a761, type: 3}
+    normal: {fileID: 2800000, guid: 5afb630ea7f048845a94f20beaef35bb, type: 3}
+    tintDark: {x: 0.62, y: 0.52, z: 0.47, w: 1}
+    tintLight: {x: 0.62, y: 0.52, z: 0.47, w: 1}
+    normalStrength: 0.4
+  - id: aging_crows_feet
+    label: Lateral Crow's-Feet Fan
+    kind: 4
+    placement: eyes_outer
+    widthCm: 3.8
+    opacity: 0.75
+    albedo: {fileID: 2800000, guid: 0225ad5111044284ebdbe8f1bd3560a8, type: 3}
+    normal: {fileID: 2800000, guid: a0676cb6c9bc1584ab4909fc58317332, type: 3}
+    tintDark: {x: 0.62, y: 0.52, z: 0.47, w: 1}
+    tintLight: {x: 0.62, y: 0.52, z: 0.47, w: 1}
+    normalStrength: 0.4
+  - id: aging_under_eye_crepe
+    label: Under-Eye & Cheek Crepe
+    kind: 4
+    placement: eyes_lower
+    widthCm: 3.6
+    opacity: 0.75
+    albedo: {fileID: 2800000, guid: 9fc881a46eca58b4cbc05086f9f984e9, type: 3}
+    normal: {fileID: 2800000, guid: 7b2dbc2089b16624f8980443ac07764c, type: 3}
+    tintDark: {x: 0.62, y: 0.52, z: 0.47, w: 1}
+    tintLight: {x: 0.62, y: 0.52, z: 0.47, w: 1}
+    normalStrength: 0.4
+  bakeShader: {fileID: 4800000, guid: 96f5c3fbc497b3642b6bea5b5dfd6804, type: 3}

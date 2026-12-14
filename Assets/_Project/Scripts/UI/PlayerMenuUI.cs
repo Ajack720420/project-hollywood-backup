@@ -598,9 +598,10 @@ namespace ProjectHollywood.UI
             }
             Build("CHARACTERS", Page.Characters);
             var s = PlayerProgress.Stats;
-            int pick = PlayerProgress.PlayableSurvivor;
+            int pick = CreatedCharacters.Active >= 0 ? -1 : PlayerProgress.PlayableSurvivor;
             Label($"UNLOCKED   {CharacterUnlockRules.UnlockedCount(s)} / {SurvivorCharacters.Count}", .045f, .80f, .955f, .86f, 17);
             var lines = new System.Text.StringBuilder();
+            if (pick < 0) lines.Append("<color=#8EE59B>+ ").Append(CreatedCharacters.PickName).Append("</color>   <color=#F5C740>YOUR PICK</color>\n");
             for (int i = 0; i < SurvivorCharacters.Count; i++)
             {
                 bool unlocked = CharacterUnlockRules.IsUnlocked(s, i);

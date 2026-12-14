@@ -30,6 +30,7 @@ namespace ProjectHollywood.UI
             if (_liveChip != null && _liveChip.gameObject.activeSelf != showLive) _liveChip.gameObject.SetActive(showLive);
             if (_phoneFront == phone) return;
             _phoneFront = phone;
+            if (_createButton != null) _createButton.SetActive(!phone);
             _frontNavigation.GetComponent<Image>().color = phone ? Color.clear : PcSideShade;
             if (_frontFade != null) _frontFade.gameObject.SetActive(phone);
             foreach (var entry in _frontAnchors) SetBounds(entry.Key, entry.Value.min, entry.Value.max);

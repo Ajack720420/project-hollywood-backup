@@ -44,6 +44,14 @@ namespace ProjectHollywood.Config
             _appliedScreenHeight * PlayerSettingsData.PhoneResolutionScale(_appliedScreenHeight) * Data.renderScale;
         public static PlayerSettingsData Data => _data ??= Load();
 
+        /// <summary>
+        /// The character creator's scene is on screen: a photo studio, where the player judges skin and clothes. The game's
+        /// Color grade (Tabloid Gloss turned every face orange), Brightness, TAA and render cap stay out of it; it runs at
+        /// full size with 4x MSAA and SMAA, as it was made (its hair and beard edges need MSAA).
+        /// </summary>
+        public static bool InCharacterCreator => SceneManager.GetActiveScene().name == CharacterCreatorScene;
+        public const string CharacterCreatorScene = "CharacterCreator";
+
         private static PlayerSettingsData Load()
         {
             PlayerSettingsData result = null;
@@ -90,6 +98,8 @@ namespace ProjectHollywood.Config
             SceneManager.sceneLoaded += OnSceneLoaded;
             SceneManager.sceneUnloaded -= OnSceneUnloaded;
             SceneManager.sceneUnloaded += OnSceneUnloaded;
+            SceneManager.activeSceneChanged -= OnActiveSceneChanged;
+            SceneManager.activeSceneChanged += OnActiveSceneChanged;
             RenderPipelineManager.beginCameraRendering -= FollowAntiAliasing;
             RenderPipelineManager.beginCameraRendering += FollowAntiAliasing;
             ApplySceneFeatures();
@@ -157,7 +167,7 @@ namespace ProjectHollywood.Config
                 Screen.currentResolution.refreshRateRatio.value);
             GameplayBrightness.Apply();
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;
-            ColorGrade.Apply(Data.colorGrade);
+            ColorGrade.Apply(InCharacterCreator ? 0 : Data.colorGrade);
             if (_pipeline == null && GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset original)
             {
                 _previousPipeline = QualitySettings.renderPipeline;
@@ -201,6 +211,19 @@ namespace ProjectHollywood.Config
                     _ambientOcclusion.SetActive(_ambientOcclusionWasActive && Data.AmbientOcclusion(phone));
                     SetFastAmbientOcclusion(Data.FastAmbientOcclusion(phone));
                 }
+                if (InCharacterCreator && !phone)
+                {
+                    _pipeline.renderScale = 1f;
+                    _pipeline.upscalingFilter = _authoredUpscaling;
+                    _pipeline.msaaSampleCount = 4;
+                    _pipeline.shadowDistance = Mathf.Min(_pipeline.shadowDistance, SlopCreator.CharacterCreator.StudioRenderQuality.PortraitShadowDistance);
+                    _pipeline.mainLightShadowmapResolution = Mathf.Max(_pipeline.mainLightShadowmapResolution, 2048);
+                    if (_ambientOcclusion != null)
+                    {
+                        _ambientOcclusion.SetActive(_ambientOcclusionWasActive);
+                        SetFastAmbientOcclusion(false);
+                    }
+                }
             }
             if (phone) ApplyPhoneBloom(Data.PhoneQuarterBloom);
             SetDecalPass();
@@ -208,6 +231,14 @@ namespace ProjectHollywood.Config
 
         private static void OnSceneLoaded(Scene scene, LoadSceneMode mode) => ApplySceneFeatures();
         private static void OnSceneUnloaded(Scene scene) => ApplyCascades();
+        // Into the character creator and out of it again.
+        private static bool _creatorLook;
+        private static void OnActiveSceneChanged(Scene previous, Scene next)
+        {
+            if (_creatorLook == InCharacterCreator) return;
+            _creatorLook = InCharacterCreator;
+            Apply();
+        }
 
         // The loaded map with a cascade rule of its own, if any (PlayerSettingsData.TwoCascadeMaps).
         private static string CascadeMap()
@@ -233,6 +264,11 @@ namespace ProjectHollywood.Config
         {
             if (camera == null || camera.cameraType != CameraType.Game || !camera.CompareTag("MainCamera") ||
                 !camera.TryGetComponent(out UniversalAdditionalCameraData data)) return;
+            if (InCharacterCreator && DesktopDisplay)
+            {
+                if (data.antialiasing != AntialiasingMode.SubpixelMorphologicalAntiAliasing) data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+                return;
+            }
             var wanted = Data.UsesTaa(!DesktopDisplay) ? AntialiasingMode.TemporalAntiAliasing
                 : data.antialiasing == AntialiasingMode.TemporalAntiAliasing ? AntialiasingMode.None : data.antialiasing;
             if (data.antialiasing != wanted) data.antialiasing = wanted;
@@ -407,6 +443,8 @@ namespace ProjectHollywood.Config
             _sceneNeedsDecalPass = true;
             SceneManager.sceneLoaded -= OnSceneLoaded;
             SceneManager.sceneUnloaded -= OnSceneUnloaded;
+            SceneManager.activeSceneChanged -= OnActiveSceneChanged;
+            _creatorLook = false;
             RenderPipelineManager.beginCameraRendering -= FollowAntiAliasing;
             if (_aoSettings != null)
             {

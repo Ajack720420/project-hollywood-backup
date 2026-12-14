@@ -25,6 +25,9 @@ namespace ProjectHollywood.UI
         private MotionRigBinding _binding;
         private MotionClipData _idle, _gesture, _walk;
         private Quaternion[] _pose, _other;
+        private CreatorSurvivor _own, _hunterOwn;
+        private int _hunterSettle;
+        private int _ownSettle;
         private GameObject _hunterVisual;
         private MotionPack _hunterPack;
         private MotionRigBinding _hunterBinding;
@@ -183,14 +186,35 @@ namespace ProjectHollywood.UI
             HunterMode = hunter;
             if (_looks != null) _looks.gameObject.SetActive(!hunter);
             if (_hunterVisual != null) _hunterVisual.SetActive(hunter);
+            if (hunter && _hunterOwn == null) { _hunterOwn = HunterCharacter.Dress(_hunterVisual); _hunterSettle = 60; }
+            if (_hunterOwn != null) _hunterOwn.Drive();   // shown or hidden at once: a portrait may be drawn this frame
             _age = 0; _gestureAt = float.NegativeInfinity; _yaw = -12; _zoom = 1; _entrance = true;
             Animate(0);
             Frame();
         }
 
+        /// <summary>One of the player's created characters, moved by this survivor's animations.</summary>
+        public void SelectOwn(int survivor, SlopCreator.Characters.CharacterRecipe recipe)
+        {
+            Select(survivor);
+            if (_looks == null || _binding == null || recipe == null || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;
+            _own = CreatorSurvivor.Wear(_looks.gameObject, recipe);
+            _ownSettle = 60;
+        }
+
+        /// <summary>The created character on the stage, or null.</summary>
+        public CreatorSurvivor Own => _own;
+
+        private void ClearOwn()
+        {
+            if (_own != null) _own.Remove();
+            _own = null;
+        }
+
         public void Select(int index)
         {
             if (HunterMode) SetHunterMode(false);
+            ClearOwn();
             if (_looks == null) return;
             // Match by stable key rather than assuming prefab and UI indices will always agree.
             int look = System.Array.FindIndex(_looks.looks, item => item.key == SurvivorCharacters.Key(index));
@@ -273,6 +297,11 @@ namespace ProjectHollywood.UI
             float dt = Mathf.Min(Time.unscaledDeltaTime, .05f);
             _age += dt; _pulse = Mathf.MoveTowards(_pulse, 0, dt * 2);
             Animate(dt); Frame();
+            // Parts that join the created character after it spawned (hair strands) belong on the stage's layer too.
+            if (_own != null && _ownSettle > 0 && _ownSettle-- % 10 == 0)
+                foreach (var part in _own.GetComponentsInChildren<Transform>(true)) part.gameObject.layer = PreviewLayer;
+            if (_hunterOwn != null && _hunterSettle > 0 && _hunterSettle-- % 10 == 0)
+                foreach (var part in _hunterOwn.GetComponentsInChildren<Transform>(true)) part.gameObject.layer = PreviewLayer;
             if (_ball != null && !_still) _ball.Rotate(0, dt * 8, 0, Space.Self);
             Color rimColor = HunterMode ? new Color(.98f, .80f, .38f) : new Color(1f, .18f, .54f);
             if (_rim != null) _rim.SetColor("_Color", rimColor * (1.25f + _pulse));
@@ -502,6 +531,7 @@ namespace ProjectHollywood.UI
 
         private void OnDestroy()
         {
+            ClearOwn();
             RestoreSceneRenderState();
             if (_camera != null) { _camera.enabled = false; _camera.targetTexture = null; }
             foreach (var owned in _owned)

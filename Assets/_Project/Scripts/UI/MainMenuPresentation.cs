@@ -14,6 +14,7 @@ namespace ProjectHollywood.UI
         private string _activePageName;
         private RectTransform _frontNavigation;
         private Text _frontTitle, _frontTagline, _frontFooter;
+        private GameObject _createButton;
         private RectTransform _frontRule, _frontFade, _liveChip;
         private Text _liveLabel;
         private int _liveLine = -1;
@@ -47,11 +48,20 @@ namespace ProjectHollywood.UI
             Nav(shade, "HANGOUT", .462f, () => { ShowPage("hangout"); SurvivorSelectionUI.OpenFlow(MenuFlowMode.Hangout, this); SyncFlowRoots(); });
             Nav(shade, "QUICK PLAY", .409f, () => { ShowPage("host"); SurvivorSelectionUI.OpenFlow(MenuFlowMode.QuickPlay, this); SyncFlowRoots(); });
             Nav(shade, "JOIN GAME", .356f, () => ShowPage("join"));
-            Nav(shade, "OPTIONS", .303f, () => PlayerMenuUI.Instance?.OpenSettings());
-            Nav(shade, "STATS", .25f, () => PlayerMenuUI.Instance?.OpenStats());
-            Nav(shade, "CREDITS", .197f, () => ShowPage("credits"));
+            // The character creator (PC). It goes last in _frontButtons, so a phone's grid (which hides it) keeps its places.
+            RectTransform create = null; float below = 0f;
+            if (Application.CanStreamedLevelBeLoaded(CharacterCreatorLauncher.SceneName))
+            {
+                Nav(shade, "CREATE CHARACTER", .303f, () => CharacterCreatorLauncher.Open(ProjectHollywood.Gameplay.CreatedCharacters.Active));
+                create = _frontButtons[_frontButtons.Count - 1]; _frontButtons.Remove(create); below = .053f;
+            }
+            _createButton = create != null ? create.gameObject : null;
+            Nav(shade, "OPTIONS", .303f - below, () => PlayerMenuUI.Instance?.OpenSettings());
+            Nav(shade, "STATS", .25f - below, () => PlayerMenuUI.Instance?.OpenStats());
+            Nav(shade, "CREDITS", .197f - below, () => ShowPage("credits"));
             // iOS apps don't close themselves (MobilePlatformRules.HasExitButton); the other buttons keep their places.
-            if (MobilePlatformRules.HasExitButton(MobilePlatformRules.Current)) Nav(shade, "EXIT", .144f, ExitMenu);
+            if (MobilePlatformRules.HasExitButton(MobilePlatformRules.Current)) Nav(shade, "EXIT", .144f - below, ExitMenu);
+            if (create != null) _frontButtons.Add(create);
             _frontFooter = Label(shade,$"Build {NetBuildIdentity.DisplayLabel}  ·  found a bug? Pause > REPORT BUG (F8)",.12f,.04f,.96f,.09f,12,HollywoodUiTheme.Muted);
             _page = UiFactory.CreatePanel(content,"MenuPage",new Vector2(0f,0f),new Vector2(.36f,1f),Vector2.zero,Vector2.zero,new Color(.032f, .014f, .048f, .96f));
             _page.gameObject.SetActive(false);

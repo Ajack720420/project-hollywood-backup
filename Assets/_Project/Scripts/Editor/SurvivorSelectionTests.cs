@@ -23,6 +23,9 @@ namespace ProjectHollywood.Editor.Tests
 {
     public sealed class SurvivorSelectionTests
     {
+        [SetUp] public void ParkOwnCharacters() => OwnCharacterGuard.Park();
+        [TearDown] public void RestoreOwnCharacters() => OwnCharacterGuard.Restore();
+
         [Test]
         public void PreviewRosterUsesTheRealModelsAndRetargetedAnimationPacks()
         {
@@ -82,8 +85,10 @@ namespace ProjectHollywood.Editor.Tests
                 Assert.Greater(feet.y, .285f, "feet are above the portrait rail");
                 var hand = picker.Stage.Looks.bones.First(b => b != null && b.name == "hand_r");
                 Vector3 handBefore = hand.position;
-                yield return new WaitForSecondsRealtime(.6f);
-                Assert.Greater(Vector3.Distance(handBefore, hand.position), .001f, "the preview is live animated 3D");
+                // The most it moves in a second and a half: the idle breathes slowly, and two instants .6 s apart can fall on a still moment.
+                float handMoved = 0f;
+                for (float end = Time.realtimeSinceStartup + 1.5f; Time.realtimeSinceStartup < end;) { yield return null; handMoved = Mathf.Max(handMoved, Vector3.Distance(handBefore, hand.position)); }
+                Assert.Greater(handMoved, .001f, "the preview is live animated 3D");
 
                 picker.Preview(2); yield return null;
                 Assert.AreEqual(2, picker.PreviewIndex); Assert.AreEqual(0, SurvivorCharacters.Preferred);
@@ -613,7 +618,7 @@ namespace ProjectHollywood.Editor.Tests
             layout.Invoke(picker, new object[] { Screen.width, Screen.height });
         }
 
-        private static void CaptureMenuStageWithUi(string name, int width = 1920, int height = 1080)
+        internal static void CaptureMenuStageWithUi(string name, int width = 1920, int height = 1080)
         {
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null || MainMenuStage.Instance == null) return;
             var camera = MainMenuStage.Instance.stageCamera;
@@ -687,7 +692,7 @@ namespace ProjectHollywood.Editor.Tests
             }
         }
 
-        private static void Capture(string name, int width = 1920, int height = 1080)
+        internal static void Capture(string name, int width = 1920, int height = 1080)
         {
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;
             var picker = SurvivorSelectionUI.Instance; var canvas = GameObject.Find("SurvivorSelectionCanvas").GetComponent<Canvas>();

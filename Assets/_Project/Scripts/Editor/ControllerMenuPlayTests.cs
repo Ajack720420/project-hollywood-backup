@@ -36,6 +36,7 @@ namespace ProjectHollywood.Editor.Tests
         [UnitySetUp]
         public IEnumerator StartGame()
         {
+            OwnCharacterGuard.Park();
             EditorSceneManager.OpenScene("Assets/_Project/Scenes/Bootstrap.unity");
             yield return new EnterPlayMode();
             // Diddy's random kit (MatchVarietyRules) would change what these tests measure: none unless a test asks.
@@ -78,6 +79,7 @@ namespace ProjectHollywood.Editor.Tests
                 yield return null;
                 yield return new ExitPlayMode();
             }
+            OwnCharacterGuard.Restore();
         }
 
         [UnityTest]
@@ -93,6 +95,8 @@ namespace ProjectHollywood.Editor.Tests
             Assert.AreEqual("Nav_HANGOUT", EventSystem.current.currentSelectedGameObject.name);
             yield return Tap(GamepadButton.DpadDown);
             yield return Tap(GamepadButton.DpadDown);
+            yield return Tap(GamepadButton.DpadDown);
+            Assert.AreEqual("Nav_CREATE CHARACTER", EventSystem.current.currentSelectedGameObject.name);
             yield return Tap(GamepadButton.DpadDown);
             Assert.AreEqual("Nav_OPTIONS", EventSystem.current.currentSelectedGameObject.name);
             yield return Tap(GamepadButton.South);

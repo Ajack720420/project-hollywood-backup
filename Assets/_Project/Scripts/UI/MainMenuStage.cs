@@ -73,6 +73,7 @@ namespace ProjectHollywood.UI
             _root = new GameObject("Menu club stage").transform;
             _root.SetPositionAndRotation(origin, Quaternion.LookRotation(facing, Vector3.up));
             if (diddy) diddy.transform.position += Vector3.up * RiserHeight;
+            if (diddy) HunterCharacter.Dress(diddy);
             if (stageShader) BuildSet();
             LightStage();
             Frame();

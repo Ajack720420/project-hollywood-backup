@@ -175,7 +175,7 @@ namespace ProjectHollywood.UI
                 _ => $"Guests: {_soloGuests}",
             };
             int locked = SurvivorCharacters.Count - CharacterUnlockRules.UnlockedCount(PlayerProgress.Stats);
-            _soloCharacterLabel.text = (_soloRole == SoloRole.Hunter ? "As a guest: " : "Survivor: ") + SurvivorCharacters.Name(PlayerProgress.PlayableSurvivor) +
+            _soloCharacterLabel.text = (_soloRole == SoloRole.Hunter ? "As a guest: " : "Survivor: ") + CreatedCharacters.PickName +
                 (locked > 0 ? $"  <color=#8B9096>({locked} locked)</color>" : "");
             _soloMapLabel.text = "Map: " + SoloRules.MapLabel(_soloMap);
             if (_soloMapPreviewImage != null) _soloMapPreviewImage.texture = MapSelectionUI.LoadPreviewTexture(_soloMap, 0);

@@ -1,0 +1,676 @@
+{
+  "schema": "slopcreator.emotions",
+  "schemaVersion": 1,
+  "source": "tools/lipsync/life_layer.py (python tools/lipsync/life_layer.py --export-emotions)",
+  "crossfade": 0.5,
+  "crossfadeLead": 0.15,
+  "emotions": [
+    {
+      "name": "neutral",
+      "upper": [],
+      "rest": [],
+      "speech": [],
+      "headPitch": 0.0,
+      "headYaw": 0.0,
+      "headRoll": 0.0,
+      "motion": 1.0,
+      "articulation": 1.0,
+      "pop": "raise"
+    },
+    {
+      "name": "happy",
+      "upper": [
+        {
+          "name": "browInnerUp",
+          "value": 0.05
+        },
+        {
+          "name": "browOuterUpLeft",
+          "value": 0.07
+        },
+        {
+          "name": "browOuterUpRight",
+          "value": 0.07
+        },
+        {
+          "name": "cheekSquintLeft",
+          "value": 0.22
+        },
+        {
+          "name": "cheekSquintRight",
+          "value": 0.22
+        },
+        {
+          "name": "eyeSquintLeft",
+          "value": 0.12
+        },
+        {
+          "name": "eyeSquintRight",
+          "value": 0.12
+        }
+      ],
+      "rest": [
+        {
+          "name": "mouthDimpleLeft",
+          "value": 0.1
+        },
+        {
+          "name": "mouthDimpleRight",
+          "value": 0.1
+        },
+        {
+          "name": "mouthSmileLeft",
+          "value": 0.38
+        },
+        {
+          "name": "mouthSmileRight",
+          "value": 0.38
+        }
+      ],
+      "speech": [
+        {
+          "name": "mouthDimpleLeft",
+          "value": 0.05
+        },
+        {
+          "name": "mouthDimpleRight",
+          "value": 0.05
+        },
+        {
+          "name": "mouthSmileLeft",
+          "value": 0.2
+        },
+        {
+          "name": "mouthSmileRight",
+          "value": 0.2
+        }
+      ],
+      "headPitch": -0.5,
+      "headYaw": 0.0,
+      "headRoll": 1.0,
+      "motion": 1.3,
+      "articulation": 1.05,
+      "pop": "raise"
+    },
+    {
+      "name": "sad",
+      "upper": [
+        {
+          "name": "browInnerUp",
+          "value": 0.75
+        },
+        {
+          "name": "eyeBlinkLeft",
+          "value": 0.16
+        },
+        {
+          "name": "eyeBlinkRight",
+          "value": 0.16
+        },
+        {
+          "name": "eyeLookDownLeft",
+          "value": 0.06
+        },
+        {
+          "name": "eyeLookDownRight",
+          "value": 0.06
+        },
+        {
+          "name": "eyeSquintLeft",
+          "value": 0.06
+        },
+        {
+          "name": "eyeSquintRight",
+          "value": 0.06
+        }
+      ],
+      "rest": [
+        {
+          "name": "mouthFrownLeft",
+          "value": 0.48
+        },
+        {
+          "name": "mouthFrownRight",
+          "value": 0.48
+        },
+        {
+          "name": "mouthPressLeft",
+          "value": 0.12
+        },
+        {
+          "name": "mouthPressRight",
+          "value": 0.12
+        },
+        {
+          "name": "mouthRollLower",
+          "value": 0.06
+        },
+        {
+          "name": "mouthShrugLower",
+          "value": 0.22
+        }
+      ],
+      "speech": [
+        {
+          "name": "mouthFrownLeft",
+          "value": 0.22
+        },
+        {
+          "name": "mouthFrownRight",
+          "value": 0.22
+        },
+        {
+          "name": "mouthShrugLower",
+          "value": 0.08
+        }
+      ],
+      "headPitch": 3.0,
+      "headYaw": 0.0,
+      "headRoll": -0.8,
+      "motion": 0.7,
+      "articulation": 0.85,
+      "pop": "inner"
+    },
+    {
+      "name": "angry",
+      "upper": [
+        {
+          "name": "browDownLeft",
+          "value": 0.48
+        },
+        {
+          "name": "browDownRight",
+          "value": 0.48
+        },
+        {
+          "name": "cheekSquintLeft",
+          "value": 0.08
+        },
+        {
+          "name": "cheekSquintRight",
+          "value": 0.08
+        },
+        {
+          "name": "eyeSquintLeft",
+          "value": 0.22
+        },
+        {
+          "name": "eyeSquintRight",
+          "value": 0.22
+        },
+        {
+          "name": "noseSneerLeft",
+          "value": 0.18
+        },
+        {
+          "name": "noseSneerRight",
+          "value": 0.18
+        }
+      ],
+      "rest": [
+        {
+          "name": "mouthFrownLeft",
+          "value": 0.12
+        },
+        {
+          "name": "mouthFrownRight",
+          "value": 0.12
+        },
+        {
+          "name": "mouthPressLeft",
+          "value": 0.3
+        },
+        {
+          "name": "mouthPressRight",
+          "value": 0.3
+        },
+        {
+          "name": "mouthRollLower",
+          "value": 0.06
+        },
+        {
+          "name": "mouthStretchLeft",
+          "value": 0.06
+        },
+        {
+          "name": "mouthStretchRight",
+          "value": 0.06
+        }
+      ],
+      "speech": [
+        {
+          "name": "mouthFrownLeft",
+          "value": 0.06
+        },
+        {
+          "name": "mouthFrownRight",
+          "value": 0.06
+        },
+        {
+          "name": "mouthStretchLeft",
+          "value": 0.1
+        },
+        {
+          "name": "mouthStretchRight",
+          "value": 0.1
+        },
+        {
+          "name": "mouthUpperUpLeft",
+          "value": 0.06
+        },
+        {
+          "name": "mouthUpperUpRight",
+          "value": 0.06
+        }
+      ],
+      "headPitch": 1.5,
+      "headYaw": 0.0,
+      "headRoll": 0.0,
+      "motion": 1.1,
+      "articulation": 1.15,
+      "pop": "furrow"
+    },
+    {
+      "name": "smug",
+      "upper": [
+        {
+          "name": "browDownLeft",
+          "value": 0.12
+        },
+        {
+          "name": "browOuterUpRight",
+          "value": 0.18
+        },
+        {
+          "name": "cheekSquintLeft",
+          "value": 0.12
+        },
+        {
+          "name": "eyeSquintLeft",
+          "value": 0.18
+        },
+        {
+          "name": "eyeSquintRight",
+          "value": 0.18
+        }
+      ],
+      "rest": [
+        {
+          "name": "mouthDimpleLeft",
+          "value": 0.18
+        },
+        {
+          "name": "mouthPressLeft",
+          "value": 0.08
+        },
+        {
+          "name": "mouthPressRight",
+          "value": 0.08
+        },
+        {
+          "name": "mouthSmileLeft",
+          "value": 0.32
+        },
+        {
+          "name": "mouthSmileRight",
+          "value": 0.08
+        }
+      ],
+      "speech": [
+        {
+          "name": "mouthDimpleLeft",
+          "value": 0.08
+        },
+        {
+          "name": "mouthSmileLeft",
+          "value": 0.16
+        },
+        {
+          "name": "mouthSmileRight",
+          "value": 0.04
+        }
+      ],
+      "headPitch": -2.5,
+      "headYaw": 2.0,
+      "headRoll": -2.0,
+      "motion": 0.85,
+      "articulation": 0.95,
+      "pop": "raise_one"
+    },
+    {
+      "name": "surprised",
+      "upper": [
+        {
+          "name": "browInnerUp",
+          "value": 0.75
+        },
+        {
+          "name": "browOuterUpLeft",
+          "value": 0.65
+        },
+        {
+          "name": "browOuterUpRight",
+          "value": 0.65
+        },
+        {
+          "name": "eyeWideLeft",
+          "value": 0.6
+        },
+        {
+          "name": "eyeWideRight",
+          "value": 0.6
+        }
+      ],
+      "rest": [
+        {
+          "name": "mouthFunnel",
+          "value": 0.14
+        },
+        {
+          "name": "mouthLowerDownLeft",
+          "value": 0.16
+        },
+        {
+          "name": "mouthLowerDownRight",
+          "value": 0.16
+        },
+        {
+          "name": "mouthShrugUpper",
+          "value": 0.05
+        },
+        {
+          "name": "mouthUpperUpLeft",
+          "value": 0.06
+        },
+        {
+          "name": "mouthUpperUpRight",
+          "value": 0.06
+        }
+      ],
+      "speech": [
+        {
+          "name": "mouthUpperUpLeft",
+          "value": 0.04
+        },
+        {
+          "name": "mouthUpperUpRight",
+          "value": 0.04
+        }
+      ],
+      "headPitch": -2.0,
+      "headYaw": 0.0,
+      "headRoll": 0.0,
+      "motion": 1.2,
+      "articulation": 1.1,
+      "pop": "raise"
+    },
+    {
+      "name": "scared",
+      "upper": [
+        {
+          "name": "browInnerUp",
+          "value": 0.85
+        },
+        {
+          "name": "browOuterUpLeft",
+          "value": 0.2
+        },
+        {
+          "name": "browOuterUpRight",
+          "value": 0.2
+        },
+        {
+          "name": "eyeWideLeft",
+          "value": 0.5
+        },
+        {
+          "name": "eyeWideRight",
+          "value": 0.5
+        }
+      ],
+      "rest": [
+        {
+          "name": "mouthFrownLeft",
+          "value": 0.1
+        },
+        {
+          "name": "mouthFrownRight",
+          "value": 0.1
+        },
+        {
+          "name": "mouthLowerDownLeft",
+          "value": 0.08
+        },
+        {
+          "name": "mouthLowerDownRight",
+          "value": 0.08
+        },
+        {
+          "name": "mouthShrugUpper",
+          "value": 0.08
+        },
+        {
+          "name": "mouthStretchLeft",
+          "value": 0.38
+        },
+        {
+          "name": "mouthStretchRight",
+          "value": 0.38
+        }
+      ],
+      "speech": [
+        {
+          "name": "mouthStretchLeft",
+          "value": 0.16
+        },
+        {
+          "name": "mouthStretchRight",
+          "value": 0.16
+        }
+      ],
+      "headPitch": 2.5,
+      "headYaw": 0.0,
+      "headRoll": 0.0,
+      "motion": 0.8,
+      "articulation": 0.9,
+      "pop": "inner"
+    },
+    {
+      "name": "disgusted",
+      "upper": [
+        {
+          "name": "browDownLeft",
+          "value": 0.28
+        },
+        {
+          "name": "browDownRight",
+          "value": 0.28
+        },
+        {
+          "name": "cheekSquintLeft",
+          "value": 0.2
+        },
+        {
+          "name": "cheekSquintRight",
+          "value": 0.2
+        },
+        {
+          "name": "eyeSquintLeft",
+          "value": 0.25
+        },
+        {
+          "name": "eyeSquintRight",
+          "value": 0.25
+        },
+        {
+          "name": "noseSneerLeft",
+          "value": 0.6
+        },
+        {
+          "name": "noseSneerRight",
+          "value": 0.6
+        }
+      ],
+      "rest": [
+        {
+          "name": "mouthFrownLeft",
+          "value": 0.2
+        },
+        {
+          "name": "mouthFrownRight",
+          "value": 0.2
+        },
+        {
+          "name": "mouthShrugLower",
+          "value": 0.18
+        },
+        {
+          "name": "mouthUpperUpLeft",
+          "value": 0.25
+        },
+        {
+          "name": "mouthUpperUpRight",
+          "value": 0.42
+        }
+      ],
+      "speech": [
+        {
+          "name": "mouthUpperUpLeft",
+          "value": 0.08
+        },
+        {
+          "name": "mouthUpperUpRight",
+          "value": 0.12
+        }
+      ],
+      "headPitch": -1.0,
+      "headYaw": -3.0,
+      "headRoll": 1.5,
+      "motion": 0.9,
+      "articulation": 1.0,
+      "pop": "furrow"
+    },
+    {
+      "name": "confused",
+      "upper": [
+        {
+          "name": "browDownLeft",
+          "value": 0.4
+        },
+        {
+          "name": "browInnerUp",
+          "value": 0.2
+        },
+        {
+          "name": "browOuterUpRight",
+          "value": 0.55
+        },
+        {
+          "name": "eyeSquintLeft",
+          "value": 0.18
+        }
+      ],
+      "rest": [
+        {
+          "name": "mouthLeft",
+          "value": 0.16
+        },
+        {
+          "name": "mouthPressLeft",
+          "value": 0.2
+        },
+        {
+          "name": "mouthRollLower",
+          "value": 0.05
+        }
+      ],
+      "speech": [
+        {
+          "name": "mouthLeft",
+          "value": 0.05
+        }
+      ],
+      "headPitch": 0.5,
+      "headYaw": 2.0,
+      "headRoll": 4.5,
+      "motion": 0.9,
+      "articulation": 0.95,
+      "pop": "raise_one"
+    },
+    {
+      "name": "excited",
+      "upper": [
+        {
+          "name": "browInnerUp",
+          "value": 0.25
+        },
+        {
+          "name": "browOuterUpLeft",
+          "value": 0.3
+        },
+        {
+          "name": "browOuterUpRight",
+          "value": 0.3
+        },
+        {
+          "name": "cheekSquintLeft",
+          "value": 0.15
+        },
+        {
+          "name": "cheekSquintRight",
+          "value": 0.15
+        },
+        {
+          "name": "eyeWideLeft",
+          "value": 0.22
+        },
+        {
+          "name": "eyeWideRight",
+          "value": 0.22
+        }
+      ],
+      "rest": [
+        {
+          "name": "mouthDimpleLeft",
+          "value": 0.08
+        },
+        {
+          "name": "mouthDimpleRight",
+          "value": 0.08
+        },
+        {
+          "name": "mouthSmileLeft",
+          "value": 0.45
+        },
+        {
+          "name": "mouthSmileRight",
+          "value": 0.45
+        }
+      ],
+      "speech": [
+        {
+          "name": "mouthDimpleLeft",
+          "value": 0.04
+        },
+        {
+          "name": "mouthDimpleRight",
+          "value": 0.04
+        },
+        {
+          "name": "mouthSmileLeft",
+          "value": 0.28
+        },
+        {
+          "name": "mouthSmileRight",
+          "value": 0.28
+        }
+      ],
+      "headPitch": -1.5,
+      "headYaw": 0.0,
+      "headRoll": 0.5,
+      "motion": 1.6,
+      "articulation": 1.15,
+      "pop": "raise"
+    }
+  ]
+}

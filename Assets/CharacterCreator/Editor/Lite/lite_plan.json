@@ -1,0 +1,722 @@
+{
+  "_note": "The LITE edition of the character creator (Project Hollywood). Lists are what it leaves out; the full creator in this repo ignores this file. tools/lite/lite_install.py copies a lite creator into a game project; LiteEdition.cs reads the copy at Resources/SlopLite.json there. swaps = what a character made in the full creator wears instead (body empty = both).",
+  "hair_cut": [
+    "sponge_twists",
+    "twists_fade",
+    "comb_coils",
+    "cornrows_straight",
+    "cornrows_zigzag",
+    "stitch_braids",
+    "feed_in_braids",
+    "plaits_short",
+    "two_strand_ponytail",
+    "french_braids",
+    "locs_updo",
+    "locs_mohawk",
+    "faux_locs",
+    "curly_top_fade",
+    "faux_hawk",
+    "wavy_top",
+    "jheri_curl",
+    "s_curl",
+    "broccoli_perm",
+    "afro_large",
+    "curly_puff",
+    "curly_pixie",
+    "silk_press_side",
+    "long_layers",
+    "beach_waves",
+    "curtain_bangs",
+    "wolf_cut",
+    "bob_side",
+    "pixie_straight",
+    "half_up_waves",
+    "messy_bun",
+    "bun_high",
+    "space_buns"
+  ],
+  "male_hair_cut": [
+    "silk_press",
+    "body_wave",
+    "loose_waves",
+    "sew_in",
+    "bob",
+    "bob_bangs",
+    "curly_bob",
+    "goddess_braids"
+  ],
+  "anime_cut": [
+    "anime_spiky",
+    "anime_spiky_hero",
+    "anime_swept_rival",
+    "anime_wolf_shag",
+    "anime_high_tail",
+    "anime_loc_spikes",
+    "anime_wild_flare"
+  ],
+  "anime": false,
+  "drapes": false,
+  "beard_cut": [
+    "lined_full",
+    "patchy",
+    "circle",
+    "balbo",
+    "soul_patch",
+    "pencil",
+    "horseshoe",
+    "chinstrap_mustache"
+  ],
+  "clothing_cut": [
+    "tee_al_sham_crop",
+    "tee_belle_isle_yachtish",
+    "tee_chimp_head",
+    "tee_coney_endurance",
+    "hoodie_subprime_box",
+    "jersey_adios_soccer",
+    "shirt_louie_resort",
+    "tank_grouchy_riviera",
+    "jacket_adios_track",
+    "work_jacket_denim",
+    "jeans_carpenter_wide",
+    "pants_adios_track",
+    "pants_subprime_skate",
+    "shorts_adios_track",
+    "shorts_chimp_camo",
+    "shorts_louie_resort",
+    "sneakers_balencinah_triple",
+    "sneakers_loubootin_spikes",
+    "cap_subprime_camp",
+    "eyewear_round_gold",
+    "chain_pendant_dogtag",
+    "chain_pendant_heart",
+    "chain_pendant_star",
+    "earrings_bamboo_hoops",
+    "earrings_cross_drop",
+    "earrings_teardrop_hoops",
+    "earrings_thick_hoops_small",
+    "watch_octagonal_iced",
+    "watch_square_dress",
+    "ring_eternity_band",
+    "ring_iced_pinky",
+    "bracelet_bangle_screw",
+    "piercing_nose_ring",
+    "piercing_eyebrow_bar"
+  ],
+  "fit_keep": [
+    "slim",
+    "regular",
+    "oversized"
+  ],
+  "folders_cut": [
+    "LipSync/Dre/demo_buick",
+    "LipSync/Kiara/demo_kiara"
+  ],
+  "swaps": [
+    {
+      "kind": "hair",
+      "from": "silk_press",
+      "to": "slick_back",
+      "body": "Male"
+    },
+    {
+      "kind": "hair",
+      "from": "body_wave",
+      "to": "slick_back",
+      "body": "Male"
+    },
+    {
+      "kind": "hair",
+      "from": "loose_waves",
+      "to": "slick_back",
+      "body": "Male"
+    },
+    {
+      "kind": "hair",
+      "from": "sew_in",
+      "to": "slick_back",
+      "body": "Male"
+    },
+    {
+      "kind": "hair",
+      "from": "long_lob",
+      "to": "slick_back",
+      "body": "Male"
+    },
+    {
+      "kind": "hair",
+      "from": "bob",
+      "to": "slick_back",
+      "body": "Male"
+    },
+    {
+      "kind": "hair",
+      "from": "bob_bangs",
+      "to": "slick_back",
+      "body": "Male"
+    },
+    {
+      "kind": "hair",
+      "from": "silk_press_side",
+      "to": "slick_back",
+      "body": "Male"
+    },
+    {
+      "kind": "hair",
+      "from": "long_layers",
+      "to": "slick_back",
+      "body": "Male"
+    },
+    {
+      "kind": "hair",
+      "from": "beach_waves",
+      "to": "slick_back",
+      "body": "Male"
+    },
+    {
+      "kind": "hair",
+      "from": "curtain_bangs",
+      "to": "slick_back",
+      "body": "Male"
+    },
+    {
+      "kind": "hair",
+      "from": "bob_side",
+      "to": "slick_back",
+      "body": "Male"
+    },
+    {
+      "kind": "hair",
+      "from": "pixie_straight",
+      "to": "slick_back",
+      "body": "Male"
+    },
+    {
+      "kind": "hair",
+      "from": "half_up_waves",
+      "to": "slick_back",
+      "body": "Male"
+    },
+    {
+      "kind": "hair",
+      "from": "curly_bob",
+      "to": "curly_afro",
+      "body": "Male"
+    },
+    {
+      "kind": "hair",
+      "from": "curly_puff",
+      "to": "curly_afro",
+      "body": "Male"
+    },
+    {
+      "kind": "hair",
+      "from": "messy_bun",
+      "to": "man_bun",
+      "body": "Male"
+    },
+    {
+      "kind": "hair",
+      "from": "bun_high",
+      "to": "man_bun",
+      "body": "Male"
+    },
+    {
+      "kind": "hair",
+      "from": "space_buns",
+      "to": "man_bun",
+      "body": "Male"
+    },
+    {
+      "kind": "hair",
+      "from": "goddess_braids",
+      "to": "cornrows",
+      "body": "Male"
+    },
+    {
+      "kind": "hair",
+      "from": "sponge_twists",
+      "to": "twists",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "twists_fade",
+      "to": "twists",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "comb_coils",
+      "to": "twists",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "cornrows_straight",
+      "to": "cornrows",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "cornrows_zigzag",
+      "to": "cornrows",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "stitch_braids",
+      "to": "cornrows",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "feed_in_braids",
+      "to": "cornrows",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "plaits_short",
+      "to": "cornrows",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "french_braids",
+      "to": "cornrows",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "two_strand_ponytail",
+      "to": "ponytail_low",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "locs_updo",
+      "to": "starter_locs",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "locs_mohawk",
+      "to": "locs_fade",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "faux_locs",
+      "to": "freeform_locs",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "curly_top_fade",
+      "to": "afro_fade",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "faux_hawk",
+      "to": "high_top",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "wavy_top",
+      "to": "pompadour",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "jheri_curl",
+      "to": "curly_afro",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "broccoli_perm",
+      "to": "curly_afro",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "s_curl",
+      "to": "coily_natural",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "curly_pixie",
+      "to": "coily_natural",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "afro_large",
+      "to": "afro",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "curly_puff",
+      "to": "afro_puff",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "silk_press_side",
+      "to": "silk_press",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "long_layers",
+      "to": "body_wave",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "beach_waves",
+      "to": "loose_waves",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "curtain_bangs",
+      "to": "loose_waves",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "half_up_waves",
+      "to": "loose_waves",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "wolf_cut",
+      "to": "mullet_modern",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "bob_side",
+      "to": "bob",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "pixie_straight",
+      "to": "bob",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "messy_bun",
+      "to": "bun_sleek",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "bun_high",
+      "to": "bun_sleek",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "space_buns",
+      "to": "bun_sleek",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "anime_spiky",
+      "to": "coily_natural",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "anime_spiky_hero",
+      "to": "coily_natural",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "anime_swept_rival",
+      "to": "coily_natural",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "anime_wolf_shag",
+      "to": "coily_natural",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "anime_high_tail",
+      "to": "coily_natural",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "anime_loc_spikes",
+      "to": "coily_natural",
+      "body": ""
+    },
+    {
+      "kind": "hair",
+      "from": "anime_wild_flare",
+      "to": "coily_natural",
+      "body": ""
+    },
+    {
+      "kind": "beard",
+      "from": "lined_full",
+      "to": "short_boxed",
+      "body": ""
+    },
+    {
+      "kind": "beard",
+      "from": "patchy",
+      "to": "heavy_stubble",
+      "body": ""
+    },
+    {
+      "kind": "beard",
+      "from": "circle",
+      "to": "goatee",
+      "body": ""
+    },
+    {
+      "kind": "beard",
+      "from": "balbo",
+      "to": "van_dyke",
+      "body": ""
+    },
+    {
+      "kind": "beard",
+      "from": "soul_patch",
+      "to": "van_dyke",
+      "body": ""
+    },
+    {
+      "kind": "beard",
+      "from": "pencil",
+      "to": "mustache",
+      "body": ""
+    },
+    {
+      "kind": "beard",
+      "from": "horseshoe",
+      "to": "mustache",
+      "body": ""
+    },
+    {
+      "kind": "beard",
+      "from": "chinstrap_mustache",
+      "to": "chinstrap",
+      "body": ""
+    },
+    {
+      "kind": "clothing",
+      "from": "tee_al_sham_crop",
+      "to": "tee_sike_dri",
+      "body": ""
+    },
+    {
+      "kind": "clothing",
+      "from": "tee_belle_isle_yachtish",
+      "to": "tee_mack_ave_motor_club",
+      "body": ""
+    },
+    {
+      "kind": "clothing",
+      "from": "tee_chimp_head",
+      "to": "tee_greedy_block_party",
+      "body": ""
+    },
+    {
+      "kind": "clothing",
+      "from": "tee_coney_endurance",
+      "to": "tee_313_night_shift",
+      "body": ""
+    },
+    {
+      "kind": "clothing",
+      "from": "hoodie_subprime_box",
+      "to": "hoodie_heavyweight_oversized",
+      "body": ""
+    },
+    {
+      "kind": "clothing",
+      "from": "jersey_adios_soccer",
+      "to": "jersey_detroit_vs_nobody",
+      "body": ""
+    },
+    {
+      "kind": "clothing",
+      "from": "shirt_louie_resort",
+      "to": "shirt_rickies_service",
+      "body": ""
+    },
+    {
+      "kind": "clothing",
+      "from": "tank_grouchy_riviera",
+      "to": "tee_heavyweight_crew",
+      "body": ""
+    },
+    {
+      "kind": "clothing",
+      "from": "jacket_adios_track",
+      "to": "jacket_sike_windbreaker",
+      "body": ""
+    },
+    {
+      "kind": "clothing",
+      "from": "work_jacket_denim",
+      "to": "work_jacket_duck_canvas",
+      "body": ""
+    },
+    {
+      "kind": "clothing",
+      "from": "jeans_carpenter_wide",
+      "to": "jeans_baggy_y2k",
+      "body": ""
+    },
+    {
+      "kind": "clothing",
+      "from": "pants_adios_track",
+      "to": "pants_sike_nylon",
+      "body": ""
+    },
+    {
+      "kind": "clothing",
+      "from": "pants_subprime_skate",
+      "to": "cargo_pants_baggy_utility",
+      "body": ""
+    },
+    {
+      "kind": "clothing",
+      "from": "shorts_adios_track",
+      "to": "shorts_sike_court",
+      "body": ""
+    },
+    {
+      "kind": "clothing",
+      "from": "shorts_chimp_camo",
+      "to": "shorts_carpartt_utility",
+      "body": ""
+    },
+    {
+      "kind": "clothing",
+      "from": "shorts_louie_resort",
+      "to": "shorts_sike_court",
+      "body": ""
+    },
+    {
+      "kind": "clothing",
+      "from": "sneakers_balencinah_triple",
+      "to": "sneakers_newbounce_990",
+      "body": ""
+    },
+    {
+      "kind": "clothing",
+      "from": "sneakers_loubootin_spikes",
+      "to": "sneakers_diesel_dunk_attack",
+      "body": ""
+    },
+    {
+      "kind": "clothing",
+      "from": "cap_subprime_camp",
+      "to": "cap_fitted_313",
+      "body": ""
+    },
+    {
+      "kind": "clothing",
+      "from": "eyewear_round_gold",
+      "to": "eyewear_cartelier_bluffs",
+      "body": ""
+    },
+    {
+      "kind": "clothing",
+      "from": "chain_pendant_dogtag",
+      "to": "chain_cuban_diamond_pendant",
+      "body": ""
+    },
+    {
+      "kind": "clothing",
+      "from": "chain_pendant_heart",
+      "to": "chain_cuban_diamond_pendant",
+      "body": ""
+    },
+    {
+      "kind": "clothing",
+      "from": "chain_pendant_star",
+      "to": "chain_pendant_crown",
+      "body": ""
+    },
+    {
+      "kind": "clothing",
+      "from": "earrings_bamboo_hoops",
+      "to": "earrings_iced_huggies",
+      "body": ""
+    },
+    {
+      "kind": "clothing",
+      "from": "earrings_cross_drop",
+      "to": "earrings_diamond_studs",
+      "body": ""
+    },
+    {
+      "kind": "clothing",
+      "from": "earrings_teardrop_hoops",
+      "to": "earrings_iced_huggies",
+      "body": ""
+    },
+    {
+      "kind": "clothing",
+      "from": "earrings_thick_hoops_small",
+      "to": "earrings_iced_huggies",
+      "body": ""
+    },
+    {
+      "kind": "clothing",
+      "from": "watch_octagonal_iced",
+      "to": "watch_iced_presidential",
+      "body": ""
+    },
+    {
+      "kind": "clothing",
+      "from": "watch_square_dress",
+      "to": "watch_chronograph_sport",
+      "body": ""
+    },
+    {
+      "kind": "clothing",
+      "from": "ring_eternity_band",
+      "to": "ring_iced_cluster",
+      "body": ""
+    },
+    {
+      "kind": "clothing",
+      "from": "ring_iced_pinky",
+      "to": "ring_iced_cluster",
+      "body": ""
+    },
+    {
+      "kind": "clothing",
+      "from": "bracelet_bangle_screw",
+      "to": "bracelet_tennis_iced",
+      "body": ""
+    },
+    {
+      "kind": "clothing",
+      "from": "piercing_nose_ring",
+      "to": "piercing_nose_stud",
+      "body": ""
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+    "name": "SlopCreator.LipSync.Editor",
+    "rootNamespace": "SlopCreator.LipSync.Editor",
+    "references": [
+        "SlopCreator.LipSync",
+        "SlopCreator.Characters",
+        "Unity.Timeline",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.timeline",
+            "expression": "1.0.0",
+            "define": "SLOP_TIMELINE"
+        }
+    ],
+    "noEngineReferences": false
+}

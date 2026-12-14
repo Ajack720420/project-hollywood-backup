@@ -571,7 +571,7 @@ namespace ProjectHollywood.UI
             _zones.text = "HOTSPOTS:  " + zoneNames;
 
             bool isCurrentPick = scene == SelectedScene;
-            string survivorName = SurvivorCharacters.Name(PlayerProgress.PlayableSurvivor);
+            string survivorName = CreatedCharacters.PickName;
             int bracket = survivorName.IndexOf(" (");
             if (bracket >= 0) survivorName = survivorName.Substring(0, bracket);
 

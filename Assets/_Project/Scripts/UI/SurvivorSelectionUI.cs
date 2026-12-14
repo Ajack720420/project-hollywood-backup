@@ -24,7 +24,7 @@ namespace ProjectHollywood.UI
 
     /// <summary>Dedicated browse / live 3D preview / explicit confirmation flow, shared by solo and online lobbies.</summary>
     [DefaultExecutionOrder(-150)]
-    public sealed class SurvivorSelectionUI : MonoBehaviour
+    public sealed partial class SurvivorSelectionUI : MonoBehaviour
     {
         public static SurvivorSelectionUI Instance { get; private set; }
         public static bool IsOpen => Instance != null;
@@ -173,7 +173,7 @@ namespace ProjectHollywood.UI
             ApplyInfoLayout();
             Refresh();
             if (_cards[PreviewIndex] != null && EventSystem.current != null)
-                EventSystem.current.SetSelectedGameObject(_cards[PreviewIndex].gameObject);
+                EventSystem.current.SetSelectedGameObject(OwnSlot >= 0 ? _own[OwnSlot].gameObject : _cards[PreviewIndex].gameObject);
         }
 
         public void DismissForSubPicker(GameObject returnTarget)
@@ -259,12 +259,14 @@ namespace ProjectHollywood.UI
             // Only the clear model area handles drag/swipe/scroll; buttons and cards keep their own input.
             var inputArea = UiFactory.CreatePanel(_content, "SurvivorOrbitArea", new Vector2(.32f, .37f), new Vector2(.98f, .90f), Vector2.zero, Vector2.zero, Color.clear);
             inputArea.gameObject.AddComponent<SurvivorSelectionOrbit>().Stage = Stage;
+            BuildOwnCharacters();
             _rail = UiFactory.CreatePanel(_content, "SurvivorRoster", new Vector2(.335f, .095f), new Vector2(.965f, .285f), Vector2.zero, Vector2.zero, Color.clear);
             _rail.GetComponent<Image>().raycastTarget = false;
             for (int i = 0; i < _cards.Length; i++) BuildCard(i);
             Stage.Still = PlayerPrefs.GetInt("ph.survivor.preview.still", 0) == 1;
             ApplyInfoLayout();
             RefreshMotion(); Layout(); Preview(PlayerProgress.PlayableSurvivor, false);
+            if (CreatedCharacters.Active >= 0) PreviewOwn(CreatedCharacters.Active, false);
             if (FlowMode == MenuFlowMode.Solo && _menu != null && _menu.SoloRoleChoice == SoloRole.Hunter)
             {
                 Stage.SetHunterMode(true);
@@ -276,7 +278,7 @@ namespace ProjectHollywood.UI
                 Refresh();
             }
             _menu?.SyncFlowRoots();
-            UiNavigation.Wire(_canvas.transform, "SurvivorCard_" + PreviewIndex, byLayout: true);
+            UiNavigation.Wire(_canvas.transform, FocusName, byLayout: true);
         }
 
         private void BuildModeSetupCard()
@@ -420,15 +422,9 @@ namespace ProjectHollywood.UI
         {
             if (_committing) return;
             index = SurvivorCharacters.Wrap(index);
-            if (sound && Stage != null && Stage.HunterMode)
-            {
-                Stage.SetHunterMode(false);
-                if (FlowMode == MenuFlowMode.Solo && _menu != null && _menu.SoloRoleChoice == SoloRole.Hunter)
-                    _menu.SetSoloRole(SoloRole.Survivor);
-                else if (FlowMode == MenuFlowMode.QuickPlay && _menu != null && _menu.QuickPlayRoleChoice == PlayerRole.Hunter)
-                    _menu.SetQuickPlayRole(PlayerRole.Survivor);
-            }
-            else if (_previewInitialized && index == PreviewIndex) return;
+            if (sound && Stage != null && Stage.HunterMode) PlayAsGuest();
+            else if (_previewInitialized && index == PreviewIndex && OwnSlot < 0) return;
+            OwnSlot = -1;
             PreviewIndex = index; _previewInitialized = true; _revealTime = 0;
             _identityFade.alpha = Stage.Still ? 1 : .35f;
             ShowRosterPage(index / CardsPerPage);
@@ -470,7 +466,8 @@ namespace ProjectHollywood.UI
 
             string name = SurvivorCharacters.Name(PreviewIndex);
             int bracket = name.IndexOf(" (");
-            string cleanName = (bracket >= 0 ? name.Substring(0, bracket) : name).ToUpperInvariant();
+            string cleanName = (OwnSlot >= 0 ? CreatedCharacters.Name(OwnSlot) : bracket >= 0 ? name.Substring(0, bracket) : name).ToUpperInvariant();
+            int pick = CreatedCharacters.Active >= 0 ? -1 : PlayerProgress.PlayableSurvivor;   // (the roster's: none when a created character is the pick)
             var stats = PlayerProgress.Stats;
             bool unlocked = PlayerProgress.IsSurvivorUnlocked(PreviewIndex);
             var requirement = CharacterUnlockRules.ForIndex(PreviewIndex);
@@ -488,6 +485,19 @@ namespace ProjectHollywood.UI
                 _confirm.interactable = Stage.Ready && !_committing;
                 _confirm.GetComponentInChildren<Text>().text = FlowMode != MenuFlowMode.Standalone ? "NEXT: SELECT STAGE >" : "LOCK IN P. DIDDY";
             }
+            else if (OwnSlot >= 0)
+            {
+                if (_guestBadge != null) _guestBadge.text = $"★  MY CHARACTERS  ·  {OwnSlot + 1} OF {CreatedCharacters.Count}  ★";
+                _name.text = cleanName;
+                _variant.text = "ONE OF A KIND  ·  MADE BY YOU";
+                _flavor.text = "Not on anybody's guest list. Walked in like they owned the place anyway.";
+                _status.text = OwnSlot == CreatedCharacters.Active ? "CREATED  /  YOUR PICK" : "CREATED";
+                _status.color = HollywoodUiTheme.Gold;
+                _requirement.text = Stage.Ready ? "Your survivor. Your entrance.\nLock in when you're ready." : "Character preview unavailable. Try opening this screen again.";
+                _progressTrack.gameObject.SetActive(false);
+                _confirm.interactable = Stage.Ready && !_committing;
+                _confirm.GetComponentInChildren<Text>().text = FlowMode != MenuFlowMode.Standalone ? "NEXT: SELECT STAGE >" : "LOCK IN " + cleanName;
+            }
             else
             {
                 if (_guestBadge != null) _guestBadge.text = $"★  VIP GUEST LIST  ·  INVITE #{PreviewIndex + 1:00} OF {SurvivorCharacters.Count:00}  ★";
@@ -498,7 +508,7 @@ namespace ProjectHollywood.UI
                     ? $"{name.Substring(bracket + 2).TrimEnd(')').ToUpperInvariant()}  ·  {roleParts[roleParts.Length - 1].Trim()}"
                     : roleTag;
                 _flavor.text = _flavors[PreviewIndex % _flavors.Length];
-                _status.text = unlocked ? (PreviewIndex == PlayerProgress.PlayableSurvivor ? "UNLOCKED  /  YOUR PICK" : "UNLOCKED") : "LOCKED  /  PREVIEW";
+                _status.text = unlocked ? (PreviewIndex == pick ? "UNLOCKED  /  YOUR PICK" : "UNLOCKED") : "LOCKED  /  PREVIEW";
                 _status.color = unlocked ? HollywoodUiTheme.Gold : HollywoodUiTheme.Muted;
                 _requirement.text = !Stage.Ready ? "Character preview unavailable. Try opening this screen again."
                     : unlocked ? "Your survivor. Your entrance.\nLock in when you're ready."
@@ -523,12 +533,14 @@ namespace ProjectHollywood.UI
             {
                 bool open = PlayerProgress.IsSurvivorUnlocked(i);
                 var goal = CharacterUnlockRules.ForIndex(i);
-                _cardRules[i].color = i == PreviewIndex ? HollywoodUiTheme.Gold : Color.clear;
+                bool onStage = i == PreviewIndex && OwnSlot < 0;
+                _cardRules[i].color = onStage ? HollywoodUiTheme.Gold : Color.clear;
                 _cardStatus[i].text = !open ? $"LOCKED  ·  {goal?.Progress(stats) ?? 0}/{goal?.Goal ?? 0} MATCHES"
-                    : i == PreviewIndex ? "ON STAGE" : i == PlayerProgress.PlayableSurvivor ? "YOUR PICK" : "UNLOCKED";
-                _cardStatus[i].color = i == PreviewIndex ? HollywoodUiTheme.Gold : HollywoodUiTheme.Muted;
-                _cardPresentation[i].Show(i == PreviewIndex, i == PlayerProgress.PlayableSurvivor, open);
+                    : onStage ? "ON STAGE" : i == pick ? "YOUR PICK" : "UNLOCKED";
+                _cardStatus[i].color = onStage ? HollywoodUiTheme.Gold : HollywoodUiTheme.Muted;
+                _cardPresentation[i].Show(onStage, i == pick, open);
             }
+            RefreshOwnCharacters();
             UiNavigation.Wire(_canvas.transform, focus: false, byLayout: true);
         }
 
@@ -571,7 +583,7 @@ namespace ProjectHollywood.UI
             if (_committing || !Stage.Ready) return;
             bool unlocked = PlayerProgress.IsSurvivorUnlocked(PreviewIndex);
             if (!Stage.HunterMode && !unlocked) return;
-            if (unlocked) PlayerProgress.SelectSurvivor(PreviewIndex);
+            SavePick();
             _committing = true; _confirm.interactable = false;
             _confirm.GetComponentInChildren<Text>().text = FlowMode != MenuFlowMode.Standalone ? "OPENING STAGE SELECT..." : "YOU'RE ON THE LIST";
             _steps.text = FlowMode != MenuFlowMode.Standalone
@@ -598,8 +610,7 @@ namespace ProjectHollywood.UI
         private void SwitchToMapSelection()
         {
             if (_committing) return;
-            if (Stage.Ready && PlayerProgress.IsSurvivorUnlocked(PreviewIndex))
-                PlayerProgress.SelectSurvivor(PreviewIndex);
+            if (Stage.Ready) SavePick();
             var confirmed = _onConfirmed; _onConfirmed = null;
             var flow = FlowMode;
             var menu = _menu != null ? _menu : FindAnyObjectByType<MainMenuUI>();
@@ -667,8 +678,8 @@ namespace ProjectHollywood.UI
             }
             // Directional navigation across portraits also updates the live model, before submit is pressed.
             var selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
-            for (int i = 0; i < _cards.Length; i++) if (selected == _cards[i].gameObject && i != PreviewIndex) { Preview(i); break; }
-            UiNavigation.RestoreFocus(_canvas.transform, "SurvivorCard_" + PreviewIndex, byLayout: true);
+            for (int i = 0; i < _cards.Length; i++) if (selected == _cards[i].gameObject && (i != PreviewIndex || OwnSlot >= 0)) { Preview(i); break; }
+            UiNavigation.RestoreFocus(_canvas.transform, FocusName, byLayout: true);
             string mode = GameControls.UsingController ? (GameControls.PlayStation ? "ps" : "pad") : PhoneHudLayout.Compact ? "touch" : "mouse";
             if (mode != _footerMode)
             {
@@ -709,6 +720,7 @@ namespace ProjectHollywood.UI
         private void Layout(int viewWidth, int viewHeight)
         {
             _width = viewWidth; _height = viewHeight; _portrait = _width < _height * 1.25f;
+            LayoutOwnCharacters(_portrait);
             if (!_portrait)
             {
                 Bounds(_shade, 0, 0, .315f, 1);

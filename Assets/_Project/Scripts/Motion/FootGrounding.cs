@@ -324,7 +324,8 @@ namespace ProjectHollywood.Motion
                 {
                     if (g._actor == null || g._actor == NetworkPlayerCharacter.LocalPlayer || !cam) continue;
                     float d = Vector3.Distance(eye, g._actor.transform.position);
-                    if (d > FullDetailRange || g._renderer == null || !g._renderer.isVisible) continue;
+                    if (d > FullDetailRange || g._renderer == null) continue;
+                    if (!g._renderer.isVisible && !(CreatorSurvivor.On(g._renderer.gameObject) is { } drawn && drawn.Seen)) continue;   // (a body drawn as a creator character is hidden itself)
                     Ranked.Add((d, g));
                 }
                 Ranked.Sort((a, b) => a.distance.CompareTo(b.distance));

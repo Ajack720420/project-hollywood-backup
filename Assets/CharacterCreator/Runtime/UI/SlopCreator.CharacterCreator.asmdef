@@ -1,0 +1,32 @@
+{
+    "name": "SlopCreator.CharacterCreator",
+    "rootNamespace": "SlopCreator.CharacterCreator",
+    "references": [
+        "SlopCreator.Characters",
+        "SlopCreator.LipSync",
+        "Unity.InputSystem",
+        "UnityEngine.UI",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.inputsystem",
+            "expression": "1.0.0",
+            "define": "SLOP_INPUT_SYSTEM"
+        },
+        {
+            "name": "com.unity.ugui",
+            "expression": "1.0.0",
+            "define": "SLOP_UGUI"
+        }
+    ],
+    "noEngineReferences": false
+}

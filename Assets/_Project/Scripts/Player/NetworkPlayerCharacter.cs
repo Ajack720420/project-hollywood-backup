@@ -271,12 +271,14 @@ namespace ProjectHollywood.Player
             InitializeMechanics();
             InitializeVoice();
             InitializeGameplayAssists();
+            InitializeCreatorLook();
             if (IsOwner && !IsBot.Value && !IsRecoveryProxy.Value) UI.TouchControlsHud.Attach(this);
             EquippedSurvivorWeapon.OnValueChanged += (_, _) => RefreshVisualState();
         }
 
         public override void OnNetworkDespawn()
         {
+            ShutdownCreatorLook();
             ShutdownGameplayAssists();
             ResetOrbitPresentation();
             // The recovery capture below must still see the deal this guest is leaving (down, carried, at a table).
@@ -1529,6 +1531,7 @@ namespace ProjectHollywood.Player
             if (hunterVisualRoot != null)
             {
                 hunterVisualRoot.SetActive(visibleBody && Role.Value == PlayerRole.Hunter);
+                ApplyHunterCharacter();
             }
 
             if (survivorVisualRoot != null)
